@@ -44,7 +44,7 @@ contract OpenOracleFramework {
     mapping(uint256 => mapping(uint256 => mapping(address => feedRoundStruct))) private feedRoundNumberToStructMapping;
 
     // indicates support of feeds
-    mapping(uint256 => uint256) private feedSupport;
+    mapping(uint256 => uint256) public feedSupport;
 
     // indicates if address si subscribed to a feed
     mapping(address => mapping(uint256 => uint256)) private subscribedTo;
@@ -234,9 +234,7 @@ contract OpenOracleFramework {
         uint256[] memory returnDecimals = new uint256[](feedLen);
 
         for (uint i = 0; i < feedIDs.length; i++) {
-
             (returnPrices[i] ,returnTimestamps[i], returnDecimals[i]) = getFeed(feedIDs[i]);
-
         }
 
         return (returnPrices, returnTimestamps, returnDecimals);
