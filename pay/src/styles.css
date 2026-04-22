@@ -2,6 +2,15 @@
 
 :root {
   color-scheme: light;
+  --pay-yellow: #ffde00;
+  --pay-pink: #ff007f;
+  --pay-cyan: #00f5ff;
+  --pay-black: #000000;
+  --pay-white: #ffffff;
+  --page-bg:
+    radial-gradient(circle at top left, rgba(255, 0, 127, 0.18), transparent 28%),
+    radial-gradient(circle at top right, rgba(0, 245, 255, 0.2), transparent 30%),
+    linear-gradient(180deg, #ffe95c 0%, var(--pay-yellow) 52%, #ffcb05 100%);
 }
 
 html {
@@ -11,6 +20,13 @@ html {
 body {
   margin: 0;
   min-width: 320px;
+  background: var(--page-bg);
+  color: var(--pay-black);
+  font-family: var(--font-body);
+}
+
+#root {
+  min-height: 100vh;
 }
 
 button,
@@ -18,4 +34,8 @@ input,
 textarea,
 select {
   font: inherit;
+}
+
+* {
+  box-sizing: border-box;
 }

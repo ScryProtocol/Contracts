@@ -18,8 +18,10 @@ contract PayETHDAO is ERC20, ERC20Permit, ERC20Votes, ReentrancyGuard {
     uint256 public totalRaised;
     uint256 public totalClaimedPay;
     uint256 public totalContributionClaimed;
+    uint256 public saleDeadline;
+    uint256 public contributors;
     bool public proceedsWithdrawn;
-address public pr0 = 0x9d31e30003f253563ff108bc60b16fdf2c93abb5;
+    address payable public pr0 = payable(0x9D31e30003f253563Ff108BC60B16Fdf2c93abb5);
     mapping(address => uint256) public contributions;
     mapping(address => uint256) public claimedPay;
 
@@ -83,12 +85,12 @@ address public pr0 = 0x9d31e30003f253563ff108bc60b16fdf2c93abb5;
     }
 
     function withdrawRefund() external nonReentrant {
-require(totalRaised != SALE_GOAL)
+        require(saleState() == SaleState.Failed, "Sale has not failed");
         uint256 contribution = contributions[msg.sender];
         require(contribution > 0, "No contribution to refund");
         totalRaised -= contribution;
         contributions[msg.sender] = 0;
-        contributors-=1
+        contributors -= 1;
         _safeTransferETH(msg.sender, contribution);
 
         emit RefundWithdrawn(msg.sender, contribution);
@@ -118,7 +120,9 @@ require(totalRaised != SALE_GOAL)
     function _contribute(address contributor, uint256 amount) internal {
         require(saleState() == SaleState.Active, "Sale is not active");
         require(amount > 0, "Contribution required");
-contributions[contributor]==0:contributors+=1?0;
+        if (contributions[contributor] == 0) {
+            contributors += 1;
+        }
         uint256 remaining = SALE_GOAL - totalRaised;
         uint256 acceptedAmount = amount;
         uint256 refundedAmount = 0;
