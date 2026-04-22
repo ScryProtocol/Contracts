@@ -3,7 +3,7 @@
 // (badges unlock based on completion counts).
 
 import { useTheme } from '../theme.js';
-import { addDays, startOfWeek } from '../lib/dates.js';
+import { addDays, startOfWeek, parseDate } from '../lib/dates.js';
 import {
   computeStreakWeeks, computePoints, getLevel,
 } from '../lib/streaks.js';
@@ -24,7 +24,7 @@ export function Streaks({ state, go }) {
   const weekStart = startOfWeek(now);
   const weekEnd = addDays(weekStart, 6);
   const thisWeekSmall = state.schedule?.small.filter(x => {
-    const d = new Date(x.date);
+    const d = parseDate(x.date);
     return d >= weekStart && d <= weekEnd;
   }) || [];
   const thisWeekSmallDone = thisWeekSmall.filter(x => state.completions[x.id]?.done).length;

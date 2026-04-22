@@ -25,10 +25,12 @@ export const DEFAULT_STATE = {
   },
   customIdeas: { big: [], biweekly: [], small: [] },
   blacklist: [],         // idea ids the user never wants suggested again
+  favorites: [],         // idea ids the user ❤️'d — +20 score, so the planner picks them more
   schedule: null,        // output of generateSchedule()
   completions: {},       // keyed by schedule-item id or `sp_${eventId}` for specials
   bigChecklist: {},      // { scheduleItemId: [bool] } override per big date
   specialPlans: {},      // { eventId: { ideaId, checklist, notes, locked } }
+  plannedDates: [],      // user-authored dates: { id, title, date, time, place, notes, icon }
   memories: [],
   settings: { theme: 'coral', budget: 'relaxed', smallCadence: 'light' },
 };

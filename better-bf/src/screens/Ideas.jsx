@@ -34,7 +34,7 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
   ];
 
   const { loves, likes } = flattenProfile(state.profile);
-  const ranked = rankIdeas(pool, state.profile, state.blacklist || [], { budget: budgetId, scope });
+  const ranked = rankIdeas(pool, state.profile, state.blacklist || [], { budget: budgetId, scope, favorites: state.favorites || [] });
 
   const filtered = useMemo(() => {
     const base = mode === 'ai' ? ranked.slice(0, 6) : pool;
@@ -381,6 +381,20 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
         </div>
       )}
 
+      <div style={{ padding: '16px 18px 0', position: 'relative', zIndex: 2 }}>
+        {!showAdd ? (
+          <Btn variant="secondary" onClick={() => { setEditingId(null); setShowAdd(true); }} style={{ width: '100%' }}>
+            + Add your own {title.toLowerCase()} idea
+          </Btn>
+        ) : (
+          <AddIdeaForm
+            scope={scope}
+            initial={editingIdea}
+            onAdd={addOrUpdateCustom}
+            onCancel={() => { setShowAdd(false); setEditingId(null); }}/>
+        )}
+      </div>
+
       <div style={{ padding: '14px 18px 0', display: 'flex', flexDirection: 'column', gap: 10, position: 'relative', zIndex: 2 }}>
         {filtered.map((idea, idx) => (
           <IdeaCard key={idea.id} idea={idea}
@@ -397,19 +411,7 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
         )}
       </div>
 
-      <div style={{ padding: '16px 18px 120px', position: 'relative', zIndex: 2 }}>
-        {!showAdd ? (
-          <Btn variant="secondary" onClick={() => { setEditingId(null); setShowAdd(true); }} style={{ width: '100%' }}>
-            + Add your own {title.toLowerCase()} idea
-          </Btn>
-        ) : (
-          <AddIdeaForm
-            scope={scope}
-            initial={editingIdea}
-            onAdd={addOrUpdateCustom}
-            onCancel={() => { setShowAdd(false); setEditingId(null); }}/>
-        )}
-      </div>
+      <div style={{ padding: '0 18px 120px', position: 'relative', zIndex: 2 }}/>
     </div>
   );
 }

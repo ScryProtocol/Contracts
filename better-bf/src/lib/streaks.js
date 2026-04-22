@@ -1,7 +1,7 @@
 // Streak + points logic. Points are earned by completing scheduled items;
 // levels are named tiers derived from total points.
 
-import { dateKey, addDays, startOfWeek } from './dates.js';
+import { dateKey, addDays, startOfWeek, parseDate } from './dates.js';
 
 export const POINTS = {
   big: 300,
@@ -18,7 +18,7 @@ export function computeStreakWeeks(state) {
   const byWeek = {};
   state.schedule.small?.forEach(item => {
     if (state.completions[item.id]?.done) {
-      const wk = dateKey(startOfWeek(new Date(item.date)));
+      const wk = dateKey(startOfWeek(parseDate(item.date)));
       byWeek[wk] = (byWeek[wk] || 0) + 1;
     }
   });

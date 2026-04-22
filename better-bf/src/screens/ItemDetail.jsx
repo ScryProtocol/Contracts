@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useTheme } from '../theme.js';
 import { ideaById } from '../lib/schedule.js';
 import { flattenProfile } from '../lib/scoring.js';
-import { fmtDate, fmtDayShort } from '../lib/dates.js';
+import { fmtDate, fmtDayShort, parseDate } from '../lib/dates.js';
 import {
   Blob, Btn, BackBtn, Chip, inputStyle,
 } from '../components/primitives.jsx';
@@ -19,8 +19,16 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
   if (!item) return <EmptyScreen go={go} msg="Item not found."/>;
   const idea = ideaById(item.ideaId, state.customIdeas);
   if (!idea) return <EmptyScreen go={go} msg="Idea missing."/>;
-  const d = new Date(item.date);
+  const d = parseDate(item.date);
   const done = !!state.completions[item.id]?.done;
+  const favored = (state.favorites || []).includes(idea.id);
+  const toggleFav = () => {
+    setState(prev => {
+      const favs = prev.favorites || [];
+      const next = favs.includes(idea.id) ? favs.filter(x => x !== idea.id) : [...favs, idea.id];
+      return { ...prev, favorites: next };
+    });
+  };
   const [note, setNote] = useState(state.completions[item.id]?.note || '');
 
   const mark = () => {
@@ -48,6 +56,20 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
   };
 
   const swap = () => go('swapPicker', { scope: kind, currentIdeaId: item.ideaId, swapId: item.id });
+
+  const moveDate = (newDate) => {
+    if (!newDate) return;
+    const listKey = kind === 'biweekly' ? 'biweekly' : 'small';
+    setState(prev => ({
+      ...prev,
+      schedule: {
+        ...prev.schedule,
+        [listKey]: (prev.schedule[listKey] || []).map(x =>
+          x.id === item.id ? { ...x, date: newDate } : x
+        ),
+      },
+    }));
+  };
 
   const { loves } = flattenProfile(state.profile);
   const why = idea.tags
@@ -82,9 +104,25 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
             {idea.blurb}
           </p>
         )}
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center' }}>
           <Chip>⏱ {idea.duration}</Chip>
           <Chip>💰 {idea.cost}</Chip>
+          <div onClick={toggleFav} title={favored ? 'Unfavorite — stop boosting this idea' : 'Favorite — +20 boost so this pops up more'}
+            style={{
+              padding: '5px 11px', borderRadius: 999, cursor: 'pointer',
+              background: favored ? theme.coral : '#fff',
+              color: favored ? '#fff' : theme.plum,
+              fontFamily: 'Nunito', fontSize: 11.5, fontWeight: 800,
+              boxShadow: favored ? `0 2px 0 ${theme.coralDeep}` : `0 2px 0 ${theme.peach}`,
+              display: 'flex', alignItems: 'center', gap: 4,
+            }}>
+            {favored ? '❤️ Favorited' : '🤍 Favorite'}
+          </div>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center', marginTop: 12 }}>
+          <span style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, fontWeight: 700 }}>Move to</span>
+          <input type="date" value={item.date} onChange={e => moveDate(e.target.value)}
+            style={{ ...inputStyle, width: 'auto', padding: '7px 12px', fontSize: 13 }}/>
         </div>
       </div>
 

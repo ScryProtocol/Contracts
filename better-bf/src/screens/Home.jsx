@@ -4,7 +4,7 @@
 
 import { useTheme } from '../theme.js';
 import { ideaById } from '../lib/schedule.js';
-import { dateKey, addDays, startOfWeek, fmtDate, fmtDayShort, fmtDay3 } from '../lib/dates.js';
+import { dateKey, addDays, startOfWeek, fmtDate, fmtDayShort, fmtDay3, parseDate } from '../lib/dates.js';
 import { computeStreakWeeks } from '../lib/streaks.js';
 import { getUpcomingSpecials, specialCompletionId, specialLabel } from '../lib/specials.js';
 import {
@@ -13,7 +13,7 @@ import {
 
 export function Home({ state, go, toggleDone }) {
   const theme = useTheme();
-  const { profile, schedule, completions, customIdeas, specialPlans = {} } = state;
+  const { profile, schedule, completions, customIdeas, specialPlans = {}, plannedDates = [] } = state;
   const now = new Date(); now.setHours(0,0,0,0);
   const todayKey = dateKey(now);
   const tomorrow = addDays(now, 1);
@@ -25,18 +25,31 @@ export function Home({ state, go, toggleDone }) {
   const allWeekItems = [];
   if (schedule) {
     schedule.biweekly?.forEach(b => {
-      const d = new Date(b.date);
+      const d = parseDate(b.date);
       if (d >= monStart && d <= monEnd) allWeekItems.push({ ...b, kind: 'biweekly' });
     });
     schedule.small?.forEach(s => {
-      const d = new Date(s.date);
+      const d = parseDate(s.date);
       if (d >= monStart && d <= monEnd) allWeekItems.push({ ...s, kind: 'small' });
     });
   }
+  plannedDates.forEach(p => {
+    const d = parseDate(p.date);
+    if (d >= monStart && d <= monEnd) allWeekItems.push({
+      id: p.id, date: p.date, ideaId: null, kind: 'planned', planned: p,
+    });
+  });
   allWeekItems.sort((a, b) => a.date.localeCompare(b.date));
   const weekItems = allWeekItems.map(item => {
-    const idea = ideaById(item.ideaId, customIdeas);
-    const d = new Date(item.date);
+    const idea = item.kind === 'planned'
+      ? {
+          title: item.planned.title,
+          icon: item.planned.icon || '💘',
+          duration: item.planned.time || '',
+          cost: item.planned.place || '',
+        }
+      : ideaById(item.ideaId, customIdeas);
+    const d = parseDate(item.date);
     const done = !!completions[item.id]?.done;
     const status = done ? 'done' : item.date === todayKey ? 'today' : d < now ? 'missed' : 'upcoming';
     return { ...item, idea, date: d, status };
@@ -60,7 +73,7 @@ export function Home({ state, go, toggleDone }) {
   const bigDate = schedule?.big ? {
     ...schedule.big,
     idea: ideaById(schedule.big.ideaId, customIdeas),
-    dateObj: new Date(schedule.big.date),
+    dateObj: parseDate(schedule.big.date),
     done: !!completions[schedule.big.id]?.done,
   } : null;
 
@@ -268,13 +281,13 @@ export function Home({ state, go, toggleDone }) {
                 opacity: w.status === 'done' ? 0.6 : 1,
               }}>
                 <div style={{ fontSize: 22 }}>{w.idea.icon}</div>
-                <div onClick={() => go(w.kind === 'biweekly' ? 'biweeklyDetail' : 'smallDetail', { id: w.id })} style={{ flex: 1, minWidth: 0, cursor: 'pointer' }}>
+                <div onClick={() => openItem(go, w)} style={{ flex: 1, minWidth: 0, cursor: 'pointer' }}>
                   <div style={{
                     fontFamily: '"DM Serif Display", serif', fontSize: 14, color: theme.plum, lineHeight: 1.2,
                     textDecoration: w.status === 'done' ? 'line-through' : 'none',
                   }}>{w.idea.title}</div>
                   <div style={{ fontFamily: 'Nunito', fontSize: 10, color: theme.plumLight, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 1 }}>
-                    {w.kind === 'biweekly' ? 'Biweekly date' : 'Small gesture'} · {w.idea.duration}
+                    {kindLabel(w)}{w.idea.duration ? ` · ${w.idea.duration}` : ''}
                   </div>
                 </div>
                 <div onClick={() => toggleDone(w.id)} style={{
@@ -344,7 +357,7 @@ export function Home({ state, go, toggleDone }) {
               </div>
             )}
             {tomorrowItems.map(w => w.idea && (
-              <div key={w.id} onClick={() => go(w.kind === 'biweekly' ? 'biweeklyDetail' : 'smallDetail', { id: w.id })} style={{
+              <div key={w.id} onClick={() => openItem(go, w)} style={{
                 background: '#fff', borderRadius: 14, padding: '9px 12px', cursor: 'pointer',
                 boxShadow: `0 2px 0 ${theme.peach}`,
                 display: 'flex', alignItems: 'center', gap: 11,
@@ -355,7 +368,7 @@ export function Home({ state, go, toggleDone }) {
                     {w.idea.title}
                   </div>
                   <div style={{ fontFamily: 'Nunito', fontSize: 10, color: theme.plumLight, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 1 }}>
-                    {w.kind === 'biweekly' ? 'Biweekly date' : 'Small gesture'} · {w.idea.duration}
+                    {kindLabel(w)}{w.idea.duration ? ` · ${w.idea.duration}` : ''}
                   </div>
                 </div>
                 <div style={{ fontSize: 14, color: theme.plumLight }}>›</div>
@@ -438,7 +451,7 @@ export function Home({ state, go, toggleDone }) {
                   partnerName={profile.partnerName}
                   onOpen={() => go('specialEvent', { eventId: entry.payload.id, kind: entry.payload.kind })}/>
               : <WeekItem key={entry.payload.id} item={entry.payload}
-                  onOpen={() => go(entry.payload.kind === 'biweekly' ? 'biweeklyDetail' : 'smallDetail', entry.payload)}
+                  onOpen={() => openItem(go, entry.payload)}
                   onToggle={() => toggleDone(entry.payload.id)}/>
             )}
         </div>
@@ -510,7 +523,7 @@ export function Home({ state, go, toggleDone }) {
         <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 20, color: theme.plum, margin: '0 0 8px' }}>Quick spark</h3>
         <div style={{ display: 'flex', gap: 8 }}>
           <QuickAction emoji="✨" label="AI pick" sub="Small, right now" onClick={() => go('ideas_small_ai')} primary/>
-          <QuickAction emoji="📚" label="Browse ideas" sub="Swap or add" onClick={() => go('ideas_small')}/>
+          <QuickAction emoji="📅" label="Plan a date" sub="Your own plan" onClick={() => go('planDate')}/>
         </div>
       </div>
 
@@ -572,7 +585,7 @@ function WeekItem({ item, onOpen, onToggle }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
           <div style={{ width: 8, height: 8, borderRadius: 4, background: isDone ? theme.sage : isToday ? theme.coral : theme.sand }}/>
           <div style={{ fontFamily: 'Nunito', fontSize: 10, color: theme.plumLight, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.3 }}>
-            {item.kind === 'biweekly' ? 'Biweekly date' : 'Small gesture'}
+            {kindLabel(item)}
           </div>
         </div>
         <div style={{
@@ -654,4 +667,16 @@ function specialIcon(kind) {
   if (kind === 'birthday') return '🎂';
   if (kind === 'valentines') return '🌹';
   return '💝';
+}
+
+function kindLabel(item) {
+  if (item.kind === 'planned') return 'Your date';
+  if (item.kind === 'biweekly') return 'Biweekly date';
+  return 'Small gesture';
+}
+
+function openItem(go, w) {
+  if (w.kind === 'planned') go('planDate', { plannedId: w.id });
+  else if (w.kind === 'biweekly') go('biweeklyDetail', { id: w.id });
+  else go('smallDetail', { id: w.id });
 }

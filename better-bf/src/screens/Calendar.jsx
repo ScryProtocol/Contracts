@@ -10,13 +10,13 @@
 import { useState } from 'react';
 import { useTheme } from '../theme.js';
 import { ideaById } from '../lib/schedule.js';
-import { dateKey, addDays, startOfWeek, fmtDate, fmtDay3 } from '../lib/dates.js';
+import { dateKey, addDays, startOfWeek, fmtDate, fmtDay3, parseDate } from '../lib/dates.js';
 import { getUpcomingSpecials } from '../lib/specials.js';
 import { Blob, BackBtn } from '../components/primitives.jsx';
 
 export function Calendar({ state, go, toggleDone }) {
   const theme = useTheme();
-  const { schedule, completions, customIdeas, profile } = state;
+  const { schedule, completions, customIdeas, profile, plannedDates = [] } = state;
   const [selectedDay, setSelectedDay] = useState(null);
 
   const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -39,6 +39,11 @@ export function Calendar({ state, go, toggleDone }) {
     schedule.biweekly?.forEach(b => (itemsByDay[b.date] ||= []).push({ ...b, kind: 'biweekly' }));
     schedule.small?.forEach(s => (itemsByDay[s.date] ||= []).push({ ...s, kind: 'small' }));
   }
+  plannedDates.forEach(p => {
+    (itemsByDay[p.date] ||= []).push({
+      id: p.id, date: p.date, ideaId: null, kind: 'planned', planned: p,
+    });
+  });
 
   // Specials that fall within the 28-day window
   const specialsByDay = {};
@@ -78,6 +83,7 @@ export function Calendar({ state, go, toggleDone }) {
           <LegendDot color={theme.coral} label="Big date"/>
           <LegendDot color={theme.rose} label="Biweekly"/>
           <LegendDot color={theme.plumLight} label="Small"/>
+          <LegendDot color={theme.coralDeep} label="Yours"/>
         </div>
       </div>
 
@@ -107,6 +113,7 @@ export function Calendar({ state, go, toggleDone }) {
             const hasBig = kindOf('big');
             const hasBi = kindOf('biweekly');
             const hasSmall = kindOf('small');
+            const hasPlanned = kindOf('planned');
 
             return (
               <div key={cell.key} onClick={() => setSelectedDay(isSelected ? null : cell.key)} style={{
@@ -163,6 +170,7 @@ export function Calendar({ state, go, toggleDone }) {
                 <div style={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'flex-end' }}>
                   {hasBig && <div style={{ width: 8, height: 8, borderRadius: 4, background: isSelected ? '#fff' : theme.coral }}/>}
                   {hasBi && <div style={{ width: 6, height: 6, borderRadius: 3, background: isSelected ? '#fff' : theme.rose }}/>}
+                  {hasPlanned && <div style={{ width: 7, height: 7, borderRadius: 3.5, background: isSelected ? '#fff' : theme.coralDeep, border: isSelected ? 'none' : `1.5px solid ${theme.cream}` }}/>}
                   {hasSmall && items.filter(i => i.kind === 'small').slice(0, 3).map((_, j) => (
                     <div key={j} style={{ width: 4, height: 4, borderRadius: 2, background: isSelected ? '#fff' : theme.plumLight }}/>
                   ))}
@@ -181,7 +189,7 @@ export function Calendar({ state, go, toggleDone }) {
       {selectedDay && (
         <div style={{ padding: '16px 18px 0', position: 'relative', zIndex: 2 }}>
           <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum, margin: 0, lineHeight: 1.1 }}>
-            {fmtDay3[new Date(selectedDay).getDay()]}, {fmtDate(new Date(selectedDay))}
+            {fmtDay3[parseDate(selectedDay).getDay()]}, {fmtDate(parseDate(selectedDay))}
             {selectedDay === todayKey && (
               <span style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.coral, fontWeight: 800, marginLeft: 8, textTransform: 'uppercase' }}>· today</span>
             )}
@@ -225,7 +233,12 @@ export function Calendar({ state, go, toggleDone }) {
           ) : (
             <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
               {selectedItems.map(item => {
-                const idea = ideaById(item.ideaId, customIdeas);
+                const idea = item.kind === 'planned'
+                  ? {
+                      title: item.planned.title,
+                      icon: item.planned.icon || '💘',
+                    }
+                  : ideaById(item.ideaId, customIdeas);
                 if (!idea) return null;
                 const done = !!completions[item.id]?.done;
                 return (
@@ -239,6 +252,7 @@ export function Calendar({ state, go, toggleDone }) {
                     <div onClick={() => {
                       if (item.kind === 'big') go('bigdate');
                       else if (item.kind === 'biweekly') go('biweeklyDetail', { id: item.id });
+                      else if (item.kind === 'planned') go('planDate', { plannedId: item.id });
                       else go('smallDetail', { id: item.id });
                     }} style={{ flex: 1, minWidth: 0, cursor: 'pointer' }}>
                       <div style={{
@@ -246,7 +260,7 @@ export function Calendar({ state, go, toggleDone }) {
                         textDecoration: done ? 'line-through' : 'none',
                       }}>{idea.title}</div>
                       <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                        {item.kind === 'big' ? 'Big date ✨' : item.kind === 'biweekly' ? 'Biweekly' : 'Small'}
+                        {item.kind === 'big' ? 'Big date ✨' : item.kind === 'biweekly' ? 'Biweekly' : item.kind === 'planned' ? 'Your date 💘' : 'Small'}
                       </div>
                     </div>
                     <div onClick={() => toggleDone(item.id)} style={{

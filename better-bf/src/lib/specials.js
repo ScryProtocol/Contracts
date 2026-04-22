@@ -5,13 +5,13 @@
 // gives us a clean countdown. Year-over-year we can derive ages / anniversary
 // milestones.
 
-import { MS_DAY } from './dates.js';
+import { MS_DAY, parseDate } from './dates.js';
 
 // Returns a Date for the next occurrence of the given ISO date's MM-DD.
 // Returns null for empty / unparseable input.
 export function nextOccurrenceOf(isoDateStr, from = new Date()) {
   if (!isoDateStr) return null;
-  const src = new Date(isoDateStr);
+  const src = parseDate(isoDateStr);
   if (isNaN(src.getTime())) return null;
   const base = new Date(from); base.setHours(0, 0, 0, 0);
   const candidate = new Date(base.getFullYear(), src.getMonth(), src.getDate());
@@ -30,7 +30,7 @@ export function daysUntil(d, from = new Date()) {
 // (so a 1995 birthday celebrated in 2026 returns 31).
 export function yearsOnNext(isoDateStr, nextOccur) {
   if (!isoDateStr || !nextOccur) return null;
-  const src = new Date(isoDateStr);
+  const src = parseDate(isoDateStr);
   if (isNaN(src.getTime())) return null;
   const diff = nextOccur.getFullYear() - src.getFullYear();
   return diff >= 0 ? diff : null;
@@ -89,27 +89,58 @@ export function specialCompletionId(eventId) {
   return eventId ? `sp_${eventId}` : '';
 }
 
-// Generates a prep checklist from the idea's title keywords. This is a
-// heuristic — if the idea mentions a hotel, remind to book it, etc.
+// Generates a prep checklist tailored to the special-event idea. Pulls from
+// both title and tags so the items are specific (hotel, cake, letter, etc.)
+// rather than generic reminders. If the idea ships a hand-authored
+// `checklist` (array of strings), use that instead of inferring from tags.
 export function specialPrepChecklist(idea, evt) {
-  const base = [
-    { label: 'Block the date; don\'t schedule anything else', done: false },
-    { label: 'Pick the main idea (you\'re here)', done: false },
-  ];
-  const t = (idea?.title || '').toLowerCase();
-  const d = idea?.prepDays || 14;
-
-  if (/trip|weekend|getaway|b&b|overnight|inn/.test(t)) {
-    base.push({ label: 'Book the hotel / inn', done: false });
-    base.push({ label: 'Plan transport', done: false });
+  if (Array.isArray(idea?.checklist) && idea.checklist.length > 0) {
+    return idea.checklist.map(label => ({ label, done: false }));
   }
-  if (/restaurant|dinner|chef|omakase/.test(t))           base.push({ label: 'Make the reservation', done: false });
-  if (/concert|show|theater|artist/.test(t))              base.push({ label: 'Buy tickets (check seating)', done: false });
-  if (/scavenger|memory|letter|note|book/.test(t))        base.push({ label: 'Write / prep the notes', done: false });
-  if (/jewelry|gift|necklace|commission|art/.test(t))     base.push({ label: 'Order / pick up the gift', done: false });
-  if (evt.kind === 'birthday')                            base.push({ label: 'Order the cake', done: false });
+  const t = (idea?.title || '').toLowerCase();
+  const tags = (idea?.tags || []).map(x => x.toLowerCase());
+  const has = (re) => re.test(t) || tags.some(tag => re.test(tag));
+  const items = [];
 
-  base.push({ label: 'Confirm day-of timing with her (or keep it a surprise)', done: false });
-  base.push({ label: `Plan to start prep ~${d} days before`, done: false });
-  return base;
+  if (has(/\btrip\b|\bweekend\b|\bgetaway\b|\bb&b\b|\bovernight\b|\binn\b|\bcabin\b|\bglamping\b/)) {
+    items.push('Book the hotel / inn');
+    items.push('Plan transport and packing');
+  }
+  if (has(/restaurant|\bdinner\b|\bchef\b|omakase|tasting menu|rooftop|trattoria|\bsushi\b/))
+    items.push('Make the reservation (and reconfirm a week out)');
+  if (has(/concert|\bshow\b|\btheater\b|\bopera\b|artist|comedy|musical|ballet/))
+    items.push('Buy tickets — check the seating');
+  if (has(/workshop|\bclass\b|lesson|ceramic|pottery|cooking class/))
+    items.push('Book the class (2 spots, pay deposit)');
+  if (has(/scavenger|memory|letter|\bnote\b|\bbook\b|journal|photo album/))
+    items.push('Write / prep the notes or mementos');
+  if (has(/jewelry|necklace|commission|\bart\b|perfume|\bgift\b|custom/))
+    items.push('Order / pick up the gift');
+  if (has(/\bflower\b|flowers|peonies|tulips|roses|bouquet/))
+    items.push('Order fresh flowers for day-of');
+  if (has(/\bspa\b|massage/))
+    items.push('Book spa or treatments');
+  if (has(/picnic|\bhike\b|hiking|\bbeach\b|outdoors/))
+    items.push('Check the forecast; pack the kit');
+  if (has(/\bcook\b|\bbake\b|dinner at home/)) {
+    items.push('Shop for ingredients ahead of time');
+    items.push('Prep what you can the day before');
+  }
+
+  if (evt.kind === 'birthday') items.push('Order the cake');
+  if (evt.kind === 'anniversary' && !has(/letter|note|photo/))
+    items.push('Write her a note about the year');
+
+  // Always-useful closers
+  const d = idea?.prepDays || 14;
+  items.push(`Start prep ~${d} days before`);
+  items.push('Block the date on your calendar');
+
+  // Fallback in case the idea matched nothing specific
+  if (items.length <= 2) {
+    items.unshift('Pick the exact spot and time');
+    items.unshift('Clear the evening — no other plans');
+  }
+
+  return items.map(label => ({ label, done: false }));
 }

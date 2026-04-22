@@ -16,16 +16,16 @@ import { rankIdeas } from './scoring.js';
 import { getCadence } from './cadence.js';
 import { MS_DAY, dateKey, addDays, monthKey, startOfWeek } from './dates.js';
 
-export function generateSchedule(profile, customIdeas, startDate = new Date(), blacklist = [], budget = 'unlimited', smallCadence = 'light') {
+export function generateSchedule(profile, customIdeas, startDate = new Date(), blacklist = [], budget = 'unlimited', smallCadence = 'light', favorites = []) {
   const pool = {
     big:      [...SEED_IDEAS.big,      ...(customIdeas?.big || [])],
     biweekly: [...SEED_IDEAS.biweekly, ...(customIdeas?.biweekly || [])],
     small:    [...SEED_IDEAS.small,    ...(customIdeas?.small || [])],
   };
   const ranked = {
-    big:      rankIdeas(pool.big,      profile, blacklist, { budget, scope: 'big' }),
-    biweekly: rankIdeas(pool.biweekly, profile, blacklist, { budget, scope: 'biweekly' }),
-    small:    rankIdeas(pool.small,    profile, blacklist, { budget, scope: 'small' }),
+    big:      rankIdeas(pool.big,      profile, blacklist, { budget, scope: 'big',      favorites }),
+    biweekly: rankIdeas(pool.biweekly, profile, blacklist, { budget, scope: 'biweekly', favorites }),
+    small:    rankIdeas(pool.small,    profile, blacklist, { budget, scope: 'small',    favorites }),
   };
 
   const mk = monthKey(startDate);
@@ -79,33 +79,113 @@ export function generateSchedule(profile, customIdeas, startDate = new Date(), b
   return { monthKey: mk, big, biweekly, small, generatedAt: Date.now() };
 }
 
-// Random pick from ideas that actually match her profile (score > 0) and
-// haven't been used yet. Falls back to any unused idea if nothing scored
-// positively (e.g. profile empty on first run).
+// Weighted random pick: higher-scored ideas (favorites, strong profile matches)
+// get picked more often, but not overwhelmingly. Weight = score + 1 so a
+// favorited idea (+20) is ~21× more likely than an unmatched one (+0), and a
+// strong profile match (+6) is ~7× more likely. Gentle enough that the plan
+// still feels varied across regenerations.
 function pickScoredRandom(ranked, used) {
   const matched = ranked.filter(i => !used.has(i.id) && i._score > 0);
-  if (matched.length > 0) return matched[Math.floor(Math.random() * matched.length)];
+  if (matched.length > 0) return weightedPick(matched);
   const anyUnused = ranked.filter(i => !used.has(i.id));
   if (anyUnused.length > 0) return anyUnused[Math.floor(Math.random() * anyUnused.length)];
   return null;
 }
 
-// Derives a prep checklist for a big date from the idea's title keywords.
-// Keeps the list short but useful — just the things you'd actually forget.
+function weightedPick(items) {
+  const weights = items.map(i => i._score > 0 ? i._score + 1 : 0);
+  const total = weights.reduce((a, b) => a + b, 0);
+  if (total <= 0) return items[Math.floor(Math.random() * items.length)];
+  let r = Math.random() * total;
+  for (let i = 0; i < items.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return items[i];
+  }
+  return items[items.length - 1];
+}
+
+// Derives a prep checklist tailored to the specific idea — matches against
+// both the title and the tag pool so items reflect what the idea actually
+// requires (book the class vs. shop ingredients vs. pack a blanket), not
+// just generic "confirm with her" filler. If the idea ships a hand-authored
+// `checklist` (array of strings), use that instead of inferring from tags.
 export function defaultChecklist(idea) {
-  const base = [
-    { label: 'Block the date on your calendar', done: false },
-    { label: 'Confirm with her', done: false },
-  ];
-  const title = idea.title.toLowerCase();
-  if (title.includes('class'))                          base.push({ label: 'Book the class (2 spots)', done: false });
-  if (/jazz|music|comedy/.test(title))                  base.push({ label: 'Book tickets', done: false });
-  if (/dinner|italian|sushi/.test(title))               base.push({ label: 'Make dinner reservation', done: false });
-  if (/cook|pasta|pizza/.test(title))                   base.push({ label: 'Shop for ingredients', done: false });
-  if (/picnic|hike|road trip/.test(title))              base.push({ label: 'Pack essentials + snacks', done: false });
-  if (/spa|bath/.test(title))                           base.push({ label: 'Pick up supplies', done: false });
-  base.push({ label: 'Pick up flowers or small gift', done: false });
-  return base;
+  if (Array.isArray(idea?.checklist) && idea.checklist.length > 0) {
+    return idea.checklist.map(label => ({ label, done: false }));
+  }
+  const t = (idea?.title || '').toLowerCase();
+  const tags = (idea?.tags || []).map(x => x.toLowerCase());
+  const has = (re) => re.test(t) || tags.some(tag => re.test(tag));
+  // Is this idea happening at home? Judge from the title — tags like
+  // "quiet nights in" and "cooking together" can be profile-match signals
+  // rather than activity-location markers.
+  const atHome =
+    /\bat home\b|homemade|\bnight in\b|\bdiy\b|\bin bed\b|takeout|brunch-in|pizza night|pancake/.test(t)
+    || tags.includes('takeout')
+    || tags.includes('homemade pizza');
+  // Is the activity itself a cooking activity?
+  const cookIdea =
+    /\bcook\b|\bbake\b|homemade|cook-off|brunch-in|pancake|pizza night|\bjam\b|shortcake|dumpling-making|cooking class|sourdough/.test(t)
+    || (tags.includes('cook') && /make|cook|bake|prep/.test(t))
+    || tags.includes('homemade pizza');
+  const items = [];
+
+  // Venue / booking tasks
+  if (has(/workshop|\bclass\b|lesson|paint[- ]your[- ]own|pottery|ceramic|candle[- ]making|arrangement|dumpling-making|sourdough|cooking class|tea ceremony|perfume|framing/))
+    items.push('Book the class — pay the deposit, confirm 2 spots');
+  if (!atHome && has(/jazz|concert|\btheater\b|opera|comedy|improv|karaoke|musical|bollywood|live music|\bshow\b/))
+    items.push('Buy the tickets (check the seating)');
+  if (!atHome && has(/omakase|tasting menu|trattoria|sushi|thali|ramen|taqueria|rooftop dinner|\bdinner\b|\bbrunch\b|\blunch\b/))
+    items.push('Make the reservation');
+  if (has(/\bspa\b|massage/))
+    items.push('Book the spa passes');
+  if (has(/\bweekend\b|\bovernight\b|\bglamping\b|\bb&b\b|\binn\b|\bcabin\b|\bgetaway\b|\broad trip\b|\bday trip\b/)) {
+    items.push('Book the place to stay');
+    items.push('Plan the drive + a playlist');
+    items.push('Pack the overnight bag');
+  }
+  if (has(/winery|vineyard|\bfarm\b|u[- ]pick|\bberry\b|berries|flower farm|farmer's market|\bmarket\b/))
+    items.push('Check hours and directions before heading out');
+  if (has(/museum|gallery|observatory|botanical|exhibit/))
+    items.push('Check hours / book timed-entry tickets');
+
+  // Active day prep
+  if (has(/\bhike\b|hiking|kayak|snorkel|\bbike\b|horseback|\byoga\b|\btrail\b|\bsunrise\b|outdoors/))
+    items.push('Check the weather and dress for it');
+  if (has(/picnic|\bhike\b|hiking|\bbeach\b|snorkel|stargaz|kayak/))
+    items.push('Pack blanket, water, and snacks');
+  if (has(/\broad trip\b|long drive|\bday trip\b/))
+    items.push('Fill the tank, grab road snacks');
+
+  // Cooking / at-home — only when the idea actually involves cooking, not
+  // just when a tag like "pasta" appears as a preference signal
+  if (cookIdea) {
+    items.push('Shop for ingredients the day before');
+    items.push('Do the prep chopping ahead of time');
+  }
+
+  // Atmosphere & drinks
+  if (has(/\bwine\b|cocktail|mezcal|\bsake\b|margarita/))
+    items.push("Pick up a bottle she'll like");
+  if (has(/cheese plates|\bcheese\b|charcuterie/))
+    items.push('Build the cheese / charcuterie board');
+  if (has(/\bcandle\b|candlelit|vinyl|board game|\bmovie\b|quiet nights in|\bbath\b|puzzle/))
+    items.push('Set the mood — playlist, lights, phones away');
+
+  // Flowers or gift
+  if (has(/\bflower\b|flowers|peonies|tulips|roses|bouquet/))
+    items.push('Grab fresh flowers on the way');
+  else if (has(/\bgift\b|perfume|commission|jewelry|silk|art print/))
+    items.push('Pick up the gift and write a note');
+
+  // Fallback if the idea didn't match anything concrete
+  if (items.length === 0) {
+    items.push('Pick the exact spot and time');
+    items.push('Clear the evening — no other plans');
+    items.push("Grab something small she'll love on the way");
+  }
+
+  return items.map(label => ({ label, done: false }));
 }
 
 // Resolve an idea id back to the full idea object by searching every pool

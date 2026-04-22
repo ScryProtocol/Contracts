@@ -30,7 +30,8 @@ export function SpecialEventScreen({ state, setState, go, eventId, kind }) {
              : kind === 'anniversary' ? SPECIAL_IDEAS.anniversary
              : SPECIAL_IDEAS.valentines;
   const blacklist = state.blacklist || [];
-  const ranked = useMemo(() => rankIdeas(pool, profile, blacklist), [profile, kind, blacklist.length]);
+  const favorites = state.favorites || [];
+  const ranked = useMemo(() => rankIdeas(pool, profile, blacklist, { favorites }), [profile, kind, blacklist.length, favorites.length]);
 
   const [mode, setMode] = useState(plan?.ideaId ? 'plan' : 'pick');
   const pickedIdea = plan?.ideaId ? ideaById(plan.ideaId, {}) : null;

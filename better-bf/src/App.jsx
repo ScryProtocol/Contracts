@@ -27,6 +27,7 @@ import { Streaks }             from './screens/Streaks.jsx';
 import { Profile }             from './screens/Profile.jsx';
 import { Journal }             from './screens/Journal.jsx';
 import { Settings }            from './screens/Settings.jsx';
+import { PlanDate }            from './screens/PlanDate.jsx';
 
 export default function App() {
   const [state, setStateRaw] = useState(DEFAULT_STATE);
@@ -76,7 +77,7 @@ export default function App() {
   const regenerate = () => {
     setState(prev => ({
       ...prev,
-      schedule: generateSchedule(prev.profile, prev.customIdeas, new Date(), prev.blacklist || [], prev.settings?.budget, prev.settings?.smallCadence),
+      schedule: generateSchedule(prev.profile, prev.customIdeas, new Date(), prev.blacklist || [], prev.settings?.budget, prev.settings?.smallCadence, prev.favorites || []),
     }));
     go('home');
   };
@@ -86,7 +87,7 @@ export default function App() {
       ...prev,
       profile,
       onboarded: true,
-      schedule: generateSchedule(profile, prev.customIdeas, new Date(), prev.blacklist || [], prev.settings?.budget, prev.settings?.smallCadence),
+      schedule: generateSchedule(profile, prev.customIdeas, new Date(), prev.blacklist || [], prev.settings?.budget, prev.settings?.smallCadence, prev.favorites || []),
     }));
     setScreen('home');
   };
@@ -134,7 +135,7 @@ export default function App() {
       onDone={(profile) => {
         setState(prev => ({
           ...prev, profile,
-          schedule: generateSchedule(profile, prev.customIdeas, new Date(), prev.blacklist || [], prev.settings?.budget, prev.settings?.smallCadence),
+          schedule: generateSchedule(profile, prev.customIdeas, new Date(), prev.blacklist || [], prev.settings?.budget, prev.settings?.smallCadence, prev.favorites || []),
         }));
         setScreen('profile');
       }}/>;
@@ -171,6 +172,8 @@ export default function App() {
     content = <Journal state={state} setState={setState} go={go}/>;
   } else if (screen === 'settings') {
     content = <Settings state={state} setState={setState} go={go} regenerate={regenerate}/>;
+  } else if (screen === 'planDate') {
+    content = <PlanDate state={state} setState={setState} go={go} plannedId={screenArgs.plannedId}/>;
   } else {
     content = <Home state={state} go={go} toggleDone={toggleDone}/>;
   }

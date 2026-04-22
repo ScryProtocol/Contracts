@@ -30,7 +30,7 @@ export function matchCount(tags, list) {
   return n;
 }
 
-export function scoreIdea(idea, profile) {
+export function scoreIdea(idea, profile, favorites = []) {
   const { loves, likes, dislikes } = flattenProfile(profile);
   const ll = profile.loveLanguages || [];
   let score = 0;
@@ -38,6 +38,7 @@ export function scoreIdea(idea, profile) {
   score += matchCount(idea.tags, likes) * 1;
   score -= matchCount(idea.tags, dislikes) * 5;
   score += matchCount(idea.tags, ll) * 2;
+  if (favorites.includes(idea.id)) score += 20;
   return score;
 }
 
@@ -50,9 +51,10 @@ export function scoreIdea(idea, profile) {
 // something to schedule (better a pricey idea than no idea).
 export function rankIdeas(ideas, profile, blacklist = [], opts = {}) {
   const bl = new Set(blacklist);
+  const favs = opts.favorites || [];
   const scored = ideas
     .filter(i => !bl.has(i.id))
-    .map(i => ({ ...i, _score: scoreIdea(i, profile) }))
+    .map(i => ({ ...i, _score: scoreIdea(i, profile, favs) }))
     .filter(i => i._score >= 0)
     .sort((a, b) => b._score - a._score || (Math.random() - 0.5));
 

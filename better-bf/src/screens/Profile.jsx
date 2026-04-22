@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import { useTheme } from '../theme.js';
 import { PRESETS, LOVE_LANGUAGES } from '../data/presets.js';
-import { fmtDate } from '../lib/dates.js';
+import { fmtDate, parseDate } from '../lib/dates.js';
 import { getUpcomingSpecials, specialCompletionId, specialLabel } from '../lib/specials.js';
 import {
   Blob, Btn, Chip, PartnerAvatar, inputStyle,
@@ -50,8 +50,8 @@ export function Profile({ state, setState, go }) {
     update(c => ({ ...c, [kind]: c[kind].filter(x => x !== item) }));
   };
 
-  const birthdayStr = state.profile.birthday ? fmtDate(new Date(state.profile.birthday)) : '—';
-  const anniversaryStr = state.profile.anniversary ? fmtDate(new Date(state.profile.anniversary)) : '—';
+  const birthdayStr = state.profile.birthday ? fmtDate(parseDate(state.profile.birthday)) : '—';
+  const anniversaryStr = state.profile.anniversary ? fmtDate(parseDate(state.profile.anniversary)) : '—';
 
   return (
     <div style={{ height: '100%', overflowY: 'auto', background: theme.cream, position: 'relative' }}>

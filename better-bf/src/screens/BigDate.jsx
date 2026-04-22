@@ -6,9 +6,9 @@
 import { useTheme } from '../theme.js';
 import { ideaById, defaultChecklist } from '../lib/schedule.js';
 import { flattenProfile } from '../lib/scoring.js';
-import { fmtDate, fmtDayShort } from '../lib/dates.js';
+import { fmtDate, fmtDayShort, parseDate } from '../lib/dates.js';
 import {
-  Blob, Sparkle, Heart, Btn, BackBtn, Chip, pillStyle,
+  Blob, Sparkle, Heart, Btn, BackBtn, Chip, pillStyle, inputStyle,
 } from '../components/primitives.jsx';
 import { EmptyScreen } from '../components/EmptyScreen.jsx';
 
@@ -18,8 +18,16 @@ export function BigDateScreen({ state, setState, go }) {
   if (!s) return <EmptyScreen go={go} msg="No big date planned yet."/>;
   const idea = ideaById(s.ideaId, state.customIdeas);
   if (!idea) return <EmptyScreen go={go} msg="Idea missing."/>;
-  const d = new Date(s.date);
+  const d = parseDate(s.date);
   const done = !!state.completions[s.id]?.done;
+  const favored = (state.favorites || []).includes(idea.id);
+  const toggleFav = () => {
+    setState(prev => {
+      const favs = prev.favorites || [];
+      const next = favs.includes(idea.id) ? favs.filter(x => x !== idea.id) : [...favs, idea.id];
+      return { ...prev, favorites: next };
+    });
+  };
   const checks = state.bigChecklist[s.id] || s.checklist || defaultChecklist(idea);
   const { loves } = flattenProfile(state.profile);
 
@@ -36,6 +44,14 @@ export function BigDateScreen({ state, setState, go }) {
     const next = [...checks];
     next[i] = { ...next[i], done: !next[i].done };
     setState(prev => ({ ...prev, bigChecklist: { ...prev.bigChecklist, [s.id]: next } }));
+  };
+
+  const moveDate = (newDate) => {
+    if (!newDate) return;
+    setState(prev => ({
+      ...prev,
+      schedule: { ...prev.schedule, big: { ...prev.schedule.big, date: newDate } },
+    }));
   };
 
   const swap = () => go('swapPicker', { scope: 'big', currentIdeaId: s.ideaId, bigId: s.id });
@@ -90,10 +106,25 @@ export function BigDateScreen({ state, setState, go }) {
           <p style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plumLight, lineHeight: 1.5, margin: 0 }}>
             {idea.blurb}
           </p>
-          <div style={{ display: 'flex', gap: 5, marginTop: 12, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 5, marginTop: 12, flexWrap: 'wrap', alignItems: 'center' }}>
             <Chip>⏱ {idea.duration}</Chip>
             <Chip>💰 {idea.cost}</Chip>
             {loves.length > 0 && <Chip color={theme.mint}>✨ Matched to her</Chip>}
+            <div onClick={toggleFav} title={favored ? 'Unfavorite — stop boosting this idea' : 'Favorite — +20 boost so this pops up more'}
+              style={{
+                padding: '4px 10px', borderRadius: 999, cursor: 'pointer',
+                background: favored ? theme.coral : '#fff',
+                color: favored ? '#fff' : theme.plum,
+                fontFamily: 'Nunito', fontSize: 11, fontWeight: 800,
+                boxShadow: favored ? `0 2px 0 ${theme.coralDeep}` : `0 2px 0 ${theme.peach}`,
+              }}>
+              {favored ? '❤️ Favorited' : '🤍 Favorite'}
+            </div>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12 }}>
+            <span style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, fontWeight: 700 }}>Move to</span>
+            <input type="date" value={s.date} onChange={e => moveDate(e.target.value)}
+              style={{ ...inputStyle, width: 'auto', padding: '7px 12px', fontSize: 13, background: theme.sand }}/>
           </div>
         </div>
       </div>

@@ -24,7 +24,7 @@ export function SwapPicker({ state, setState, go, scope, currentIdeaId, swapId, 
 
   // Exclude current idea + blacklist from suggestions, respect budget for scope
   const excludedSet = new Set([currentIdeaId, ...blacklist]);
-  const ranked = rankIdeas(pool, profile, [...excludedSet], { budget: budgetId, scope }).slice(0, 5);
+  const ranked = rankIdeas(pool, profile, [...excludedSet], { budget: budgetId, scope, favorites: state.favorites || [] }).slice(0, 5);
 
   // If nothing ranks, pad with random non-excluded picks
   if (ranked.length < 5) {
