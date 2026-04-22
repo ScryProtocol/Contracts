@@ -34,7 +34,7 @@ export function SpecialEventScreen({ state, setState, go, eventId, kind }) {
   const ranked = useMemo(() => rankIdeas(pool, profile, blacklist, { favorites }), [profile, kind, blacklist.length, favorites.length]);
 
   const [mode, setMode] = useState(plan?.ideaId ? 'plan' : 'pick');
-  const pickedIdea = plan?.ideaId ? ideaById(plan.ideaId, {}) : null;
+  const pickedIdea = plan?.ideaId ? ideaById(plan.ideaId, state.customIdeas) : null;
   const completionId = evt ? specialCompletionId(evt.id) : '';
   const done = completionId ? !!state.completions?.[completionId]?.done : false;
 

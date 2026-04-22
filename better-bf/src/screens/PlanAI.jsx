@@ -1,0 +1,298 @@
+// AI plan-my-month flow. One Claude call generates every custom idea for
+// the next 4 weeks — 3 options each for big, biweekly, and any upcoming
+// special, plus a full set of small-gesture ideas. The user picks one
+// option per big/biweekly/special slot; small gestures get auto-filled.
+//
+// When the user confirms, the picks become the active schedule: chosen
+// ideas are saved into customIdeas (so they survive rerenders), the
+// schedule is rebuilt from those picks, and special picks flow into
+// specialPlans[] the same way the Special-event screen would have written
+// them.
+
+import { useState, useEffect } from 'react';
+import { useTheme } from '../theme.js';
+import { generateAIPlan } from '../lib/ai.js';
+import { buildScheduleFromPicks, defaultChecklist } from '../lib/schedule.js';
+import { getUpcomingSpecials, specialLabel, specialPrepChecklist } from '../lib/specials.js';
+import { DEFAULT_BUDGET } from '../lib/budget.js';
+import { DEFAULT_CADENCE } from '../lib/cadence.js';
+import { fmtDate, fmtDayShort } from '../lib/dates.js';
+import {
+  Blob, Sparkle, Btn, BackBtn, pillStyle,
+} from '../components/primitives.jsx';
+
+export function PlanAI({ state, setState, go }) {
+  const theme = useTheme();
+  const { profile } = state;
+
+  const budget = state.settings?.budget || DEFAULT_BUDGET;
+  const smallCadence = state.settings?.smallCadence || DEFAULT_CADENCE;
+  const specials = getUpcomingSpecials(profile).filter(e => e.daysUntil >= 0 && e.daysUntil <= 30);
+
+  const [status, setStatus] = useState('loading');  // 'loading' | 'picking' | 'saving' | 'error'
+  const [error, setError] = useState(null);
+  const [plan, setPlan] = useState(null);
+  // picks = { big: idea, biweekly0: idea, biweekly1: idea, special_<id>: idea }
+  const [picks, setPicks] = useState({});
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setStatus('loading');
+      setError(null);
+      const { plan, error } = await generateAIPlan({ profile, budget, smallCadence, specials });
+      if (cancelled) return;
+      if (error) {
+        setError(error);
+        setStatus('error');
+        return;
+      }
+      setPlan(plan);
+      setStatus('picking');
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const partnerName = profile?.partnerName || 'her';
+
+  // Required picks: big + 2 biweekly slots + one per special
+  const requiredKeys = ['big', 'biweekly0', 'biweekly1', ...specials.map(s => `special_${s.id}`)];
+  const allPicked = requiredKeys.every(k => picks[k]);
+
+  const confirm = () => {
+    if (!plan || !allPicked) return;
+    setStatus('saving');
+
+    const bigIdea = picks.big;
+    const biweeklyIdeas = [picks.biweekly0, picks.biweekly1];
+    const smallIdeas = plan.small;
+
+    // Persist chosen + small ideas as customs, then rebuild the schedule
+    // using only the explicit picks + the small pool.
+    setState(prev => {
+      const customBig = [...(prev.customIdeas?.big || []), bigIdea];
+      const customBi = [...(prev.customIdeas?.biweekly || []), ...biweeklyIdeas];
+      const customSm = [...(prev.customIdeas?.small || []), ...smallIdeas];
+
+      const schedule = buildScheduleFromPicks({
+        bigIdea, biweeklyIdeas, smallIdeas, smallCadence,
+        startDate: new Date(),
+      });
+
+      // Specials — write picked idea into specialPlans with a prep checklist
+      const newSpecialPlans = { ...(prev.specialPlans || {}) };
+      for (const s of specials) {
+        const pick = picks[`special_${s.id}`];
+        if (!pick) continue;
+        // Merge into customIdeas so ideaById can later resolve it elsewhere
+        customSm.push(pick);  // stash alongside — specialPlans only needs the id
+        newSpecialPlans[s.id] = {
+          ideaId: pick.id,
+          checklist: specialPrepChecklist(pick, s),
+          notes: newSpecialPlans[s.id]?.notes || '',
+          locked: false,
+        };
+      }
+
+      return {
+        ...prev,
+        customIdeas: { big: customBig, biweekly: customBi, small: customSm },
+        schedule,
+        specialPlans: newSpecialPlans,
+      };
+    });
+    go('home');
+  };
+
+  return (
+    <div style={{ height: '100%', overflowY: 'auto', background: theme.cream, position: 'relative' }}>
+      <Blob color={theme.rose} size={240} style={{ position: 'absolute', top: -100, right: -80, opacity: 0.3 }}/>
+      <Blob color={theme.butter} size={180} style={{ position: 'absolute', top: 300, left: -60, opacity: 0.35 }}/>
+
+      <div style={{ padding: '28px 18px 0', display: 'flex', alignItems: 'center', gap: 10, position: 'relative', zIndex: 2 }}>
+        <BackBtn onClick={() => go('home')}/>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.coral, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8 }}>
+            ✨ AI plan · next 4 weeks
+          </div>
+          <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 24, color: theme.plum, margin: 0, lineHeight: 1.1 }}>
+            Plan with <span style={{ fontStyle: 'italic', color: theme.coral }}>{partnerName}</span> in mind
+          </h1>
+        </div>
+      </div>
+
+      {status === 'loading' && <LoadingBlock theme={theme} partnerName={partnerName}/>}
+      {status === 'error' && <ErrorBlock theme={theme} error={error} onRetry={() => go('planAI')}/>}
+
+      {status === 'picking' && plan && (
+        <div style={{ padding: '16px 18px 0', position: 'relative', zIndex: 2 }}>
+          <div style={{
+            background: `linear-gradient(135deg, ${theme.lavender || theme.rose}, ${theme.rose})`,
+            borderRadius: 16, padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 9,
+            color: theme.plum, marginBottom: 14,
+          }}>
+            <div style={{ fontSize: 20 }}>🧠</div>
+            <div style={{ flex: 1, fontFamily: 'Nunito', fontSize: 12, lineHeight: 1.3, fontWeight: 700 }}>
+              Pick one per slot — small gestures fill in automatically.
+            </div>
+          </div>
+
+          <SlotPicker theme={theme} label="Big date · monthly highlight" emoji="🌹"
+            options={plan.big} selectedId={picks.big?.id}
+            onSelect={(idea) => setPicks(p => ({ ...p, big: idea }))}/>
+
+          <SlotPicker theme={theme} label="First biweekly · ~1 week out" emoji="💖"
+            options={plan.biweekly} selectedId={picks.biweekly0?.id}
+            onSelect={(idea) => setPicks(p => ({ ...p, biweekly0: idea }))}/>
+
+          <SlotPicker theme={theme} label="Second biweekly · ~3 weeks out" emoji="💫"
+            options={plan.biweekly} selectedId={picks.biweekly1?.id}
+            onSelect={(idea) => setPicks(p => ({ ...p, biweekly1: idea }))}/>
+
+          {specials.map(s => {
+            const opts = plan.specials?.[s.id] || [];
+            if (opts.length === 0) return null;
+            return (
+              <SlotPicker key={s.id} theme={theme}
+                label={`${specialLabel(s, partnerName)} · ${fmtDayShort[s.date.getDay()]} ${fmtDate(s.date)}`}
+                emoji={s.kind === 'birthday' ? '🎂' : s.kind === 'valentines' ? '🌹' : '💝'}
+                options={opts} selectedId={picks[`special_${s.id}`]?.id}
+                onSelect={(idea) => setPicks(p => ({ ...p, [`special_${s.id}`]: idea }))}/>
+            );
+          })}
+
+          <div style={{
+            background: '#fff', borderRadius: 18, padding: 12,
+            boxShadow: `0 3px 0 ${theme.peach}`, marginBottom: 18,
+          }}>
+            <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 6 }}>
+              Small gestures · auto
+            </div>
+            <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plum, fontWeight: 600, lineHeight: 1.4 }}>
+              {plan.small.length} custom gestures will land across the next 4 weeks.{' '}
+              <span style={{ color: theme.plumLight }}>Sample:</span>{' '}
+              {plan.small.slice(0, 3).map(i => `${i.icon} ${i.title}`).join(' · ')}{plan.small.length > 3 ? ' …' : ''}
+            </div>
+          </div>
+
+          <div style={{ position: 'sticky', bottom: 0, padding: '12px 0 24px', background: `linear-gradient(to top, ${theme.cream} 70%, transparent)` }}>
+            <Btn style={{ width: '100%' }} onClick={confirm} disabled={!allPicked}>
+              {allPicked ? 'Lock in this plan ✨' : `Pick ${requiredKeys.filter(k => !picks[k]).length} more…`}
+            </Btn>
+          </div>
+        </div>
+      )}
+
+      {status === 'saving' && (
+        <div style={{ padding: '40px 18px', textAlign: 'center' }}>
+          <div style={{ fontSize: 36, marginBottom: 8 }}>💘</div>
+          <div style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plum, fontWeight: 700 }}>Locking in your month…</div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function LoadingBlock({ theme, partnerName }) {
+  return (
+    <div style={{ padding: '40px 18px 0', textAlign: 'center', position: 'relative', zIndex: 2 }}>
+      <div style={{ fontSize: 48, marginBottom: 12 }}>🪄</div>
+      <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 22, color: theme.plum, lineHeight: 1.2, marginBottom: 6 }}>
+        Dreaming up 4 custom weeks for {partnerName}…
+      </div>
+      <div style={{ fontFamily: 'Nunito', fontSize: 13, color: theme.plumLight, lineHeight: 1.5, maxWidth: 280, margin: '0 auto' }}>
+        Reading her bio, loves, and love languages. You'll get 3 options for each big moment.
+      </div>
+      <div style={{ marginTop: 22, display: 'flex', justifyContent: 'center', gap: 6 }}>
+        {[0,1,2].map(i => (
+          <div key={i} style={{
+            width: 10, height: 10, borderRadius: 5, background: theme.coral,
+            opacity: 0.4,
+            animation: `bbfPulse 1.2s ${i * 0.15}s infinite ease-in-out`,
+          }}/>
+        ))}
+      </div>
+      <style>{`@keyframes bbfPulse { 0%, 100% { opacity: 0.3; transform: scale(1); } 50% { opacity: 1; transform: scale(1.2); } }`}</style>
+    </div>
+  );
+}
+
+function ErrorBlock({ theme, error, onRetry }) {
+  return (
+    <div style={{ padding: '32px 18px', position: 'relative', zIndex: 2 }}>
+      <div style={{
+        background: '#FCE2DA', color: '#A33',
+        borderRadius: 18, padding: 16,
+        fontFamily: 'Nunito', fontSize: 13, fontWeight: 600, lineHeight: 1.4,
+      }}>
+        <div style={{ fontSize: 26, marginBottom: 6 }}>😔</div>
+        <div>{error}</div>
+      </div>
+      <div style={{ marginTop: 14 }}>
+        <Btn variant="secondary" style={{ width: '100%' }} onClick={onRetry}>Try again</Btn>
+      </div>
+    </div>
+  );
+}
+
+function SlotPicker({ theme, label, emoji, options, selectedId, onSelect }) {
+  return (
+    <div style={{ marginBottom: 16 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+        <span style={{ fontSize: 16 }}>{emoji}</span>
+        <div style={{ fontFamily: 'Nunito', fontSize: 11.5, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7 }}>
+          {label}
+        </div>
+        {selectedId && <span style={{ marginLeft: 'auto', fontFamily: 'Nunito', fontSize: 10.5, color: theme.coralDeep, fontWeight: 800 }}>picked ✓</span>}
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {options.map(idea => {
+          const active = idea.id === selectedId;
+          return (
+            <div key={idea.id} onClick={() => onSelect(idea)} style={{
+              background: active ? `linear-gradient(135deg, ${theme.peach}, ${theme.rose}55)` : '#fff',
+              borderRadius: 18, padding: 12, cursor: 'pointer',
+              boxShadow: active ? `0 3px 0 ${theme.coralDeep}` : `0 2px 0 ${theme.peach}`,
+              border: active ? `2px solid ${theme.coral}` : '2px solid transparent',
+              display: 'flex', gap: 10, alignItems: 'flex-start',
+            }}>
+              <div style={{
+                width: 44, height: 44, flexShrink: 0,
+                background: theme.cream, borderRadius: 13,
+                display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22,
+              }}>{idea.icon}</div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 15.5, color: theme.plum, lineHeight: 1.2 }}>
+                  {idea.title}
+                </div>
+                <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, lineHeight: 1.4, margin: '3px 0 6px' }}>
+                  {idea.blurb}
+                </div>
+                <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+                  <Pill>⏱ {idea.duration}</Pill>
+                  <Pill>💰 {idea.cost}</Pill>
+                  {idea.tags?.slice(0, 2).map(t => (
+                    <Pill key={t} accent>#{t}</Pill>
+                  ))}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function Pill({ children, accent }) {
+  const theme = useTheme();
+  return (
+    <div style={{
+      background: accent ? theme.cream : '#fff',
+      color: accent ? theme.coralDeep : theme.plumLight,
+      borderRadius: 999, padding: '2px 8px',
+      fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 700,
+    }}>{children}</div>
+  );
+}

@@ -188,6 +188,55 @@ export function defaultChecklist(idea) {
   return items.map(label => ({ label, done: false }));
 }
 
+// Builds a 4-week schedule straight from pre-chosen ideas (produced by the AI
+// planner). Unlike generateSchedule, there's no ranking — the caller picked
+// the exact big/biweekly/small ideas and we just place them on the calendar
+// using the same anchoring rules.
+export function buildScheduleFromPicks({ bigIdea, biweeklyIdeas, smallIdeas, smallCadence = 'light', startDate = new Date() }) {
+  const mk = monthKey(startDate);
+  const today = new Date(startDate); today.setHours(0, 0, 0, 0);
+
+  let bigDay = new Date(today);
+  const daysUntilSat = (6 - today.getDay() + 7) % 7;
+  bigDay = addDays(bigDay, daysUntilSat || 7);
+  if ((bigDay - today) / MS_DAY < 10) bigDay = addDays(bigDay, 7);
+
+  const big = bigIdea ? {
+    id: `big_${Date.now()}`,
+    ideaId: bigIdea.id,
+    date: dateKey(bigDay),
+    checklist: defaultChecklist(bigIdea),
+  } : null;
+
+  const biweekly = [];
+  const daysUntilFri = (5 - today.getDay() + 7) % 7 || 7;
+  const fri1 = addDays(today, daysUntilFri);
+  const fri2 = addDays(fri1, 14);
+  const friDates = [fri1, fri2];
+  biweeklyIdeas.slice(0, 2).forEach((idea, i) => {
+    if (!idea) return;
+    biweekly.push({ id: `bw_${friDates[i].getTime()}`, ideaId: idea.id, date: dateKey(friDates[i]) });
+  });
+
+  const small = [];
+  const thisMon = startOfWeek(today);
+  const cadence = getCadence(smallCadence);
+  const offsets = cadence.offsets;
+  let idx = 0;
+  for (let w = 0; w < 4; w++) {
+    for (const off of offsets) {
+      const day = addDays(thisMon, w * 7 + off);
+      if (day < today) continue;
+      const idea = smallIdeas[idx % smallIdeas.length];
+      if (!idea) continue;
+      small.push({ id: `sm_${day.getTime()}`, ideaId: idea.id, date: dateKey(day) });
+      idx++;
+    }
+  }
+
+  return { monthKey: mk, big, biweekly, small, generatedAt: Date.now() };
+}
+
 // Resolve an idea id back to the full idea object by searching every pool
 // (seed ideas, special ideas, and the user's custom additions).
 export function ideaById(id, customIdeas) {

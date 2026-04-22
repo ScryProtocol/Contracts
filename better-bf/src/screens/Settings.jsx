@@ -130,7 +130,14 @@ export function Settings({ state, setState, go, regenerate }) {
           <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, marginBottom: 10, lineHeight: 1.4 }}>
             Replans the next 4 weeks. Completed items and memories are kept.
           </div>
-          <Btn size="sm" style={{ width: '100%' }} onClick={regenerate}>Replan next 4 weeks</Btn>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <Btn size="sm" style={{ width: '100%' }} onClick={() => go('planAI')}>
+              ✨ AI plan — 4 weeks of custom ideas
+            </Btn>
+            <Btn size="sm" variant="secondary" style={{ width: '100%' }} onClick={regenerate}>
+              Replan from seed library
+            </Btn>
+          </div>
         </div>
       </div>
 

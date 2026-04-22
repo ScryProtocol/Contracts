@@ -522,8 +522,9 @@ export function Home({ state, go, toggleDone }) {
       <div style={{ padding: '20px 20px 0', position: 'relative', zIndex: 2 }}>
         <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 20, color: theme.plum, margin: '0 0 8px' }}>Quick spark</h3>
         <div style={{ display: 'flex', gap: 8 }}>
-          <QuickAction emoji="✨" label="AI pick" sub="Small, right now" onClick={() => go('ideas_small_ai')} primary/>
-          <QuickAction emoji="📅" label="Plan a date" sub="Your own plan" onClick={() => go('planDate')}/>
+          <QuickAction emoji="🪄" label="AI plan" sub="Full 4 weeks" onClick={() => go('planAI')} primary/>
+          <QuickAction emoji="✨" label="AI pick" sub="Just one small" onClick={() => go('ideas_small_ai')}/>
+          <QuickAction emoji="📅" label="Plan a date" sub="Your own" onClick={() => go('planDate')}/>
         </div>
       </div>
 

@@ -28,6 +28,7 @@ import { Profile }             from './screens/Profile.jsx';
 import { Journal }             from './screens/Journal.jsx';
 import { Settings }            from './screens/Settings.jsx';
 import { PlanDate }            from './screens/PlanDate.jsx';
+import { PlanAI }              from './screens/PlanAI.jsx';
 
 export default function App() {
   const [state, setStateRaw] = useState(DEFAULT_STATE);
@@ -174,6 +175,8 @@ export default function App() {
     content = <Settings state={state} setState={setState} go={go} regenerate={regenerate}/>;
   } else if (screen === 'planDate') {
     content = <PlanDate state={state} setState={setState} go={go} plannedId={screenArgs.plannedId}/>;
+  } else if (screen === 'planAI') {
+    content = <PlanAI state={state} setState={setState} go={go}/>;
   } else {
     content = <Home state={state} go={go} toggleDone={toggleDone}/>;
   }
