@@ -37,11 +37,12 @@ export function generateSchedule(profile, customIdeas, startDate = new Date(), b
   bigDay = addDays(bigDay, daysUntilSat || 7);
   if ((bigDay - today) / MS_DAY < 10) bigDay = addDays(bigDay, 7);
 
-  const big = ranked.big[0] ? {
+  const bigPick = pickScoredRandom(ranked.big, new Set());
+  const big = bigPick ? {
     id: `big_${Date.now()}`,
-    ideaId: ranked.big[0].id,
+    ideaId: bigPick.id,
     date: dateKey(bigDay),
-    checklist: defaultChecklist(ranked.big[0]),
+    checklist: defaultChecklist(bigPick),
   } : null;
 
   // Biweekly: 2 Fridays (~1 week and ~3 weeks out)
@@ -51,7 +52,7 @@ export function generateSchedule(profile, customIdeas, startDate = new Date(), b
   const fri2 = addDays(fri1, 14);
   const used = new Set([big?.ideaId].filter(Boolean));
   for (const fri of [fri1, fri2]) {
-    const pick = ranked.biweekly.find(i => !used.has(i.id)) || ranked.biweekly[0];
+    const pick = pickScoredRandom(ranked.biweekly, used);
     if (!pick) break;
     used.add(pick.id);
     biweekly.push({ id: `bw_${fri.getTime()}`, ideaId: pick.id, date: dateKey(fri) });
@@ -62,20 +63,31 @@ export function generateSchedule(profile, customIdeas, startDate = new Date(), b
   const thisMon = startOfWeek(today);
   const cadence = getCadence(smallCadence);
   const weekdays = cadence.offsets;
-  const smallUsed = new Set();
+  let smallUsed = new Set();
   for (let w = 0; w < 4; w++) {
     for (const off of weekdays) {
       const day = addDays(thisMon, w * 7 + off);
       if (day < today) continue;
-      const pick = ranked.small.find(i => !smallUsed.has(i.id)) || ranked.small[smallUsed.size % ranked.small.length];
+      let pick = pickScoredRandom(ranked.small, smallUsed);
+      if (!pick) { smallUsed = new Set(); pick = pickScoredRandom(ranked.small, smallUsed); }
       if (!pick) continue;
       smallUsed.add(pick.id);
-      if (smallUsed.size >= ranked.small.length) smallUsed.clear();
       small.push({ id: `sm_${day.getTime()}`, ideaId: pick.id, date: dateKey(day) });
     }
   }
 
   return { monthKey: mk, big, biweekly, small, generatedAt: Date.now() };
+}
+
+// Random pick from ideas that actually match her profile (score > 0) and
+// haven't been used yet. Falls back to any unused idea if nothing scored
+// positively (e.g. profile empty on first run).
+function pickScoredRandom(ranked, used) {
+  const matched = ranked.filter(i => !used.has(i.id) && i._score > 0);
+  if (matched.length > 0) return matched[Math.floor(Math.random() * matched.length)];
+  const anyUnused = ranked.filter(i => !used.has(i.id));
+  if (anyUnused.length > 0) return anyUnused[Math.floor(Math.random() * anyUnused.length)];
+  return null;
 }
 
 // Derives a prep checklist for a big date from the idea's title keywords.

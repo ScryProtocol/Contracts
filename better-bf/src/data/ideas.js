@@ -59,6 +59,11 @@ export const SEED_IDEAS = {
     { id: 'bd_53', title: 'Architecture walking tour + rooftop cocktails', icon: '🏛️', blurb: 'Guided walk through old town, craft cocktails on a rooftop to close.', duration: '4h', cost: '$110', tags: ['curious', 'formal', 'cocktails', 'slow', 'walk'] },
     { id: 'bd_54', title: 'Silk + fabric district shop + tea', icon: '🧵', blurb: 'Browse silks for a scarf or scrunchie project, tea ceremony to end.', duration: '4h', cost: '$90', tags: ['silk scrunchies', 'slow', 'curious', 'thoughtful', 'matcha', 'minimal'] },
     { id: 'bd_55', title: 'Museum after-dark + drinks', icon: '🌙', blurb: 'Members-only or adult night at the museum, cocktails on the patio.', duration: '4h', cost: '$120', tags: ['museums', 'art galleries', 'formal', 'curious', 'slow', 'cocktails'] },
+    { id: 'bd_56', title: 'Private karaoke room + late-night eats', icon: '🎙️', blurb: 'Book a karaoke room for 2 hours, grab Korean BBQ or noodles after.', duration: '5h', cost: '$160', tags: ['karaoke', 'playful', 'adventurous', 'cocktails', 'curious', 'ramen'] },
+    { id: 'bd_57', title: 'Mexican tasting menu + mezcal pairing', icon: '🌯', blurb: 'Six small plates at the chef\'s counter, mezcal flight to close.', duration: '4h', cost: '$260', tags: ['mexican', 'tacos', 'cocktails', 'formal', 'curious', 'adventurous'] },
+    { id: 'bd_58', title: 'Dumpling-making class for two', icon: '🥟', blurb: 'Pleating + steaming from scratch, take-home frozen batch after.', duration: '3h', cost: '$180', tags: ['dumplings', 'cook', 'cooking together', 'hands-on', 'curious', 'learn', 'playful'] },
+    { id: 'bd_59', title: 'Indian thali tasting + Bollywood movie', icon: '🎞️', blurb: 'Full thali spread at an authentic spot, classic Bollywood at home after.', duration: '4h', cost: '$85', tags: ['indian', 'movie theaters', 'quiet nights in', 'cozy', 'curious'] },
+    { id: 'bd_60', title: 'Day trip to a beach town', icon: '🏝️', blurb: 'Drive out for oysters + the ocean, sunset walk to close.', duration: '10h', cost: '$180', tags: ['beach days', 'oysters', 'long drives', 'road trips', 'adventurous', 'outdoors', 'golden hour'] },
   ],
   biweekly: [
     { id: 'bw_1', title: 'Cook her favorite dish', icon: '🍝', blurb: 'Make her go-to meal, set the table properly, no phones.', duration: '1h 30m', cost: '$25-40', tags: ['cook', 'cooking together', 'italian pasta', 'pasta', 'thai', 'italian', 'acts of service'] },
@@ -113,6 +118,13 @@ export const SEED_IDEAS = {
     { id: 'bw_50', title: 'Home yoga session + foot rub', icon: '🕉️', blurb: 'Pull up a 45-min class on the TV, foot rub and tea after.', duration: '1h 30m', cost: 'Free', tags: ['yoga', 'physical touch', 'slow mornings', 'quiet nights in', 'cozy', 'acts of service'] },
     { id: 'bw_51', title: 'Museum after-hours night', icon: '🏛', blurb: 'Late-night event at a local museum, cocktails in the atrium.', duration: '3h', cost: '$80', tags: ['museums', 'art galleries', 'formal', 'curious', 'slow', 'cocktails'] },
     { id: 'bw_52', title: 'Scrapbook night with old photos', icon: '📒', blurb: 'Print the month\'s phone photos, glue them in a book with captions.', duration: '2h 30m', cost: '$20', tags: ['creative', 'cozy', 'thoughtful', 'stationery', 'quiet nights in', 'art prints', 'handwritten notes'] },
+    { id: 'bw_53', title: 'Karaoke night on the couch', icon: '🎤', blurb: 'Karaoke app on the TV, two drinks each, terrible duets, no judging.', duration: '2h', cost: '$20', tags: ['karaoke', 'live music', 'playful', 'cozy', 'cocktails', 'quiet nights in'] },
+    { id: 'bw_54', title: 'Oyster happy hour + champagne split', icon: '🦪', blurb: 'Catch the $1-oyster window, split a half-bottle of bubbles.', duration: '2h', cost: '$65', tags: ['oysters', 'wine', 'cocktails', 'romantic', 'slow', 'formal'] },
+    { id: 'bw_55', title: 'Blue cheese, honey + fig plate', icon: '🍯', blurb: 'Three cheeses, drizzle of honey, fresh figs, crusty bread. Put jazz on.', duration: '1h 30m', cost: '$30', tags: ['cheese plates', 'blue cheese', 'live jazz', 'wine', 'cozy', 'quiet nights in'] },
+    { id: 'bw_56', title: 'Spicy Thai cook-off — pad thai vs. green curry', icon: '🌶️', blurb: 'Each of you makes one, taste side by side, keep the winner in rotation.', duration: '2h', cost: '$25', tags: ['spicy thai', 'thai', 'cook', 'cooking together', 'playful', 'curious', 'adventurous'] },
+    { id: 'bw_57', title: 'Rainy-day reading café crawl', icon: '☔', blurb: 'Two coffee shops, books in hand, no phones for the first hour.', duration: '3h', cost: '$20', tags: ['rainy reading days', 'books', 'bookstores', 'oat milk lattes', 'matcha', 'slow', 'cozy'] },
+    { id: 'bw_58', title: 'Ethiopian sharing-platter dinner', icon: '🍛', blurb: 'One platter, hands and injera only, extra sambusas to start.', duration: '2h', cost: '$55', tags: ['ethiopian', 'curious', 'adventurous', 'romantic', 'cozy'] },
+    { id: 'bw_59', title: 'Candlelit hand-pulled noodle night', icon: '🍜', blurb: 'Dim the lights, two bowls of ramen, matching chopsticks, rice wine.', duration: '2h', cost: '$35', tags: ['ramen', 'candlelit dinners', 'cozy', 'romantic', 'quiet nights in', 'wine'] },
   ],
   small: [
     { id: 'sm_1', title: 'Handwritten note in her bag', icon: '💌', duration: '3 min', cost: 'Free', tags: ['handwritten notes', 'stationery', 'words of affirmation', 'thoughtful'] },
@@ -202,6 +214,153 @@ export const SEED_IDEAS = {
     { id: 'sm_85', title: 'Fresh berry + yogurt parfait on the counter', icon: '🥣', duration: '10 min', cost: '$6', tags: ['fresh berries', 'slow mornings', 'acts of service', 'thoughtful'] },
     { id: 'sm_86', title: 'Homemade pizza in the oven when she arrives', icon: '🍕', duration: '1h', cost: '$14', tags: ['homemade pizza', 'pizza', 'cook', 'acts of service', 'cozy'] },
     { id: 'sm_87', title: 'Stuffed bear in her suitcase for a work trip', icon: '🧸', duration: '3 min', cost: '$12', tags: ['stuffed animals', 'playful', 'thoughtful', 'gifts', 'romantic'] },
+
+    // Quick morning acts (1-5 min)
+    { id: 'sm_88', title: 'Make her coffee in bed', icon: '☕', duration: '5 min', cost: 'Free', tags: ['oat milk lattes', 'slow mornings', 'acts of service', 'cozy', 'ceramic mugs'] },
+    { id: 'sm_89', title: 'Matcha on her nightstand before she wakes', icon: '🍵', duration: '5 min', cost: 'Free', tags: ['matcha', 'slow mornings', 'acts of service', 'thoughtful'] },
+    { id: 'sm_90', title: 'Warm her mug before pouring', icon: '☕', duration: '2 min', cost: 'Free', tags: ['ceramic mugs', 'oat milk lattes', 'thoughtful', 'cozy', 'acts of service'] },
+    { id: 'sm_91', title: 'Oat-milk latte on the counter waiting', icon: '🥛', duration: '5 min', cost: '$5', tags: ['oat milk lattes', 'slow mornings', 'acts of service', 'thoughtful'] },
+    { id: 'sm_92', title: 'Toast her bread the way she likes', icon: '🍞', duration: '4 min', cost: 'Free', tags: ['sourdough', 'acts of service', 'slow mornings', 'thoughtful'] },
+    { id: 'sm_93', title: 'Peel an orange and plate it for her', icon: '🍊', duration: '3 min', cost: '$1', tags: ['acts of service', 'thoughtful', 'slow mornings', 'minimal'] },
+    { id: 'sm_94', title: 'Cut fresh strawberries in a tiny bowl', icon: '🍓', duration: '5 min', cost: '$3', tags: ['fresh berries', 'acts of service', 'slow mornings', 'thoughtful'] },
+    { id: 'sm_95', title: 'Frozen grapes in a dish for her', icon: '🍇', duration: '5 min', cost: '$3', tags: ['acts of service', 'playful', 'thoughtful', 'fresh berries'] },
+    { id: 'sm_96', title: 'Warm croissant on a plate with butter', icon: '🥐', duration: '5 min', cost: '$4', tags: ['croissants', 'slow mornings', 'acts of service', 'thoughtful'] },
+    { id: 'sm_97', title: 'Open the blinds slowly at sunrise', icon: '🌅', duration: '1 min', cost: 'Free', tags: ['slow mornings', 'golden hour', 'thoughtful', 'minimal'] },
+
+    // Flowers (quick)
+    { id: 'sm_98', title: 'Pick a wildflower on your walk', icon: '🌼', duration: '2 min', cost: 'Free', tags: ['flowers', 'thoughtful', 'nature-forward', 'romantic'] },
+    { id: 'sm_99', title: 'Single tulip on her pillow', icon: '🌷', duration: '3 min', cost: '$5', tags: ['flowers', 'flowers (tulips)', 'gifts', 'romantic', 'thoughtful'] },
+    { id: 'sm_100', title: 'Rose on her keyboard at her desk', icon: '🌹', duration: '2 min', cost: '$4', tags: ['flowers', 'flowers (roses)', 'gifts', 'thoughtful', 'romantic'] },
+    { id: 'sm_101', title: 'Lavender stem tucked in her bag', icon: '💜', duration: '2 min', cost: 'Free', tags: ['flowers', 'thoughtful', 'nature-forward', 'minimal'] },
+    { id: 'sm_102', title: 'Peony in a water glass by the sink', icon: '🌸', duration: '3 min', cost: '$6', tags: ['flowers', 'flowers (peonies)', 'gifts', 'romantic', 'thoughtful'] },
+    { id: 'sm_103', title: 'Bodega bouquet on the kitchen table', icon: '💐', duration: '15 min', cost: '$12', tags: ['flowers', 'flowers (tulips)', 'flowers (roses)', 'gifts', 'thoughtful', 'cozy'] },
+    { id: 'sm_104', title: 'Farmer\'s market tulips in a vase', icon: '🏵️', duration: '25 min', cost: '$15', tags: ['farmer\'s markets', 'flowers', 'flowers (tulips)', 'gifts', 'thoughtful', 'outdoors'] },
+
+    // Physical touch (quick)
+    { id: 'sm_105', title: 'Forehead kiss before she leaves', icon: '😘', duration: '1 min', cost: 'Free', tags: ['physical touch', 'romantic', 'thoughtful'] },
+    { id: 'sm_106', title: 'Long 30-second hug, phones down', icon: '🤗', duration: '1 min', cost: 'Free', tags: ['physical touch', 'quality time', 'thoughtful'] },
+    { id: 'sm_107', title: 'Hand on her back while she cooks', icon: '🙌', duration: '5 min', cost: 'Free', tags: ['physical touch', 'quality time', 'cooking together', 'cozy'] },
+    { id: 'sm_108', title: 'Scratch her head while she reads', icon: '📖', duration: '10 min', cost: 'Free', tags: ['physical touch', 'rainy reading days', 'books', 'cozy', 'quiet nights in'] },
+    { id: 'sm_109', title: 'Lotion on her feet after a long day', icon: '🦶', duration: '5 min', cost: 'Free', tags: ['physical touch', 'acts of service', 'skincare', 'cozy'] },
+    { id: 'sm_110', title: 'Slow neck massage while she scrolls', icon: '💆‍♀️', duration: '5 min', cost: 'Free', tags: ['physical touch', 'acts of service', 'massage', 'cozy', 'quiet nights in'] },
+
+    // Acts of service (quick)
+    { id: 'sm_111', title: 'Fill her water bottle before bed', icon: '💧', duration: '1 min', cost: 'Free', tags: ['acts of service', 'thoughtful'] },
+    { id: 'sm_112', title: 'Start the shower warm for her', icon: '🚿', duration: '1 min', cost: 'Free', tags: ['acts of service', 'thoughtful', 'slow mornings'] },
+    { id: 'sm_113', title: 'Open the jar she\'s been fighting with', icon: '🫙', duration: '1 min', cost: 'Free', tags: ['acts of service', 'thoughtful', 'playful'] },
+    { id: 'sm_114', title: 'Charge her phone before bed', icon: '🔌', duration: '1 min', cost: 'Free', tags: ['acts of service', 'thoughtful'] },
+    { id: 'sm_115', title: 'Scrape ice off her windshield', icon: '❄️', duration: '5 min', cost: 'Free', tags: ['acts of service', 'thoughtful'] },
+    { id: 'sm_116', title: 'Run the dishwasher before she notices', icon: '🍽️', duration: '3 min', cost: 'Free', tags: ['acts of service', 'thoughtful'] },
+    { id: 'sm_117', title: 'Start the bath while she finishes up', icon: '🛁', duration: '3 min', cost: 'Free', tags: ['spa', 'acts of service', 'physical touch', 'cozy'] },
+    { id: 'sm_118', title: 'Warm her robe on the radiator', icon: '🧖', duration: '3 min', cost: 'Free', tags: ['acts of service', 'cozy', 'slow mornings', 'thoughtful'] },
+    { id: 'sm_119', title: 'Warm socks from the dryer on a cold night', icon: '🧦', duration: '3 min', cost: 'Free', tags: ['socks (cute)', 'acts of service', 'cozy', 'thoughtful'] },
+    { id: 'sm_120', title: 'Fold her throw blanket on the couch', icon: '🛋️', duration: '1 min', cost: 'Free', tags: ['acts of service', 'cozy', 'quiet nights in', 'thoughtful'] },
+    { id: 'sm_121', title: 'Heat pad on her side of the bed', icon: '🔥', duration: '5 min', cost: 'Free', tags: ['acts of service', 'cozy', 'physical touch', 'thoughtful'] },
+    { id: 'sm_122', title: 'Weighted blanket laid out on the couch', icon: '🛌', duration: '1 min', cost: 'Free', tags: ['acts of service', 'cozy', 'quiet nights in', 'rainy reading days'] },
+    { id: 'sm_123', title: 'Umbrella set by her door on a rainy day', icon: '☂️', duration: '1 min', cost: 'Free', tags: ['acts of service', 'rainy reading days', 'thoughtful'] },
+    { id: 'sm_124', title: 'Pre-warm the car before a cold commute', icon: '🚗', duration: '5 min', cost: 'Free', tags: ['acts of service', 'thoughtful'] },
+
+    // Words / notes (quick)
+    { id: 'sm_125', title: 'Lipstick "love you" on the bathroom mirror', icon: '💋', duration: '2 min', cost: 'Free', tags: ['handwritten notes', 'words of affirmation', 'romantic', 'playful'] },
+    { id: 'sm_126', title: 'Post-it inside her laptop lid', icon: '📝', duration: '2 min', cost: 'Free', tags: ['handwritten notes', 'stationery', 'words of affirmation', 'thoughtful', 'playful'] },
+    { id: 'sm_127', title: 'Post-it on her car dashboard', icon: '🗒️', duration: '2 min', cost: 'Free', tags: ['handwritten notes', 'stationery', 'words of affirmation', 'thoughtful'] },
+    { id: 'sm_128', title: 'Record a voicenote she can replay later', icon: '🎙️', duration: '3 min', cost: 'Free', tags: ['words of affirmation', 'thoughtful'] },
+    { id: 'sm_129', title: 'Slip a 10-word note in her lunch', icon: '📮', duration: '2 min', cost: 'Free', tags: ['handwritten notes', 'words of affirmation', 'thoughtful', 'stationery'] },
+    { id: 'sm_130', title: 'One specific compliment today, out loud', icon: '💬', duration: '1 min', cost: 'Free', tags: ['words of affirmation', 'thoughtful', 'quality time'] },
+    { id: 'sm_131', title: 'Pastel sticky love-list on her vanity mirror', icon: '💗', duration: '10 min', cost: 'Free', tags: ['handwritten notes', 'words of affirmation', 'stationery', 'playful', 'romantic'] },
+
+    // Music / ambiance
+    { id: 'sm_132', title: 'Play her favorite song as she walks in', icon: '🎧', duration: '1 min', cost: 'Free', tags: ['live music', 'thoughtful', 'cozy', 'playful'] },
+    { id: 'sm_133', title: 'Make her a "what I love about you" playlist', icon: '🎵', duration: '15 min', cost: 'Free', tags: ['live music', 'live jazz', 'thoughtful', 'words of affirmation', 'playful', 'romantic'] },
+    { id: 'sm_134', title: 'Queue jazz + dim the lights at dusk', icon: '🎷', duration: '2 min', cost: 'Free', tags: ['live jazz', 'live music', 'cozy', 'romantic', 'golden hour'] },
+    { id: 'sm_135', title: 'Karaoke playlist ready for couch sing-along', icon: '🎤', duration: '5 min', cost: 'Free', tags: ['karaoke', 'live music', 'playful', 'quiet nights in', 'cozy'] },
+
+    // Candles / cozy
+    { id: 'sm_136', title: 'Bergamot candle lit for dinner', icon: '🕯️', duration: '1 min', cost: 'Free', tags: ['candles (bergamot)', 'candles', 'cozy', 'romantic', 'candlelit dinners'] },
+    { id: 'sm_137', title: 'Vanilla candle on her vanity', icon: '🪔', duration: '1 min', cost: '$14', tags: ['candles (vanilla)', 'candles', 'gifts', 'cozy'] },
+    { id: 'sm_138', title: 'Diffuser on with her favorite oil', icon: '🫧', duration: '2 min', cost: 'Free', tags: ['cozy', 'acts of service', 'quiet nights in', 'slow mornings'] },
+    { id: 'sm_139', title: 'String lights flipped on at dusk', icon: '✨', duration: '1 min', cost: 'Free', tags: ['cozy', 'romantic', 'golden hour', 'quiet nights in'] },
+
+    // Plants
+    { id: 'sm_140', title: 'Water her plants without her asking', icon: '🌱', duration: '5 min', cost: 'Free', tags: ['plants', 'acts of service', 'nature-forward', 'thoughtful'] },
+    { id: 'sm_141', title: 'Turn her plants toward the light', icon: '☀️', duration: '2 min', cost: 'Free', tags: ['plants', 'nature-forward', 'slow', 'thoughtful'] },
+    { id: 'sm_142', title: 'Small succulent on her desk', icon: '🌵', duration: '10 min', cost: '$8', tags: ['plants', 'gifts', 'thoughtful', 'nature-forward', 'minimal'] },
+
+    // Skincare / small gifts
+    { id: 'sm_143', title: 'Chapstick in her coat pocket', icon: '💄', duration: '1 min', cost: '$4', tags: ['gifts', 'thoughtful', 'skincare', 'acts of service'] },
+    { id: 'sm_144', title: 'Hand cream in her car cup holder', icon: '🧴', duration: '2 min', cost: '$8', tags: ['gifts', 'skincare', 'thoughtful', 'acts of service'] },
+    { id: 'sm_145', title: 'Sheet mask laid on her pillow', icon: '🧖‍♀️', duration: '2 min', cost: '$4', tags: ['skincare', 'spa', 'gifts', 'thoughtful', 'cozy'] },
+    { id: 'sm_146', title: 'Perfume sample she mentioned, in a mini vial', icon: '🌺', duration: '10 min', cost: '$6', tags: ['perfume', 'gifts', 'thoughtful', 'minimal'] },
+
+    // Books / stationery
+    { id: 'sm_147', title: 'Pressed-flower bookmark in her book', icon: '🔖', duration: '15 min', cost: 'Free', tags: ['flowers', 'books', 'bookstores', 'thoughtful', 'creative', 'gifts'] },
+    { id: 'sm_148', title: 'Gift-wrap a book she mentioned once', icon: '🎁', duration: '10 min', cost: '$16', tags: ['books', 'bookstores', 'gifts', 'thoughtful', 'rainy reading days'] },
+    { id: 'sm_149', title: 'Bookstore gift card slipped in her bag', icon: '🎟️', duration: '5 min', cost: '$25', tags: ['books', 'bookstores', 'gifts', 'thoughtful'] },
+    { id: 'sm_150', title: 'Museum postcard with a note on the back', icon: '📮', duration: '10 min', cost: '$3', tags: ['museums', 'art galleries', 'art prints', 'handwritten notes', 'thoughtful', 'gifts'] },
+    { id: 'sm_151', title: 'Stationery set left on her writing desk', icon: '✉️', duration: '5 min', cost: '$18', tags: ['stationery', 'gifts', 'thoughtful', 'minimal'] },
+    { id: 'sm_152', title: 'Custom-engraved pen for her notes', icon: '🖋️', duration: '15 min', cost: '$35', tags: ['stationery', 'gifts', 'thoughtful', 'handwritten notes'] },
+    { id: 'sm_153', title: 'Art-print postcard framed for her desk', icon: '🖼', duration: '20 min', cost: '$14', tags: ['art prints', 'art galleries', 'museums', 'gifts', 'thoughtful', 'minimal'] },
+
+    // Accessories / jewelry
+    { id: 'sm_154', title: 'Silk scrunchie set in her drawer', icon: '🎀', duration: '3 min', cost: '$20', tags: ['silk scrunchies', 'gifts', 'thoughtful', 'playful'] },
+    { id: 'sm_155', title: 'Cute socks rolled on top of her laundry', icon: '🧦', duration: '3 min', cost: '$10', tags: ['socks (cute)', 'gifts', 'playful', 'thoughtful'] },
+    { id: 'sm_156', title: 'Tiny stuffed animal clipped to her work bag', icon: '🧸', duration: '3 min', cost: '$8', tags: ['stuffed animals', 'playful', 'thoughtful', 'gifts'] },
+    { id: 'sm_157', title: 'Vintage earring find from a thrift shop', icon: '💎', duration: '30 min', cost: '$12', tags: ['earrings', 'vintage jewelry', 'thrift shopping', 'gifts', 'thoughtful'] },
+    { id: 'sm_158', title: 'Polish her fine-jewelry pieces', icon: '💍', duration: '10 min', cost: 'Free', tags: ['fine jewelry', 'vintage jewelry', 'acts of service', 'thoughtful'] },
+    { id: 'sm_159', title: 'Thrift-shop solo run — bring back one find', icon: '👗', duration: '45 min', cost: '$18', tags: ['thrift shopping', 'vintage jewelry', 'gifts', 'thoughtful', 'playful'] },
+
+    // Food specifics: Thai / Indian / Ethiopian / Mexican / Sushi / Ramen
+    { id: 'sm_160', title: 'Pad thai takeout on the table', icon: '🍲', duration: '15 min', cost: '$22', tags: ['spicy thai', 'thai', 'takeout', 'acts of service', 'cozy'] },
+    { id: 'sm_161', title: 'Green curry simmering when she arrives', icon: '🌶️', duration: '30 min', cost: '$16', tags: ['spicy thai', 'thai', 'cook', 'acts of service', 'cozy'] },
+    { id: 'sm_162', title: 'Sushi lunch delivered to her work', icon: '🍣', duration: '20 min', cost: '$22', tags: ['sushi', 'thoughtful', 'gifts', 'acts of service'] },
+    { id: 'sm_163', title: 'Ramen bowls + chopsticks pre-set', icon: '🍜', duration: '15 min', cost: '$15', tags: ['ramen', 'cozy', 'acts of service', 'quiet nights in'] },
+    { id: 'sm_164', title: 'Indian takeout + naan warm on the stove', icon: '🍛', duration: '20 min', cost: '$25', tags: ['indian', 'takeout', 'cozy', 'acts of service'] },
+    { id: 'sm_165', title: 'Indian-spiced chai brewing on the stovetop', icon: '🫖', duration: '10 min', cost: 'Free', tags: ['indian', 'matcha', 'slow mornings', 'acts of service', 'cozy'] },
+    { id: 'sm_166', title: 'Ethiopian injera reheated on a plate', icon: '🍲', duration: '15 min', cost: '$18', tags: ['ethiopian', 'takeout', 'cozy', 'curious', 'acts of service'] },
+    { id: 'sm_167', title: 'Tacos plated with limes + cilantro', icon: '🌮', duration: '15 min', cost: '$12', tags: ['mexican', 'tacos', 'acts of service', 'cozy', 'cook'] },
+    { id: 'sm_168', title: 'Margarita mixed and chilled for her', icon: '🍹', duration: '5 min', cost: '$5', tags: ['cocktails', 'mexican', 'acts of service', 'playful'] },
+    { id: 'sm_169', title: 'Dumplings steamed + ready on a plate', icon: '🥟', duration: '15 min', cost: '$12', tags: ['dumplings', 'cook', 'acts of service', 'cozy'] },
+
+    // Food: pasta / pizza / sourdough
+    { id: 'sm_170', title: 'Pasta water salted + boiling when she walks in', icon: '🍝', duration: '5 min', cost: 'Free', tags: ['italian pasta', 'pasta', 'italian', 'cook', 'acts of service', 'thoughtful'] },
+    { id: 'sm_171', title: 'Homemade pizza dough proofing for tonight', icon: '🍕', duration: '15 min', cost: '$3', tags: ['homemade pizza', 'pizza', 'cook', 'acts of service', 'slow', 'thoughtful'] },
+    { id: 'sm_172', title: 'Fresh sourdough slice with butter + jam', icon: '🍞', duration: '5 min', cost: 'Free', tags: ['sourdough', 'acts of service', 'slow mornings', 'cozy', 'fresh berries'] },
+
+    // Wine / cheese / oysters
+    { id: 'sm_173', title: 'Glass of red poured on the counter', icon: '🍷', duration: '1 min', cost: '$4', tags: ['wine', 'acts of service', 'cozy', 'romantic'] },
+    { id: 'sm_174', title: 'Mini wine flight — 3 pours in small glasses', icon: '🥂', duration: '10 min', cost: '$15', tags: ['wine', 'wine tastings', 'cozy', 'romantic', 'playful'] },
+    { id: 'sm_175', title: 'Cheese plate at 5pm when she clocks out', icon: '🧀', duration: '15 min', cost: '$18', tags: ['cheese plates', 'acts of service', 'cozy', 'wine', 'thoughtful'] },
+    { id: 'sm_176', title: 'Blue cheese + honey toast snack', icon: '🍯', duration: '10 min', cost: '$8', tags: ['cheese plates', 'blue cheese', 'acts of service', 'cozy'] },
+    { id: 'sm_177', title: 'Two oysters on ice as an amuse-bouche', icon: '🦪', duration: '10 min', cost: '$10', tags: ['oysters', 'romantic', 'cozy', 'acts of service'] },
+    { id: 'sm_178', title: 'Craft cocktail mixed + shaken for her', icon: '🍸', duration: '10 min', cost: '$5', tags: ['cocktails', 'acts of service', 'thoughtful', 'romantic'] },
+
+    // Chocolate / dessert
+    { id: 'sm_179', title: 'Dark chocolate square on her desk at 3pm', icon: '🍫', duration: '2 min', cost: '$2', tags: ['dark chocolate', 'gifts', 'thoughtful', 'playful'] },
+    { id: 'sm_180', title: 'Fresh berries with cream in a coupe', icon: '🍨', duration: '5 min', cost: '$8', tags: ['fresh berries', 'very sweet desserts', 'cozy', 'romantic', 'acts of service'] },
+
+    // Activities: outdoors, bike, yoga
+    { id: 'sm_181', title: 'Yoga mat unrolled + water bottle ready', icon: '🧘', duration: '3 min', cost: 'Free', tags: ['yoga', 'acts of service', 'slow mornings', 'thoughtful'] },
+    { id: 'sm_182', title: 'Drop-in yoga pass booked in her name', icon: '🎫', duration: '5 min', cost: '$22', tags: ['yoga', 'gifts', 'thoughtful', 'acts of service'] },
+    { id: 'sm_183', title: 'Bike tires pumped up before her ride', icon: '🚲', duration: '5 min', cost: 'Free', tags: ['bike rides', 'acts of service', 'thoughtful', 'outdoors'] },
+    { id: 'sm_184', title: 'Pack picnic snacks for the park', icon: '🧺', duration: '15 min', cost: '$10', tags: ['picnics', 'outdoors', 'acts of service', 'thoughtful'] },
+    { id: 'sm_185', title: 'Beach towel + sunscreen ready by the door', icon: '🏖️', duration: '5 min', cost: 'Free', tags: ['beach days', 'outdoors', 'acts of service', 'thoughtful'] },
+    { id: 'sm_186', title: 'Hiking trail saved + snacks in her pack', icon: '🥾', duration: '15 min', cost: '$8', tags: ['hiking', 'outdoors', 'nature-forward', 'acts of service'] },
+    { id: 'sm_187', title: 'Suggest a spontaneous 20-min walk', icon: '🚶', duration: '1 min', cost: 'Free', tags: ['spontaneous', 'walk', 'outdoors', 'quality time'] },
+
+    // Ceramics / pottery
+    { id: 'sm_188', title: 'Pottery mug filled with fresh peonies', icon: '🏺', duration: '5 min', cost: '$10', tags: ['ceramic mugs', 'pottery class', 'flowers', 'flowers (peonies)', 'romantic', 'thoughtful'] },
+    { id: 'sm_189', title: 'Handmade mug with her favorite tea inside', icon: '🫖', duration: '5 min', cost: '$18', tags: ['ceramic mugs', 'pottery class', 'gifts', 'thoughtful', 'matcha', 'cozy'] },
+
+    // Board games / movies / comedy / rainy
+    { id: 'sm_190', title: 'Board game set up + tea steeping', icon: '🎲', duration: '10 min', cost: 'Free', tags: ['board games', 'cozy', 'quiet nights in', 'matcha', 'playful'] },
+    { id: 'sm_191', title: 'Queue a movie she\'s been asking about', icon: '🎬', duration: '2 min', cost: 'Free', tags: ['movie theaters', 'cozy', 'quiet nights in', 'thoughtful'] },
+    { id: 'sm_192', title: 'Comedy special queued on the big TV', icon: '😂', duration: '2 min', cost: 'Free', tags: ['comedy shows', 'cozy', 'playful', 'thoughtful'] },
+    { id: 'sm_193', title: 'Puzzle started on the coffee table', icon: '🧩', duration: '5 min', cost: 'Free', tags: ['rainy reading days', 'cozy', 'quiet nights in', 'slow', 'minimal'] },
+
+    // Packing / travel touches
+    { id: 'sm_194', title: 'Pack her to-go mug with tea for her commute', icon: '🫗', duration: '3 min', cost: 'Free', tags: ['ceramic mugs', 'matcha', 'acts of service', 'slow mornings', 'thoughtful'] },
+    { id: 'sm_195', title: 'Slippers laid by her side of the bed', icon: '🥿', duration: '1 min', cost: 'Free', tags: ['acts of service', 'cozy', 'thoughtful', 'slow mornings'] },
+    { id: 'sm_196', title: 'Chilled water glass on her nightstand', icon: '🥛', duration: '1 min', cost: 'Free', tags: ['acts of service', 'thoughtful', 'cozy'] },
   ],
 };
 
