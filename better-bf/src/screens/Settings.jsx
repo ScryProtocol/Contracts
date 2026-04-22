@@ -1,0 +1,217 @@
+// Settings: theme picker, replan-the-month button, edit profile shortcuts,
+// blacklist manager (never-suggest list with Restore), and the reset-
+// everything nuclear button.
+
+import { useState } from 'react';
+import { useTheme, THEMES } from '../theme.js';
+import { DEFAULT_STATE, deleteState } from '../storage.js';
+import { ideaById } from '../lib/schedule.js';
+import { BUDGETS, DEFAULT_BUDGET } from '../lib/budget.js';
+import { SMALL_CADENCES, DEFAULT_CADENCE } from '../lib/cadence.js';
+import { Btn, BackBtn } from '../components/primitives.jsx';
+
+export function Settings({ state, setState, go, regenerate }) {
+  const theme = useTheme();
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  const themes = Object.keys(THEMES);
+
+  return (
+    <div style={{ height: '100%', overflowY: 'auto', background: theme.cream, position: 'relative' }}>
+      <div style={{ padding: '28px 18px 0', position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', gap: 10 }}>
+        <BackBtn onClick={() => go('home')}/>
+        <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 26, color: theme.plum, margin: 0, lineHeight: 1.1 }}>Settings</h1>
+      </div>
+
+      <div style={{ padding: '18px 18px 0' }}>
+        <div style={{ background: '#fff', borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
+          <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 8 }}>
+            Color theme
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+            {themes.map(name => {
+              const t = THEMES[name];
+              const active = state.settings.theme === name;
+              return (
+                <div key={name} onClick={() => setState(prev => ({ ...prev, settings: { ...prev.settings, theme: name } }))} style={{
+                  borderRadius: 14, padding: 8, cursor: 'pointer',
+                  background: active ? t.cream : '#F7F3ED',
+                  border: active ? `2.5px solid ${t.primary}` : '2.5px solid transparent',
+                }}>
+                  <div style={{ display: 'flex', gap: 3, marginBottom: 6 }}>
+                    <div style={{ flex: 1, height: 22, borderRadius: 6, background: t.primary }}/>
+                    <div style={{ flex: 1, height: 22, borderRadius: 6, background: t.rose }}/>
+                    <div style={{ flex: 1, height: 22, borderRadius: 6, background: t.butter }}/>
+                  </div>
+                  <div style={{ fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800, color: theme.plum, textTransform: 'capitalize', textAlign: 'center' }}>{name}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Budget picker */}
+      <div style={{ padding: '14px 18px 0' }}>
+        <div style={{ background: '#fff', borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
+          <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 8 }}>
+            Budget
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            {BUDGETS.map(b => {
+              const active = (state.settings?.budget || DEFAULT_BUDGET) === b.id;
+              return (
+                <div key={b.id} onClick={() => setState(prev => ({ ...prev, settings: { ...prev.settings, budget: b.id } }))} style={{
+                  borderRadius: 14, padding: '10px 12px', cursor: 'pointer',
+                  background: active ? `${theme.coral}14` : theme.cream,
+                  border: active ? `2px solid ${theme.coral}` : '2px solid transparent',
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <span style={{ fontSize: 16 }}>{b.emoji}</span>
+                      <span style={{ fontFamily: 'Nunito', fontSize: 13, fontWeight: 800, color: theme.plum }}>{b.label}</span>
+                    </div>
+                    {active && <span style={{ color: theme.coral, fontWeight: 900 }}>✓</span>}
+                  </div>
+                  <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 600, marginTop: 4, lineHeight: 1.3 }}>
+                    {b.caps
+                      ? `small ≤$${b.caps.small} · bi ≤$${b.caps.biweekly} · big ≤$${b.caps.big}`
+                      : 'no caps — suggest anything'}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, lineHeight: 1.4, marginTop: 10 }}>
+            💡 Takes effect when you replan. Ideas with unclear cost ("Varies", "Gift") are never filtered.
+          </div>
+        </div>
+      </div>
+
+      {/* Small-gesture cadence */}
+      <div style={{ padding: '14px 18px 0' }}>
+        <div style={{ background: '#fff', borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
+          <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 4 }}>
+            Daily rhythm
+          </div>
+          <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, lineHeight: 1.4, marginBottom: 10 }}>
+            How often you want small gestures planned — a note, her favorite coffee, a compliment.
+          </div>
+          <div style={{ display: 'flex', gap: 6 }}>
+            {SMALL_CADENCES.map(c => {
+              const active = (state.settings?.smallCadence || DEFAULT_CADENCE) === c.id;
+              return (
+                <div key={c.id} onClick={() => setState(prev => ({ ...prev, settings: { ...prev.settings, smallCadence: c.id } }))} style={{
+                  flex: 1, borderRadius: 14, padding: '10px 8px', cursor: 'pointer',
+                  textAlign: 'center',
+                  background: active ? `${theme.coral}14` : theme.cream,
+                  border: active ? `2px solid ${theme.coral}` : '2px solid transparent',
+                }}>
+                  <div style={{ fontSize: 20, marginBottom: 2 }}>{c.emoji}</div>
+                  <div style={{ fontFamily: 'Nunito', fontSize: 13, fontWeight: 800, color: theme.plum, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                    {c.label}{active && <span style={{ color: theme.coral }}>✓</span>}
+                  </div>
+                  <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 600, marginTop: 2 }}>
+                    {c.perWeek}×/week
+                  </div>
+                  <div style={{ fontFamily: 'Nunito', fontSize: 10, color: theme.plumLight, fontWeight: 600, marginTop: 1 }}>
+                    {c.blurb}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      <div style={{ padding: '14px 18px 0' }}>
+        <div style={{ background: '#fff', borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
+          <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum, marginBottom: 4 }}>Regenerate plan</div>
+          <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, marginBottom: 10, lineHeight: 1.4 }}>
+            Replans the next 4 weeks. Completed items and memories are kept.
+          </div>
+          <Btn size="sm" style={{ width: '100%' }} onClick={regenerate}>Replan next 4 weeks</Btn>
+        </div>
+      </div>
+
+      <div style={{ padding: '14px 18px 0' }}>
+        <div style={{ background: '#fff', borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
+          <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum, marginBottom: 4 }}>Edit her profile</div>
+          <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, marginBottom: 10, lineHeight: 1.4 }}>
+            Update her name, dates, or redo the likes walkthrough.
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <Btn size="sm" variant="secondary" style={{ flex: 1 }} onClick={() => go('profile')}>Quick edit</Btn>
+            <Btn size="sm" style={{ flex: 1 }} onClick={() => go('onboarding_edit')}>Redo walkthrough</Btn>
+          </div>
+        </div>
+      </div>
+
+      {/* Blacklist management */}
+      <div style={{ padding: '14px 18px 0' }}>
+        <div style={{ background: '#fff', borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+            <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum }}>Never suggest 🚫</div>
+            <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 700 }}>
+              {(state.blacklist || []).length} hidden
+            </div>
+          </div>
+          <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, marginBottom: 10, lineHeight: 1.4 }}>
+            Ideas you marked to never see again. Tap to restore.
+          </div>
+          {(state.blacklist || []).length === 0 ? (
+            <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, fontStyle: 'italic', padding: '6px 0' }}>
+              Nothing blacklisted yet. Use the 🚫 button when swapping ideas.
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {(state.blacklist || []).map(id => {
+                const idea = ideaById(id, state.customIdeas);
+                if (!idea) return null;
+                return (
+                  <div key={id} style={{
+                    display: 'flex', alignItems: 'center', gap: 10,
+                    background: theme.cream, borderRadius: 12, padding: '8px 12px',
+                  }}>
+                    <div style={{ fontSize: 18 }}>{idea.icon}</div>
+                    <div style={{ flex: 1, fontFamily: 'Nunito', fontSize: 13, color: theme.plum, fontWeight: 700, lineHeight: 1.2 }}>
+                      {idea.title}
+                    </div>
+                    <div onClick={() => {
+                      setState(prev => ({ ...prev, blacklist: (prev.blacklist || []).filter(x => x !== id) }));
+                    }} style={{
+                      background: '#fff', borderRadius: 999, padding: '5px 10px', cursor: 'pointer',
+                      fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800, color: theme.coralDeep,
+                    }}>
+                      Restore
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div style={{ padding: '14px 18px 120px' }}>
+        <div style={{ background: '#fff', borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}`, border: `1.5px solid ${theme.peach}` }}>
+          <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum, marginBottom: 4 }}>Reset everything</div>
+          <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, marginBottom: 10, lineHeight: 1.4 }}>
+            Wipes all data and starts over. This can't be undone.
+          </div>
+          {!confirmReset ? (
+            <Btn size="sm" variant="secondary" style={{ width: '100%' }} onClick={() => setConfirmReset(true)}>Reset</Btn>
+          ) : (
+            <div style={{ display: 'flex', gap: 8 }}>
+              <Btn size="sm" variant="secondary" style={{ flex: 1 }} onClick={() => setConfirmReset(false)}>Cancel</Btn>
+              <Btn size="sm" style={{ flex: 1, background: '#C55' }} onClick={async () => {
+                await deleteState();
+                setState({ ...DEFAULT_STATE });
+              }}>Yes, reset</Btn>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
