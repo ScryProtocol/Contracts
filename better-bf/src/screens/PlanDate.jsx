@@ -116,7 +116,7 @@ export function PlanDate({ state, setState, go, plannedId }) {
       </div>
 
       <div style={{ padding: '18px 18px 0', position: 'relative', zIndex: 2 }}>
-        <div style={{ background: '#fff', borderRadius: 22, padding: 16, boxShadow: `0 3px 0 ${theme.peach}` }}>
+        <div style={{ background: theme.card, borderRadius: 22, padding: 16, boxShadow: `0 3px 0 ${theme.peach}` }}>
           <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
             <input
               value={icon}
@@ -171,7 +171,7 @@ export function PlanDate({ state, setState, go, plannedId }) {
       {isEdit && (
         <div style={{ padding: '12px 18px 0', position: 'relative', zIndex: 2 }}>
           <div style={{
-            background: '#fff', borderRadius: 18, padding: '10px 12px',
+            background: theme.card, borderRadius: 18, padding: '10px 12px',
             boxShadow: `0 2px 0 ${theme.peach}`,
             display: 'flex', gap: 10, alignItems: 'center',
           }}>
@@ -184,7 +184,7 @@ export function PlanDate({ state, setState, go, plannedId }) {
         </div>
       )}
 
-      <div style={{ padding: '18px 18px 120px', display: 'flex', gap: 10, position: 'relative', zIndex: 2 }}>
+      <div style={{ padding: '18px 18px calc(40px + var(--bf-safe-bottom, 0px))', display: 'flex', gap: 10, position: 'relative', zIndex: 2 }}>
         {isEdit && (
           <Btn variant="secondary" style={{ flex: 1 }} onClick={remove}>🗑 Delete</Btn>
         )}

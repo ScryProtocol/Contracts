@@ -175,7 +175,7 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
       </div>
 
       <div style={{ padding: '16px 18px 0', position: 'relative', zIndex: 2 }}>
-        <div style={{ background: '#fff', borderRadius: 999, padding: 4, display: 'flex', boxShadow: `0 2px 0 ${theme.peach}` }}>
+        <div style={{ background: theme.card, borderRadius: 999, padding: 4, display: 'flex', boxShadow: `0 2px 0 ${theme.peach}` }}>
           <div onClick={() => setMode('ai')} style={{
             flex: 1, padding: '9px 14px', borderRadius: 999, textAlign: 'center', cursor: 'pointer',
             background: mode === 'ai' ? theme.coral : 'transparent',
@@ -228,7 +228,7 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
             return (
               <div key={b.id} onClick={() => setBudget(b.id)} style={{
                 padding: '5px 11px', borderRadius: 999, cursor: 'pointer',
-                background: active ? theme.coral : '#fff',
+                background: active ? theme.coral : theme.card,
                 color: active ? '#fff' : theme.plum,
                 fontFamily: 'Nunito', fontSize: 11.5, fontWeight: 800,
                 boxShadow: active ? `0 2px 0 ${theme.coralDeep}` : `0 2px 0 ${theme.peach}`,
@@ -246,7 +246,7 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
         <div onClick={runAIGenerate} style={{
           background: state.profile.bio
             ? `linear-gradient(135deg, ${theme.lavender || theme.rose} 0%, ${theme.rose} 100%)`
-            : 'rgba(255,255,255,0.6)',
+            : theme.card,
           borderRadius: 16, padding: '12px 14px', cursor: state.profile.bio && !aiLoading ? 'pointer' : 'default',
           display: 'flex', alignItems: 'center', gap: 10,
           opacity: state.profile.bio ? 1 : 0.7,
@@ -285,7 +285,7 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
             </div>
             {aiIdeas.map(idea => (
               <div key={idea.id} style={{
-                background: '#fff', borderRadius: 18, padding: 14,
+                background: theme.card, borderRadius: 18, padding: 14,
                 border: `2px solid ${theme.rose}`,
                 boxShadow: `0 3px 0 ${theme.peach}`,
               }}>
@@ -321,7 +321,7 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
                   }}>Save</div>
                   <div onClick={() => setAiIdeas(ps => ps.filter(x => x.id !== idea.id))} style={{
                     padding: '8px 10px', borderRadius: 10, cursor: 'pointer',
-                    background: '#F4E8D8', color: theme.plumLight,
+                    background: theme.sand, color: theme.plumLight,
                     fontFamily: 'Nunito', fontSize: 12, fontWeight: 800,
                   }}>✕</div>
                 </div>
@@ -342,7 +342,7 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {customsForScope.map(idea => (
               <div key={idea.id} style={{
-                background: '#fff', borderRadius: 14, padding: '10px 12px',
+                background: theme.card, borderRadius: 14, padding: '10px 12px',
                 border: `2px dashed ${theme.rose}`,
                 display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap',
               }}>
@@ -411,7 +411,7 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
         )}
       </div>
 
-      <div style={{ padding: '0 18px 120px', position: 'relative', zIndex: 2 }}/>
+      <div style={{ padding: '0 18px calc(120px + var(--bf-safe-bottom, 0px))', position: 'relative', zIndex: 2 }}/>
     </div>
   );
 }
@@ -424,7 +424,7 @@ function IdeaCard({ idea, featured, profile, budget, scope, onPick }) {
   const overBudget = budget && scope && !fitsBudget(idea, budget, scope);
   return (
     <div style={{
-      background: '#fff', borderRadius: 22, padding: 14,
+      background: theme.card, borderRadius: 22, padding: 14,
       boxShadow: featured ? `0 4px 0 ${theme.coral}` : `0 3px 0 ${theme.peach}`,
       border: featured ? `2px solid ${theme.coral}` : idea.custom ? `2px dashed ${theme.rose}` : '2px solid transparent',
       position: 'relative',
@@ -505,7 +505,7 @@ function AddIdeaForm({ scope, initial, onAdd, onCancel }) {
   };
 
   return (
-    <div style={{ background: '#fff', borderRadius: 22, padding: 16, border: `2px dashed ${theme.coral}` }}>
+    <div style={{ background: theme.card, borderRadius: 22, padding: 16, border: `2px dashed ${theme.coral}` }}>
       <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum, marginBottom: 10 }}>
         {isEdit ? 'Edit your idea' : 'Your idea'}
       </div>

@@ -45,7 +45,7 @@ export function SpecialEventScreen({ state, setState, go, eventId, kind }) {
           <BackBtn onClick={() => go('home')}/>
           <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 22, color: theme.plum, margin: 0 }}>Special event</h1>
         </div>
-        <div style={{ background: '#fff', borderRadius: 18, padding: 18, textAlign: 'center' }}>
+        <div style={{ background: theme.card, borderRadius: 18, padding: 18, textAlign: 'center' }}>
           <div style={{ fontSize: 32, marginBottom: 8 }}>🗓️</div>
           <div style={{ fontFamily: 'Nunito', color: theme.plum, fontSize: 14.5, fontWeight: 700, marginBottom: 4 }}>No date set yet</div>
           <div style={{ fontFamily: 'Nunito', color: theme.plumLight, fontSize: 12.5, marginBottom: 14, lineHeight: 1.4 }}>
@@ -136,7 +136,7 @@ export function SpecialEventScreen({ state, setState, go, eventId, kind }) {
       <div style={{ padding: '14px 18px 6px', position: 'relative', zIndex: 2, textAlign: 'center' }}>
         <div style={{
           display: 'inline-flex', alignItems: 'center', gap: 10,
-          background: '#fff', borderRadius: 999, padding: '10px 18px',
+          background: theme.card, borderRadius: 999, padding: '10px 18px',
           boxShadow: `0 4px 0 ${accent}66`,
         }}>
           <div style={{ fontSize: 28 }}>{icon}</div>
@@ -155,7 +155,7 @@ export function SpecialEventScreen({ state, setState, go, eventId, kind }) {
 
   if (mode === 'pick' || !pickedIdea) {
     return (
-      <div style={{ height: '100%', overflowY: 'auto', background: theme.cream, position: 'relative', paddingBottom: 40 }}>
+      <div style={{ height: '100%', overflowY: 'auto', background: theme.cream, position: 'relative', paddingBottom: 'calc(40px + var(--bf-safe-bottom, 0px))' }}>
         {header}
         <div style={{ padding: '14px 18px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum, margin: 0 }}>
@@ -179,7 +179,7 @@ export function SpecialEventScreen({ state, setState, go, eventId, kind }) {
   const totalCount = (plan?.checklist || []).length;
 
   return (
-    <div style={{ height: '100%', overflowY: 'auto', background: theme.cream, position: 'relative', paddingBottom: 40 }}>
+    <div style={{ height: '100%', overflowY: 'auto', background: theme.cream, position: 'relative', paddingBottom: 'calc(40px + var(--bf-safe-bottom, 0px))' }}>
       {header}
 
       {/* Picked idea card */}
@@ -211,7 +211,7 @@ export function SpecialEventScreen({ state, setState, go, eventId, kind }) {
 
       {/* Prep checklist */}
       <div style={{ padding: '14px 18px 0' }}>
-        <div style={{ background: '#fff', borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
+        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
             <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum }}>Prep checklist</div>
             <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 700 }}>
@@ -249,7 +249,7 @@ export function SpecialEventScreen({ state, setState, go, eventId, kind }) {
 
       {/* Notes */}
       <div style={{ padding: '14px 18px 0' }}>
-        <div style={{ background: '#fff', borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
+        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
           <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum, marginBottom: 8 }}>Notes</div>
           <textarea value={plan?.notes || ''} onChange={e => updateNotes(e.target.value)} placeholder="Reservations, addresses, times, gift ideas..." style={{
             width: '100%', minHeight: 90, border: 'none', outline: 'none', resize: 'vertical',
@@ -291,7 +291,7 @@ function SpecialIdeaCard({ idea, featured, profile, onPick, daysUntil }) {
 
   return (
     <div onClick={onPick} style={{
-      background: featured ? `linear-gradient(135deg, ${theme.peach} 0%, ${theme.rose}55 100%)` : '#fff',
+      background: featured ? `linear-gradient(135deg, ${theme.peach} 0%, ${theme.rose}55 100%)` : theme.card,
       borderRadius: 20, padding: 14, cursor: 'pointer',
       boxShadow: `0 3px 0 ${theme.peach}`,
       border: featured ? `2px solid ${theme.coral}` : '2px solid transparent',
@@ -314,10 +314,10 @@ function SpecialIdeaCard({ idea, featured, profile, onPick, daysUntil }) {
           {idea.blurb}
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: why.length ? 8 : 0 }}>
-          <div style={{ background: '#fff', borderRadius: 999, padding: '3px 9px', fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 700, color: theme.plumLight }}>⏱ {idea.duration}</div>
-          <div style={{ background: '#fff', borderRadius: 999, padding: '3px 9px', fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 700, color: theme.plumLight }}>💰 {idea.cost}</div>
+          <div style={{ background: theme.card, borderRadius: 999, padding: '3px 9px', fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 700, color: theme.plumLight }}>⏱ {idea.duration}</div>
+          <div style={{ background: theme.card, borderRadius: 999, padding: '3px 9px', fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 700, color: theme.plumLight }}>💰 {idea.cost}</div>
           {idea.prepDays && <div style={{
-            background: tight ? '#FCE2DA' : '#fff', borderRadius: 999, padding: '3px 9px',
+            background: tight ? '#FCE2DA' : theme.card, borderRadius: 999, padding: '3px 9px',
             fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 700,
             color: tight ? theme.coralDeep : theme.plumLight,
           }}>

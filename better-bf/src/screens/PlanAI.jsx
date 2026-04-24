@@ -163,7 +163,7 @@ export function PlanAI({ state, setState, go }) {
           })}
 
           <div style={{
-            background: '#fff', borderRadius: 18, padding: 12,
+            background: theme.card, borderRadius: 18, padding: 12,
             boxShadow: `0 3px 0 ${theme.peach}`, marginBottom: 18,
           }}>
             <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 6 }}>
@@ -249,9 +249,10 @@ function SlotPicker({ theme, label, emoji, options, selectedId, onSelect }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {options.map(idea => {
           const active = idea.id === selectedId;
+          const checklist = Array.isArray(idea.checklist) ? idea.checklist : [];
           return (
             <div key={idea.id} onClick={() => onSelect(idea)} style={{
-              background: active ? `linear-gradient(135deg, ${theme.peach}, ${theme.rose}55)` : '#fff',
+              background: active ? `linear-gradient(135deg, ${theme.peach}, ${theme.rose}55)` : theme.card,
               borderRadius: 18, padding: 12, cursor: 'pointer',
               boxShadow: active ? `0 3px 0 ${theme.coralDeep}` : `0 2px 0 ${theme.peach}`,
               border: active ? `2px solid ${theme.coral}` : '2px solid transparent',
@@ -276,6 +277,28 @@ function SlotPicker({ theme, label, emoji, options, selectedId, onSelect }) {
                     <Pill key={t} accent>#{t}</Pill>
                   ))}
                 </div>
+                {checklist.length > 0 && (
+                  <div style={{
+                    marginTop: 8, padding: '8px 10px',
+                    background: active ? 'rgba(255,255,255,0.6)' : theme.cream,
+                    borderRadius: 12,
+                  }}>
+                    <div style={{ fontFamily: 'Nunito', fontSize: 10, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 4 }}>
+                      Prep checklist · {checklist.length}
+                    </div>
+                    <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 2 }}>
+                      {checklist.map((c, i) => (
+                        <li key={i} style={{
+                          fontFamily: 'Nunito', fontSize: 11.5, color: theme.plum, fontWeight: 600,
+                          lineHeight: 1.35, display: 'flex', gap: 6,
+                        }}>
+                          <span style={{ color: theme.coralDeep }}>◦</span>
+                          <span style={{ flex: 1 }}>{c}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
             </div>
           );
@@ -289,7 +312,7 @@ function Pill({ children, accent }) {
   const theme = useTheme();
   return (
     <div style={{
-      background: accent ? theme.cream : '#fff',
+      background: accent ? theme.cream : theme.card,
       color: accent ? theme.coralDeep : theme.plumLight,
       borderRadius: 999, padding: '2px 8px',
       fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 700,

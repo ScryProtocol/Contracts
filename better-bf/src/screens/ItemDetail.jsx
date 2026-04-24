@@ -4,7 +4,7 @@
 
 import { useState } from 'react';
 import { useTheme } from '../theme.js';
-import { ideaById } from '../lib/schedule.js';
+import { ideaById, defaultChecklist } from '../lib/schedule.js';
 import { flattenProfile } from '../lib/scoring.js';
 import { fmtDate, fmtDayShort, parseDate } from '../lib/dates.js';
 import {
@@ -78,6 +78,21 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
     .map(t => loves.find(l => l.toLowerCase().includes(t.toLowerCase()) || t.toLowerCase().includes(l.toLowerCase())) || t)
     .join(', ');
 
+  // Biweekly dates get a prep checklist too. Small gestures don't — they're
+  // quick enough that the main blurb is the entire plan.
+  const showChecklist = kind === 'biweekly';
+  const checks = showChecklist
+    ? (state.biweeklyChecklist?.[item.id] || item.checklist || defaultChecklist(idea))
+    : [];
+  const updateCheck = (i) => {
+    const next = [...checks];
+    next[i] = { ...next[i], done: !next[i].done };
+    setState(prev => ({
+      ...prev,
+      biweeklyChecklist: { ...(prev.biweeklyChecklist || {}), [item.id]: next },
+    }));
+  };
+
   return (
     <div style={{ height: '100%', overflowY: 'auto', background: theme.cream, position: 'relative' }}>
       <Blob color={kind === 'biweekly' ? theme.rose : theme.butter} size={200} style={{ position: 'absolute', top: -80, right: -60, opacity: 0.4 }}/>
@@ -110,7 +125,7 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
           <div onClick={toggleFav} title={favored ? 'Unfavorite — stop boosting this idea' : 'Favorite — +20 boost so this pops up more'}
             style={{
               padding: '5px 11px', borderRadius: 999, cursor: 'pointer',
-              background: favored ? theme.coral : '#fff',
+              background: favored ? theme.coral : theme.card,
               color: favored ? '#fff' : theme.plum,
               fontFamily: 'Nunito', fontSize: 11.5, fontWeight: 800,
               boxShadow: favored ? `0 2px 0 ${theme.coralDeep}` : `0 2px 0 ${theme.peach}`,
@@ -137,6 +152,38 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
         </div>
       )}
 
+      {showChecklist && checks.length > 0 && (
+        <div style={{ padding: '18px 18px 0', position: 'relative', zIndex: 2 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+            <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum, margin: 0 }}>Prep checklist</h3>
+            <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 700 }}>
+              {checks.filter(c => c.done).length}/{checks.length}
+            </div>
+          </div>
+          <div style={{ background: theme.card, borderRadius: 18, padding: 4 }}>
+            {checks.map((c, i) => (
+              <div key={i} onClick={() => updateCheck(i)} style={{
+                display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', cursor: 'pointer',
+                borderBottom: i < checks.length - 1 ? `1px solid ${theme.peach}` : 'none',
+              }}>
+                <div style={{
+                  width: 20, height: 20, borderRadius: 10,
+                  background: c.done ? theme.coral : 'transparent',
+                  border: `2px solid ${c.done ? theme.coral : theme.plumLight}`,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+                }}>
+                  {c.done && <svg width="10" height="8" viewBox="0 0 12 9"><path d="M1 4 L4 7 L11 1" stroke="#fff" strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+                </div>
+                <div style={{
+                  flex: 1, fontFamily: 'Nunito', fontSize: 13.5, color: theme.plum, fontWeight: 600,
+                  textDecoration: c.done ? 'line-through' : 'none', opacity: c.done ? 0.55 : 1,
+                }}>{c.label}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div style={{ padding: '18px 18px 0', position: 'relative', zIndex: 2 }}>
         <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 }}>
           A note for the journal (optional)
@@ -146,7 +193,7 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
           style={{ ...inputStyle, minHeight: 70, resize: 'none' }}/>
       </div>
 
-      <div style={{ padding: '18px 18px 120px', display: 'flex', gap: 10, position: 'relative', zIndex: 2 }}>
+      <div style={{ padding: '18px 18px calc(120px + var(--bf-safe-bottom, 0px))', display: 'flex', gap: 10, position: 'relative', zIndex: 2 }}>
         <Btn variant="secondary" style={{ flex: 1 }} onClick={swap}>Swap idea</Btn>
         <Btn style={{ flex: 1.3 }} onClick={mark}>{done ? '↺ Undo done' : 'Mark done ✓'}</Btn>
       </div>

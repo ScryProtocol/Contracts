@@ -55,9 +55,9 @@ export function Streaks({ state, go }) {
 
       <div style={{ padding: '16px 18px 0', position: 'relative', zIndex: 2 }}>
         <div style={{
-          background: `linear-gradient(135deg, ${theme.plum} 0%, ${theme.ink} 100%)`,
+          background: `linear-gradient(135deg, ${theme.plumBg} 0%, ${theme.inkBg} 100%)`,
           borderRadius: 24, padding: 18, color: '#fff', position: 'relative', overflow: 'hidden',
-          boxShadow: `0 5px 0 ${theme.ink}`,
+          boxShadow: `0 5px 0 ${theme.inkBg}`,
         }}>
           <Sparkle size={18} color="rgba(255,216,138,0.4)" style={{ position: 'absolute', top: 16, right: 30 }}/>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -77,7 +77,7 @@ export function Streaks({ state, go }) {
       </div>
 
       <div style={{ padding: '16px 18px 0', position: 'relative', zIndex: 2 }}>
-        <div style={{ background: '#fff', borderRadius: 22, padding: 16, boxShadow: `0 3px 0 ${theme.peach}` }}>
+        <div style={{ background: theme.card, borderRadius: 22, padding: 16, boxShadow: `0 3px 0 ${theme.peach}` }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
             <div>
               <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8 }}>Level</div>
@@ -108,7 +108,7 @@ export function Streaks({ state, go }) {
 
       <div style={{ padding: '16px 18px 0', position: 'relative', zIndex: 2 }}>
         <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum, margin: '0 0 8px' }}>This week</h3>
-        <div style={{ background: '#fff', borderRadius: 20, padding: 16, display: 'flex', alignItems: 'center', gap: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
+        <div style={{ background: theme.card, borderRadius: 20, padding: 16, display: 'flex', alignItems: 'center', gap: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
           <ProgressRing value={thisWeekSmallDone} total={Math.max(thisWeekSmall.length, 1)} size={62} stroke={7} color={theme.coral} bg={theme.peach}>
             <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum }}>
               {thisWeekSmallDone}/{thisWeekSmall.length}
@@ -131,7 +131,7 @@ export function Streaks({ state, go }) {
         </div>
       </div>
 
-      <div style={{ padding: '18px 18px 120px', position: 'relative', zIndex: 2 }}>
+      <div style={{ padding: '18px 18px calc(120px + var(--bf-safe-bottom, 0px))', position: 'relative', zIndex: 2 }}>
         <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum, margin: '0 0 8px' }}>Badges</h3>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 8 }}>
           {badges.map(b => (

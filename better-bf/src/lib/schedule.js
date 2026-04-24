@@ -55,7 +55,12 @@ export function generateSchedule(profile, customIdeas, startDate = new Date(), b
     const pick = pickScoredRandom(ranked.biweekly, used);
     if (!pick) break;
     used.add(pick.id);
-    biweekly.push({ id: `bw_${fri.getTime()}`, ideaId: pick.id, date: dateKey(fri) });
+    biweekly.push({
+      id: `bw_${fri.getTime()}`,
+      ideaId: pick.id,
+      date: dateKey(fri),
+      checklist: defaultChecklist(pick),
+    });
   }
 
   // Small: cadence determines days/week — Light=3, Steady=5, Daily=7.
@@ -215,7 +220,12 @@ export function buildScheduleFromPicks({ bigIdea, biweeklyIdeas, smallIdeas, sma
   const friDates = [fri1, fri2];
   biweeklyIdeas.slice(0, 2).forEach((idea, i) => {
     if (!idea) return;
-    biweekly.push({ id: `bw_${friDates[i].getTime()}`, ideaId: idea.id, date: dateKey(friDates[i]) });
+    biweekly.push({
+      id: `bw_${friDates[i].getTime()}`,
+      ideaId: idea.id,
+      date: dateKey(friDates[i]),
+      checklist: defaultChecklist(idea),
+    });
   });
 
   const small = [];

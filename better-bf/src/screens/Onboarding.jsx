@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import { useTheme, THEMES } from '../theme.js';
 import { DEFAULT_STATE } from '../storage.js';
-import { PRESETS, LOVE_LANGUAGES } from '../data/presets.js';
+import { PRESETS, LOVE_LANGUAGES, getAllOptions, getRenderGroups } from '../data/presets.js';
 import { BUDGETS, DEFAULT_BUDGET } from '../lib/budget.js';
 import { SMALL_CADENCES, DEFAULT_CADENCE } from '../lib/cadence.js';
 import {
@@ -115,7 +115,7 @@ function WelcomeStep() {
       </p>
       <div style={{ marginTop: 28, display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
         {[['🗓️', 'A full month planned for you'], ['✨', 'Ideas matched to what she loves'], ['🔥', 'Streaks so you stay consistent']].map(([e, t]) => (
-          <div key={t} style={{ display: 'flex', gap: 12, alignItems: 'center', background: 'rgba(255,255,255,0.7)', borderRadius: 16, padding: '10px 14px' }}>
+          <div key={t} style={{ display: 'flex', gap: 12, alignItems: 'center', background: theme.card, borderRadius: 16, padding: '10px 14px' }}>
             <div style={{ fontSize: 22 }}>{e}</div>
             <div style={{ fontFamily: 'Nunito', fontSize: 15, color: theme.plum, fontWeight: 600 }}>{t}</div>
           </div>
@@ -128,7 +128,7 @@ function WelcomeStep() {
 function ThemeStep({ currentTheme, setTheme }) {
   const theme = useTheme();
   const themes = Object.keys(THEMES);
-  const labels = { coral: 'Coral', berry: 'Berry', sage: 'Sage', ocean: 'Ocean', plum: 'Plum', sunset: 'Sunset' };
+  const labels = { coral: 'Coral', berry: 'Berry', sage: 'Sage', ocean: 'Ocean', plum: 'Plum', sunset: 'Sunset', dark: 'Dark' };
 
   return (
     <div style={{ padding: '8px 28px' }}>
@@ -145,9 +145,10 @@ function ThemeStep({ currentTheme, setTheme }) {
           return (
             <div key={name} onClick={() => setTheme && setTheme(name)} style={{
               borderRadius: 18, padding: 12, cursor: 'pointer',
-              background: active ? '#fff' : 'rgba(255,255,255,0.55)',
+              background: theme.card,
               border: active ? `3px solid ${t.primary}` : '3px solid transparent',
-              boxShadow: active ? `0 4px 0 ${t.primary}44` : '0 2px 0 rgba(0,0,0,0.04)',
+              boxShadow: active ? `0 4px 0 ${t.primary}44` : `0 2px 0 ${theme.peach}`,
+              opacity: active ? 1 : 0.75,
               transition: 'all 0.2s',
             }}>
               <div style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
@@ -208,11 +209,10 @@ function BioStep({ name, bio, setBio }) {
         onChange={e => setBio(e.target.value.slice(0, 2000))}
         placeholder={`e.g. ${name} is an architect who collects vintage Pyrex and drags me to every indie bookstore in town. We met at a jazz show three years ago and still go to the same Sunday coffee spot — she always orders a cortado with a side of whatever pastry looks saddest. Hates mornings but tolerates them if there's a croissant involved.`}
         style={{
-          width: '100%', minHeight: 200, resize: 'vertical',
-          background: 'rgba(255,255,255,0.85)', border: 'none', borderRadius: 16,
-          padding: '12px 14px', outline: 'none', boxSizing: 'border-box',
-          fontFamily: 'Nunito, system-ui', fontSize: 14, color: theme.plum, fontWeight: 500,
-          lineHeight: 1.5,
+          ...inputStyle,
+          minHeight: 200, resize: 'vertical',
+          padding: '12px 14px',
+          fontSize: 14, fontWeight: 500, lineHeight: 1.5,
         }}/>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6 }}>
         <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 600 }}>
@@ -226,21 +226,31 @@ function BioStep({ name, bio, setBio }) {
   );
 }
 
+const CUSTOM_PLACEHOLDERS = {
+  Food: 'poke bowls, natural wine…',
+  Activities: 'climbing gym, bookstore crawl…',
+  Gaming: 'Elden Ring, Palia…',
+  Anime: 'Frieren, Vinland Saga…',
+  Movies: 'K-dramas, A24 horror…',
+  Music: 'Mitski, boygenius…',
+  Places: 'that speakeasy on 5th…',
+  Gifts: 'peonies, small plants…',
+  Vibes: 'slow Sundays, cottagecore…',
+};
+
 function LikesStep({ name, cats, setCats }) {
   const theme = useTheme();
   const [activeCat, setActiveCat] = useState('Food');
   const [newItem, setNewItem] = useState('');
-  const current = cats[activeCat];
+  const current = cats[activeCat] || { loves: [], likes: [], dislikes: [] };
 
   const toggle = (item, kind) => {
     setCats(prev => {
       const next = JSON.parse(JSON.stringify(prev));
-      const c = next[activeCat];
-      // Remove from other buckets first
+      const c = next[activeCat] || (next[activeCat] = { loves: [], likes: [], dislikes: [] });
       c.loves = c.loves.filter(x => x !== item);
       c.likes = c.likes.filter(x => x !== item);
       c.dislikes = c.dislikes.filter(x => x !== item);
-      // If user clicked the same kind it was already → it's now removed (toggle off)
       const wasIn = current[kind].includes(item);
       if (!wasIn) c[kind].push(item);
       return next;
@@ -253,7 +263,8 @@ function LikesStep({ name, cats, setCats }) {
     if (!current.loves.includes(t) && !current.likes.includes(t) && !current.dislikes.includes(t)) {
       setCats(prev => {
         const next = JSON.parse(JSON.stringify(prev));
-        next[activeCat].loves.push(t);
+        const c = next[activeCat] || (next[activeCat] = { loves: [], likes: [], dislikes: [] });
+        c.loves.push(t);
         return next;
       });
     }
@@ -264,6 +275,7 @@ function LikesStep({ name, cats, setCats }) {
     setCats(prev => {
       const next = JSON.parse(JSON.stringify(prev));
       const c = next[activeCat];
+      if (!c) return next;
       c.loves = c.loves.filter(x => x !== item);
       c.likes = c.likes.filter(x => x !== item);
       c.dislikes = c.dislikes.filter(x => x !== item);
@@ -271,8 +283,10 @@ function LikesStep({ name, cats, setCats }) {
     });
   };
 
-  const options = PRESETS[activeCat].options;
-  const customItems = [...current.loves, ...current.likes, ...current.dislikes].filter(i => !options.includes(i));
+  const allOptions = getAllOptions(activeCat);
+  const groups = getRenderGroups(activeCat);
+  const customItems = [...current.loves, ...current.likes, ...current.dislikes]
+    .filter(i => !allOptions.includes(i));
 
   return (
     <div style={{ padding: '8px 22px' }}>
@@ -291,49 +305,32 @@ function LikesStep({ name, cats, setCats }) {
         ))}
       </div>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-        {[...options, ...customItems].map(opt => {
-          const isLove = current.loves.includes(opt);
-          const isLike = current.likes.includes(opt);
-          const isDislike = current.dislikes.includes(opt);
-          const isCustom = !options.includes(opt);
-          const borderColor = isLove ? theme.coral : isDislike ? theme.plumLight : isLike ? theme.sage : 'transparent';
-          return (
-            <div key={opt} style={{
-              display: 'flex', alignItems: 'center',
-              background: 'rgba(255,255,255,0.8)', borderRadius: 999,
-              padding: '3px 4px 3px 12px',
-              border: `2px solid ${borderColor}`,
-            }}>
-              <span style={{ fontFamily: 'Nunito', fontWeight: 700, fontSize: 12.5, color: theme.plum, marginRight: 6 }}>
-                {opt}
-                {isCustom && <span style={{ color: theme.coral, marginLeft: 3 }}>*</span>}
-              </span>
-              <MiniBtn active={isLove} color={theme.coral} onClick={() => toggle(opt, 'loves')}>
-                <Heart size={10} color={isLove ? '#fff' : theme.coral}/>
-              </MiniBtn>
-              <MiniBtn active={isLike} color={theme.sage} onClick={() => toggle(opt, 'likes')}>
-                <span style={{ fontSize: 10, color: isLike ? '#fff' : theme.sage }}>👍</span>
-              </MiniBtn>
-              <MiniBtn active={isDislike} color={theme.plumLight} onClick={() => toggle(opt, 'dislikes')}>
-                <svg width="10" height="10" viewBox="0 0 12 12"><path d="M2 2 L10 10 M10 2 L2 10" stroke={isDislike ? '#fff' : theme.plumLight} strokeWidth="2" strokeLinecap="round"/></svg>
-              </MiniBtn>
-              {isCustom && (
-                <div onClick={() => removeItem(opt)} style={{
-                  width: 20, height: 20, borderRadius: 10, background: 'transparent', color: theme.plumLight,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', marginLeft: 1, fontSize: 14,
-                }}>×</div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+      {groups.map(g => (
+        <GroupedOptions
+          key={g.groupName || 'flat'}
+          group={g}
+          current={current}
+          toggle={toggle}
+          theme={theme}
+        />
+      ))}
+
+      {customItems.length > 0 && (
+        <GroupedOptions
+          group={{ groupName: 'Your additions', emoji: '✍️', options: customItems }}
+          current={current}
+          toggle={toggle}
+          theme={theme}
+          isCustomGroup
+          onRemove={removeItem}
+        />
+      )}
 
       <div style={{ marginTop: 14, display: 'flex', gap: 6 }}>
         <input
           value={newItem} onChange={e => setNewItem(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && addCustom()}
-          placeholder={`Add your own — e.g. "${activeCat === 'Food' ? 'poke bowls' : activeCat === 'Gifts' ? 'small plants' : activeCat === 'Activities' ? 'climbing gym' : 'slow sundays'}"`}
+          placeholder={`Add your own — e.g. "${CUSTOM_PLACEHOLDERS[activeCat] || 'anything she loves'}"`}
           style={{ ...inputStyle, padding: '11px 14px', fontSize: 14 }}
         />
         <Btn size="sm" onClick={addCustom}>+ Add</Btn>
@@ -344,6 +341,58 @@ function LikesStep({ name, cats, setCats }) {
         <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, lineHeight: 1.4 }}>
           The more you add, the better ideas match. You can edit this anytime from her profile.
         </div>
+      </div>
+    </div>
+  );
+}
+
+function GroupedOptions({ group, current, toggle, theme, isCustomGroup, onRemove }) {
+  return (
+    <div style={{ marginBottom: 14 }}>
+      {group.groupName && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, margin: '10px 0 8px' }}>
+          <span style={{ fontSize: 14 }}>{group.emoji}</span>
+          <span style={{ fontFamily: 'Nunito', fontSize: 11, fontWeight: 800, color: theme.plumLight, textTransform: 'uppercase', letterSpacing: 0.7 }}>
+            {group.groupName}
+          </span>
+          <div style={{ flex: 1, height: 1, background: 'rgba(0,0,0,0.06)' }}/>
+        </div>
+      )}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        {group.options.map(opt => {
+          const isLove = current.loves.includes(opt);
+          const isLike = current.likes.includes(opt);
+          const isDislike = current.dislikes.includes(opt);
+          const borderColor = isLove ? theme.coral : isDislike ? theme.plumLight : isLike ? theme.sage : 'transparent';
+          return (
+            <div key={opt} style={{
+              display: 'flex', alignItems: 'center',
+              background: theme.card, borderRadius: 999,
+              padding: '3px 4px 3px 12px',
+              border: `2px solid ${borderColor}`,
+            }}>
+              <span style={{ fontFamily: 'Nunito', fontWeight: 700, fontSize: 12.5, color: theme.plum, marginRight: 6 }}>
+                {opt}
+                {isCustomGroup && <span style={{ color: theme.coral, marginLeft: 3 }}>*</span>}
+              </span>
+              <MiniBtn active={isLove} color={theme.coral} onClick={() => toggle(opt, 'loves')}>
+                <Heart size={10} color={isLove ? '#fff' : theme.coral}/>
+              </MiniBtn>
+              <MiniBtn active={isLike} color={theme.sage} onClick={() => toggle(opt, 'likes')}>
+                <span style={{ fontSize: 10, color: isLike ? '#fff' : theme.sage }}>👍</span>
+              </MiniBtn>
+              <MiniBtn active={isDislike} color={theme.plumLight} onClick={() => toggle(opt, 'dislikes')}>
+                <svg width="10" height="10" viewBox="0 0 12 12"><path d="M2 2 L10 10 M10 2 L2 10" stroke={isDislike ? '#fff' : theme.plumLight} strokeWidth="2" strokeLinecap="round"/></svg>
+              </MiniBtn>
+              {isCustomGroup && (
+                <div onClick={() => onRemove(opt)} style={{
+                  width: 20, height: 20, borderRadius: 10, background: 'transparent', color: theme.plumLight,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', marginLeft: 1, fontSize: 14,
+                }}>×</div>
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -370,9 +419,10 @@ function LoveLangStep({ name, selected, setSelected }) {
           return (
             <div key={l.id} onClick={() => toggle(l.id)} style={{
               display: 'flex', alignItems: 'center', gap: 14,
-              background: isSel ? '#fff' : 'rgba(255,255,255,0.6)',
+              background: theme.card,
               border: isSel ? `2.5px solid ${theme.coral}` : '2.5px solid transparent',
               borderRadius: 20, padding: '12px 14px', cursor: 'pointer',
+              opacity: isSel ? 1 : 0.75,
             }}>
               <div style={{ fontSize: 28 }}>{l.emoji}</div>
               <div style={{ flex: 1 }}>
@@ -411,11 +461,12 @@ function BudgetStep({ currentBudget, setBudget }) {
           return (
             <div key={b.id} onClick={() => setBudget && setBudget(b.id)} style={{
               borderRadius: 18, padding: '12px 14px', cursor: 'pointer',
-              background: on ? '#fff' : 'rgba(255,255,255,0.55)',
+              background: theme.card,
               border: on ? `2.5px solid ${theme.coral}` : '2.5px solid transparent',
-              boxShadow: on ? `0 4px 0 ${theme.coralDeep}44` : '0 2px 0 rgba(0,0,0,0.04)',
+              boxShadow: on ? `0 4px 0 ${theme.coralDeep}44` : `0 2px 0 ${theme.peach}`,
               transition: 'all 0.2s',
               display: 'flex', alignItems: 'center', gap: 12,
+              opacity: on ? 1 : 0.75,
             }}>
               <div style={{ fontSize: 26 }}>{b.emoji}</div>
               <div style={{ flex: 1 }}>
@@ -455,11 +506,12 @@ function CadenceStep({ currentCadence, setCadence }) {
           return (
             <div key={c.id} onClick={() => setCadence && setCadence(c.id)} style={{
               borderRadius: 18, padding: '12px 14px', cursor: 'pointer',
-              background: on ? '#fff' : 'rgba(255,255,255,0.55)',
+              background: theme.card,
               border: on ? `2.5px solid ${theme.coral}` : '2.5px solid transparent',
-              boxShadow: on ? `0 4px 0 ${theme.coralDeep}44` : '0 2px 0 rgba(0,0,0,0.04)',
+              boxShadow: on ? `0 4px 0 ${theme.coralDeep}44` : `0 2px 0 ${theme.peach}`,
               transition: 'all 0.2s',
               display: 'flex', alignItems: 'center', gap: 12,
+              opacity: on ? 1 : 0.75,
             }}>
               <div style={{ fontSize: 26 }}>{c.emoji}</div>
               <div style={{ flex: 1 }}>

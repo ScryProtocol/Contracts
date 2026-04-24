@@ -38,6 +38,55 @@ npm run preview
 
 Static files land in `dist/` — drop them on any static host (Netlify, Vercel, GitHub Pages, Cloudflare Pages, S3).
 
+## Android and iOS deployment
+
+This app is now wrapped with Capacitor v8. Native projects live in `android/` and `ios/`, and app icons/splash screens are generated from `assets/`.
+
+```bash
+npm install
+npm run mobile:assets   # regenerate native icons/splash after changing assets
+npm run mobile:sync     # build Vite and sync dist/ into Android/iOS
+```
+
+Android:
+
+```bash
+npm run android         # opens Android Studio
+npm run android:debug   # builds a debug APK
+npm run android:release # builds a release AAB; configure signing in Android Studio/Gradle first
+```
+
+Use a supported Android build JDK such as JDK 21, and make sure the Android SDK is installed and discoverable through `ANDROID_HOME` or `android/local.properties` (`sdk.dir=/path/to/Android/sdk`). Java 25 is currently too new for this Android Gradle stack.
+
+iOS, from macOS with Xcode installed:
+
+```bash
+npm run ios       # opens Xcode
+npm run ios:build # command-line release build; configure signing/team in Xcode first
+```
+
+Before store submission, update `appId` in `capacitor.config.json` to your final bundle/package id, then set signing, version/build numbers, screenshots, privacy labels, and store metadata in Google Play Console and App Store Connect.
+
+For mobile AI generation, deploy `server.js` behind HTTPS and build the native app with:
+
+```bash
+VITE_API_BASE_URL="https://your-api.example.com" npm run mobile:sync
+```
+
+Keep `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` server-side only. Set `CORS_ORIGIN` on the deployed server to allow the native origins, for example `capacitor://localhost,https://localhost`.
+
+## Running with the Anthropic backend proxy
+
+This repo now includes a simple backend proxy at `server.js`.
+It forwards `/api/anthropic/v1/messages` to Anthropic and injects your server-side `x-api-key` header.
+
+```bash
+export ANTHROPIC_API_KEY="sk-..."
+npm start
+```
+
+Then open http://localhost:4173.
+
 ## Tech
 
 - **React 18** — function components + hooks
@@ -109,11 +158,44 @@ Tags are lowercased-substring-matched against her loves/likes/dislikes and love 
 
 ## AI-generated ideas (bio-powered)
 
-The app has a 🪄 "Generate ideas from her bio" button on every Ideas screen. It calls Claude via `https://api.anthropic.com/v1/messages` with the user's freeform bio plus their profile to get 3 fresh, specific, bio-grounded suggestions.
+The app has a 🪄 "Generate ideas from her bio" button on every Ideas screen. It calls the configured AI provider with the user's freeform bio plus their profile to get fresh, specific, bio-grounded suggestions.
 
 **In the Claude.ai artifact runtime** this works out of the box — Anthropic's environment authenticates the request automatically.
 
-**In this standalone Vite deployment**, the unauthenticated call to `api.anthropic.com` returns 401. To enable AI generation outside Claude.ai, stand up a small backend proxy that adds your `x-api-key` header, and point `src/lib/ai.js` at it. The app shows a friendly error message until you do, and the rest of the app (deterministic ranking, manual custom ideas, the whole planner) keeps working without it.
+**In this standalone Vite deployment**, the unauthenticated call to `api.anthropic.com` returns 401. This repo now includes a built-in backend proxy in `server.js` that injects your `ANTHROPIC_API_KEY` server-side. Run it with:
+
+```bash
+export ANTHROPIC_API_KEY="sk-..."
+npm start
+```
+
+To use OpenAI instead, set:
+
+```bash
+export VITE_AI_PROVIDER="openai"
+export OPENAI_API_KEY="sk-..."
+export VITE_OPENAI_MODEL="gpt-5.2"   # optional; defaults to gpt-5.2
+npm run build
+npm start
+```
+
+For local Vite dev, the proxy also reads `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` from `.env`. The frontend reads `VITE_AI_PROVIDER`, `VITE_AI_MODEL`, `VITE_ANTHROPIC_MODEL`, `VITE_OPENAI_MODEL`, and optional token caps like `VITE_OPENAI_MAX_OUTPUT_TOKENS`. The simulator also accepts unprefixed `AI_PROVIDER`, `AI_MODEL`, `ANTHROPIC_MODEL`, `OPENAI_MODEL`, and `OPENAI_MAX_OUTPUT_TOKENS`.
+
+For packaged Android/iOS builds, also set `VITE_API_BASE_URL` to the HTTPS origin where the backend proxy is deployed. Relative `/api/...` URLs only work for same-origin web deployments.
+
+### AI simulator
+
+Run the real `src/lib/ai.js` generation path from Node with:
+
+```bash
+npm run sim:ai -- --provider openai --model gpt-5.2 --mode ideas
+npm run sim:ai -- --provider openai --models gpt-5.2,gpt-4.1 --mode both
+npm run sim:ai -- --provider anthropic --model claude-opus-4-7 --dry-run
+```
+
+Use `--dry-run` to print the provider request payload and validate parsing without spending API calls.
+
+The app still shows a friendly error message until the backend proxy is available, and the rest of the app (deterministic ranking, manual custom ideas, the whole planner) keeps working without it.
 
 ## License
 

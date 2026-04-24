@@ -5,7 +5,7 @@
 // All of them read the active color palette via `useTheme()` from theme.js,
 // so changing the theme instantly recolors every screen.
 
-import { useTheme, BASE } from '../theme.js';
+import { useTheme } from '../theme.js';
 
 // ─── Decorative shapes ──────────────────────────────────────
 
@@ -45,7 +45,7 @@ export function Btn({ children, onClick, variant = 'primary', size = 'md', style
   };
   const variants = {
     primary:   { background: theme.coral, color: '#fff',      boxShadow: `0 4px 0 ${theme.coralDeep}` },
-    secondary: { background: '#fff',      color: theme.plum,  boxShadow: `0 3px 0 ${theme.sand}`, border: `1.5px solid ${theme.sand}` },
+    secondary: { background: theme.card,      color: theme.plum,  boxShadow: `0 3px 0 ${theme.sand}`, border: `1.5px solid ${theme.sand}` },
     ghost:     { background: 'transparent', color: theme.plum },
     cream:     { background: theme.peach, color: theme.plum,  boxShadow: `0 3px 0 ${theme.sand}` },
     dark:      { background: theme.plum,  color: '#fff',      boxShadow: `0 4px 0 ${theme.ink}` },
@@ -105,9 +105,10 @@ export function BackBtn({ onClick }) {
   const theme = useTheme();
   return (
     <div onClick={onClick} style={{
-      width: 38, height: 38, borderRadius: 19, background: 'rgba(255,255,255,0.9)',
+      width: 38, height: 38, borderRadius: 19, background: theme.card,
       display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
       boxShadow: '0 2px 6px rgba(0,0,0,0.1)',
+      border: `1px solid ${theme.sand}`,
     }}>
       <svg width="10" height="16" viewBox="0 0 10 16">
         <path d="M8 2 L2 8 L8 14" stroke={theme.plum} strokeWidth="2.5" fill="none" strokeLinecap="round"/>
@@ -188,8 +189,8 @@ export function Field({ label, children, flex }) {
 }
 
 export const inputStyle = {
-  background: 'rgba(255,255,255,0.85)', border: 'none', borderRadius: 14,
-  padding: '12px 14px', fontFamily: 'Nunito, system-ui', fontSize: 15, color: BASE.plum,
+  background: 'var(--bf-input-bg, rgba(255,255,255,0.85))', border: 'var(--bf-input-border, none)', borderRadius: 14,
+  padding: '12px 14px', fontFamily: 'Nunito, system-ui', fontSize: 15, color: 'var(--bf-input-color, #3D2B3D)',
   outline: 'none', fontWeight: 600, width: '100%', boxSizing: 'border-box',
 };
 
@@ -214,7 +215,7 @@ export function StatCard({ n, label, color }) {
   const theme = useTheme();
   return (
     <div style={{
-      flex: 1, background: '#fff', borderRadius: 16, padding: '10px 12px',
+      flex: 1, background: theme.card, borderRadius: 16, padding: '10px 12px',
       boxShadow: `0 3px 0 ${theme.peach}`, borderTop: `3px solid ${color}`,
     }}>
       <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 20, color: theme.plum, lineHeight: 1 }}>{n}</div>

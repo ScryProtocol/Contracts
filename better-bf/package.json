@@ -7,14 +7,31 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "sim:ai": "node scripts/sim-ai.js",
+    "preview": "vite preview",
+    "start": "node server.js",
+    "mobile:assets": "node scripts/create-mobile-assets.mjs",
+    "mobile:sync": "npm run build && cap sync",
+    "android": "npm run build && cap sync android && cap open android",
+    "android:debug": "npm run build && cap sync android && cd android && ./gradlew assembleDebug",
+    "android:release": "npm run build && cap sync android && cd android && ./gradlew bundleRelease",
+    "ios": "npm run build && cap sync ios && cap open ios",
+    "ios:build": "npm run build && cap sync ios && xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release -destination generic/platform=iOS build"
   },
   "dependencies": {
+    "@capacitor/app": "^8.1.0",
+    "@capacitor/core": "^8.3.1",
+    "dotenv": "^16.4.0",
+    "express": "^4.18.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^4.3.4",
-    "vite": "^5.4.11"
+    "@capacitor/android": "^8.3.1",
+    "@capacitor/cli": "^8.3.1",
+    "@capacitor/ios": "^8.3.1",
+    "@vitejs/plugin-react": "^6.0.1",
+    "sharp": "^0.34.5",
+    "vite": "^8.0.10"
   }
 }

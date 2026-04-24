@@ -120,7 +120,7 @@ export function Home({ state, go, toggleDone }) {
           </div>
         </div>
         <div onClick={() => go('streaks')} style={{
-          display: 'flex', alignItems: 'center', gap: 6, background: '#fff', borderRadius: 999,
+          display: 'flex', alignItems: 'center', gap: 6, background: theme.card, borderRadius: 999,
           padding: '8px 12px 8px 10px', boxShadow: `0 3px 0 ${theme.peach}`, cursor: 'pointer',
         }}>
           <span style={{ fontSize: 18 }}>🔥</span>
@@ -132,7 +132,7 @@ export function Home({ state, go, toggleDone }) {
       {nextSpecial && (
         <div style={{ padding: '18px 20px 0', position: 'relative', zIndex: 2 }}>
           <div onClick={() => go('specialEvent', { eventId: nextSpecial.id, kind: nextSpecial.kind })} style={{
-            background: '#fff',
+            background: theme.card,
             borderRadius: 22, padding: 14, cursor: 'pointer',
             boxShadow: `0 4px 0 ${theme.rose}aa`,
             border: `2px solid ${theme.rose}`,
@@ -180,7 +180,7 @@ export function Home({ state, go, toggleDone }) {
         </div>
         {!todayHasContent ? (
           <div style={{
-            background: '#fff', borderRadius: 18, padding: '14px 16px',
+            background: theme.card, borderRadius: 18, padding: '14px 16px',
             boxShadow: `0 2px 0 ${theme.peach}`, display: 'flex', alignItems: 'center', gap: 10,
           }}>
             <div style={{ fontSize: 26 }}>🌿</div>
@@ -205,7 +205,7 @@ export function Home({ state, go, toggleDone }) {
               const done = !!completions[specialCompletionId(evt.id)]?.done;
               return (
                 <div key={evt.id} onClick={() => go('specialEvent', { eventId: evt.id, kind: evt.kind })} style={{
-                  background: '#fff',
+                  background: theme.card,
                   borderRadius: 18,
                   padding: '12px 14px',
                   boxShadow: `0 3px 0 ${theme.rose}aa`,
@@ -275,7 +275,7 @@ export function Home({ state, go, toggleDone }) {
             )}
             {todayItems.map(w => w.idea && (
               <div key={w.id} style={{
-                background: '#fff', borderRadius: 14, padding: '10px 12px',
+                background: theme.card, borderRadius: 14, padding: '10px 12px',
                 boxShadow: `0 2px 0 ${theme.peach}`,
                 display: 'flex', alignItems: 'center', gap: 11,
                 opacity: w.status === 'done' ? 0.6 : 1,
@@ -290,13 +290,23 @@ export function Home({ state, go, toggleDone }) {
                     {kindLabel(w)}{w.idea.duration ? ` · ${w.idea.duration}` : ''}
                   </div>
                 </div>
-                <div onClick={() => toggleDone(w.id)} style={{
-                  width: 30, height: 30, borderRadius: 15,
-                  background: w.status === 'done' ? theme.coral : theme.cream,
-                  color: w.status === 'done' ? '#fff' : theme.plumLight,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  cursor: 'pointer', fontWeight: 900, fontSize: 14, flexShrink: 0,
-                }}>✓</div>
+                <div
+                  role="button"
+                  aria-label={w.status === 'done' ? 'Mark as not done' : 'Mark as done'}
+                  onClick={(e) => { e.stopPropagation(); toggleDone(w.id); }}
+                  style={{
+                    width: 44, height: 44, margin: '-5px -5px -5px 0',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    cursor: 'pointer', flexShrink: 0,
+                  }}>
+                  <div style={{
+                    width: 32, height: 32, borderRadius: 16,
+                    background: w.status === 'done' ? theme.coral : theme.cream,
+                    color: w.status === 'done' ? '#fff' : theme.plumLight,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontWeight: 900, fontSize: 15,
+                  }}>✓</div>
+                </div>
               </div>
             ))}
           </div>
@@ -317,7 +327,7 @@ export function Home({ state, go, toggleDone }) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {tomorrowSpecials.map(evt => (
               <div key={evt.id} onClick={() => go('specialEvent', { eventId: evt.id, kind: evt.kind })} style={{
-                background: '#fff', borderRadius: 16, padding: '10px 12px', cursor: 'pointer',
+                background: theme.card, borderRadius: 16, padding: '10px 12px', cursor: 'pointer',
                 boxShadow: `0 2px 0 ${theme.rose}aa`, border: `2px solid ${theme.rose}`,
                 display: 'flex', alignItems: 'center', gap: 11,
               }}>
@@ -358,7 +368,7 @@ export function Home({ state, go, toggleDone }) {
             )}
             {tomorrowItems.map(w => w.idea && (
               <div key={w.id} onClick={() => openItem(go, w)} style={{
-                background: '#fff', borderRadius: 14, padding: '9px 12px', cursor: 'pointer',
+                background: theme.card, borderRadius: 14, padding: '9px 12px', cursor: 'pointer',
                 boxShadow: `0 2px 0 ${theme.peach}`,
                 display: 'flex', alignItems: 'center', gap: 11,
               }}>
@@ -404,7 +414,7 @@ export function Home({ state, go, toggleDone }) {
                 <div style={{
                   position: 'relative',
                   width: '100%', height: 32, borderRadius: 10,
-                  background: isToday ? theme.coral : allDone ? theme.sage : hasItem ? theme.peach : special ? theme.butter : 'rgba(255,255,255,0.6)',
+                  background: isToday ? theme.coral : allDone ? theme.sage : hasItem ? theme.peach : special ? theme.butter : theme.card,
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   color: isToday || allDone ? '#fff' : theme.plum,
                   fontFamily: 'Nunito', fontSize: 11, fontWeight: 800,
@@ -427,7 +437,7 @@ export function Home({ state, go, toggleDone }) {
 
         {weekItems.length === 0 && weekSpecials.length === 0 && (
           <div style={{
-            background: '#fff', borderRadius: 18, padding: 16, textAlign: 'center',
+            background: theme.card, borderRadius: 18, padding: 16, textAlign: 'center',
             boxShadow: `0 2px 0 ${theme.peach}`,
           }}>
             <div style={{ fontSize: 28, marginBottom: 4 }}>🌱</div>
@@ -500,7 +510,7 @@ export function Home({ state, go, toggleDone }) {
                     </span>
                   </div>
                   <div style={{ height: 5, background: 'rgba(255,255,255,0.25)', borderRadius: 3, overflow: 'hidden' }}>
-                    <div style={{ width: `${prepPct}%`, height: '100%', background: '#fff', transition: 'width 0.4s ease' }}/>
+                    <div style={{ width: `${prepPct}%`, height: '100%', background: theme.card, transition: 'width 0.4s ease' }}/>
                   </div>
                   {prepDone < prepTotal && (
                     <div style={{ fontFamily: 'Nunito', fontSize: 11.5, opacity: 0.9, marginTop: 6, lineHeight: 1.3 }}>
@@ -530,16 +540,21 @@ export function Home({ state, go, toggleDone }) {
 
       {/* Recent memories */}
       {recentMemories.length > 0 && (
-        <div style={{ padding: '20px 20px 120px', position: 'relative', zIndex: 2 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+        <div style={{ padding: '20px 0 calc(120px + var(--bf-safe-bottom, 0px))', position: 'relative', zIndex: 2 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '0 20px 8px' }}>
             <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 20, color: theme.plum, margin: 0 }}>Lately</h3>
             <div onClick={() => go('journal')} style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.coral, fontWeight: 800, cursor: 'pointer' }}>See all →</div>
           </div>
-          <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4 }}>
+          <div style={{
+            display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4,
+            padding: '0 20px 4px',
+            scrollSnapType: 'x proximity',
+          }}>
             {recentMemories.map(m => (
               <div key={m.id} onClick={() => go('journal')} style={{
-                minWidth: 130, background: '#fff', borderRadius: 18, padding: 10,
+                minWidth: 130, background: theme.card, borderRadius: 18, padding: 10,
                 boxShadow: `0 3px 0 ${theme.peach}`, cursor: 'pointer', flexShrink: 0,
+                scrollSnapAlign: 'start',
               }}>
                 <div style={{
                   height: 64, borderRadius: 12,
@@ -554,7 +569,7 @@ export function Home({ state, go, toggleDone }) {
           </div>
         </div>
       )}
-      {recentMemories.length === 0 && <div style={{ height: 120 }}/>}
+      {recentMemories.length === 0 && <div style={{ height: 'calc(120px + var(--bf-safe-bottom, 0px))' }}/>}
     </div>
   );
 }
@@ -568,7 +583,7 @@ function WeekItem({ item, onOpen, onToggle }) {
   return (
     <div onClick={onOpen} style={{
       display: 'flex', alignItems: 'center', gap: 10,
-      background: '#fff', borderRadius: 18, padding: '10px 12px',
+      background: theme.card, borderRadius: 18, padding: '10px 12px',
       boxShadow: isToday ? `0 3px 0 ${theme.coralDeep}` : `0 2px 0 ${theme.peach}`,
       border: isToday ? `2px solid ${theme.coral}` : '2px solid transparent',
       cursor: 'pointer', opacity: item.status === 'missed' ? 0.55 : 1,
@@ -599,7 +614,7 @@ function WeekItem({ item, onOpen, onToggle }) {
       </div>
       <div onClick={(e) => { e.stopPropagation(); onToggle(); }} style={{
         width: 34, height: 34, borderRadius: 17,
-        background: isDone ? theme.sage : '#fff',
+        background: isDone ? theme.sage : theme.card,
         border: isDone ? `2px solid ${theme.sage}` : `2px dashed ${theme.plumLight}`,
         display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, cursor: 'pointer',
       }}>
@@ -617,7 +632,7 @@ function WeekSpecial({ evt, done, partnerName, onOpen }) {
   return (
     <div onClick={onOpen} style={{
       display: 'flex', alignItems: 'center', gap: 10,
-      background: '#fff', borderRadius: 18, padding: '10px 12px',
+      background: theme.card, borderRadius: 18, padding: '10px 12px',
       boxShadow: `0 3px 0 ${theme.rose}aa`,
       border: `2px solid ${theme.rose}`, cursor: 'pointer',
     }}>
@@ -653,9 +668,9 @@ function QuickAction({ emoji, label, sub, onClick, primary }) {
   const theme = useTheme();
   return (
     <div onClick={onClick} style={{
-      flex: 1, background: primary ? theme.plum : '#fff', color: primary ? '#fff' : theme.plum,
+      flex: 1, background: primary ? theme.plumBg : theme.card, color: primary ? '#fff' : theme.plum,
       borderRadius: 18, padding: 13, cursor: 'pointer',
-      boxShadow: primary ? `0 4px 0 ${theme.ink}` : `0 3px 0 ${theme.peach}`,
+      boxShadow: primary ? `0 4px 0 ${theme.inkBg}` : `0 3px 0 ${theme.peach}`,
     }}>
       <div style={{ fontSize: 22, marginBottom: 2 }}>{emoji}</div>
       <div style={{ fontFamily: 'Nunito', fontSize: 14, fontWeight: 800, lineHeight: 1.1 }}>{label}</div>

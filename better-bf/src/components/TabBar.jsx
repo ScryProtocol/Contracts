@@ -20,27 +20,44 @@ export function TabBar({ active, go }) {
   return (
     <div style={{
       position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 30,
-      padding: '8px 12px 20px',
-      background: `linear-gradient(to top, ${theme.cream} 60%, rgba(255,246,236,0))`,
+      // Sit above the iOS home indicator when the PhoneFrame isn't already
+      // absorbing the safe area (desktop / Capacitor-managed).
+      padding: '8px 10px calc(12px + var(--bf-safe-bottom, 0px))',
+      background: `linear-gradient(to top, ${theme.cream} 65%, ${theme.cream}00)`,
+      pointerEvents: 'none',
     }}>
       <div style={{
-        background: '#fff', borderRadius: 26, padding: '6px 4px',
+        background: theme.card, borderRadius: 26, padding: '6px 4px',
         display: 'flex', justifyContent: 'space-around',
         boxShadow: '0 8px 24px rgba(0,0,0,0.08), 0 0 0 1px rgba(0,0,0,0.03)',
+        pointerEvents: 'auto',
       }}>
         {tabs.map(t => {
           const isActive = mapped === t.id;
           return (
-            <div key={t.id} onClick={() => go(t.id)} style={{
-              flex: 1, padding: '7px 3px', borderRadius: 18,
-              display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1,
-              background: isActive ? theme.peach : 'transparent',
-              cursor: 'pointer', transition: 'background 0.2s',
-            }}>
-              <div style={{ fontSize: 18, filter: isActive ? 'none' : 'grayscale(0.3)' }}>{t.icon}</div>
+            <div
+              key={t.id}
+              role="button"
+              aria-label={t.label}
+              aria-pressed={isActive}
+              onClick={() => go(t.id)}
+              style={{
+                flex: 1, padding: '8px 2px', borderRadius: 18,
+                minHeight: 48, minWidth: 44,
+                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2,
+                background: isActive ? theme.peach : 'transparent',
+                cursor: 'pointer', transition: 'background 0.2s, transform 0.08s',
+                userSelect: 'none',
+              }}
+              onTouchStart={(e) => { e.currentTarget.style.transform = 'scale(0.94)'; }}
+              onTouchEnd={(e) => { e.currentTarget.style.transform = ''; }}
+              onTouchCancel={(e) => { e.currentTarget.style.transform = ''; }}
+            >
+              <div style={{ fontSize: 20, filter: isActive ? 'none' : 'grayscale(0.3)', lineHeight: 1 }}>{t.icon}</div>
               <div style={{
-                fontFamily: 'Nunito', fontSize: 9.5, fontWeight: 800,
+                fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800,
                 color: isActive ? theme.coral : theme.plumLight,
+                letterSpacing: 0.1,
               }}>{t.label}</div>
             </div>
           );

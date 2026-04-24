@@ -118,7 +118,7 @@ export function Calendar({ state, go, toggleDone }) {
             return (
               <div key={cell.key} onClick={() => setSelectedDay(isSelected ? null : cell.key)} style={{
                 aspectRatio: '1 / 1.15',
-                background: isSelected ? theme.coral : hasBig ? `${theme.coral}50` : special ? `${theme.rose}50` : hasBi ? `${theme.rose}50` : '#fff',
+                background: isSelected ? theme.coral : hasBig ? `${theme.coral}50` : special ? `${theme.rose}50` : hasBi ? `${theme.rose}50` : theme.card,
                 borderRadius: 10,
                 border: isToday ? `2px solid ${theme.coralDeep}` : '2px solid transparent',
                 padding: 4, cursor: 'pointer', position: 'relative',
@@ -218,7 +218,7 @@ export function Calendar({ state, go, toggleDone }) {
           {selectedItems.length === 0 ? (
             <div style={{
               marginTop: 10, padding: '14px 14px', borderRadius: 14,
-              background: '#fff', boxShadow: `0 2px 0 ${theme.peach}`,
+              background: theme.card, boxShadow: `0 2px 0 ${theme.peach}`,
               textAlign: 'center',
             }}>
               <div style={{ fontFamily: 'Nunito', fontSize: 13, color: theme.plumLight, fontStyle: 'italic' }}>
@@ -243,7 +243,7 @@ export function Calendar({ state, go, toggleDone }) {
                 const done = !!completions[item.id]?.done;
                 return (
                   <div key={item.id} style={{
-                    background: '#fff', borderRadius: 14, padding: 12,
+                    background: theme.card, borderRadius: 14, padding: 12,
                     boxShadow: `0 2px 0 ${theme.peach}`,
                     display: 'flex', alignItems: 'center', gap: 10,
                     opacity: done ? 0.6 : 1,
@@ -278,7 +278,7 @@ export function Calendar({ state, go, toggleDone }) {
         </div>
       )}
 
-      <div style={{ height: 120 }}/>
+      <div style={{ height: 'calc(120px + var(--bf-safe-bottom, 0px))' }}/>
     </div>
   );
 }

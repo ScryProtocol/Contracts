@@ -3,7 +3,8 @@
 // into a module-level ref in theme.js so every screen can grab it via
 // useTheme() without prop-drilling.
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { App as CapacitorApp } from '@capacitor/app';
 import {
   useTheme, setThemeValue, C as themeFor,
 } from './theme.js';
@@ -11,6 +12,7 @@ import {
   DEFAULT_STATE, loadState, saveState,
 } from './storage.js';
 import { generateSchedule } from './lib/schedule.js';
+import { isAndroidShell, isNativeShell, useFillsViewport } from './lib/platform.js';
 
 import { PhoneFrame } from './components/PhoneFrame.jsx';
 import { TabBar } from './components/TabBar.jsx';
@@ -30,12 +32,87 @@ import { Settings }            from './screens/Settings.jsx';
 import { PlanDate }            from './screens/PlanDate.jsx';
 import { PlanAI }              from './screens/PlanAI.jsx';
 
+const NAV_STATE_KEY = '__betterBfRoute';
+const ROOT_SCREENS = new Set(['home', 'onboarding']);
+
+function makeRoute(screen, args = {}) {
+  return { screen, args: args || {} };
+}
+
+function sameRoute(a, b) {
+  return a?.screen === b?.screen
+    && JSON.stringify(a?.args || {}) === JSON.stringify(b?.args || {});
+}
+
+function routeFromHistoryState(state) {
+  const route = state?.[NAV_STATE_KEY];
+  if (!route?.screen) return null;
+  return {
+    screen: route.screen,
+    args: route.args || {},
+    depth: Number.isFinite(route.depth) ? route.depth : 0,
+  };
+}
+
 export default function App() {
   const [state, setStateRaw] = useState(DEFAULT_STATE);
   const [loaded, setLoaded] = useState(false);
   const [screen, setScreen] = useState('home');
   const [screenArgs, setScreenArgs] = useState({});
   const firstSave = useRef(true);
+  const loadedRef = useRef(false);
+  const routeRef = useRef(makeRoute('home'));
+  const navDepthRef = useRef(0);
+
+  const applyRoute = useCallback((route) => {
+    const next = makeRoute(route.screen, route.args);
+    routeRef.current = next;
+    setScreenArgs(next.args);
+    setScreen(next.screen);
+  }, []);
+
+  const writeBrowserRoute = useCallback((route, { replace = false, depth } = {}) => {
+    if (typeof window === 'undefined') return;
+
+    const currentRoute = routeFromHistoryState(window.history.state);
+    const nextDepth = Number.isFinite(depth)
+      ? depth
+      : replace
+        ? (currentRoute?.depth ?? navDepthRef.current)
+        : (currentRoute?.depth ?? navDepthRef.current) + 1;
+
+    navDepthRef.current = Math.max(0, nextDepth);
+    const nextState = {
+      ...(window.history.state || {}),
+      [NAV_STATE_KEY]: { screen: route.screen, args: route.args || {}, depth: navDepthRef.current },
+    };
+
+    if (replace) window.history.replaceState(nextState, '', window.location.href);
+    else window.history.pushState(nextState, '', window.location.href);
+  }, []);
+
+  const go = useCallback((s, args = {}, options = {}) => {
+    const route = makeRoute(s, args);
+    const replacing = !!options.replace || sameRoute(routeRef.current, route);
+    applyRoute(route);
+    if (loadedRef.current) {
+      writeBrowserRoute(route, { replace: replacing });
+    }
+  }, [applyRoute, writeBrowserRoute]);
+
+  const goBack = useCallback((fallbackScreen = 'home', fallbackArgs = {}) => {
+    if (typeof window !== 'undefined' && navDepthRef.current > 0) {
+      window.history.back();
+      return;
+    }
+
+    if (!ROOT_SCREENS.has(routeRef.current.screen)) {
+      go(fallbackScreen, fallbackArgs, { replace: true });
+    }
+  }, [go]);
+
+  go.back = goBack;
+  go.replace = (s, args = {}) => go(s, args, { replace: true });
 
   // Load persisted state once on mount
   useEffect(() => {
@@ -47,6 +124,112 @@ export default function App() {
     })();
   }, []);
 
+  useEffect(() => {
+    loadedRef.current = loaded;
+  }, [loaded]);
+
+  useEffect(() => {
+    if (!loaded) return;
+    const initialRoute = makeRoute(screen, screenArgs);
+    routeRef.current = initialRoute;
+    writeBrowserRoute(initialRoute, { replace: true, depth: 0 });
+  }, [loaded]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const onPopState = (event) => {
+      const route = routeFromHistoryState(event.state);
+      if (!route) return;
+      navDepthRef.current = Math.max(0, route.depth);
+      applyRoute(route);
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [applyRoute]);
+
+  useEffect(() => {
+    if (!loaded) return;
+
+    let cancelled = false;
+    let listenerHandle;
+
+    CapacitorApp.addListener('backButton', () => {
+      if (navDepthRef.current > 0) {
+        window.history.back();
+        return;
+      }
+
+      if (!ROOT_SCREENS.has(routeRef.current.screen)) {
+        go('home', {}, { replace: true });
+        return;
+      }
+
+      CapacitorApp.exitApp();
+    }).then((handle) => {
+      if (cancelled) handle.remove();
+      else listenerHandle = handle;
+    }).catch(() => {});
+
+    return () => {
+      cancelled = true;
+      listenerHandle?.remove?.();
+    };
+  }, [go, loaded]);
+
+  useEffect(() => {
+    if (!loaded || typeof window === 'undefined' || !isNativeShell()) return;
+
+    let tracking = false;
+    let startX = 0;
+    let startY = 0;
+
+    const onTouchStart = (event) => {
+      if (event.touches.length !== 1) return;
+      const touch = event.touches[0];
+      if (touch.clientX > 24) return;
+      if (ROOT_SCREENS.has(routeRef.current.screen) && navDepthRef.current <= 0) return;
+      if (event.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+
+      tracking = true;
+      startX = touch.clientX;
+      startY = touch.clientY;
+    };
+
+    const onTouchMove = (event) => {
+      if (!tracking) return;
+      const touch = event.touches[0];
+      const dx = touch.clientX - startX;
+      const dy = touch.clientY - startY;
+      if (dx > 8 && dx > Math.abs(dy)) event.preventDefault();
+    };
+
+    const onTouchEnd = (event) => {
+      if (!tracking) return;
+      tracking = false;
+      const touch = event.changedTouches[0];
+      const dx = touch.clientX - startX;
+      const dy = touch.clientY - startY;
+      if (dx > 70 && Math.abs(dy) < 60) goBack('home');
+    };
+
+    const stopTracking = () => {
+      tracking = false;
+    };
+
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', stopTracking, { passive: true });
+    return () => {
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', stopTracking);
+    };
+  }, [goBack, loaded]);
+
   // Persist on every change (skip the first render — nothing to save yet)
   useEffect(() => {
     if (!loaded) return;
@@ -56,15 +239,13 @@ export default function App() {
 
   // Keep the live theme ref in sync with state before each render.
   setThemeValue(state.settings.theme || 'coral');
+  const t = useTheme();
+  const fillsViewport = useFillsViewport();
+  const androidShell = isAndroidShell();
 
   const setState = (updater) => setStateRaw(prev => (
     typeof updater === 'function' ? updater(prev) : updater
   ));
-
-  const go = (s, args = {}) => {
-    setScreenArgs(args);
-    setScreen(s);
-  };
 
   const toggleDone = (id) => {
     setState(prev => {
@@ -90,17 +271,17 @@ export default function App() {
       onboarded: true,
       schedule: generateSchedule(profile, prev.customIdeas, new Date(), prev.blacklist || [], prev.settings?.budget, prev.settings?.smallCadence, prev.favorites || []),
     }));
-    setScreen('home');
+    go('home', {}, { replace: true });
   };
 
   // Splash while we wait for loadState()
   if (!loaded) {
-    const t = themeFor('coral');
+    const splashTheme = themeFor('coral');
     return (
       <div style={{
         minHeight: '100vh',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: `radial-gradient(ellipse at 20% 10%, ${t.peach} 0%, transparent 55%), radial-gradient(ellipse at 80% 80%, ${t.rose}80 0%, transparent 55%), ${t.cream}`,
+        background: `radial-gradient(ellipse at 20% 10%, ${splashTheme.peach} 0%, transparent 55%), radial-gradient(ellipse at 80% 80%, ${splashTheme.rose}80 0%, transparent 55%), ${splashTheme.cream}`,
         fontFamily: 'Nunito, system-ui',
       }}>
         <div style={{ fontSize: 28 }}>💘</div>
@@ -138,7 +319,7 @@ export default function App() {
           ...prev, profile,
           schedule: generateSchedule(profile, prev.customIdeas, new Date(), prev.blacklist || [], prev.settings?.budget, prev.settings?.smallCadence, prev.favorites || []),
         }));
-        setScreen('profile');
+        go('profile', {}, { replace: true });
       }}/>;
   } else if (screen === 'home') {
     content = <Home state={state} go={go} toggleDone={toggleDone}/>;
@@ -186,22 +367,77 @@ export default function App() {
     'ideas_small', 'ideas_biweekly', 'ideas_big', 'ideas_small_ai',
   ].includes(screen);
 
-  const t = useTheme();
-  const stageBg = `radial-gradient(ellipse at 20% 10%, ${t.peach} 0%, transparent 55%), radial-gradient(ellipse at 80% 80%, ${t.rose}80 0%, transparent 55%), ${t.cream}`;
+  const isDarkTheme = currentThemeName === 'dark';
+  const stageBg = isDarkTheme
+    ? `radial-gradient(ellipse at 20% 10%, ${t.card} 0%, transparent 60%), radial-gradient(ellipse at 80% 80%, ${t.sand} 0%, transparent 60%), ${t.cream}`
+    : `radial-gradient(ellipse at 20% 10%, ${t.peach} 0%, transparent 55%), radial-gradient(ellipse at 80% 80%, ${t.rose}80 0%, transparent 55%), ${t.cream}`;
+  const inputBg = isDarkTheme ? t.cardElevated : 'rgba(255,255,255,0.85)';
+  const inputBorder = isDarkTheme ? `1px solid ${t.sand}` : 'none';
 
   return (
     <>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Nunito:wght@400;600;700;800;900&family=Caveat:wght@400;600;700&display=swap');
-        * { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
-        input, textarea, button { font-family: 'Nunito', system-ui, sans-serif; }
+        :root {
+          --bf-input-bg: ${inputBg};
+          --bf-input-border: ${inputBorder};
+          --bf-input-color: ${t.plum};
+          --bf-safe-top: ${androidShell ? '0px' : 'env(safe-area-inset-top, 0px)'};
+          --bf-safe-bottom: ${androidShell ? '0px' : 'env(safe-area-inset-bottom, 0px)'};
+          --bf-safe-left: ${androidShell ? '0px' : 'env(safe-area-inset-left, 0px)'};
+          --bf-safe-right: ${androidShell ? '0px' : 'env(safe-area-inset-right, 0px)'};
+        }
+        html, body, #root {
+          min-height: 100%;
+          margin: 0;
+          background: ${t.cream};
+          overscroll-behavior: none;
+          /* Prevent horizontal scroll from any stray absolute children */
+          overflow-x: hidden;
+          max-width: 100%;
+        }
+        body {
+          touch-action: manipulation;
+          -webkit-text-size-adjust: 100%;
+          -webkit-tap-highlight-color: transparent;
+          -webkit-user-select: none;
+          user-select: none;
+        }
+        /* Let users select actual text content where it matters */
+        input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
+        * { box-sizing: border-box; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+        input, textarea, select, button { font-family: 'Nunito', system-ui, sans-serif; }
+        /* 16px minimum on form controls prevents iOS from auto-zooming when focused */
+        input, textarea, select { font-size: 16px; }
         ::-webkit-scrollbar { width: 0; height: 0; }
         input[type="date"] { color: ${t.plum}; }
+        input::placeholder, textarea::placeholder { color: ${t.plumLight}; opacity: 0.75; }
+        /* Subtle press feedback on buttons */
+        button { transition: transform 0.08s ease, opacity 0.15s ease; }
+        button:active:not(:disabled) { transform: scale(0.97); }
+        /* iOS momentum scrolling on every scroll container in the app */
+        [style*="overflow-y: auto"], [style*="overflow-y:auto"],
+        [style*="overflow-x: auto"], [style*="overflow-x:auto"],
+        [style*="overflow: auto"],   [style*="overflow:auto"] {
+          -webkit-overflow-scrolling: touch;
+          overscroll-behavior: contain;
+        }
+        /* Ensure interactive primitives have minimum 44px tap area without
+           redesigning each screen — applied via small helper classes the
+           primitives can opt into. */
+        .bf-tap { min-width: 44px; min-height: 44px; }
+        /* Mobile type tweaks: keep long titles from wrapping into tight cards */
+        @media (max-width: 360px) {
+          h1, h2, h3 { word-break: break-word; }
+        }
       `}</style>
       <div style={{
         minHeight: '100vh',
+        height: fillsViewport ? '100dvh' : undefined,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        padding: '24px 12px', background: stageBg,
+        padding: fillsViewport ? 0 : '24px 12px',
+        background: fillsViewport ? t.cream : stageBg,
+        overflow: fillsViewport ? 'hidden' : undefined,
         fontFamily: 'Nunito, system-ui, sans-serif',
       }}>
         <PhoneFrame>

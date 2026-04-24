@@ -5,18 +5,18 @@
 
 import { useState } from 'react';
 import { useTheme } from '../theme.js';
-import { PRESETS, LOVE_LANGUAGES } from '../data/presets.js';
+import { PRESETS, LOVE_LANGUAGES, getAllOptions, getRenderGroups } from '../data/presets.js';
 import { fmtDate, parseDate } from '../lib/dates.js';
 import { getUpcomingSpecials, specialCompletionId, specialLabel } from '../lib/specials.js';
 import {
-  Blob, Btn, Chip, PartnerAvatar, inputStyle,
+  Blob, Btn, Chip, PartnerAvatar, Heart, MiniBtn, inputStyle,
 } from '../components/primitives.jsx';
 
 export function Profile({ state, setState, go }) {
   const theme = useTheme();
   const [active, setActive] = useState('Food');
   const [editing, setEditing] = useState(false);
-  const cur = state.profile.categories[active];
+  const cur = state.profile.categories[active] || { loves: [], likes: [], dislikes: [] };
 
   const update = (updater) => {
     setState(prev => ({
@@ -25,7 +25,7 @@ export function Profile({ state, setState, go }) {
         ...prev.profile,
         categories: {
           ...prev.profile.categories,
-          [active]: updater(prev.profile.categories[active]),
+          [active]: updater(prev.profile.categories[active] || { loves: [], likes: [], dislikes: [] }),
         },
       },
     }));
@@ -50,6 +50,24 @@ export function Profile({ state, setState, go }) {
     update(c => ({ ...c, [kind]: c[kind].filter(x => x !== item) }));
   };
 
+  // Tap a preset chip's heart/like/dislike to move it between buckets (or
+  // toggle off if the same kind is tapped again).
+  const togglePreset = (item, kind) => {
+    update(c => {
+      const next = JSON.parse(JSON.stringify(c));
+      const wasIn = next[kind].includes(item);
+      next.loves = next.loves.filter(x => x !== item);
+      next.likes = next.likes.filter(x => x !== item);
+      next.dislikes = next.dislikes.filter(x => x !== item);
+      if (!wasIn) next[kind].push(item);
+      return next;
+    });
+  };
+
+  const allOptions = getAllOptions(active);
+  const renderGroups = getRenderGroups(active);
+  const customItems = [...cur.loves, ...cur.likes, ...cur.dislikes].filter(i => !allOptions.includes(i));
+
   const birthdayStr = state.profile.birthday ? fmtDate(parseDate(state.profile.birthday)) : '—';
   const anniversaryStr = state.profile.anniversary ? fmtDate(parseDate(state.profile.anniversary)) : '—';
 
@@ -67,7 +85,7 @@ export function Profile({ state, setState, go }) {
           </div>
         </div>
         <div onClick={() => go('onboarding_edit')} style={{
-          width: 34, height: 34, borderRadius: 17, background: '#fff',
+          width: 34, height: 34, borderRadius: 17, background: theme.card,
           display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
           boxShadow: `0 2px 0 ${theme.peach}`,
         }}>
@@ -80,7 +98,7 @@ export function Profile({ state, setState, go }) {
 
       {state.profile.loveLanguages?.length > 0 && (
         <div style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
-          <div style={{ background: '#fff', borderRadius: 18, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
+          <div style={{ background: theme.card, borderRadius: 18, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
             <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 6 }}>Love languages</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {state.profile.loveLanguages.map(l => {
@@ -97,7 +115,7 @@ export function Profile({ state, setState, go }) {
         if (upcoming.length === 0) return null;
         return (
           <div style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
-            <div style={{ background: '#fff', borderRadius: 18, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
+            <div style={{ background: theme.card, borderRadius: 18, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
               <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 8 }}>Special events</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {upcoming.map(evt => {
@@ -126,7 +144,7 @@ export function Profile({ state, setState, go }) {
                       <div style={{
                         fontFamily: 'Nunito', fontSize: 11, fontWeight: 800,
                         color: theme.coralDeep,
-                        background: '#fff', borderRadius: 999, padding: '5px 10px',
+                        background: theme.card, borderRadius: 999, padding: '5px 10px',
                       }}>
                         {done ? '✓ done' : locked ? 'Open' : 'Plan →'}
                       </div>
@@ -144,7 +162,7 @@ export function Profile({ state, setState, go }) {
           {Object.entries(PRESETS).map(([id, p]) => (
             <div key={id} onClick={() => setActive(id)} style={{
               padding: '9px 14px', borderRadius: 999,
-              background: active === id ? theme.coral : '#fff',
+              background: active === id ? theme.coral : theme.card,
               color: active === id ? '#fff' : theme.plum,
               fontFamily: 'Nunito', fontWeight: 800, fontSize: 13,
               cursor: 'pointer', flexShrink: 0, whiteSpace: 'nowrap',
@@ -154,14 +172,18 @@ export function Profile({ state, setState, go }) {
         </div>
       </div>
 
+
       <div style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
-        <LikesGroup title="Loves" items={cur.loves} emoji="💘" color={theme.coral} onRemove={(i) => removeItem(i, 'loves')}/>
-        <LikesGroup title="Likes" items={cur.likes} emoji="👍" color={theme.sage} onRemove={(i) => removeItem(i, 'likes')}/>
-        <LikesGroup title="Dislikes" items={cur.dislikes} emoji="🚫" color={theme.plumLight} onRemove={(i) => removeItem(i, 'dislikes')}/>
+        <div style={{ background: theme.card, borderRadius: 18, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
+          <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 6 }}>Summary — {active}</div>
+          <LikesGroup title="Loves" items={cur.loves} emoji="💘" color={theme.coral} onRemove={(i) => removeItem(i, 'loves')}/>
+          <LikesGroup title="Likes" items={cur.likes} emoji="👍" color={theme.sage} onRemove={(i) => removeItem(i, 'likes')}/>
+          <LikesGroup title="Dislikes" items={cur.dislikes} emoji="🚫" color={theme.plumLight} onRemove={(i) => removeItem(i, 'dislikes')}/>
+        </div>
       </div>
 
       <div style={{ padding: '8px 18px 0', position: 'relative', zIndex: 2 }}>
-        <div style={{ background: '#fff', borderRadius: 18, padding: 14, border: `2px dashed ${theme.coral}` }}>
+        <div style={{ background: theme.card, borderRadius: 18, padding: 14, border: `2px dashed ${theme.coral}` }}>
           <div style={{ fontFamily: 'Nunito', fontSize: 12, fontWeight: 800, color: theme.plumLight, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 8 }}>Add to her {active}</div>
           <input value={newItem} onChange={e => setNewItem(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && addItem()}
@@ -181,7 +203,7 @@ export function Profile({ state, setState, go }) {
         </div>
       </div>
 
-      <div style={{ height: 120 }}/>
+      <div style={{ height: 'calc(120px + var(--bf-safe-bottom, 0px))' }}/>
     </div>
   );
 }
@@ -210,7 +232,7 @@ function LikesGroup({ title, items, emoji, color, onRemove }) {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
         {items.map(i => (
           <div key={i} style={{
-            background: '#fff', borderRadius: 999, padding: '6px 6px 6px 12px',
+            background: theme.card, borderRadius: 999, padding: '6px 6px 6px 12px',
             fontFamily: 'Nunito', fontSize: 12.5, fontWeight: 700, color: theme.plum,
             border: `1.5px solid ${color}`, opacity: title === 'Dislikes' ? 0.7 : 1,
             display: 'flex', alignItems: 'center', gap: 4,
@@ -222,6 +244,60 @@ function LikesGroup({ title, items, emoji, color, onRemove }) {
             }}>×</div>
           </div>
         ))}
+      </div>
+    </div>
+  );
+}
+
+// Sub-group of presets (e.g. "Cuisines", "MOBAs & esports"). Each chip shows
+// love/like/dislike mini-buttons that toggle the partner's current bucket.
+function PresetGroup({ group, current, toggle, theme, isCustomGroup, onRemove }) {
+  return (
+    <div style={{ marginBottom: 14 }}>
+      {group.groupName && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, margin: '4px 0 8px' }}>
+          <span style={{ fontSize: 14 }}>{group.emoji}</span>
+          <span style={{ fontFamily: 'Nunito', fontSize: 11, fontWeight: 800, color: theme.plumLight, textTransform: 'uppercase', letterSpacing: 0.7 }}>
+            {group.groupName}
+          </span>
+          <div style={{ flex: 1, height: 1, background: 'rgba(0,0,0,0.06)' }}/>
+        </div>
+      )}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        {group.options.map(opt => {
+          const isLove = current.loves.includes(opt);
+          const isLike = current.likes.includes(opt);
+          const isDislike = current.dislikes.includes(opt);
+          const borderColor = isLove ? theme.coral : isDislike ? theme.plumLight : isLike ? theme.sage : 'transparent';
+          return (
+            <div key={opt} style={{
+              display: 'flex', alignItems: 'center',
+              background: theme.card, borderRadius: 999,
+              padding: '3px 4px 3px 12px',
+              border: `2px solid ${borderColor}`,
+            }}>
+              <span style={{ fontFamily: 'Nunito', fontWeight: 700, fontSize: 12.5, color: theme.plum, marginRight: 6 }}>
+                {opt}
+                {isCustomGroup && <span style={{ color: theme.coral, marginLeft: 3 }}>*</span>}
+              </span>
+              <MiniBtn active={isLove} color={theme.coral} onClick={() => toggle(opt, 'loves')}>
+                <Heart size={10} color={isLove ? '#fff' : theme.coral}/>
+              </MiniBtn>
+              <MiniBtn active={isLike} color={theme.sage} onClick={() => toggle(opt, 'likes')}>
+                <span style={{ fontSize: 10, color: isLike ? '#fff' : theme.sage }}>👍</span>
+              </MiniBtn>
+              <MiniBtn active={isDislike} color={theme.plumLight} onClick={() => toggle(opt, 'dislikes')}>
+                <svg width="10" height="10" viewBox="0 0 12 12"><path d="M2 2 L10 10 M10 2 L2 10" stroke={isDislike ? '#fff' : theme.plumLight} strokeWidth="2" strokeLinecap="round"/></svg>
+              </MiniBtn>
+              {isCustomGroup && onRemove && (
+                <div onClick={() => onRemove(opt)} style={{
+                  width: 20, height: 20, borderRadius: 10, background: 'transparent', color: theme.plumLight,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', marginLeft: 1, fontSize: 14,
+                }}>×</div>
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -243,7 +319,7 @@ function BioEditor({ state, setState }) {
 
   return (
     <div style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
-      <div style={{ background: '#fff', borderRadius: 18, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
+      <div style={{ background: theme.card, borderRadius: 18, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
           <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8 }}>
             Her bio <span style={{ color: theme.coral }}>· powers AI suggestions</span>

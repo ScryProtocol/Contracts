@@ -19,6 +19,11 @@ export const DEFAULT_STATE = {
     categories: {
       Food:       { loves: [], likes: [], dislikes: [] },
       Activities: { loves: [], likes: [], dislikes: [] },
+      Gaming:     { loves: [], likes: [], dislikes: [] },
+      Anime:      { loves: [], likes: [], dislikes: [] },
+      Movies:     { loves: [], likes: [], dislikes: [] },
+      Music:      { loves: [], likes: [], dislikes: [] },
+      Places:     { loves: [], likes: [], dislikes: [] },
       Gifts:      { loves: [], likes: [], dislikes: [] },
       Vibes:      { loves: [], likes: [], dislikes: [] },
     },
@@ -29,20 +34,36 @@ export const DEFAULT_STATE = {
   schedule: null,        // output of generateSchedule()
   completions: {},       // keyed by schedule-item id or `sp_${eventId}` for specials
   bigChecklist: {},      // { scheduleItemId: [bool] } override per big date
+  biweeklyChecklist: {}, // { scheduleItemId: [bool] } override per biweekly date
   specialPlans: {},      // { eventId: { ideaId, checklist, notes, locked } }
   plannedDates: [],      // user-authored dates: { id, title, date, time, place, notes, icon }
   memories: [],
   settings: { theme: 'coral', budget: 'relaxed', smallCadence: 'light' },
 };
 
+// Fills in category keys that got added after the user's last session so the
+// profile editor doesn't crash accessing an undefined category.
+function migrate(s) {
+  if (!s) return { ...DEFAULT_STATE };
+  const merged = { ...DEFAULT_STATE, ...s };
+  if (merged.profile) {
+    merged.profile = { ...DEFAULT_STATE.profile, ...merged.profile };
+    merged.profile.categories = {
+      ...DEFAULT_STATE.profile.categories,
+      ...(merged.profile.categories || {}),
+    };
+  }
+  return merged;
+}
+
 export async function loadState() {
   try {
     if (typeof window !== 'undefined' && window.storage?.get) {
       const res = await window.storage.get(STORAGE_KEY);
-      if (res?.value) return { ...DEFAULT_STATE, ...JSON.parse(res.value) };
+      if (res?.value) return migrate(JSON.parse(res.value));
     } else if (typeof window !== 'undefined' && window.localStorage) {
       const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) return { ...DEFAULT_STATE, ...JSON.parse(raw) };
+      if (raw) return migrate(JSON.parse(raw));
     }
   } catch (e) { /* swallow — fall through to default */ }
   return { ...DEFAULT_STATE };

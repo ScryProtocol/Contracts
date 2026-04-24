@@ -96,7 +96,7 @@ export function BigDateScreen({ state, setState, go }) {
       </div>
 
       <div style={{ padding: '0 18px', marginTop: -36, position: 'relative', zIndex: 2 }}>
-        <div style={{ background: '#fff', borderRadius: 26, padding: 20, boxShadow: `0 4px 0 ${theme.peach}` }}>
+        <div style={{ background: theme.card, borderRadius: 26, padding: 20, boxShadow: `0 4px 0 ${theme.peach}` }}>
           <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.coral, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 1 }}>
             Monthly big date · {fmtDayShort[d.getDay()]} {fmtDate(d)}
           </div>
@@ -113,7 +113,7 @@ export function BigDateScreen({ state, setState, go }) {
             <div onClick={toggleFav} title={favored ? 'Unfavorite — stop boosting this idea' : 'Favorite — +20 boost so this pops up more'}
               style={{
                 padding: '4px 10px', borderRadius: 999, cursor: 'pointer',
-                background: favored ? theme.coral : '#fff',
+                background: favored ? theme.coral : theme.card,
                 color: favored ? '#fff' : theme.plum,
                 fontFamily: 'Nunito', fontSize: 11, fontWeight: 800,
                 boxShadow: favored ? `0 2px 0 ${theme.coralDeep}` : `0 2px 0 ${theme.peach}`,
@@ -145,7 +145,7 @@ export function BigDateScreen({ state, setState, go }) {
 
       <div style={{ padding: '18px 18px 0' }}>
         <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum, margin: '0 0 8px' }}>Prep checklist</h3>
-        <div style={{ background: '#fff', borderRadius: 20, padding: 4 }}>
+        <div style={{ background: theme.card, borderRadius: 20, padding: 4 }}>
           {checks.map((c, i) => (
             <div key={i} onClick={() => updateCheck(i)} style={{
               display: 'flex', alignItems: 'center', gap: 11, padding: '11px 13px', cursor: 'pointer',
@@ -168,7 +168,7 @@ export function BigDateScreen({ state, setState, go }) {
         </div>
       </div>
 
-      <div style={{ padding: '18px 18px 120px', display: 'flex', gap: 10 }}>
+      <div style={{ padding: '18px 18px calc(40px + var(--bf-safe-bottom, 0px))', display: 'flex', gap: 10 }}>
         <Btn variant="secondary" style={{ flex: 1 }} onClick={swap}>Swap idea</Btn>
         <Btn style={{ flex: 1.5 }} onClick={markDone}>{done ? '↺ Undo' : 'Mark done ✓'}</Btn>
       </div>

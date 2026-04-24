@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">betterBF</string>
+    <string name="title_activity_main">betterBF</string>
+    <string name="package_name">com.betterbf.app</string>
+    <string name="custom_url_scheme">com.betterbf.app</string>
+</resources>

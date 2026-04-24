@@ -46,7 +46,7 @@ export function Journal({ state, setState, go }) {
         )}
       </div>
 
-      <div style={{ padding: '16px 18px 120px', position: 'relative', zIndex: 2 }}>
+      <div style={{ padding: '16px 18px calc(120px + var(--bf-safe-bottom, 0px))', position: 'relative', zIndex: 2 }}>
         {memories.length === 0 ? (
           <div style={{ textAlign: 'center', padding: 40 }}>
             <div style={{ fontSize: 40, marginBottom: 8 }}>📓</div>
@@ -64,7 +64,7 @@ export function Journal({ state, setState, go }) {
                   fontSize: 18, flexShrink: 0, position: 'relative', zIndex: 1,
                   border: `3px solid ${theme.cream}`,
                 }}>{m.emoji}</div>
-                <div style={{ flex: 1, background: '#fff', borderRadius: 18, padding: 12, boxShadow: `0 3px 0 ${theme.peach}` }}>
+                <div style={{ flex: 1, background: theme.card, borderRadius: 18, padding: 12, boxShadow: `0 3px 0 ${theme.peach}` }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.5 }}>{m.date}</div>
                     <div style={{
@@ -107,7 +107,7 @@ function AddMemoryForm({ onAdd, onCancel }) {
     });
   };
   return (
-    <div style={{ background: '#fff', borderRadius: 20, padding: 14, border: `2px dashed ${theme.coral}` }}>
+    <div style={{ background: theme.card, borderRadius: 20, padding: 14, border: `2px dashed ${theme.coral}` }}>
       <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
         <input value={emoji} onChange={e => setEmoji(e.target.value.slice(0, 2))} style={{ ...inputStyle, width: 56, flex: 'none', textAlign: 'center', fontSize: 22 }}/>
         <input value={title} onChange={e => setTitle(e.target.value)} placeholder="What happened?" style={inputStyle}/>

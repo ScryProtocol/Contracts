@@ -1,16 +1,155 @@
-// AI-powered idea generation using the Claude API.
+// AI-powered idea generation using Anthropic or OpenAI.
 //
 // In the Claude.ai artifact runtime, this works out of the box — the API
 // endpoint authenticates the request automatically, no key needed. In a
 // standalone deployment (local Vite dev, static host), you'll need to
-// proxy through a backend that adds an Authorization header. Without
+// proxy through a backend that adds provider auth headers. Without
 // that, the fetch returns 401 and we surface a friendly error instead
 // of crashing.
 
 import { flattenProfile } from './scoring.js';
 import { getCadence } from './cadence.js';
 
-const MODEL = 'claude-sonnet-4-20250514';
+const DEFAULT_ANTHROPIC_MODEL = 'claude-opus-4-7';
+const DEFAULT_OPENAI_MODEL = 'gpt-5.4';
+const DEFAULT_PROVIDER = 'anthropic';
+const PROVIDER_ALIASES = {
+  claude: 'anthropic',
+  anthropic: 'anthropic',
+  openai: 'openai',
+  gpt: 'openai',
+};
+
+function envValue(name) {
+  const viteEnv = typeof import.meta !== 'undefined' ? import.meta.env : undefined;
+  return viteEnv?.[name] || globalThis.process?.env?.[name];
+}
+
+function apiUrl(path) {
+  const base = envValue('VITE_API_BASE_URL') || envValue('API_BASE_URL') || '';
+  if (!base) return path;
+  return `${String(base).replace(/\/+$/, '')}${path.startsWith('/') ? path : `/${path}`}`;
+}
+
+export function normalizeAIProvider(provider) {
+  const normalized = String(provider || '').trim().toLowerCase();
+  return PROVIDER_ALIASES[normalized] || DEFAULT_PROVIDER;
+}
+
+export function getDefaultAIModel(provider = getDefaultAIProvider()) {
+  return normalizeAIProvider(provider) === 'openai' ? DEFAULT_OPENAI_MODEL : DEFAULT_ANTHROPIC_MODEL;
+}
+
+export function getDefaultAIProvider() {
+  return normalizeAIProvider(envValue('VITE_AI_PROVIDER') || envValue('AI_PROVIDER') || DEFAULT_PROVIDER);
+}
+
+function resolveAIConfig({ provider, model, maxTokens }) {
+  const selectedProvider = normalizeAIProvider(provider || getDefaultAIProvider());
+  const providerModelEnv = selectedProvider === 'openai'
+    ? (envValue('VITE_OPENAI_MODEL') || envValue('OPENAI_MODEL'))
+    : (envValue('VITE_ANTHROPIC_MODEL') || envValue('ANTHROPIC_MODEL'));
+  const selectedModel = model || envValue('VITE_AI_MODEL') || envValue('AI_MODEL') || providerModelEnv || getDefaultAIModel(selectedProvider);
+  const tokenOverride = selectedProvider === 'openai'
+    ? (envValue('VITE_OPENAI_MAX_OUTPUT_TOKENS') || envValue('OPENAI_MAX_OUTPUT_TOKENS'))
+    : (envValue('VITE_ANTHROPIC_MAX_TOKENS') || envValue('ANTHROPIC_MAX_TOKENS'));
+  const requestedMaxTokens = Number(tokenOverride);
+  const providerDefaultMaxTokens = selectedProvider === 'openai' && maxTokens > 12000
+    ? 12000
+    : maxTokens;
+  const resolvedMaxTokens = Number.isFinite(requestedMaxTokens) && requestedMaxTokens > 0
+    ? requestedMaxTokens
+    : providerDefaultMaxTokens;
+
+  if (selectedProvider === 'openai') {
+    return {
+      provider: selectedProvider,
+      model: selectedModel,
+      url: apiUrl('/api/openai/v1/responses'),
+      body: {
+        model: selectedModel,
+        input: [
+          {
+            role: 'user',
+            content: [{ type: 'input_text', text: '' }],
+          },
+        ],
+        max_output_tokens: resolvedMaxTokens,
+        text: { format: { type: 'text' } },
+      },
+    };
+  }
+
+  return {
+    provider: selectedProvider,
+    model: selectedModel,
+    url: apiUrl('/api/anthropic/v1/messages'),
+    body: {
+      model: selectedModel,
+      max_tokens: resolvedMaxTokens,
+      messages: [{ role: 'user', content: '' }],
+    },
+  };
+}
+
+function createAIRequest({ prompt, maxTokens, provider, model }) {
+  const config = resolveAIConfig({ provider, model, maxTokens });
+  if (config.provider === 'openai') {
+    config.body.input[0].content[0].text = prompt;
+  } else {
+    config.body.messages[0].content = prompt;
+  }
+  return config;
+}
+
+async function readResponseJson(res) {
+  const raw = await res.text();
+  if (!raw) return {};
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return { message: raw };
+  }
+}
+
+function extractOpenAIText(data) {
+  if (typeof data.output_text === 'string') return data.output_text;
+  return (data.output || [])
+    .flatMap(item => item.content || [])
+    .filter(part => part.type === 'output_text' || part.type === 'text')
+    .map(part => part.text)
+    .join('\n');
+}
+
+function extractAnthropicText(data) {
+  return (data.content || [])
+    .filter(b => b.type === 'text')
+    .map(b => b.text)
+    .join('\n');
+}
+
+async function requestAIText({ prompt, maxTokens, provider, model, fetchFn = globalThis.fetch }) {
+  if (typeof fetchFn !== 'function') {
+    return { error: 'AI generation needs a fetch implementation.' };
+  }
+
+  const request = createAIRequest({ prompt, maxTokens, provider, model });
+  const res = await fetchFn(request.url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(request.body),
+  });
+
+  const data = await readResponseJson(res);
+  if (!res.ok) {
+    return { error: getAIErrorMessage(res, data, request.provider) };
+  }
+
+  const text = request.provider === 'openai'
+    ? extractOpenAIText(data)
+    : extractAnthropicText(data);
+  return { text, provider: request.provider, model: request.model, raw: data };
+}
 
 // Build the prompt. We keep it tight and ask for JSON-only output.
 function buildPrompt({ bio, profile, scope, budget }) {
@@ -68,31 +207,18 @@ function safeParseIdeas(raw) {
 }
 
 // Main entry point. Returns { ideas: [...] } or { error: '...' }.
-export async function generateAIIdeas({ bio, profile, scope, budget }) {
+export async function generateAIIdeas({ bio, profile, scope, budget, provider, model, fetchFn }) {
   try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: MODEL,
-        max_tokens: 1000,
-        messages: [{ role: 'user', content: buildPrompt({ bio, profile, scope, budget }) }],
-      }),
+    const { text, error } = await requestAIText({
+      prompt: buildPrompt({ bio, profile, scope, budget }),
+      maxTokens: 1000,
+      provider,
+      model,
+      fetchFn,
     });
-
-    if (!res.ok) {
-      if (res.status === 401) {
-        return { error: 'AI generation needs an API key in this deployment. Add one via a backend proxy to enable.' };
-      }
-      return { error: `AI request failed (${res.status}). Try again in a moment.` };
+    if (error) {
+      return { error };
     }
-
-    const data = await res.json();
-    // Response shape: { content: [{ type: 'text', text: '…' }, …] }
-    const text = (data.content || [])
-      .filter(b => b.type === 'text')
-      .map(b => b.text)
-      .join('\n');
 
     const ideas = safeParseIdeas(text);
     if (!ideas || ideas.length === 0) {
@@ -153,17 +279,18 @@ ${specialBlock}
 
 Return ONLY valid JSON in this exact shape — no markdown, no backticks, no preamble:
 {
-  "big": [{"title": "...", "icon": "🌹", "blurb": "...", "duration": "3h", "cost": "$120", "tags": ["lowercase"]}, ... 3 total],
-  "biweekly": [{...3 options for biweekly date nights}],
-  "small": [{...${smallCount} small gestures, mix of free and cheap}],
-  "specials": { ${specials.map(s => `"${s.id}": [{...3 options matched to the ${s.kind}}]`).join(', ') || ''} }
+  "big": [{"title": "...", "icon": "🌹", "blurb": "...", "duration": "3h", "cost": "$120", "tags": ["lowercase"], "checklist": ["Book X", "Pick up Y", "Set the mood"]}, ... 3 total],
+  "biweekly": [{...3 options, same shape with checklist}],
+  "small": [{...${smallCount} small gestures — NO checklist field needed, they're quick}],
+  "specials": { ${specials.map(s => `"${s.id}": [{...3 options matched to the ${s.kind}, with checklist}]`).join(', ') || ''} }
 }
 
 Rules:
 - big: 3-5h date-night options, monthly-highlight scope
 - biweekly: ~2-3h options, every-other-week date energy
-- small: 5-30 min gestures (note, coffee, flower, playlist, foot rub) — vary the modes
+- small: 1-10 min gestures (note, coffee, flower, playlist, foot rub) — vary the modes
 - specials: tailor to ${partnerName}'s ${specials.map(s => s.kind).join(' / ') || 'special'} — bigger gestures, longer prep
+- Checklist (big/biweekly/special only): 4-6 short, concrete prep items specific to THIS idea — booking, shopping, timing, atmosphere, gifts. No filler like "confirm with her". Specials get 5-6 items (more prep), biweekly gets 3-4.
 - Each idea must reference a specific detail from her bio or likes when possible
 - Tags should match her loves/likes
 - Cost format: "$40", "$40-80", or "Free"
@@ -188,7 +315,26 @@ function safeParsePlan(raw) {
   }
 }
 
+function getAIErrorMessage(res, data, provider = getDefaultAIProvider()) {
+  const rawMessage = data?.error?.message || (typeof data?.error === 'string' ? data.error : undefined) || data?.message;
+  if (typeof rawMessage === 'string') {
+    const message = rawMessage.trim();
+    if (/credit balance|low to access|balance is too low|insufficient credits/i.test(message)) {
+      return 'AI request failed due to Anthropic billing/credit limits. Top up your Anthropic account or use a different API key.';
+    }
+    return message;
+  }
+  if (res.status === 401) {
+    const providerName = normalizeAIProvider(provider) === 'openai' ? 'OpenAI' : 'Anthropic';
+    return `AI generation needs a ${providerName} API key in this deployment. Add one via a backend proxy and set VITE_API_BASE_URL for mobile builds.`;
+  }
+  return `AI request failed (${res.status}). Try again in a moment.`;
+}
+
 function stampIdea(scope, raw, idx) {
+  const checklist = Array.isArray(raw.checklist)
+    ? raw.checklist.map(x => String(x)).filter(Boolean).slice(0, 8)
+    : undefined;
   return {
     id: `ai_${scope}_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
     title: String(raw.title || 'Untitled'),
@@ -197,37 +343,26 @@ function stampIdea(scope, raw, idx) {
     duration: raw.duration || (scope === 'big' ? '3h' : scope === 'biweekly' ? '2h' : '15 min'),
     cost: raw.cost || 'Varies',
     tags: Array.isArray(raw.tags) ? raw.tags.map(t => String(t).toLowerCase()) : [],
+    ...(checklist && checklist.length > 0 ? { checklist } : {}),
     custom: true,
     aiGenerated: true,
   };
 }
 
-export async function generateAIPlan({ profile, budget, smallCadence, specials = [] }) {
+export async function generateAIPlan({ profile, budget, smallCadence, specials = [], provider, model, fetchFn }) {
   try {
     const cadence = getCadence(smallCadence);
     const smallCount = cadence.perWeek * 4;
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: MODEL,
-        max_tokens: 4000,
-        messages: [{ role: 'user', content: buildPlanPrompt({ profile, budget, smallCadence, specials }) }],
-      }),
+    const { text, error } = await requestAIText({
+      prompt: buildPlanPrompt({ profile, budget, smallCadence, specials }),
+      maxTokens: 50000,
+      provider,
+      model,
+      fetchFn,
     });
-
-    if (!res.ok) {
-      if (res.status === 401) {
-        return { error: 'AI planning needs an API key in this deployment. Add one via a backend proxy to enable.' };
-      }
-      return { error: `AI request failed (${res.status}). Try again in a moment.` };
+    if (error) {
+      return { error };
     }
-
-    const data = await res.json();
-    const text = (data.content || [])
-      .filter(b => b.type === 'text')
-      .map(b => b.text)
-      .join('\n');
 
     const parsed = safeParsePlan(text);
     if (!parsed) return { error: 'Got a response but couldn\'t parse it as a plan. Try again.' };

@@ -65,7 +65,7 @@ export function SwapPicker({ state, setState, go, scope, currentIdeaId, swapId, 
   const scopeLabel = scope === 'big' ? 'big date' : scope === 'biweekly' ? 'biweekly date' : 'small gesture';
 
   return (
-    <div style={{ height: '100%', overflowY: 'auto', background: theme.cream, position: 'relative', paddingBottom: 40 }}>
+    <div style={{ height: '100%', overflowY: 'auto', background: theme.cream, position: 'relative', paddingBottom: 'calc(40px + var(--bf-safe-bottom, 0px))' }}>
       <Blob color={theme.rose} size={220} style={{ position: 'absolute', top: -80, right: -60, opacity: 0.3 }}/>
 
       <div style={{ padding: '28px 18px 0', position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -88,7 +88,7 @@ export function SwapPicker({ state, setState, go, scope, currentIdeaId, swapId, 
       {currentIdea && (
         <div style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
           <div style={{
-            background: '#fff', borderRadius: 16, padding: 12,
+            background: theme.card, borderRadius: 16, padding: 12,
             border: `2px dashed ${theme.plumLight}33`,
             display: 'flex', alignItems: 'center', gap: 10,
           }}>
@@ -114,7 +114,7 @@ export function SwapPicker({ state, setState, go, scope, currentIdeaId, swapId, 
         </h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {ranked.length === 0 ? (
-            <div style={{ background: '#fff', borderRadius: 18, padding: 18, textAlign: 'center' }}>
+            <div style={{ background: theme.card, borderRadius: 18, padding: 18, textAlign: 'center' }}>
               <div style={{ fontSize: 30, marginBottom: 4 }}>🤔</div>
               <div style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plum, fontWeight: 700, marginBottom: 6 }}>No alternatives matched</div>
               <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, marginBottom: 10, lineHeight: 1.4 }}>
@@ -189,8 +189,8 @@ function SwapCard({ idea, featured, profile, onPick, onBlacklist }) {
           </div>
         )}
         <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginBottom: why.length ? 6 : 0 }}>
-          <div style={{ background: '#fff', borderRadius: 999, padding: '2px 8px', fontFamily: 'Nunito', fontSize: 10, fontWeight: 700, color: theme.plumLight }}>⏱ {idea.duration}</div>
-          <div style={{ background: '#fff', borderRadius: 999, padding: '2px 8px', fontFamily: 'Nunito', fontSize: 10, fontWeight: 700, color: theme.plumLight }}>💰 {idea.cost}</div>
+          <div style={{ background: theme.card, borderRadius: 999, padding: '2px 8px', fontFamily: 'Nunito', fontSize: 10, fontWeight: 700, color: theme.plumLight }}>⏱ {idea.duration}</div>
+          <div style={{ background: theme.card, borderRadius: 999, padding: '2px 8px', fontFamily: 'Nunito', fontSize: 10, fontWeight: 700, color: theme.plumLight }}>💰 {idea.cost}</div>
         </div>
         {why.length > 0 && (
           <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginBottom: 8 }}>
