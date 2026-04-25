@@ -88,17 +88,21 @@ export function Streaks({ state, go }) {
               <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 22, color: theme.plum, lineHeight: 1 }}>{lvl.name}</div>
             </div>
             <div style={{
-              width: 48, height: 48, borderRadius: 14,
+              width: 50, height: 50, borderRadius: 15,
               background: `linear-gradient(135deg, ${theme.butter}, ${theme.coral})`,
               display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24,
-              boxShadow: `0 3px 0 ${theme.coralDeep}`,
+              boxShadow: `0 1px 0 rgba(255,255,255,0.4) inset, 0 8px 18px ${theme.coralDeep}40, 0 2px 6px ${theme.coralDeep}30`,
             }}>{lvl.emoji}</div>
           </div>
-          <div style={{ height: 11, background: theme.peach, borderRadius: 5.5, overflow: 'hidden' }}>
+          <div style={{
+            height: 11, background: theme.peach, borderRadius: 5.5, overflow: 'hidden',
+            boxShadow: '0 1px 2px rgba(38,22,38,0.07) inset',
+          }}>
             <div style={{
               width: `${Math.round(pct * 100)}%`, height: '100%',
               background: `linear-gradient(90deg, ${theme.coral}, ${theme.rose})`,
-              borderRadius: 5.5, transition: 'width 0.5s',
+              borderRadius: 5.5, transition: 'width 0.6s cubic-bezier(.2,.7,.3,1)',
+              boxShadow: `0 1px 0 rgba(255,255,255,0.4) inset`,
             }}/>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6, fontFamily: 'Nunito', fontSize: 11.5, fontWeight: 700 }}>
@@ -112,7 +116,12 @@ export function Streaks({ state, go }) {
 
       <div style={{ padding: '16px 18px 0', position: 'relative', zIndex: 2 }}>
         <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum, margin: '0 0 8px' }}>This week</h3>
-        <div style={{ background: theme.card, borderRadius: 20, padding: 16, display: 'flex', alignItems: 'center', gap: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
+        <div style={{
+          background: theme.card, borderRadius: 22, padding: 16,
+          display: 'flex', alignItems: 'center', gap: 14,
+          boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.md}`,
+          border: `1px solid ${theme.sand}66`,
+        }}>
           <ProgressRing value={thisWeekSmallDone} total={Math.max(thisWeekSmall.length, 1)} size={62} stroke={7} color={theme.coral} bg={theme.peach}>
             <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum }}>
               {thisWeekSmallDone}/{thisWeekSmall.length}
@@ -140,10 +149,12 @@ export function Streaks({ state, go }) {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 8 }}>
           {badges.map(b => (
             <div key={b.id} title={b.desc} style={{
-              background: b.earned ? '#fff' : 'rgba(255,255,255,0.5)',
-              borderRadius: 16, padding: '11px 5px', textAlign: 'center',
-              boxShadow: b.earned ? `0 2px 0 ${theme.peach}` : 'none',
-              opacity: b.earned ? 1 : 0.45,
+              background: b.earned ? theme.card : 'rgba(255,255,255,0.5)',
+              borderRadius: 16, padding: '12px 5px', textAlign: 'center',
+              boxShadow: b.earned ? `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.sm}` : 'none',
+              border: b.earned ? `1px solid ${theme.sand}66` : `1px dashed ${theme.sand}aa`,
+              opacity: b.earned ? 1 : 0.55,
+              transition: 'all 0.2s',
             }}>
               <div style={{ fontSize: 26, filter: b.earned ? 'none' : 'grayscale(1)' }}>{b.emoji}</div>
               <div style={{ fontFamily: 'Nunito', fontSize: 9.5, fontWeight: 800, color: theme.plum, marginTop: 2, lineHeight: 1.1 }}>{b.name}</div>

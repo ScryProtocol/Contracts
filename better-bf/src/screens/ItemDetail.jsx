@@ -103,10 +103,10 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
 
       <div style={{ padding: '18px 18px 0', position: 'relative', zIndex: 2, textAlign: 'center' }}>
         <div style={{
-          width: 100, height: 100, borderRadius: 30, margin: '0 auto',
+          width: 104, height: 104, borderRadius: 32, margin: '0 auto',
           background: `linear-gradient(135deg, ${theme.peach}, ${theme.rose})`,
           display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 50,
-          boxShadow: `0 4px 0 ${theme.coral}`,
+          boxShadow: `0 1px 0 rgba(255,255,255,0.5) inset, 0 12px 28px ${theme.coral}40, 0 4px 10px ${theme.coral}33`,
         }}>{idea.icon}</div>
         <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.coral, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 1, marginTop: 14 }}>
           {kind === 'biweekly' ? 'Biweekly date' : 'Small gesture'} · {fmtDayShort[d.getDay()]} {fmtDate(d)}
@@ -123,13 +123,20 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
           <Chip>⏱ {idea.duration}</Chip>
           <Chip>💰 {idea.cost}</Chip>
           <div onClick={toggleFav} title={favored ? 'Unfavorite — stop boosting this idea' : 'Favorite — +20 boost so this pops up more'}
+            className="bf-press"
             style={{
               padding: '5px 11px', borderRadius: 999, cursor: 'pointer',
-              background: favored ? theme.coral : theme.card,
+              background: favored
+                ? `linear-gradient(180deg, ${theme.coral}, ${theme.coralDeep})`
+                : theme.card,
               color: favored ? '#fff' : theme.plum,
               fontFamily: 'Nunito', fontSize: 11.5, fontWeight: 800,
-              boxShadow: favored ? `0 2px 0 ${theme.coralDeep}` : `0 2px 0 ${theme.peach}`,
+              boxShadow: favored
+                ? `0 1px 0 rgba(255,255,255,0.3) inset, 0 4px 10px ${theme.coralDeep}40`
+                : `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.sm}`,
+              border: favored ? 'none' : `1px solid ${theme.sand}66`,
               display: 'flex', alignItems: 'center', gap: 4,
+              transition: 'background 0.2s',
             }}>
             {favored ? '❤️ Favorited' : '🤍 Favorite'}
           </div>

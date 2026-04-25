@@ -96,7 +96,11 @@ export function BigDateScreen({ state, setState, go }) {
       </div>
 
       <div style={{ padding: '0 18px', marginTop: -36, position: 'relative', zIndex: 2 }}>
-        <div style={{ background: theme.card, borderRadius: 26, padding: 20, boxShadow: `0 4px 0 ${theme.peach}` }}>
+        <div style={{
+          background: theme.card, borderRadius: 26, padding: 22,
+          boxShadow: `0 1px 0 rgba(255,255,255,0.7) inset, ${theme.shadow.lg}`,
+          border: `1px solid ${theme.sand}66`,
+        }}>
           <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.coral, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 1 }}>
             Monthly big date · {fmtDayShort[d.getDay()]} {fmtDate(d)}
           </div>
@@ -111,12 +115,19 @@ export function BigDateScreen({ state, setState, go }) {
             <Chip>💰 {idea.cost}</Chip>
             {loves.length > 0 && <Chip color={theme.mint}>✨ Matched to her</Chip>}
             <div onClick={toggleFav} title={favored ? 'Unfavorite — stop boosting this idea' : 'Favorite — +20 boost so this pops up more'}
+              className="bf-press"
               style={{
-                padding: '4px 10px', borderRadius: 999, cursor: 'pointer',
-                background: favored ? theme.coral : theme.card,
+                padding: '5px 11px', borderRadius: 999, cursor: 'pointer',
+                background: favored
+                  ? `linear-gradient(180deg, ${theme.coral}, ${theme.coralDeep})`
+                  : theme.card,
                 color: favored ? '#fff' : theme.plum,
                 fontFamily: 'Nunito', fontSize: 11, fontWeight: 800,
-                boxShadow: favored ? `0 2px 0 ${theme.coralDeep}` : `0 2px 0 ${theme.peach}`,
+                boxShadow: favored
+                  ? `0 1px 0 rgba(255,255,255,0.3) inset, 0 4px 10px ${theme.coralDeep}40`
+                  : `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.sm}`,
+                border: favored ? 'none' : `1px solid ${theme.sand}66`,
+                transition: 'background 0.2s',
               }}>
               {favored ? '❤️ Favorited' : '🤍 Favorite'}
             </div>

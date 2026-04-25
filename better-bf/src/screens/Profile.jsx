@@ -84,10 +84,11 @@ export function Profile({ state, setState, go }) {
             🎂 {birthdayStr} · 💞 {anniversaryStr}
           </div>
         </div>
-        <div onClick={() => go('onboarding_edit')} style={{
-          width: 34, height: 34, borderRadius: 17, background: theme.card,
+        <div onClick={() => go('onboarding_edit')} className="bf-press" style={{
+          width: 38, height: 38, borderRadius: 19, background: theme.card,
           display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
-          boxShadow: `0 2px 0 ${theme.peach}`,
+          boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.sm}`,
+          border: `1px solid ${theme.sand}66`,
         }}>
           <svg width="14" height="14" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.9959.9959 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" fill={theme.plum}/></svg>
         </div>
@@ -98,7 +99,7 @@ export function Profile({ state, setState, go }) {
 
       {state.profile.loveLanguages?.length > 0 && (
         <div style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
-          <div style={{ background: theme.card, borderRadius: 18, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
+          <div style={{ background: theme.card, borderRadius: 18, padding: 14, boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.md}`, border: `1px solid ${theme.sand}66` }}>
             <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 6 }}>Love languages</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {state.profile.loveLanguages.map(l => {
@@ -115,7 +116,7 @@ export function Profile({ state, setState, go }) {
         if (upcoming.length === 0) return null;
         return (
           <div style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
-            <div style={{ background: theme.card, borderRadius: 18, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
+            <div style={{ background: theme.card, borderRadius: 18, padding: 14, boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.md}`, border: `1px solid ${theme.sand}66` }}>
               <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 8 }}>Special events</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {upcoming.map(evt => {
@@ -160,13 +161,19 @@ export function Profile({ state, setState, go }) {
       <div style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
         <div style={{ display: 'flex', gap: 5, overflowX: 'auto' }}>
           {Object.entries(PRESETS).map(([id, p]) => (
-            <div key={id} onClick={() => setActive(id)} style={{
+            <div key={id} onClick={() => setActive(id)} className="bf-press" style={{
               padding: '9px 14px', borderRadius: 999,
-              background: active === id ? theme.coral : theme.card,
+              background: active === id
+                ? `linear-gradient(180deg, ${theme.coral}, ${theme.coralDeep})`
+                : theme.card,
               color: active === id ? '#fff' : theme.plum,
               fontFamily: 'Nunito', fontWeight: 800, fontSize: 13,
               cursor: 'pointer', flexShrink: 0, whiteSpace: 'nowrap',
-              boxShadow: active === id ? `0 2px 0 ${theme.coralDeep}` : `0 2px 0 ${theme.peach}`,
+              boxShadow: active === id
+                ? `0 1px 0 rgba(255,255,255,0.3) inset, 0 4px 10px ${theme.coralDeep}40`
+                : `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.sm}`,
+              border: active === id ? 'none' : `1px solid ${theme.sand}66`,
+              transition: 'background 0.2s',
             }}>{p.emoji} {id}</div>
           ))}
         </div>
@@ -174,7 +181,7 @@ export function Profile({ state, setState, go }) {
 
 
       <div style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
-        <div style={{ background: theme.card, borderRadius: 18, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
+        <div style={{ background: theme.card, borderRadius: 18, padding: 14, boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.md}`, border: `1px solid ${theme.sand}66` }}>
           <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 6 }}>Summary — {active}</div>
           <LikesGroup title="Loves" items={cur.loves} emoji="💘" color={theme.coral} onRemove={(i) => removeItem(i, 'loves')}/>
           <LikesGroup title="Likes" items={cur.likes} emoji="👍" color={theme.sage} onRemove={(i) => removeItem(i, 'likes')}/>
@@ -319,7 +326,7 @@ function BioEditor({ state, setState }) {
 
   return (
     <div style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
-      <div style={{ background: theme.card, borderRadius: 18, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
+      <div style={{ background: theme.card, borderRadius: 18, padding: 14, boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.md}`, border: `1px solid ${theme.sand}66` }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
           <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8 }}>
             Her bio <span style={{ color: theme.coral }}>· powers AI suggestions</span>

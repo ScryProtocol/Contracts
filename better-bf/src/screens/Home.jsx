@@ -182,8 +182,10 @@ export function Home({ state, go, toggleDone }) {
         </div>
         {!todayHasContent ? (
           <div style={{
-            background: theme.card, borderRadius: 18, padding: '14px 16px',
-            boxShadow: `0 2px 0 ${theme.peach}`, display: 'flex', alignItems: 'center', gap: 10,
+            background: theme.card, borderRadius: 20, padding: '14px 16px',
+            boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.sm}`,
+            border: `1px solid ${theme.sand}66`,
+            display: 'flex', alignItems: 'center', gap: 10,
           }}>
             <div style={{ fontSize: 26 }}>🌿</div>
             <div style={{ flex: 1 }}>
@@ -194,9 +196,10 @@ export function Home({ state, go, toggleDone }) {
                 A good day for something spontaneous — or rest.
               </div>
             </div>
-            <div onClick={() => go('ideas_small_ai')} style={{
-              padding: '7px 11px', borderRadius: 10, cursor: 'pointer',
-              background: theme.coral, color: '#fff', boxShadow: `0 2px 0 ${theme.coralDeep}`,
+            <div onClick={() => go('ideas_small_ai')} className="bf-press" style={{
+              padding: '8px 12px', borderRadius: 12, cursor: 'pointer',
+              background: `linear-gradient(180deg, ${theme.coral}, ${theme.coralDeep})`, color: '#fff',
+              boxShadow: `0 1px 0 rgba(255,255,255,0.3) inset, 0 4px 10px ${theme.coralDeep}40`,
               fontFamily: 'Nunito', fontSize: 11, fontWeight: 800, whiteSpace: 'nowrap',
             }}>✨ Spark one</div>
           </div>
@@ -206,12 +209,12 @@ export function Home({ state, go, toggleDone }) {
               const locked = !!specialPlans[evt.id]?.ideaId;
               const done = !!completions[specialCompletionId(evt.id)]?.done;
               return (
-                <div key={evt.id} onClick={() => go('specialEvent', { eventId: evt.id, kind: evt.kind })} style={{
+                <div key={evt.id} onClick={() => go('specialEvent', { eventId: evt.id, kind: evt.kind })} className="bf-press" style={{
                   background: theme.card,
-                  borderRadius: 18,
-                  padding: '12px 14px',
-                  boxShadow: `0 3px 0 ${theme.rose}aa`,
-                  border: `2px solid ${theme.rose}`,
+                  borderRadius: 20,
+                  padding: '13px 15px',
+                  boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, 0 8px 22px ${theme.rose}55, 0 2px 6px ${theme.rose}40`,
+                  border: `1.5px solid ${theme.rose}`,
                   display: 'flex',
                   alignItems: 'center',
                   gap: 12,
@@ -257,10 +260,10 @@ export function Home({ state, go, toggleDone }) {
               );
             })}
             {bigIsToday && bigDate?.idea && (
-              <div onClick={() => go('bigdate')} style={{
+              <div onClick={() => go('bigdate')} className="bf-press" style={{
                 background: `linear-gradient(135deg, ${theme.coral} 0%, ${theme.coralDeep} 100%)`,
-                borderRadius: 18, padding: '12px 14px', color: '#fff', cursor: 'pointer',
-                boxShadow: `0 3px 0 ${theme.coralDeep}`,
+                borderRadius: 20, padding: '13px 15px', color: '#fff', cursor: 'pointer',
+                boxShadow: `0 1px 0 rgba(255,255,255,0.3) inset, 0 -2px 0 rgba(0,0,0,0.06) inset, 0 10px 24px ${theme.coralDeep}40, 0 2px 8px ${theme.coralDeep}33`,
                 display: 'flex', alignItems: 'center', gap: 11,
               }}>
                 <div style={{ fontSize: 28 }}>{bigDate.idea.icon}</div>
@@ -277,10 +280,12 @@ export function Home({ state, go, toggleDone }) {
             )}
             {todayItems.map(w => w.idea && (
               <div key={w.id} style={{
-                background: theme.card, borderRadius: 14, padding: '10px 12px',
-                boxShadow: `0 2px 0 ${theme.peach}`,
+                background: theme.card, borderRadius: 16, padding: '11px 13px',
+                boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.sm}`,
+                border: `1px solid ${theme.sand}66`,
                 display: 'flex', alignItems: 'center', gap: 11,
                 opacity: w.status === 'done' ? 0.6 : 1,
+                transition: 'opacity 0.2s',
               }}>
                 <div style={{ fontSize: 22 }}>{w.idea.icon}</div>
                 <div onClick={() => openItem(go, w)} style={{ flex: 1, minWidth: 0, cursor: 'pointer' }}>
@@ -328,9 +333,10 @@ export function Home({ state, go, toggleDone }) {
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {tomorrowSpecials.map(evt => (
-              <div key={evt.id} onClick={() => go('specialEvent', { eventId: evt.id, kind: evt.kind })} style={{
-                background: theme.card, borderRadius: 16, padding: '10px 12px', cursor: 'pointer',
-                boxShadow: `0 2px 0 ${theme.rose}aa`, border: `2px solid ${theme.rose}`,
+              <div key={evt.id} onClick={() => go('specialEvent', { eventId: evt.id, kind: evt.kind })} className="bf-press" style={{
+                background: theme.card, borderRadius: 18, padding: '11px 13px', cursor: 'pointer',
+                boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, 0 6px 16px ${theme.rose}40, 0 2px 6px ${theme.rose}33`,
+                border: `1.5px solid ${theme.rose}`,
                 display: 'flex', alignItems: 'center', gap: 11,
               }}>
                 <div style={{
@@ -350,10 +356,10 @@ export function Home({ state, go, toggleDone }) {
               </div>
             ))}
             {bigIsTomorrow && bigDate?.idea && (
-              <div onClick={() => go('bigdate')} style={{
+              <div onClick={() => go('bigdate')} className="bf-press" style={{
                 background: `linear-gradient(135deg, ${theme.coral} 0%, ${theme.coralDeep} 100%)`,
-                borderRadius: 16, padding: '10px 12px', color: '#fff', cursor: 'pointer',
-                boxShadow: `0 2px 0 ${theme.coralDeep}`,
+                borderRadius: 18, padding: '11px 13px', color: '#fff', cursor: 'pointer',
+                boxShadow: `0 1px 0 rgba(255,255,255,0.3) inset, 0 8px 20px ${theme.coralDeep}40, 0 2px 6px ${theme.coralDeep}30`,
                 display: 'flex', alignItems: 'center', gap: 11,
               }}>
                 <div style={{ fontSize: 24 }}>{bigDate.idea.icon}</div>
@@ -369,9 +375,10 @@ export function Home({ state, go, toggleDone }) {
               </div>
             )}
             {tomorrowItems.map(w => w.idea && (
-              <div key={w.id} onClick={() => openItem(go, w)} style={{
-                background: theme.card, borderRadius: 14, padding: '9px 12px', cursor: 'pointer',
-                boxShadow: `0 2px 0 ${theme.peach}`,
+              <div key={w.id} onClick={() => openItem(go, w)} className="bf-press" style={{
+                background: theme.card, borderRadius: 16, padding: '10px 13px', cursor: 'pointer',
+                boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.sm}`,
+                border: `1px solid ${theme.sand}66`,
                 display: 'flex', alignItems: 'center', gap: 11,
               }}>
                 <div style={{ fontSize: 20 }}>{w.idea.icon}</div>
@@ -439,8 +446,9 @@ export function Home({ state, go, toggleDone }) {
 
         {weekItems.length === 0 && weekSpecials.length === 0 && (
           <div style={{
-            background: theme.card, borderRadius: 18, padding: 16, textAlign: 'center',
-            boxShadow: `0 2px 0 ${theme.peach}`,
+            background: theme.card, borderRadius: 20, padding: 18, textAlign: 'center',
+            boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.sm}`,
+            border: `1px solid ${theme.sand}66`,
           }}>
             <div style={{ fontSize: 28, marginBottom: 4 }}>🌱</div>
             <div style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plum, fontWeight: 700 }}>No plans this week yet.</div>
@@ -554,9 +562,11 @@ export function Home({ state, go, toggleDone }) {
             scrollSnapType: 'x proximity',
           }}>
             {recentMemories.map(m => (
-              <div key={m.id} onClick={() => go('journal')} style={{
-                minWidth: 130, background: theme.card, borderRadius: 18, padding: 10,
-                boxShadow: `0 3px 0 ${theme.peach}`, cursor: 'pointer', flexShrink: 0,
+              <div key={m.id} onClick={() => go('journal')} className="bf-press" style={{
+                minWidth: 130, background: theme.card, borderRadius: 20, padding: 11,
+                boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.md}`,
+                border: `1px solid ${theme.sand}66`,
+                cursor: 'pointer', flexShrink: 0,
                 scrollSnapAlign: 'start',
               }}>
                 <div style={{
@@ -584,11 +594,13 @@ function WeekItem({ item, onOpen, onToggle }) {
   const isToday = item.status === 'today';
   const typeColor = item.kind === 'biweekly' ? theme.rose : theme.butter;
   return (
-    <div onClick={onOpen} style={{
+    <div onClick={onOpen} className="bf-press" style={{
       display: 'flex', alignItems: 'center', gap: 10,
-      background: theme.card, borderRadius: 18, padding: '10px 12px',
-      boxShadow: isToday ? `0 3px 0 ${theme.coralDeep}` : `0 2px 0 ${theme.peach}`,
-      border: isToday ? `2px solid ${theme.coral}` : '2px solid transparent',
+      background: theme.card, borderRadius: 18, padding: '11px 13px',
+      boxShadow: isToday
+        ? `0 1px 0 rgba(255,255,255,0.6) inset, 0 8px 22px ${theme.coral}33, 0 2px 6px ${theme.coral}26`
+        : `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.sm}`,
+      border: isToday ? `1.5px solid ${theme.coral}` : `1px solid ${theme.sand}66`,
       cursor: 'pointer', opacity: item.status === 'missed' ? 0.55 : 1,
     }}>
       <div style={{
@@ -633,11 +645,11 @@ function WeekSpecial({ evt, done, partnerName, onOpen }) {
   const theme = useTheme();
   const d = evt.date;
   return (
-    <div onClick={onOpen} style={{
+    <div onClick={onOpen} className="bf-press" style={{
       display: 'flex', alignItems: 'center', gap: 10,
-      background: theme.card, borderRadius: 18, padding: '10px 12px',
-      boxShadow: `0 3px 0 ${theme.rose}aa`,
-      border: `2px solid ${theme.rose}`, cursor: 'pointer',
+      background: theme.card, borderRadius: 18, padding: '11px 13px',
+      boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, 0 8px 22px ${theme.rose}55, 0 2px 6px ${theme.rose}40`,
+      border: `1.5px solid ${theme.rose}`, cursor: 'pointer',
     }}>
       <div style={{
         width: 42, height: 42, borderRadius: 12, flexShrink: 0,
