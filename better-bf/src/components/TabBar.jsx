@@ -20,16 +20,14 @@ export function TabBar({ active, go }) {
   return (
     <div style={{
       position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 30,
-      // Sit above the iOS home indicator when the PhoneFrame isn't already
-      // absorbing the safe area (desktop / Capacitor-managed).
-      padding: '8px 10px calc(12px + var(--bf-safe-bottom, 0px))',
-      background: `linear-gradient(to top, ${theme.cream} 65%, ${theme.cream}00)`,
+      padding: '14px 12px calc(14px + var(--bf-safe-bottom, 0px))',
+      background: `linear-gradient(to top, ${theme.cream} 55%, ${theme.cream}cc 80%, ${theme.cream}00)`,
       pointerEvents: 'none',
     }}>
       <div style={{
-        background: theme.card, borderRadius: 26, padding: '6px 4px',
+        background: theme.card, borderRadius: 28, padding: '7px 6px',
         display: 'flex', justifyContent: 'space-around',
-        boxShadow: '0 8px 24px rgba(0,0,0,0.08), 0 0 0 1px rgba(0,0,0,0.03)',
+        boxShadow: `0 1px 0 rgba(255,255,255,0.7) inset, 0 12px 32px rgba(38,22,38,0.10), 0 2px 6px rgba(38,22,38,0.06), 0 0 0 1px ${theme.sand}66`,
         pointerEvents: 'auto',
       }}>
         {tabs.map(t => {
@@ -42,23 +40,36 @@ export function TabBar({ active, go }) {
               aria-pressed={isActive}
               onClick={() => go(t.id)}
               style={{
-                flex: 1, padding: '8px 2px', borderRadius: 18,
-                minHeight: 48, minWidth: 44,
-                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2,
-                background: isActive ? theme.peach : 'transparent',
-                cursor: 'pointer', transition: 'background 0.2s, transform 0.08s',
-                userSelect: 'none',
+                flex: 1, padding: '7px 2px 6px', borderRadius: 20,
+                minHeight: 50, minWidth: 44,
+                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1,
+                background: isActive
+                  ? `linear-gradient(180deg, ${theme.coral}1a, ${theme.coral}0d)`
+                  : 'transparent',
+                cursor: 'pointer', transition: 'background 0.25s, transform 0.08s',
+                userSelect: 'none', position: 'relative',
               }}
               onTouchStart={(e) => { e.currentTarget.style.transform = 'scale(0.94)'; }}
               onTouchEnd={(e) => { e.currentTarget.style.transform = ''; }}
               onTouchCancel={(e) => { e.currentTarget.style.transform = ''; }}
             >
-              <div style={{ fontSize: 20, filter: isActive ? 'none' : 'grayscale(0.3)', lineHeight: 1 }}>{t.icon}</div>
               <div style={{
-                fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800,
+                fontSize: 21, lineHeight: 1,
+                filter: isActive ? 'none' : 'grayscale(0.4) opacity(0.7)',
+                transition: 'filter 0.25s, transform 0.25s',
+                transform: isActive ? 'translateY(-1px) scale(1.05)' : 'none',
+              }}>{t.icon}</div>
+              <div style={{
+                fontFamily: 'Nunito', fontSize: 10, fontWeight: 800,
                 color: isActive ? theme.coral : theme.plumLight,
-                letterSpacing: 0.1,
+                letterSpacing: 0.2, marginTop: 2,
               }}>{t.label}</div>
+              {isActive && (
+                <div style={{
+                  position: 'absolute', bottom: 3, width: 14, height: 3, borderRadius: 2,
+                  background: `linear-gradient(90deg, ${theme.coral}, ${theme.coralDeep})`,
+                }}/>
+              )}
             </div>
           );
         })}

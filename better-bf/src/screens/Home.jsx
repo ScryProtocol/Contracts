@@ -119,9 +119,11 @@ export function Home({ state, go, toggleDone }) {
             Week with <span style={{ fontStyle: 'italic', color: theme.coral }}>{profile.partnerName || 'her'}</span>
           </div>
         </div>
-        <div onClick={() => go('streaks')} style={{
+        <div onClick={() => go('streaks')} className="bf-press" style={{
           display: 'flex', alignItems: 'center', gap: 6, background: theme.card, borderRadius: 999,
-          padding: '8px 12px 8px 10px', boxShadow: `0 3px 0 ${theme.peach}`, cursor: 'pointer',
+          padding: '8px 12px 8px 10px',
+          boxShadow: `0 1px 0 rgba(255,255,255,0.7) inset, 0 4px 12px rgba(38,22,38,0.08), 0 1px 2px rgba(38,22,38,0.05)`,
+          border: `1px solid ${theme.sand}88`, cursor: 'pointer',
         }}>
           <span style={{ fontSize: 18 }}>🔥</span>
           <span style={{ fontFamily: 'Nunito', fontWeight: 800, color: theme.plum, fontSize: 15 }}>{streakCount}</span>
@@ -131,11 +133,11 @@ export function Home({ state, go, toggleDone }) {
       {/* Special event countdown */}
       {nextSpecial && (
         <div style={{ padding: '18px 20px 0', position: 'relative', zIndex: 2 }}>
-          <div onClick={() => go('specialEvent', { eventId: nextSpecial.id, kind: nextSpecial.kind })} style={{
+          <div onClick={() => go('specialEvent', { eventId: nextSpecial.id, kind: nextSpecial.kind })} className="bf-press" style={{
             background: theme.card,
             borderRadius: 22, padding: 14, cursor: 'pointer',
-            boxShadow: `0 4px 0 ${theme.rose}aa`,
-            border: `2px solid ${theme.rose}`,
+            boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, 0 8px 22px ${theme.rose}66, 0 2px 6px ${theme.rose}40`,
+            border: `1.5px solid ${theme.rose}`,
             position: 'relative', overflow: 'hidden',
             display: 'flex', alignItems: 'center', gap: 12,
           }}>
@@ -476,10 +478,11 @@ export function Home({ state, go, toggleDone }) {
         const daysOut = Math.round((bigDate.dateObj - now) / (1000 * 60 * 60 * 24));
         return (
           <div style={{ padding: '18px 20px 0', position: 'relative', zIndex: 2 }}>
-            <div onClick={() => go('bigdate')} style={{
+            <div onClick={() => go('bigdate')} className="bf-press" style={{
               background: `linear-gradient(135deg, ${theme.coral} 0%, ${theme.coralDeep} 100%)`,
               borderRadius: 26, padding: 18, color: '#fff', cursor: 'pointer',
-              boxShadow: `0 5px 0 ${theme.coralDeep}`, position: 'relative', overflow: 'hidden',
+              boxShadow: `0 1px 0 rgba(255,255,255,0.3) inset, 0 -2px 0 rgba(0,0,0,0.06) inset, 0 14px 32px ${theme.coralDeep}40, 0 4px 12px ${theme.coralDeep}33`,
+              position: 'relative', overflow: 'hidden',
             }}>
               <Sparkle size={22} color="rgba(255,255,255,0.4)" style={{ position: 'absolute', top: 16, right: 20 }}/>
               <Sparkle size={14} color="rgba(255,255,255,0.3)" style={{ position: 'absolute', top: 44, right: 50 }}/>
@@ -667,10 +670,17 @@ function WeekSpecial({ evt, done, partnerName, onOpen }) {
 function QuickAction({ emoji, label, sub, onClick, primary }) {
   const theme = useTheme();
   return (
-    <div onClick={onClick} style={{
-      flex: 1, background: primary ? theme.plumBg : theme.card, color: primary ? '#fff' : theme.plum,
-      borderRadius: 18, padding: 13, cursor: 'pointer',
-      boxShadow: primary ? `0 4px 0 ${theme.inkBg}` : `0 3px 0 ${theme.peach}`,
+    <div onClick={onClick} className="bf-press" style={{
+      flex: 1,
+      background: primary
+        ? `linear-gradient(160deg, ${theme.plumBg} 0%, ${theme.inkBg} 100%)`
+        : theme.card,
+      color: primary ? '#fff' : theme.plum,
+      borderRadius: 20, padding: 14, cursor: 'pointer',
+      boxShadow: primary
+        ? `0 1px 0 rgba(255,255,255,0.08) inset, 0 10px 24px rgba(0,0,0,0.18), 0 2px 6px rgba(0,0,0,0.16)`
+        : `0 1px 0 rgba(255,255,255,0.6) inset, 0 4px 14px rgba(38,22,38,0.06), 0 1px 2px rgba(38,22,38,0.05)`,
+      border: primary ? 'none' : `1px solid ${theme.sand}66`,
     }}>
       <div style={{ fontSize: 22, marginBottom: 2 }}>{emoji}</div>
       <div style={{ fontFamily: 'Nunito', fontSize: 14, fontWeight: 800, lineHeight: 1.1 }}>{label}</div>

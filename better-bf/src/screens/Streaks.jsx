@@ -56,8 +56,8 @@ export function Streaks({ state, go }) {
       <div style={{ padding: '16px 18px 0', position: 'relative', zIndex: 2 }}>
         <div style={{
           background: `linear-gradient(135deg, ${theme.plumBg} 0%, ${theme.inkBg} 100%)`,
-          borderRadius: 24, padding: 18, color: '#fff', position: 'relative', overflow: 'hidden',
-          boxShadow: `0 5px 0 ${theme.inkBg}`,
+          borderRadius: 26, padding: 20, color: '#fff', position: 'relative', overflow: 'hidden',
+          boxShadow: `0 1px 0 rgba(255,255,255,0.08) inset, 0 14px 36px rgba(0,0,0,0.22), 0 4px 10px rgba(0,0,0,0.16)`,
         }}>
           <Sparkle size={18} color="rgba(255,216,138,0.4)" style={{ position: 'absolute', top: 16, right: 30 }}/>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -77,7 +77,11 @@ export function Streaks({ state, go }) {
       </div>
 
       <div style={{ padding: '16px 18px 0', position: 'relative', zIndex: 2 }}>
-        <div style={{ background: theme.card, borderRadius: 22, padding: 16, boxShadow: `0 3px 0 ${theme.peach}` }}>
+        <div style={{
+          background: theme.card, borderRadius: 22, padding: 16,
+          boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, 0 6px 18px rgba(38,22,38,0.07), 0 1px 3px rgba(38,22,38,0.04)`,
+          border: `1px solid ${theme.sand}66`,
+        }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
             <div>
               <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8 }}>Level</div>

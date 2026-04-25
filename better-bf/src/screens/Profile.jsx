@@ -79,7 +79,7 @@ export function Profile({ state, setState, go }) {
         <PartnerAvatar size={72} name={state.profile.partnerName}/>
         <div style={{ flex: 1 }}>
           <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8 }}>Her profile</div>
-          <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 28, color: theme.plum, margin: '2px 0 3px', lineHeight: 1 }}>{state.profile.partnerName || '—'}</h1>
+          <h1 style={{ fontFamily: '"DM Serif Display", serif', fontWeight: 400, fontSize: 30, color: theme.plum, margin: '2px 0 3px', lineHeight: 1, letterSpacing: '-0.01em' }}>{state.profile.partnerName || '—'}</h1>
           <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, fontWeight: 600 }}>
             🎂 {birthdayStr} · 💞 {anniversaryStr}
           </div>
