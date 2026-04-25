@@ -62,9 +62,7 @@ export function Calendar({ state, go, toggleDone }) {
   const monthLabel = firstMonth === lastMonth ? firstMonth : `${firstMonth}–${lastMonth}`;
 
   return (
-    <div style={{ height: '100%', overflowY: 'auto', background: theme.cream, position: 'relative' }}>
-      <Blob color={theme.butter} size={180} style={{ position: 'absolute', top: -50, right: -50, opacity: 0.3 }}/>
-
+    <div style={{ height: '100%', overflowY: 'auto', position: 'relative' }}>
       <div style={{ padding: '28px 18px 0', display: 'flex', alignItems: 'center', gap: 10, position: 'relative', zIndex: 2 }}>
         <BackBtn onClick={() => go('home')}/>
         <div style={{ flex: 1 }}>

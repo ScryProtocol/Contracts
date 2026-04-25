@@ -65,9 +65,7 @@ export function SwapPicker({ state, setState, go, scope, currentIdeaId, swapId, 
   const scopeLabel = scope === 'big' ? 'big date' : scope === 'biweekly' ? 'biweekly date' : 'small gesture';
 
   return (
-    <div style={{ height: '100%', overflowY: 'auto', background: theme.cream, position: 'relative', paddingBottom: 'calc(40px + var(--bf-safe-bottom, 0px))' }}>
-      <Blob color={theme.rose} size={220} style={{ position: 'absolute', top: -80, right: -60, opacity: 0.3 }}/>
-
+    <div style={{ height: '100%', overflowY: 'auto', position: 'relative', paddingBottom: 'calc(40px + var(--bf-safe-bottom, 0px))' }}>
       <div style={{ padding: '28px 18px 0', position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', gap: 10 }}>
         <BackBtn onClick={() => {
           if (scope === 'big') go('bigdate');

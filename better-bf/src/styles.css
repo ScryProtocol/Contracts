@@ -1,0 +1,146 @@
+/* Global polish — typography refinements, ambient texture, custom scrollbars,
+   entrance animations. Kept light so per-component inline styles still rule. */
+
+:root {
+  --bf-ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --bf-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "ss01", "ss02", "kern", "liga", "calt";
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: 'Nunito', system-ui, sans-serif;
+  font-synthesis: none;
+}
+
+/* DM Serif rendered slightly tighter for editorial feel */
+[style*="DM Serif Display"] {
+  letter-spacing: -0.012em;
+  font-feature-settings: "kern", "liga", "dlig", "swsh";
+}
+
+/* Soft custom scrollbar — themable via the surrounding context */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(61, 43, 61, 0.18);
+  border-radius: 3px;
+  transition: background 0.2s var(--bf-ease-soft);
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(61, 43, 61, 0.32); }
+
+/* Hide horizontal scrollbar on chip strips */
+.bf-chip-strip::-webkit-scrollbar { display: none; }
+.bf-chip-strip { scrollbar-width: none; }
+
+/* ─── Ambient layers ───────────────────────────────────────── */
+
+/* Film grain — fixed overlay above the cream, beneath content. Uses an SVG
+   turbulence so it doesn't ship a binary asset. Subtle on light themes,
+   slightly more present on dark. */
+.bf-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.42;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.92' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.36  0 0 0 0 0.27  0 0 0 0 0.36  0 0 0 0.18 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/></svg>");
+}
+
+.bf-grain-dark {
+  opacity: 0.55;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 0.95  0 0 0 0 0.9  0 0 0 0.06 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+}
+
+/* Slowly drifting radial blooms behind content — replaces the flat Blob
+   shapes with painted atmosphere. Two layers for parallax. */
+@keyframes bf-drift-a {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50%      { transform: translate3d(-14px, 12px, 0) scale(1.06); }
+}
+@keyframes bf-drift-b {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1.04); }
+  50%      { transform: translate3d(18px, -10px, 0) scale(0.96); }
+}
+.bf-bloom-a { animation: bf-drift-a 18s var(--bf-ease-soft) infinite; }
+.bf-bloom-b { animation: bf-drift-b 22s var(--bf-ease-soft) infinite; }
+
+/* ─── Entrance animation ──────────────────────────────────── */
+
+@keyframes bf-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+.bf-rise   { animation: bf-rise 0.55s var(--bf-ease-soft) both; }
+.bf-rise-1 { animation: bf-rise 0.55s var(--bf-ease-soft) 0.05s both; }
+.bf-rise-2 { animation: bf-rise 0.55s var(--bf-ease-soft) 0.10s both; }
+.bf-rise-3 { animation: bf-rise 0.55s var(--bf-ease-soft) 0.16s both; }
+.bf-rise-4 { animation: bf-rise 0.55s var(--bf-ease-soft) 0.22s both; }
+.bf-rise-5 { animation: bf-rise 0.55s var(--bf-ease-soft) 0.30s both; }
+
+@keyframes bf-shimmer {
+  0%, 100% { opacity: 0.7; transform: scale(1) rotate(0deg); }
+  50%      { opacity: 1;   transform: scale(1.08) rotate(8deg); }
+}
+.bf-shimmer { animation: bf-shimmer 3.6s var(--bf-ease-soft) infinite; transform-origin: center; }
+
+@keyframes bf-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 122, 92, 0.5); }
+  50%      { box-shadow: 0 0 0 10px rgba(255, 122, 92, 0); }
+}
+.bf-pulse { animation: bf-pulse 2.4s var(--bf-ease-soft) infinite; }
+
+/* ─── Refinement helpers ──────────────────────────────────── */
+
+/* Inner top highlight on cards — gives surfaces a hint of physical paper */
+.bf-card-glow {
+  position: relative;
+}
+.bf-card-glow::before {
+  content: '';
+  position: absolute; left: 0; right: 0; top: 0; height: 1.5px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.85), transparent);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* Refined press feedback — applies to anything tagged */
+.bf-press {
+  transition: transform 0.12s var(--bf-ease-spring);
+}
+.bf-press:active { transform: scale(0.97); }
+
+/* Glass tab bar — soft backdrop blur over the cream */
+.bf-glass {
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+}
+
+/* Subtle gradient sweep used on hero cards */
+@keyframes bf-sweep {
+  0%   { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+.bf-sweep {
+  background-size: 200% 100%;
+  animation: bf-sweep 14s linear infinite;
+}
+
+/* Custom focus ring for keyboard users */
+:focus-visible {
+  outline: 2px solid rgba(255, 122, 92, 0.65);
+  outline-offset: 2px;
+  border-radius: 6px;
+}

@@ -17,7 +17,7 @@ export function Settings({ state, setState, go, regenerate }) {
   const themes = Object.keys(THEMES);
 
   return (
-    <div style={{ height: '100%', overflowY: 'auto', background: theme.cream, position: 'relative' }}>
+    <div style={{ height: '100%', overflowY: 'auto', position: 'relative' }}>
       <div style={{ padding: '28px 18px 0', position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', gap: 10 }}>
         <BackBtn onClick={() => go('home')}/>
         <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 26, color: theme.plum, margin: 0, lineHeight: 1.1 }}>Settings</h1>

@@ -10,7 +10,7 @@ import { PRESETS, LOVE_LANGUAGES, getAllOptions, getRenderGroups } from '../data
 import { BUDGETS, DEFAULT_BUDGET } from '../lib/budget.js';
 import { SMALL_CADENCES, DEFAULT_CADENCE } from '../lib/cadence.js';
 import {
-  Blob, Sparkle, Heart, Btn, Chip, PartnerAvatar,
+  Sparkle, Heart, Btn, Chip, PartnerAvatar,
   Field, inputStyle, MiniBtn,
 } from '../components/primitives.jsx';
 
@@ -54,12 +54,8 @@ export function Onboarding({ onDone, initial, setTheme, currentTheme, setBudget,
   return (
     <div style={{
       height: '100%', display: 'flex', flexDirection: 'column',
-      background: `linear-gradient(180deg, ${theme.cream} 0%, ${theme.peach} 100%)`,
       position: 'relative', overflow: 'hidden',
     }}>
-      <Blob color={theme.rose} size={220} style={{ position: 'absolute', top: -60, right: -80, opacity: 0.35 }}/>
-      <Blob color={theme.butter} size={160} style={{ position: 'absolute', bottom: 120, left: -50, opacity: 0.4 }}/>
-
       <div style={{ padding: '28px 24px 16px', display: 'flex', alignItems: 'center', gap: 12, position: 'relative', zIndex: 2 }}>
         {step > 0 && (
           <div onClick={() => setStep(s => s - 1)} style={{
@@ -100,24 +96,46 @@ export function Onboarding({ onDone, initial, setTheme, currentTheme, setBudget,
 function WelcomeStep() {
   const theme = useTheme();
   return (
-    <div style={{ padding: '8px 28px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
-      <div style={{ position: 'relative', marginTop: 12 }}>
-        <Blob color={theme.coral} size={150} style={{ position: 'absolute', top: -15, left: -15 }}/>
-        <div style={{ position: 'relative', zIndex: 1, width: 120, height: 120, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <Heart size={70} color="#fff"/>
+    <div className="bf-rise" style={{ padding: '8px 28px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
+      <div style={{ position: 'relative', marginTop: 16 }}>
+        <Sparkle className="bf-shimmer" size={20} color={theme.butter} style={{ position: 'absolute', top: -6, right: -28 }}/>
+        <Sparkle className="bf-shimmer" size={14} color={theme.rose} style={{ position: 'absolute', top: 28, left: -28, animationDelay: '0.7s' }}/>
+        <Sparkle className="bf-shimmer" size={16} color={theme.coral} style={{ position: 'absolute', bottom: 8, right: -14, animationDelay: '1.4s' }}/>
+        <div style={{
+          position: 'relative', zIndex: 1, width: 132, height: 132,
+          borderRadius: '50%',
+          background:
+            `radial-gradient(circle at 30% 25%, ${theme.butter} 0%, ${theme.rose} 38%, ${theme.coral} 75%, ${theme.coralDeep} 100%)`,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          boxShadow:
+            `0 6px 0 ${theme.coralDeep}, ` +
+            `0 30px 60px -16px ${theme.coral}cc, ` +
+            `inset 0 3px 6px rgba(255,255,255,0.45), ` +
+            `inset 0 -4px 10px rgba(0,0,0,0.08)`,
+        }}>
+          <Heart size={70} color="#fff" style={{ filter: 'drop-shadow(0 2px 6px rgba(0,0,0,0.18))' }}/>
         </div>
       </div>
-      <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 38, fontWeight: 400, color: theme.plum, margin: '22px 0 8px', lineHeight: 1.05, letterSpacing: -0.5 }}>
+      <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 40, fontWeight: 400, color: theme.plum, margin: '26px 0 8px', lineHeight: 1.02, letterSpacing: -0.6 }}>
         Be a<br/><span style={{ fontStyle: 'italic', color: theme.coral }}>betterrr boyfriend</span>.
       </h1>
-      <p style={{ fontFamily: 'Nunito, system-ui', fontSize: 16, color: theme.plumLight, maxWidth: 300, lineHeight: 1.5, margin: '10px 0 0' }}>
+      <p style={{ fontFamily: 'Nunito, system-ui', fontSize: 15.5, color: theme.plumLight, maxWidth: 300, lineHeight: 1.55, margin: '10px 0 0' }}>
         Helps you plan one big date a month, a date every other week, and small gestures every week — <em>tailored to her</em>.
       </p>
       <div style={{ marginTop: 28, display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
-        {[['🗓️', 'A full month planned for you'], ['✨', 'Ideas matched to what she loves'], ['🔥', 'Streaks so you stay consistent']].map(([e, t]) => (
-          <div key={t} style={{ display: 'flex', gap: 12, alignItems: 'center', background: theme.card, borderRadius: 16, padding: '10px 14px' }}>
+        {[['🗓️', 'A full month planned for you'], ['✨', 'Ideas matched to what she loves'], ['🔥', 'Streaks so you stay consistent']].map(([e, t], i) => (
+          <div
+            key={t}
+            className={`bf-rise-${i+1} bf-card-glow`}
+            style={{
+              display: 'flex', gap: 12, alignItems: 'center',
+              background: theme.card, borderRadius: 16, padding: '11px 14px',
+              boxShadow:
+                `0 2px 0 ${theme.peach}, ` +
+                `0 8px 18px -8px rgba(20,14,22,0.1)`,
+            }}>
             <div style={{ fontSize: 22 }}>{e}</div>
-            <div style={{ fontFamily: 'Nunito', fontSize: 15, color: theme.plum, fontWeight: 600 }}>{t}</div>
+            <div style={{ fontFamily: 'Nunito', fontSize: 14.5, color: theme.plum, fontWeight: 700 }}>{t}</div>
           </div>
         ))}
       </div>

@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useTheme } from '../theme.js';
 import { computePoints } from '../lib/streaks.js';
 import {
-  Blob, Btn, BackBtn, Field, inputStyle, StatCard,
+  Btn, BackBtn, Field, inputStyle, StatCard,
 } from '../components/primitives.jsx';
 
 export function Journal({ state, setState, go }) {
@@ -17,10 +17,8 @@ export function Journal({ state, setState, go }) {
   const [adding, setAdding] = useState(false);
 
   return (
-    <div style={{ height: '100%', overflowY: 'auto', background: theme.cream, position: 'relative' }}>
-      <Blob color={theme.lavender} size={200} style={{ position: 'absolute', top: -60, right: -80, opacity: 0.5 }}/>
-
-      <div style={{ padding: '32px 18px 0', position: 'relative', zIndex: 2 }}>
+    <div style={{ height: '100%', overflowY: 'auto', position: 'relative' }}>
+      <div className="bf-rise" style={{ padding: '32px 18px 0', position: 'relative', zIndex: 2 }}>
         <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 28, color: theme.plum, margin: 0, lineHeight: 1.05 }}>
           Your <span style={{ fontStyle: 'italic', color: theme.coral }}>story</span> together
         </h1>

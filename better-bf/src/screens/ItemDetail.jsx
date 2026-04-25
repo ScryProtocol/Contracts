@@ -8,7 +8,7 @@ import { ideaById, defaultChecklist } from '../lib/schedule.js';
 import { flattenProfile } from '../lib/scoring.js';
 import { fmtDate, fmtDayShort, parseDate } from '../lib/dates.js';
 import {
-  Blob, Btn, BackBtn, Chip, inputStyle,
+  Btn, BackBtn, Chip, inputStyle,
 } from '../components/primitives.jsx';
 import { EmptyScreen } from '../components/EmptyScreen.jsx';
 
@@ -94,9 +94,7 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
   };
 
   return (
-    <div style={{ height: '100%', overflowY: 'auto', background: theme.cream, position: 'relative' }}>
-      <Blob color={kind === 'biweekly' ? theme.rose : theme.butter} size={200} style={{ position: 'absolute', top: -80, right: -60, opacity: 0.4 }}/>
-
+    <div style={{ height: '100%', overflowY: 'auto', position: 'relative' }}>
       <div style={{ padding: '28px 18px 0', position: 'relative', zIndex: 2 }}>
         <BackBtn onClick={() => go('home')}/>
       </div>

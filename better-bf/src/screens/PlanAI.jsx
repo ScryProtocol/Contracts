@@ -18,7 +18,7 @@ import { DEFAULT_BUDGET } from '../lib/budget.js';
 import { DEFAULT_CADENCE } from '../lib/cadence.js';
 import { fmtDate, fmtDayShort } from '../lib/dates.js';
 import {
-  Blob, Sparkle, Btn, BackBtn, pillStyle,
+  Sparkle, Btn, BackBtn, pillStyle,
 } from '../components/primitives.jsx';
 
 export function PlanAI({ state, setState, go }) {
@@ -106,10 +106,7 @@ export function PlanAI({ state, setState, go }) {
   };
 
   return (
-    <div style={{ height: '100%', overflowY: 'auto', background: theme.cream, position: 'relative' }}>
-      <Blob color={theme.rose} size={240} style={{ position: 'absolute', top: -100, right: -80, opacity: 0.3 }}/>
-      <Blob color={theme.butter} size={180} style={{ position: 'absolute', top: 300, left: -60, opacity: 0.35 }}/>
-
+    <div style={{ height: '100%', overflowY: 'auto', position: 'relative' }}>
       <div style={{ padding: '28px 18px 0', display: 'flex', alignItems: 'center', gap: 10, position: 'relative', zIndex: 2 }}>
         <BackBtn onClick={() => go('home')}/>
         <div style={{ flex: 1 }}>

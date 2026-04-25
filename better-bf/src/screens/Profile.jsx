@@ -9,7 +9,7 @@ import { PRESETS, LOVE_LANGUAGES, getAllOptions, getRenderGroups } from '../data
 import { fmtDate, parseDate } from '../lib/dates.js';
 import { getUpcomingSpecials, specialCompletionId, specialLabel } from '../lib/specials.js';
 import {
-  Blob, Btn, Chip, PartnerAvatar, Heart, MiniBtn, inputStyle,
+  Btn, Chip, PartnerAvatar, Heart, MiniBtn, inputStyle,
 } from '../components/primitives.jsx';
 
 export function Profile({ state, setState, go }) {
@@ -72,9 +72,7 @@ export function Profile({ state, setState, go }) {
   const anniversaryStr = state.profile.anniversary ? fmtDate(parseDate(state.profile.anniversary)) : '—';
 
   return (
-    <div style={{ height: '100%', overflowY: 'auto', background: theme.cream, position: 'relative' }}>
-      <Blob color={theme.rose} size={240} style={{ position: 'absolute', top: -100, left: -80, opacity: 0.35 }}/>
-
+    <div style={{ height: '100%', overflowY: 'auto', position: 'relative' }}>
       <div style={{ padding: '30px 18px 0', position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', gap: 14 }}>
         <PartnerAvatar size={72} name={state.profile.partnerName}/>
         <div style={{ flex: 1 }}>

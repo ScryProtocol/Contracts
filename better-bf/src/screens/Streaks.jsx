@@ -8,7 +8,7 @@ import {
   computeStreakWeeks, computePoints, getLevel,
 } from '../lib/streaks.js';
 import {
-  Blob, Sparkle, ProgressRing, MiniStat,
+  Sparkle, ProgressRing, MiniStat,
 } from '../components/primitives.jsx';
 
 export function Streaks({ state, go }) {
@@ -41,10 +41,8 @@ export function Streaks({ state, go }) {
   ];
 
   return (
-    <div style={{ height: '100%', overflowY: 'auto', background: theme.cream, position: 'relative' }}>
-      <Blob color={theme.coral} size={240} style={{ position: 'absolute', top: -100, right: -90, opacity: 0.3 }}/>
-
-      <div style={{ padding: '32px 18px 0', position: 'relative', zIndex: 2 }}>
+    <div style={{ height: '100%', overflowY: 'auto', position: 'relative' }}>
+      <div className="bf-rise" style={{ padding: '32px 18px 0', position: 'relative', zIndex: 2 }}>
         <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 28, color: theme.plum, margin: 0, lineHeight: 1.05 }}>
           Your <span style={{ fontStyle: 'italic', color: theme.coral }}>streak</span>
         </h1>
@@ -53,31 +51,53 @@ export function Streaks({ state, go }) {
         </p>
       </div>
 
-      <div style={{ padding: '16px 18px 0', position: 'relative', zIndex: 2 }}>
+      <div className="bf-rise-1" style={{ padding: '16px 18px 0', position: 'relative', zIndex: 2 }}>
         <div style={{
-          background: `linear-gradient(135deg, ${theme.plumBg} 0%, ${theme.inkBg} 100%)`,
-          borderRadius: 24, padding: 18, color: '#fff', position: 'relative', overflow: 'hidden',
-          boxShadow: `0 5px 0 ${theme.inkBg}`,
+          background:
+            `radial-gradient(circle at 18% 12%, ${theme.coral}66 0%, transparent 45%), ` +
+            `radial-gradient(circle at 90% 100%, ${theme.butter}33 0%, transparent 50%), ` +
+            `linear-gradient(160deg, ${theme.plumBg} 0%, ${theme.inkBg} 100%)`,
+          borderRadius: 26, padding: 20, color: '#fff', position: 'relative', overflow: 'hidden',
+          boxShadow:
+            `0 6px 0 ${theme.inkBg}, ` +
+            `0 24px 50px -16px rgba(0,0,0,0.4), ` +
+            `inset 0 1px 0 rgba(255,255,255,0.08)`,
         }}>
-          <Sparkle size={18} color="rgba(255,216,138,0.4)" style={{ position: 'absolute', top: 16, right: 30 }}/>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ fontSize: 44 }}>🔥</div>
+          <Sparkle className="bf-shimmer" size={18} color="rgba(255,216,138,0.55)" style={{ position: 'absolute', top: 18, right: 30 }}/>
+          <Sparkle className="bf-shimmer" size={12} color="rgba(255,216,138,0.4)" style={{ position: 'absolute', top: 38, right: 56, animationDelay: '1s' }}/>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <div style={{
+              fontSize: 46,
+              filter: 'drop-shadow(0 4px 12px rgba(255,122,92,0.5))',
+            }}>🔥</div>
             <div>
-              <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 38, lineHeight: 1, color: theme.butter }}>{weeks}</div>
-              <div style={{ fontFamily: 'Nunito', fontSize: 12, opacity: 0.8, fontWeight: 700 }}>
+              <div style={{
+                fontFamily: '"DM Serif Display", serif', fontSize: 44, lineHeight: 1,
+                color: theme.butter,
+                textShadow: '0 2px 14px rgba(255,216,138,0.35)',
+              }}>{weeks}</div>
+              <div style={{
+                fontFamily: 'Nunito', fontSize: 11, opacity: 0.78, fontWeight: 800,
+                textTransform: 'uppercase', letterSpacing: 1, marginTop: 2,
+              }}>
                 {weeks === 1 ? 'week of small gestures' : 'weeks of small gestures'}
               </div>
             </div>
           </div>
-          <div style={{ marginTop: 14, display: 'flex', gap: 8 }}>
+          <div style={{ marginTop: 16, display: 'flex', gap: 8 }}>
             <MiniStat n={bwDone} label="biweekly dates"/>
             <MiniStat n={bigDone} label="big nights"/>
           </div>
         </div>
       </div>
 
-      <div style={{ padding: '16px 18px 0', position: 'relative', zIndex: 2 }}>
-        <div style={{ background: theme.card, borderRadius: 22, padding: 16, boxShadow: `0 3px 0 ${theme.peach}` }}>
+      <div className="bf-rise-2" style={{ padding: '16px 18px 0', position: 'relative', zIndex: 2 }}>
+        <div className="bf-card-glow" style={{
+          background: theme.card, borderRadius: 22, padding: 16,
+          boxShadow:
+            `0 3px 0 ${theme.peach}, ` +
+            `0 14px 28px -12px rgba(20,14,22,0.12)`,
+        }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
             <div>
               <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8 }}>Level</div>
@@ -106,7 +126,7 @@ export function Streaks({ state, go }) {
         </div>
       </div>
 
-      <div style={{ padding: '16px 18px 0', position: 'relative', zIndex: 2 }}>
+      <div className="bf-rise-3" style={{ padding: '16px 18px 0', position: 'relative', zIndex: 2 }}>
         <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum, margin: '0 0 8px' }}>This week</h3>
         <div style={{ background: theme.card, borderRadius: 20, padding: 16, display: 'flex', alignItems: 'center', gap: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
           <ProgressRing value={thisWeekSmallDone} total={Math.max(thisWeekSmall.length, 1)} size={62} stroke={7} color={theme.coral} bg={theme.peach}>
@@ -131,7 +151,7 @@ export function Streaks({ state, go }) {
         </div>
       </div>
 
-      <div style={{ padding: '18px 18px calc(120px + var(--bf-safe-bottom, 0px))', position: 'relative', zIndex: 2 }}>
+      <div className="bf-rise-4" style={{ padding: '18px 18px calc(120px + var(--bf-safe-bottom, 0px))', position: 'relative', zIndex: 2 }}>
         <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum, margin: '0 0 8px' }}>Badges</h3>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 8 }}>
           {badges.map(b => (

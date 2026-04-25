@@ -281,10 +281,17 @@ export default function App() {
       <div style={{
         minHeight: '100vh',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: `radial-gradient(ellipse at 20% 10%, ${splashTheme.peach} 0%, transparent 55%), radial-gradient(ellipse at 80% 80%, ${splashTheme.rose}80 0%, transparent 55%), ${splashTheme.cream}`,
+        background:
+          `radial-gradient(ellipse at 22% 14%, ${splashTheme.peach} 0%, transparent 58%), ` +
+          `radial-gradient(ellipse at 82% 86%, ${splashTheme.rose}88 0%, transparent 55%), ` +
+          `radial-gradient(ellipse at 50% 50%, ${splashTheme.butter}33 0%, transparent 65%), ` +
+          splashTheme.cream,
         fontFamily: 'Nunito, system-ui',
       }}>
-        <div style={{ fontSize: 28 }}>💘</div>
+        <div className="bf-shimmer" style={{
+          fontSize: 32,
+          filter: `drop-shadow(0 4px 16px ${splashTheme.coral}66)`,
+        }}>💘</div>
       </div>
     );
   }

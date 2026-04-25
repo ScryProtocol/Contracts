@@ -14,7 +14,7 @@ import {
   getUpcomingSpecials, specialCompletionId, specialLabel, specialPrepChecklist,
 } from '../lib/specials.js';
 import {
-  Blob, Sparkle, Btn, BackBtn, pillStyle,
+  Sparkle, Btn, BackBtn, pillStyle,
 } from '../components/primitives.jsx';
 
 export function SpecialEventScreen({ state, setState, go, eventId, kind }) {
@@ -120,8 +120,6 @@ export function SpecialEventScreen({ state, setState, go, eventId, kind }) {
   // Header
   const header = (
     <div style={{ position: 'relative', overflow: 'hidden' }}>
-      <Blob color={theme.butter} size={180} style={{ position: 'absolute', top: -60, left: -50, opacity: 0.4 }}/>
-      <Blob color={accent} size={200} style={{ position: 'absolute', top: -80, right: -70, opacity: 0.35 }}/>
       <div style={{ padding: '28px 18px 0', position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', gap: 10 }}>
         <BackBtn onClick={() => go('home')}/>
         <div style={{ flex: 1 }}>

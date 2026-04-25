@@ -12,7 +12,7 @@ import { dateKey } from '../lib/dates.js';
 import { BUDGETS, DEFAULT_BUDGET, fitsBudget } from '../lib/budget.js';
 import { generateAIIdeas } from '../lib/ai.js';
 import {
-  Blob, Sparkle, Btn, Chip, BackBtn, Field, inputStyle,
+  Sparkle, Btn, Chip, BackBtn, Field, inputStyle,
 } from '../components/primitives.jsx';
 
 export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
@@ -151,9 +151,7 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
   };
 
   return (
-    <div style={{ height: '100%', overflowY: 'auto', background: theme.cream, position: 'relative' }}>
-      <Blob color={theme.butter} size={200} style={{ position: 'absolute', top: -60, right: -60, opacity: 0.35 }}/>
-
+    <div style={{ height: '100%', overflowY: 'auto', position: 'relative' }}>
       <div style={{ padding: '28px 18px 0', display: 'flex', alignItems: 'center', gap: 10, position: 'relative', zIndex: 2 }}>
         <BackBtn onClick={() => go('home')}/>
         <div style={{ flex: 1 }}>

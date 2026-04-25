@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { useTheme } from '../theme.js';
 import { dateKey, addDays, fmtDate, fmtDayShort, parseDate } from '../lib/dates.js';
 import {
-  Blob, Btn, BackBtn, Field, inputStyle,
+  Btn, BackBtn, Field, inputStyle,
 } from '../components/primitives.jsx';
 
 const EMOJI_PALETTE = ['💘','💐','🌹','🍷','🍽️','🎬','🎶','🚗','🏞️','🌅','🍰','☕','🎁','🛌','🌙','✨'];
@@ -98,10 +98,7 @@ export function PlanDate({ state, setState, go, plannedId }) {
   };
 
   return (
-    <div style={{ height: '100%', overflowY: 'auto', background: theme.cream, position: 'relative' }}>
-      <Blob color={theme.rose} size={220} style={{ position: 'absolute', top: -80, right: -70, opacity: 0.35 }}/>
-      <Blob color={theme.butter} size={160} style={{ position: 'absolute', top: 320, left: -60, opacity: 0.3 }}/>
-
+    <div style={{ height: '100%', overflowY: 'auto', position: 'relative' }}>
       <div style={{ padding: '28px 18px 0', display: 'flex', alignItems: 'center', gap: 10, position: 'relative', zIndex: 2 }}>
         <BackBtn onClick={() => go('home')}/>
         <div style={{ flex: 1 }}>

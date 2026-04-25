@@ -8,7 +8,7 @@ import { dateKey, addDays, startOfWeek, fmtDate, fmtDayShort, fmtDay3, parseDate
 import { computeStreakWeeks } from '../lib/streaks.js';
 import { getUpcomingSpecials, specialCompletionId, specialLabel } from '../lib/specials.js';
 import {
-  Blob, Sparkle, Heart, Btn, UserAvatar, pillStyle,
+  Sparkle, Heart, Btn, UserAvatar, pillStyle,
 } from '../components/primitives.jsx';
 
 export function Home({ state, go, toggleDone }) {
@@ -103,42 +103,55 @@ export function Home({ state, go, toggleDone }) {
   const recentMemories = [...state.memories].slice(-4).reverse();
 
   return (
-    <div style={{ height: '100%', overflowY: 'auto', background: theme.cream, position: 'relative' }}>
-      <Blob color={theme.rose} size={260} style={{ position: 'absolute', top: -120, right: -100, opacity: 0.3 }}/>
-      <Blob color={theme.butter} size={180} style={{ position: 'absolute', top: 320, left: -80, opacity: 0.35 }}/>
-
+    <div style={{ height: '100%', overflowY: 'auto', position: 'relative' }}>
       <div style={{ height: 30 }}/>
 
-      <div style={{ padding: '16px 20px 0', display: 'flex', alignItems: 'center', gap: 12, position: 'relative', zIndex: 2 }}>
-        <UserAvatar size={44} name={profile.userName || 'Y'}/>
+      <div className="bf-rise" style={{ padding: '16px 20px 0', display: 'flex', alignItems: 'center', gap: 12, position: 'relative', zIndex: 2 }}>
+        <UserAvatar size={46} name={profile.userName || 'Y'}/>
         <div style={{ flex: 1 }}>
-          <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, fontWeight: 600 }}>
-            {greet}{profile.userName ? `, ${profile.userName}` : ''}
+          <div style={{
+            fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight,
+            fontWeight: 800, textTransform: 'uppercase', letterSpacing: 1.2,
+          }}>
+            {greet}{profile.userName ? ` · ${profile.userName}` : ''}
           </div>
-          <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 22, color: theme.plum, lineHeight: 1.1 }}>
+          <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 24, color: theme.plum, lineHeight: 1.05, marginTop: 2 }}>
             Week with <span style={{ fontStyle: 'italic', color: theme.coral }}>{profile.partnerName || 'her'}</span>
           </div>
         </div>
-        <div onClick={() => go('streaks')} style={{
-          display: 'flex', alignItems: 'center', gap: 6, background: theme.card, borderRadius: 999,
-          padding: '8px 12px 8px 10px', boxShadow: `0 3px 0 ${theme.peach}`, cursor: 'pointer',
-        }}>
-          <span style={{ fontSize: 18 }}>🔥</span>
-          <span style={{ fontFamily: 'Nunito', fontWeight: 800, color: theme.plum, fontSize: 15 }}>{streakCount}</span>
+        <div onClick={() => go('streaks')}
+          className="bf-press bf-card-glow"
+          style={{
+            display: 'flex', alignItems: 'center', gap: 6,
+            background: `linear-gradient(160deg, ${theme.card} 0%, ${theme.peach}80 100%)`,
+            borderRadius: 999,
+            padding: '9px 14px 9px 11px',
+            boxShadow:
+              `0 3px 0 ${theme.peach}, ` +
+              `0 8px 16px -8px rgba(20,14,22,0.12), ` +
+              `inset 0 0 0 1px ${theme.sand}88`,
+            cursor: 'pointer',
+          }}>
+          <span style={{ fontSize: 17 }}>🔥</span>
+          <span style={{ fontFamily: '"DM Serif Display", serif', fontWeight: 400, color: theme.plum, fontSize: 17 }}>{streakCount}</span>
         </div>
       </div>
 
       {/* Special event countdown */}
       {nextSpecial && (
-        <div style={{ padding: '18px 20px 0', position: 'relative', zIndex: 2 }}>
-          <div onClick={() => go('specialEvent', { eventId: nextSpecial.id, kind: nextSpecial.kind })} style={{
-            background: theme.card,
-            borderRadius: 22, padding: 14, cursor: 'pointer',
-            boxShadow: `0 4px 0 ${theme.rose}aa`,
-            border: `2px solid ${theme.rose}`,
-            position: 'relative', overflow: 'hidden',
-            display: 'flex', alignItems: 'center', gap: 12,
-          }}>
+        <div className="bf-rise-1" style={{ padding: '18px 20px 0', position: 'relative', zIndex: 2 }}>
+          <div onClick={() => go('specialEvent', { eventId: nextSpecial.id, kind: nextSpecial.kind })}
+            className="bf-press bf-card-glow"
+            style={{
+              background: theme.card,
+              borderRadius: 22, padding: 14, cursor: 'pointer',
+              boxShadow:
+                `0 4px 0 ${theme.rose}aa, ` +
+                `0 14px 30px -12px ${theme.rose}66`,
+              border: `1.5px solid ${theme.rose}`,
+              position: 'relative', overflow: 'hidden',
+              display: 'flex', alignItems: 'center', gap: 12,
+            }}>
             <div style={{
               width: 56, height: 56, flexShrink: 0,
               background: `linear-gradient(135deg, ${theme.butter} 0%, ${theme.rose} 100%)`,
@@ -167,7 +180,7 @@ export function Home({ state, go, toggleDone }) {
         </div>
       )}
       {/* Today — the actionable glance, always up top */}
-      <div style={{ padding: '16px 20px 0', position: 'relative', zIndex: 2 }}>
+      <div className="bf-rise-2" style={{ padding: '16px 20px 0', position: 'relative', zIndex: 2 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
           <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 20, color: theme.plum, margin: 0 }}>
             Today <span style={{ fontSize: 13, color: theme.plumLight, fontStyle: 'italic' }}>· {fmtDay3[now.getDay()]}</span>
@@ -315,7 +328,7 @@ export function Home({ state, go, toggleDone }) {
 
       {/* Tomorrow — quick look-ahead so nothing sneaks up */}
       {tomorrowHasContent && (
-        <div style={{ padding: '16px 20px 0', position: 'relative', zIndex: 2 }}>
+        <div className="bf-rise-3" style={{ padding: '16px 20px 0', position: 'relative', zIndex: 2 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
             <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum, margin: 0 }}>
               Tomorrow <span style={{ fontSize: 12, color: theme.plumLight, fontStyle: 'italic' }}>· {fmtDay3[tomorrow.getDay()]}</span>
@@ -389,7 +402,7 @@ export function Home({ state, go, toggleDone }) {
       )}
 
       {/* Week progress */}
-      <div style={{ padding: '18px 20px 0', position: 'relative', zIndex: 2 }}>
+      <div className="bf-rise-4" style={{ padding: '18px 20px 0', position: 'relative', zIndex: 2 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
           <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 20, color: theme.plum, margin: 0 }}>This week</h3>
           <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, fontWeight: 700 }}>
@@ -398,7 +411,7 @@ export function Home({ state, go, toggleDone }) {
         </div>
 
         {/* Day dots */}
-        <div style={{ display: 'flex', gap: 5, marginBottom: 12, cursor: 'pointer'}} onClick={() => go('calendar')}>
+        <div style={{ display: 'flex', gap: 6, marginBottom: 14, cursor: 'pointer'}} onClick={() => go('calendar')}>
           {[0,1,2,3,4,5,6].map(i => {
             const d = addDays(monStart, i);
             const dk = dateKey(d);
@@ -408,25 +421,45 @@ export function Home({ state, go, toggleDone }) {
             const isPast = d < now;
             const allDone = items.length > 0 && items.every(x => x.status === 'done');
             const hasItem = items.length > 0;
+            const baseBg =
+              isToday  ? `linear-gradient(160deg, ${theme.coral}, ${theme.coralDeep})`
+              : allDone ? `linear-gradient(160deg, ${theme.sage}, ${theme.mint})`
+              : hasItem ? `linear-gradient(160deg, ${theme.peach}, ${theme.rose}88)`
+              : special ? `linear-gradient(160deg, ${theme.butter}, ${theme.peach})`
+              : theme.card;
+            const shadow = isToday
+              ? `0 4px 0 ${theme.coralDeep}, 0 10px 22px -8px ${theme.coral}aa, inset 0 1px 0 rgba(255,255,255,0.32)`
+              : allDone
+                ? `0 3px 0 ${theme.peach}, inset 0 1px 0 rgba(255,255,255,0.45)`
+                : `0 2px 0 ${theme.peach}, inset 0 1px 0 rgba(255,255,255,0.45)`;
             return (
-              <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
-                <div style={{ fontFamily: 'Nunito', fontSize: 9.5, fontWeight: 700, color: theme.plumLight }}>{fmtDay3[(i+1)%7]}</div>
+              <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+                <div style={{
+                  fontFamily: 'Nunito', fontSize: 9, fontWeight: 800,
+                  color: isToday ? theme.coralDeep : theme.plumLight,
+                  textTransform: 'uppercase', letterSpacing: 0.6,
+                }}>{fmtDay3[(i+1)%7]}</div>
                 <div style={{
                   position: 'relative',
-                  width: '100%', height: 32, borderRadius: 10,
-                  background: isToday ? theme.coral : allDone ? theme.sage : hasItem ? theme.peach : special ? theme.butter : theme.card,
+                  width: '100%', height: 38, borderRadius: 13,
+                  background: baseBg,
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   color: isToday || allDone ? '#fff' : theme.plum,
-                  fontFamily: 'Nunito', fontSize: 11, fontWeight: 800,
-                  border: isToday ? `2px solid ${theme.coralDeep}` : special && !hasItem ? `2px solid ${theme.rose}` : 'none',
-                  opacity: isPast && !allDone && hasItem ? 0.6 : 1,
+                  fontFamily: 'Nunito', fontSize: 13, fontWeight: 800,
+                  boxShadow: shadow,
+                  opacity: isPast && !allDone && hasItem ? 0.55 : 1,
+                  transition: 'transform 0.18s var(--bf-ease-spring)',
                 }}>
-                  {allDone ? '✓' : hasItem ? items[0].idea?.icon || '·' : special ? specialIcon(special.kind) : ''}
+                  {allDone ? '✓' : hasItem ? items[0].idea?.icon || '·' : special ? specialIcon(special.kind) : (
+                    <span style={{ fontSize: 10, color: theme.plumLight, fontWeight: 700 }}>{d.getDate()}</span>
+                  )}
                   {special && hasItem && (
                     <div style={{
-                      position: 'absolute', top: -4, right: -4, width: 14, height: 14, borderRadius: 7,
-                      background: theme.rose, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: 9, border: `1.5px solid ${theme.cream}`,
+                      position: 'absolute', top: -5, right: -5, width: 16, height: 16, borderRadius: 8,
+                      background: `linear-gradient(160deg, ${theme.butter}, ${theme.rose})`,
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      fontSize: 9.5,
+                      boxShadow: `0 0 0 2px ${theme.cream}, 0 2px 4px rgba(0,0,0,0.15)`,
                     }}>{specialIcon(special.kind)}</div>
                   )}
                 </div>
@@ -475,15 +508,25 @@ export function Home({ state, go, toggleDone }) {
         const prepPct = prepTotal ? Math.round((prepDone / prepTotal) * 100) : 0;
         const daysOut = Math.round((bigDate.dateObj - now) / (1000 * 60 * 60 * 24));
         return (
-          <div style={{ padding: '18px 20px 0', position: 'relative', zIndex: 2 }}>
-            <div onClick={() => go('bigdate')} style={{
-              background: `linear-gradient(135deg, ${theme.coral} 0%, ${theme.coralDeep} 100%)`,
-              borderRadius: 26, padding: 18, color: '#fff', cursor: 'pointer',
-              boxShadow: `0 5px 0 ${theme.coralDeep}`, position: 'relative', overflow: 'hidden',
-            }}>
-              <Sparkle size={22} color="rgba(255,255,255,0.4)" style={{ position: 'absolute', top: 16, right: 20 }}/>
-              <Sparkle size={14} color="rgba(255,255,255,0.3)" style={{ position: 'absolute', top: 44, right: 50 }}/>
-              <div style={{ fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 1, opacity: 0.9 }}>
+          <div className="bf-rise-3" style={{ padding: '18px 20px 0', position: 'relative', zIndex: 2 }}>
+            <div onClick={() => go('bigdate')}
+              className="bf-press"
+              style={{
+                background:
+                  `radial-gradient(circle at 85% 0%, ${theme.butter}55 0%, transparent 45%), ` +
+                  `radial-gradient(circle at 0% 100%, ${theme.rose}66 0%, transparent 50%), ` +
+                  `linear-gradient(155deg, ${theme.coral} 0%, ${theme.coralDeep} 100%)`,
+                borderRadius: 26, padding: 18, color: '#fff', cursor: 'pointer',
+                boxShadow:
+                  `0 6px 0 ${theme.coralDeep}, ` +
+                  `0 24px 50px -16px ${theme.coral}aa, ` +
+                  `inset 0 1px 0 rgba(255,255,255,0.22)`,
+                position: 'relative', overflow: 'hidden',
+              }}>
+              <Sparkle className="bf-shimmer" size={22} color="rgba(255,255,255,0.55)" style={{ position: 'absolute', top: 16, right: 20 }}/>
+              <Sparkle className="bf-shimmer" size={14} color="rgba(255,255,255,0.4)" style={{ position: 'absolute', top: 44, right: 50, animationDelay: '0.8s' }}/>
+              <Sparkle className="bf-shimmer" size={10} color="rgba(255,255,255,0.5)" style={{ position: 'absolute', top: 24, right: 70, animationDelay: '1.6s' }}/>
+              <div style={{ fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 1.4, opacity: 0.92 }}>
                 Monthly big date · {fmtDayShort[bigDate.dateObj.getDay()]} {fmtDate(bigDate.dateObj)}{daysOut > 0 ? ` · in ${daysOut}d` : ''}
               </div>
               <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 26, lineHeight: 1.1, margin: '6px 0 6px' }}>
@@ -529,8 +572,14 @@ export function Home({ state, go, toggleDone }) {
       })()}
 
       {/* Quick actions */}
-      <div style={{ padding: '20px 20px 0', position: 'relative', zIndex: 2 }}>
-        <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 20, color: theme.plum, margin: '0 0 8px' }}>Quick spark</h3>
+      <div className="bf-rise-5" style={{ padding: '20px 20px 0', position: 'relative', zIndex: 2 }}>
+        <h3 style={{
+          fontFamily: '"DM Serif Display", serif', fontSize: 20, color: theme.plum,
+          margin: '0 0 10px', display: 'flex', alignItems: 'center', gap: 8,
+        }}>
+          Quick <span style={{ fontStyle: 'italic', color: theme.coral }}>spark</span>
+          <Sparkle size={14} color={theme.butter} className="bf-shimmer"/>
+        </h3>
         <div style={{ display: 'flex', gap: 8 }}>
           <QuickAction emoji="🪄" label="AI plan" sub="Full 4 weeks" onClick={() => go('planAI')} primary/>
           <QuickAction emoji="✨" label="AI pick" sub="Just one small" onClick={() => go('ideas_small_ai')}/>
