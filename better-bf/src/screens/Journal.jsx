@@ -64,11 +64,7 @@ export function Journal({ state, setState, go }) {
                   fontSize: 18, flexShrink: 0, position: 'relative', zIndex: 1,
                   border: `3px solid ${theme.cream}`,
                 }}>{m.emoji}</div>
-                <div style={{
-                  flex: 1, background: theme.card, borderRadius: 18, padding: 12,
-                  boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.md}`,
-                  border: `1px solid ${theme.sand}66`,
-                }}>
+                <div style={{ flex: 1, background: theme.card, borderRadius: 18, padding: 12, boxShadow: `0 3px 0 ${theme.peach}` }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.5 }}>{m.date}</div>
                     <div style={{

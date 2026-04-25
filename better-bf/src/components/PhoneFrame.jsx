@@ -53,16 +53,10 @@ export function PhoneFrame({ children }) {
   return (
     <div style={{
       width: 390, maxWidth: 'calc(100vw - 24px)', height: 'min(844px, calc(100vh - 48px))',
-      background: 'linear-gradient(160deg, #1a1a20 0%, #000 60%, #0a0a0c 100%)',
-      borderRadius: 52, padding: 11,
-      boxShadow: `
-        0 1px 2px rgba(255,255,255,0.05) inset,
-        0 -1px 2px rgba(0,0,0,0.5) inset,
-        0 0 0 1.5px #2a2a32,
-        0 30px 70px rgba(0,0,0,0.35),
-        0 12px 32px rgba(0,0,0,0.22)
-      `,
+      background: '#000', borderRadius: 50, padding: 10,
+      boxShadow: '0 30px 60px rgba(0,0,0,0.25), 0 0 0 2px #222 inset',
       position: 'relative',
+      // No safe-area on desktop — zero the variables so shared children don't misbehave.
       '--bf-safe-top': '0px',
       '--bf-safe-bottom': '0px',
       '--bf-safe-left': '0px',
@@ -71,13 +65,11 @@ export function PhoneFrame({ children }) {
       <div style={{
         width: '100%', height: '100%', borderRadius: 42, overflow: 'hidden',
         background: theme.cream, position: 'relative',
-        boxShadow: '0 0 0 2px #050507 inset, 0 0 0 3px #1a1a20 inset',
       }}>
         {/* dynamic island */}
         <div style={{
           position: 'absolute', top: 10, left: '50%', transform: 'translateX(-50%)',
-          width: 120, height: 30, background: '#000', borderRadius: 15, zIndex: 50,
-          boxShadow: '0 1px 2px rgba(255,255,255,0.06) inset, 0 0 0 0.5px #1a1a20',
+          width: 120, height: 28, background: '#000', borderRadius: 14, zIndex: 50,
         }}/>
         {children}
       </div>

@@ -136,9 +136,8 @@ export function SpecialEventScreen({ state, setState, go, eventId, kind }) {
       <div style={{ padding: '14px 18px 6px', position: 'relative', zIndex: 2, textAlign: 'center' }}>
         <div style={{
           display: 'inline-flex', alignItems: 'center', gap: 10,
-          background: theme.card, borderRadius: 999, padding: '11px 20px',
-          boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, 0 8px 22px ${accent}55, 0 2px 6px ${accent}40`,
-          border: `1px solid ${theme.sand}66`,
+          background: theme.card, borderRadius: 999, padding: '10px 18px',
+          boxShadow: `0 4px 0 ${accent}66`,
         }}>
           <div style={{ fontSize: 28 }}>{icon}</div>
           <div style={{ textAlign: 'left' }}>
@@ -187,8 +186,8 @@ export function SpecialEventScreen({ state, setState, go, eventId, kind }) {
       <div style={{ padding: '14px 18px 0' }}>
         <div style={{
           background: `linear-gradient(135deg, ${accent} 0%, ${theme.coralDeep} 100%)`,
-          borderRadius: 24, padding: 18, color: '#fff',
-          boxShadow: `0 1px 0 rgba(255,255,255,0.3) inset, 0 -2px 0 rgba(0,0,0,0.06) inset, 0 14px 32px ${theme.coralDeep}40, 0 4px 12px ${theme.coralDeep}33`,
+          borderRadius: 22, padding: 16, color: '#fff',
+          boxShadow: `0 4px 0 ${theme.coralDeep}`,
           position: 'relative', overflow: 'hidden',
         }}>
           <Sparkle size={18} color="rgba(255,255,255,0.4)" style={{ position: 'absolute', top: 14, right: 18 }}/>
@@ -212,7 +211,7 @@ export function SpecialEventScreen({ state, setState, go, eventId, kind }) {
 
       {/* Prep checklist */}
       <div style={{ padding: '14px 18px 0' }}>
-        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.md}`, border: `1px solid ${theme.sand}66` }}>
+        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
             <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum }}>Prep checklist</div>
             <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 700 }}>
@@ -250,7 +249,7 @@ export function SpecialEventScreen({ state, setState, go, eventId, kind }) {
 
       {/* Notes */}
       <div style={{ padding: '14px 18px 0' }}>
-        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.md}`, border: `1px solid ${theme.sand}66` }}>
+        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
           <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum, marginBottom: 8 }}>Notes</div>
           <textarea value={plan?.notes || ''} onChange={e => updateNotes(e.target.value)} placeholder="Reservations, addresses, times, gift ideas..." style={{
             width: '100%', minHeight: 90, border: 'none', outline: 'none', resize: 'vertical',
@@ -291,13 +290,11 @@ function SpecialIdeaCard({ idea, featured, profile, onPick, daysUntil }) {
   const tight = idea.prepDays && daysUntil < idea.prepDays;
 
   return (
-    <div onClick={onPick} className="bf-press" style={{
+    <div onClick={onPick} style={{
       background: featured ? `linear-gradient(135deg, ${theme.peach} 0%, ${theme.rose}55 100%)` : theme.card,
-      borderRadius: 22, padding: 14, cursor: 'pointer',
-      boxShadow: featured
-        ? `0 1px 0 rgba(255,255,255,0.6) inset, 0 10px 26px ${theme.coral}33, 0 2px 6px ${theme.coral}26`
-        : `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.sm}`,
-      border: featured ? `1.5px solid ${theme.coral}` : `1px solid ${theme.sand}66`,
+      borderRadius: 20, padding: 14, cursor: 'pointer',
+      boxShadow: `0 3px 0 ${theme.peach}`,
+      border: featured ? `2px solid ${theme.coral}` : '2px solid transparent',
       display: 'flex', gap: 12, alignItems: 'flex-start',
     }}>
       <div style={{

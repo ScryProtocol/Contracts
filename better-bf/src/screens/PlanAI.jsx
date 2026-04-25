@@ -164,8 +164,7 @@ export function PlanAI({ state, setState, go }) {
 
           <div style={{
             background: theme.card, borderRadius: 18, padding: 12,
-            boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.md}`,
-            border: `1px solid ${theme.sand}66`, marginBottom: 18,
+            boxShadow: `0 3px 0 ${theme.peach}`, marginBottom: 18,
           }}>
             <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 6 }}>
               Small gestures · auto
@@ -252,15 +251,12 @@ function SlotPicker({ theme, label, emoji, options, selectedId, onSelect }) {
           const active = idea.id === selectedId;
           const checklist = Array.isArray(idea.checklist) ? idea.checklist : [];
           return (
-            <div key={idea.id} onClick={() => onSelect(idea)} className="bf-press" style={{
+            <div key={idea.id} onClick={() => onSelect(idea)} style={{
               background: active ? `linear-gradient(135deg, ${theme.peach}, ${theme.rose}55)` : theme.card,
               borderRadius: 18, padding: 12, cursor: 'pointer',
-              boxShadow: active
-                ? `0 1px 0 rgba(255,255,255,0.4) inset, 0 6px 14px ${theme.coralDeep}40`
-                : `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.sm}`,
-              border: active ? `2px solid ${theme.coral}` : `1px solid ${theme.sand}66`,
+              boxShadow: active ? `0 3px 0 ${theme.coralDeep}` : `0 2px 0 ${theme.peach}`,
+              border: active ? `2px solid ${theme.coral}` : '2px solid transparent',
               display: 'flex', gap: 10, alignItems: 'flex-start',
-              transition: 'background 0.2s, box-shadow 0.2s',
             }}>
               <div style={{
                 width: 44, height: 44, flexShrink: 0,

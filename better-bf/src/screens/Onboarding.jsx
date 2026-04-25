@@ -62,24 +62,15 @@ export function Onboarding({ onDone, initial, setTheme, currentTheme, setBudget,
 
       <div style={{ padding: '28px 24px 16px', display: 'flex', alignItems: 'center', gap: 12, position: 'relative', zIndex: 2 }}>
         {step > 0 && (
-          <div onClick={() => setStep(s => s - 1)} className="bf-press" style={{
-            width: 38, height: 38, borderRadius: 19, background: 'rgba(255,255,255,0.85)',
+          <div onClick={() => setStep(s => s - 1)} style={{
+            width: 36, height: 36, borderRadius: 18, background: 'rgba(255,255,255,0.7)',
             display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
-            boxShadow: `0 1px 0 rgba(255,255,255,0.7) inset, ${theme.shadow.sm}`,
-            border: `1px solid ${theme.sand}66`,
           }}>
-            <svg width="10" height="16" viewBox="0 0 10 16"><path d="M8 2 L2 8 L8 14" stroke={theme.plum} strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            <svg width="10" height="16" viewBox="0 0 10 16"><path d="M8 2 L2 8 L8 14" stroke={theme.plum} strokeWidth="2" fill="none" strokeLinecap="round"/></svg>
           </div>
         )}
-        <div style={{
-          flex: 1, height: 8, background: 'rgba(255,255,255,0.6)', borderRadius: 4, overflow: 'hidden',
-          boxShadow: '0 1px 2px rgba(38,22,38,0.06) inset',
-        }}>
-          <div style={{
-            width: `${((step+1)/steps.length)*100}%`, height: '100%',
-            background: `linear-gradient(90deg, ${theme.coral}, ${theme.coralDeep})`,
-            borderRadius: 4, transition: 'width 0.4s cubic-bezier(.2,.7,.3,1)',
-          }}/>
+        <div style={{ flex: 1, height: 8, background: 'rgba(255,255,255,0.6)', borderRadius: 4, overflow: 'hidden' }}>
+          <div style={{ width: `${((step+1)/steps.length)*100}%`, height: '100%', background: theme.coral, borderRadius: 4, transition: 'width 0.4s' }}/>
         </div>
       </div>
 
@@ -124,12 +115,7 @@ function WelcomeStep() {
       </p>
       <div style={{ marginTop: 28, display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
         {[['🗓️', 'A full month planned for you'], ['✨', 'Ideas matched to what she loves'], ['🔥', 'Streaks so you stay consistent']].map(([e, t]) => (
-          <div key={t} style={{
-            display: 'flex', gap: 12, alignItems: 'center',
-            background: theme.card, borderRadius: 18, padding: '11px 15px',
-            boxShadow: `0 1px 0 rgba(255,255,255,0.7) inset, ${theme.shadow.sm}`,
-            border: `1px solid ${theme.sand}66`,
-          }}>
+          <div key={t} style={{ display: 'flex', gap: 12, alignItems: 'center', background: theme.card, borderRadius: 16, padding: '10px 14px' }}>
             <div style={{ fontSize: 22 }}>{e}</div>
             <div style={{ fontFamily: 'Nunito', fontSize: 15, color: theme.plum, fontWeight: 600 }}>{t}</div>
           </div>
@@ -157,16 +143,13 @@ function ThemeStep({ currentTheme, setTheme }) {
           const t = THEMES[name];
           const active = currentTheme === name;
           return (
-            <div key={name} onClick={() => setTheme && setTheme(name)} className="bf-press" style={{
-              borderRadius: 20, padding: 13, cursor: 'pointer',
+            <div key={name} onClick={() => setTheme && setTheme(name)} style={{
+              borderRadius: 18, padding: 12, cursor: 'pointer',
               background: theme.card,
-              border: active ? `2px solid ${t.primary}` : `1px solid ${theme.sand}66`,
-              boxShadow: active
-                ? `0 1px 0 rgba(255,255,255,0.6) inset, 0 8px 22px ${t.primary}33, 0 2px 6px ${t.primary}26`
-                : `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.sm}`,
-              opacity: active ? 1 : 0.78,
-              transform: active ? 'translateY(-1px)' : 'none',
-              transition: 'all 0.25s cubic-bezier(.2,.7,.3,1)',
+              border: active ? `3px solid ${t.primary}` : '3px solid transparent',
+              boxShadow: active ? `0 4px 0 ${t.primary}44` : `0 2px 0 ${theme.peach}`,
+              opacity: active ? 1 : 0.75,
+              transition: 'all 0.2s',
             }}>
               <div style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
                 <div style={{ flex: 2, height: 28, borderRadius: 8, background: t.primary }}/>
@@ -476,17 +459,14 @@ function BudgetStep({ currentBudget, setBudget }) {
         {BUDGETS.map(b => {
           const on = active === b.id;
           return (
-            <div key={b.id} onClick={() => setBudget && setBudget(b.id)} className="bf-press" style={{
-              borderRadius: 18, padding: '13px 15px', cursor: 'pointer',
+            <div key={b.id} onClick={() => setBudget && setBudget(b.id)} style={{
+              borderRadius: 18, padding: '12px 14px', cursor: 'pointer',
               background: theme.card,
-              border: on ? `2px solid ${theme.coral}` : `1px solid ${theme.sand}66`,
-              boxShadow: on
-                ? `0 1px 0 rgba(255,255,255,0.6) inset, 0 8px 22px ${theme.coralDeep}33, 0 2px 6px ${theme.coralDeep}26`
-                : `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.sm}`,
-              transition: 'all 0.25s cubic-bezier(.2,.7,.3,1)',
-              transform: on ? 'translateY(-1px)' : 'none',
+              border: on ? `2.5px solid ${theme.coral}` : '2.5px solid transparent',
+              boxShadow: on ? `0 4px 0 ${theme.coralDeep}44` : `0 2px 0 ${theme.peach}`,
+              transition: 'all 0.2s',
               display: 'flex', alignItems: 'center', gap: 12,
-              opacity: on ? 1 : 0.78,
+              opacity: on ? 1 : 0.75,
             }}>
               <div style={{ fontSize: 26 }}>{b.emoji}</div>
               <div style={{ flex: 1 }}>
@@ -524,17 +504,14 @@ function CadenceStep({ currentCadence, setCadence }) {
         {SMALL_CADENCES.map(c => {
           const on = active === c.id;
           return (
-            <div key={c.id} onClick={() => setCadence && setCadence(c.id)} className="bf-press" style={{
-              borderRadius: 18, padding: '13px 15px', cursor: 'pointer',
+            <div key={c.id} onClick={() => setCadence && setCadence(c.id)} style={{
+              borderRadius: 18, padding: '12px 14px', cursor: 'pointer',
               background: theme.card,
-              border: on ? `2px solid ${theme.coral}` : `1px solid ${theme.sand}66`,
-              boxShadow: on
-                ? `0 1px 0 rgba(255,255,255,0.6) inset, 0 8px 22px ${theme.coralDeep}33, 0 2px 6px ${theme.coralDeep}26`
-                : `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.sm}`,
-              transition: 'all 0.25s cubic-bezier(.2,.7,.3,1)',
-              transform: on ? 'translateY(-1px)' : 'none',
+              border: on ? `2.5px solid ${theme.coral}` : '2.5px solid transparent',
+              boxShadow: on ? `0 4px 0 ${theme.coralDeep}44` : `0 2px 0 ${theme.peach}`,
+              transition: 'all 0.2s',
               display: 'flex', alignItems: 'center', gap: 12,
-              opacity: on ? 1 : 0.78,
+              opacity: on ? 1 : 0.75,
             }}>
               <div style={{ fontSize: 26 }}>{c.emoji}</div>
               <div style={{ flex: 1 }}>

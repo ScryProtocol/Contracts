@@ -165,39 +165,28 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
         {/* Quick "+ new idea" button in the header so it's always reachable */}
         <div onClick={() => { setEditingId(null); setShowAdd(true); }}
           title="Add your own idea"
-          className="bf-press"
           style={{
-            width: 40, height: 40, borderRadius: 20,
-            background: `linear-gradient(180deg, ${theme.coral}, ${theme.coralDeep})`,
-            color: '#fff',
+            width: 38, height: 38, borderRadius: 19,
+            background: theme.coral, color: '#fff',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            cursor: 'pointer',
-            boxShadow: `0 1px 0 rgba(255,255,255,0.3) inset, 0 -2px 0 rgba(0,0,0,0.06) inset, 0 6px 14px ${theme.coralDeep}40`,
-            fontFamily: 'Nunito', fontWeight: 900, fontSize: 22, lineHeight: 1,
+            cursor: 'pointer', boxShadow: `0 2px 0 ${theme.coralDeep}`,
+            fontFamily: 'Nunito', fontWeight: 900, fontSize: 20, lineHeight: 1,
           }}>+</div>
       </div>
 
       <div style={{ padding: '16px 18px 0', position: 'relative', zIndex: 2 }}>
-        <div style={{
-          background: theme.card, borderRadius: 999, padding: 4, display: 'flex',
-          boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.sm}`,
-          border: `1px solid ${theme.sand}88`,
-        }}>
+        <div style={{ background: theme.card, borderRadius: 999, padding: 4, display: 'flex', boxShadow: `0 2px 0 ${theme.peach}` }}>
           <div onClick={() => setMode('ai')} style={{
             flex: 1, padding: '9px 14px', borderRadius: 999, textAlign: 'center', cursor: 'pointer',
-            background: mode === 'ai' ? `linear-gradient(180deg, ${theme.coral}, ${theme.coralDeep})` : 'transparent',
+            background: mode === 'ai' ? theme.coral : 'transparent',
             color: mode === 'ai' ? '#fff' : theme.plum,
-            boxShadow: mode === 'ai' ? `0 1px 0 rgba(255,255,255,0.3) inset, 0 4px 12px ${theme.coralDeep}33` : 'none',
             fontFamily: 'Nunito', fontWeight: 800, fontSize: 13.5,
-            transition: 'background 0.25s, box-shadow 0.25s',
           }}>✨ Matched to her</div>
           <div onClick={() => setMode('browse')} style={{
             flex: 1, padding: '9px 14px', borderRadius: 999, textAlign: 'center', cursor: 'pointer',
-            background: mode === 'browse' ? `linear-gradient(180deg, ${theme.coral}, ${theme.coralDeep})` : 'transparent',
+            background: mode === 'browse' ? theme.coral : 'transparent',
             color: mode === 'browse' ? '#fff' : theme.plum,
-            boxShadow: mode === 'browse' ? `0 1px 0 rgba(255,255,255,0.3) inset, 0 4px 12px ${theme.coralDeep}33` : 'none',
             fontFamily: 'Nunito', fontWeight: 800, fontSize: 13.5,
-            transition: 'background 0.25s, box-shadow 0.25s',
           }}>📚 Browse all</div>
         </div>
       </div>
@@ -237,19 +226,13 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
           {BUDGETS.map(b => {
             const active = budgetId === b.id;
             return (
-              <div key={b.id} onClick={() => setBudget(b.id)} className="bf-press" style={{
-                padding: '6px 12px', borderRadius: 999, cursor: 'pointer',
-                background: active
-                  ? `linear-gradient(180deg, ${theme.coral}, ${theme.coralDeep})`
-                  : theme.card,
+              <div key={b.id} onClick={() => setBudget(b.id)} style={{
+                padding: '5px 11px', borderRadius: 999, cursor: 'pointer',
+                background: active ? theme.coral : theme.card,
                 color: active ? '#fff' : theme.plum,
                 fontFamily: 'Nunito', fontSize: 11.5, fontWeight: 800,
-                boxShadow: active
-                  ? `0 1px 0 rgba(255,255,255,0.3) inset, 0 4px 10px ${theme.coralDeep}40`
-                  : `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.sm}`,
-                border: active ? 'none' : `1px solid ${theme.sand}88`,
+                boxShadow: active ? `0 2px 0 ${theme.coralDeep}` : `0 2px 0 ${theme.peach}`,
                 whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 4,
-                transition: 'background 0.25s',
               }}>
                 <span>{b.emoji}</span>{b.label}
               </div>
@@ -260,17 +243,14 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
 
       {/* AI generator — surfaces bio-informed suggestions from Claude. */}
       <div style={{ padding: '12px 18px 0', position: 'relative', zIndex: 2 }}>
-        <div onClick={runAIGenerate} className={state.profile.bio && !aiLoading ? 'bf-press' : ''} style={{
+        <div onClick={runAIGenerate} style={{
           background: state.profile.bio
             ? `linear-gradient(135deg, ${theme.lavender || theme.rose} 0%, ${theme.rose} 100%)`
             : theme.card,
-          borderRadius: 18, padding: '13px 15px', cursor: state.profile.bio && !aiLoading ? 'pointer' : 'default',
-          display: 'flex', alignItems: 'center', gap: 11,
+          borderRadius: 16, padding: '12px 14px', cursor: state.profile.bio && !aiLoading ? 'pointer' : 'default',
+          display: 'flex', alignItems: 'center', gap: 10,
           opacity: state.profile.bio ? 1 : 0.7,
-          boxShadow: state.profile.bio
-            ? `0 1px 0 rgba(255,255,255,0.4) inset, 0 8px 22px ${theme.rose}55, 0 2px 6px ${theme.rose}40`
-            : `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.sm}`,
-          border: state.profile.bio ? 'none' : `1px solid ${theme.sand}88`,
+          boxShadow: state.profile.bio ? `0 3px 0 ${theme.peach}` : 'none',
         }}>
           <div style={{ fontSize: 22 }}>{aiLoading ? '⏳' : '🪄'}</div>
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -304,10 +284,10 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
               ✨ Fresh from Claude
             </div>
             {aiIdeas.map(idea => (
-              <div key={idea.id} className="bf-fade-in" style={{
-                background: theme.card, borderRadius: 20, padding: 14,
-                border: `1.5px solid ${theme.rose}`,
-                boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, 0 8px 22px ${theme.rose}40, 0 2px 6px rgba(38,22,38,0.05)`,
+              <div key={idea.id} style={{
+                background: theme.card, borderRadius: 18, padding: 14,
+                border: `2px solid ${theme.rose}`,
+                boxShadow: `0 3px 0 ${theme.peach}`,
               }}>
                 <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
                   <div style={{
@@ -328,21 +308,19 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
-                  <div onClick={() => pick(idea)} className="bf-press" style={{
-                    flex: 1, textAlign: 'center', padding: '9px 0', borderRadius: 12,
-                    background: `linear-gradient(180deg, ${theme.coral}, ${theme.coralDeep})`,
-                    color: '#fff', cursor: 'pointer',
+                  <div onClick={() => pick(idea)} style={{
+                    flex: 1, textAlign: 'center', padding: '8px 0', borderRadius: 10,
+                    background: theme.coral, color: '#fff', cursor: 'pointer',
                     fontFamily: 'Nunito', fontSize: 12, fontWeight: 800,
-                    boxShadow: `0 1px 0 rgba(255,255,255,0.3) inset, 0 4px 10px ${theme.coralDeep}40`,
+                    boxShadow: `0 2px 0 ${theme.coralDeep}`,
                   }}>Pick this 💘</div>
-                  <div onClick={() => saveAIIdea(idea)} className="bf-press" style={{
-                    padding: '9px 13px', borderRadius: 12, cursor: 'pointer',
+                  <div onClick={() => saveAIIdea(idea)} style={{
+                    padding: '8px 12px', borderRadius: 10, cursor: 'pointer',
                     background: theme.cream, color: theme.plum,
                     fontFamily: 'Nunito', fontSize: 12, fontWeight: 800,
-                    border: `1px solid ${theme.sand}88`,
                   }}>Save</div>
-                  <div onClick={() => setAiIdeas(ps => ps.filter(x => x.id !== idea.id))} className="bf-press" style={{
-                    padding: '9px 11px', borderRadius: 12, cursor: 'pointer',
+                  <div onClick={() => setAiIdeas(ps => ps.filter(x => x.id !== idea.id))} style={{
+                    padding: '8px 10px', borderRadius: 10, cursor: 'pointer',
                     background: theme.sand, color: theme.plumLight,
                     fontFamily: 'Nunito', fontSize: 12, fontWeight: 800,
                   }}>✕</div>
@@ -379,12 +357,11 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
                     </div>
                   )}
                 </div>
-                <div onClick={() => pick(idea)} className="bf-press" style={{
-                  padding: '7px 12px', borderRadius: 12, cursor: 'pointer',
-                  background: `linear-gradient(180deg, ${theme.coral}, ${theme.coralDeep})`,
-                  color: '#fff',
+                <div onClick={() => pick(idea)} style={{
+                  padding: '6px 11px', borderRadius: 10, cursor: 'pointer',
+                  background: theme.coral, color: '#fff',
                   fontFamily: 'Nunito', fontSize: 11, fontWeight: 800,
-                  boxShadow: `0 1px 0 rgba(255,255,255,0.3) inset, 0 4px 10px ${theme.coralDeep}40`,
+                  boxShadow: `0 2px 0 ${theme.coralDeep}`,
                 }}>{swapId || scope === 'big' ? 'Use this' : 'Pick'} 💘</div>
                 <div onClick={() => { setEditingId(idea.id); setShowAdd(true); }} style={{
                   padding: '6px 9px', borderRadius: 10, cursor: 'pointer',
@@ -448,14 +425,8 @@ function IdeaCard({ idea, featured, profile, budget, scope, onPick }) {
   return (
     <div style={{
       background: theme.card, borderRadius: 22, padding: 14,
-      boxShadow: featured
-        ? `0 1px 0 rgba(255,255,255,0.6) inset, 0 12px 28px ${theme.coral}33, 0 3px 8px ${theme.coral}26`
-        : `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.sm}`,
-      border: featured
-        ? `1.5px solid ${theme.coral}`
-        : idea.custom
-          ? `1.5px dashed ${theme.rose}`
-          : `1px solid ${theme.sand}66`,
+      boxShadow: featured ? `0 4px 0 ${theme.coral}` : `0 3px 0 ${theme.peach}`,
+      border: featured ? `2px solid ${theme.coral}` : idea.custom ? `2px dashed ${theme.rose}` : '2px solid transparent',
       position: 'relative',
     }}>
       {featured && (

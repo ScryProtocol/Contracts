@@ -163,15 +163,12 @@ function SwapCard({ idea, featured, profile, onPick, onBlacklist }) {
   })();
 
   return (
-    <div onClick={onPick} className="bf-press" style={{
-      background: featured ? `linear-gradient(135deg, ${theme.peach} 0%, ${theme.rose}55 100%)` : theme.card,
+    <div onClick={onPick} style={{
+      background: featured ? `linear-gradient(135deg, ${theme.peach} 0%, ${theme.rose}55 100%)` : '#fff',
       borderRadius: 20, padding: 14, cursor: 'pointer',
-      boxShadow: featured
-        ? `0 1px 0 rgba(255,255,255,0.5) inset, 0 8px 18px ${theme.coral}33`
-        : `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.md}`,
-      border: featured ? `2px solid ${theme.coral}` : `1px solid ${theme.sand}66`,
+      boxShadow: `0 3px 0 ${theme.peach}`,
+      border: featured ? `2px solid ${theme.coral}` : '2px solid transparent',
       display: 'flex', gap: 12, alignItems: 'flex-start',
-      transition: 'background 0.2s, box-shadow 0.2s',
     }}>
       <div style={{
         width: 50, height: 50, flexShrink: 0,

@@ -116,11 +116,7 @@ export function PlanDate({ state, setState, go, plannedId }) {
       </div>
 
       <div style={{ padding: '18px 18px 0', position: 'relative', zIndex: 2 }}>
-        <div style={{
-          background: theme.card, borderRadius: 22, padding: 16,
-          boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.md}`,
-          border: `1px solid ${theme.sand}66`,
-        }}>
+        <div style={{ background: theme.card, borderRadius: 22, padding: 16, boxShadow: `0 3px 0 ${theme.peach}` }}>
           <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
             <input
               value={icon}
@@ -137,17 +133,11 @@ export function PlanDate({ state, setState, go, plannedId }) {
           </div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
             {EMOJI_PALETTE.map(e => (
-              <div key={e} onClick={() => setIcon(e)} className="bf-press" style={{
-                width: 34, height: 34, borderRadius: 11, cursor: 'pointer',
-                background: icon === e
-                  ? `linear-gradient(180deg, ${theme.coral}, ${theme.coralDeep})`
-                  : theme.cream,
+              <div key={e} onClick={() => setIcon(e)} style={{
+                width: 32, height: 32, borderRadius: 10, cursor: 'pointer',
+                background: icon === e ? theme.coral : theme.cream,
                 display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18,
-                border: icon === e ? 'none' : `1px solid ${theme.sand}66`,
-                boxShadow: icon === e
-                  ? `0 1px 0 rgba(255,255,255,0.3) inset, 0 4px 10px ${theme.coralDeep}40`
-                  : '0 1px 0 rgba(255,255,255,0.5) inset',
-                transition: 'background 0.2s',
+                border: icon === e ? `2px solid ${theme.coralDeep}` : '2px solid transparent',
               }}>{e}</div>
             ))}
           </div>
@@ -181,9 +171,8 @@ export function PlanDate({ state, setState, go, plannedId }) {
       {isEdit && (
         <div style={{ padding: '12px 18px 0', position: 'relative', zIndex: 2 }}>
           <div style={{
-            background: theme.card, borderRadius: 18, padding: '11px 13px',
-            boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.sm}`,
-            border: `1px solid ${theme.sand}66`,
+            background: theme.card, borderRadius: 18, padding: '10px 12px',
+            boxShadow: `0 2px 0 ${theme.peach}`,
             display: 'flex', gap: 10, alignItems: 'center',
           }}>
             <div style={{ fontSize: 24 }}>{done ? '✓' : '💭'}</div>

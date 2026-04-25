@@ -24,7 +24,7 @@ export function Settings({ state, setState, go, regenerate }) {
       </div>
 
       <div style={{ padding: '18px 18px 0' }}>
-        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.md}`, border: `1px solid ${theme.sand}66` }}>
+        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
           <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 8 }}>
             Color theme
           </div>
@@ -53,7 +53,7 @@ export function Settings({ state, setState, go, regenerate }) {
 
       {/* Budget picker */}
       <div style={{ padding: '14px 18px 0' }}>
-        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.md}`, border: `1px solid ${theme.sand}66` }}>
+        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
           <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 8 }}>
             Budget
           </div>
@@ -90,7 +90,7 @@ export function Settings({ state, setState, go, regenerate }) {
 
       {/* Small-gesture cadence */}
       <div style={{ padding: '14px 18px 0' }}>
-        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.md}`, border: `1px solid ${theme.sand}66` }}>
+        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
           <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 4 }}>
             Daily rhythm
           </div>
@@ -125,7 +125,7 @@ export function Settings({ state, setState, go, regenerate }) {
       </div>
 
       <div style={{ padding: '14px 18px 0' }}>
-        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.md}`, border: `1px solid ${theme.sand}66` }}>
+        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
           <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum, marginBottom: 4 }}>Regenerate plan</div>
           <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, marginBottom: 10, lineHeight: 1.4 }}>
             Replans the next 4 weeks. Completed items and memories are kept.
@@ -142,7 +142,7 @@ export function Settings({ state, setState, go, regenerate }) {
       </div>
 
       <div style={{ padding: '14px 18px 0' }}>
-        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.md}`, border: `1px solid ${theme.sand}66` }}>
+        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
           <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum, marginBottom: 4 }}>Edit her profile</div>
           <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, marginBottom: 10, lineHeight: 1.4 }}>
             Update her name, dates, or redo the likes walkthrough.
@@ -156,7 +156,7 @@ export function Settings({ state, setState, go, regenerate }) {
 
       {/* Blacklist management */}
       <div style={{ padding: '14px 18px 0' }}>
-        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.md}`, border: `1px solid ${theme.sand}66` }}>
+        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
             <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum }}>Never suggest 🚫</div>
             <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 700 }}>
@@ -201,7 +201,7 @@ export function Settings({ state, setState, go, regenerate }) {
       </div>
 
       <div style={{ padding: '14px 18px calc(120px + var(--bf-safe-bottom, 0px))' }}>
-        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.md}`, border: `1.5px solid ${theme.peach}` }}>
+        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}`, border: `1.5px solid ${theme.peach}` }}>
           <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum, marginBottom: 4 }}>Reset everything</div>
           <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, marginBottom: 10, lineHeight: 1.4 }}>
             Wipes all data and starts over. This can't be undone.

@@ -118,20 +118,13 @@ export function Calendar({ state, go, toggleDone }) {
             return (
               <div key={cell.key} onClick={() => setSelectedDay(isSelected ? null : cell.key)} style={{
                 aspectRatio: '1 / 1.15',
-                background: isSelected
-                  ? `linear-gradient(180deg, ${theme.coral}, ${theme.coralDeep})`
-                  : hasBig ? `${theme.coral}50` : special ? `${theme.rose}50` : hasBi ? `${theme.rose}50` : theme.card,
-                borderRadius: 12,
-                border: isToday ? `2px solid ${theme.coralDeep}` : `1px solid ${items.length > 0 ? theme.sand + '88' : theme.sand + '55'}`,
+                background: isSelected ? theme.coral : hasBig ? `${theme.coral}50` : special ? `${theme.rose}50` : hasBi ? `${theme.rose}50` : theme.card,
+                borderRadius: 10,
+                border: isToday ? `2px solid ${theme.coralDeep}` : '2px solid transparent',
                 padding: 4, cursor: 'pointer', position: 'relative',
                 display: 'flex', flexDirection: 'column',
-                boxShadow: isSelected
-                  ? `0 1px 0 rgba(255,255,255,0.3) inset, 0 6px 16px ${theme.coralDeep}40`
-                  : items.length > 0
-                    ? `0 1px 0 rgba(255,255,255,0.6) inset, 0 2px 6px rgba(38,22,38,0.05)`
-                    : 'none',
+                boxShadow: items.length > 0 ? `0 1px 0 ${theme.peach}` : 'none',
                 opacity: allDone ? 0.55 : 1,
-                transition: 'background 0.2s, box-shadow 0.2s',
               }}>
                 <div style={{
                   fontFamily: 'Nunito', fontSize: 11, fontWeight: 800,
@@ -224,10 +217,8 @@ export function Calendar({ state, go, toggleDone }) {
 
           {selectedItems.length === 0 ? (
             <div style={{
-              marginTop: 10, padding: '14px 14px', borderRadius: 16,
-              background: theme.card,
-              boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.sm}`,
-              border: `1px solid ${theme.sand}66`,
+              marginTop: 10, padding: '14px 14px', borderRadius: 14,
+              background: theme.card, boxShadow: `0 2px 0 ${theme.peach}`,
               textAlign: 'center',
             }}>
               <div style={{ fontFamily: 'Nunito', fontSize: 13, color: theme.plumLight, fontStyle: 'italic' }}>
@@ -252,9 +243,8 @@ export function Calendar({ state, go, toggleDone }) {
                 const done = !!completions[item.id]?.done;
                 return (
                   <div key={item.id} style={{
-                    background: theme.card, borderRadius: 16, padding: 12,
-                    boxShadow: `0 1px 0 rgba(255,255,255,0.6) inset, ${theme.shadow.sm}`,
-                    border: `1px solid ${theme.sand}66`,
+                    background: theme.card, borderRadius: 14, padding: 12,
+                    boxShadow: `0 2px 0 ${theme.peach}`,
                     display: 'flex', alignItems: 'center', gap: 10,
                     opacity: done ? 0.6 : 1,
                   }}>

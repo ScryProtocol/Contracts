@@ -24,8 +24,8 @@ export const THEMES = {
     plumBg: '#1C1B22', inkBg: '#000000',
   },
 blue:   { primary: '#4A90E2', primaryDeep: '#357ABD', rose: '#A3C0F7', peach: '#D0E4FA', cream: '#EBF5FD', butter: '#B8D4F0', sand: '#E1EBF6',
-  plum: '#2b4a48', plumLight: '#4f596b', ink: '#2A1F2A', plumBg: '#A3C0F7',
-  card: '#ffffff', cardElevated: '#ffffff', blush: '#a8dcff', sage: '#b8d1d4', mint: '#c9e4e3', lavender: '#D4C1E8', inkBg: '#c492c4' },
+  plum: '#2b4a48', plumLight: '#4f596b', ink: '#2A1F2A', plumBg: '#A3C0F7', inkBg: '#2A1F2A',
+  card: '#ffffff', cardElevated: '#ffffff', blush: '#a8dcff', sage: '#b8d1d4', mint: '#c9e4e3', lavender: '#D4C1E8', inkBg: '#2A1F2A' },
 };
 
 export const BASE = {
@@ -35,25 +35,12 @@ export const BASE = {
   blush: '#FFB8A8', sage: '#B8D4B8', mint: '#C9E4D3', lavender: '#D4C1E8',
 };
 
-// Layered shadow tokens — softer + more depth than the flat "0 3px 0" used
-// before. Each level pairs an ambient soft drop with a tight contact shadow.
-export const SHADOWS = {
-  sm: '0 1px 1px rgba(38,22,38,0.04), 0 2px 6px rgba(38,22,38,0.05)',
-  md: '0 1px 2px rgba(38,22,38,0.05), 0 6px 16px rgba(38,22,38,0.07)',
-  lg: '0 2px 4px rgba(38,22,38,0.05), 0 12px 28px rgba(38,22,38,0.10)',
-  hero: '0 4px 8px rgba(38,22,38,0.06), 0 20px 40px rgba(38,22,38,0.14)',
-};
-
-export const RADII = { sm: 12, md: 16, lg: 20, xl: 26, pill: 999 };
-
 export const C = (theme) => {
   const themeObj = THEMES[theme] || THEMES.coral;
   return {
     ...BASE, ...themeObj,
     coral: themeObj.primary,
     coralDeep: themeObj.primaryDeep,
-    shadow: SHADOWS,
-    radii: RADII,
   };
 };
 
