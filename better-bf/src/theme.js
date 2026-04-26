@@ -14,11 +14,11 @@ export const THEMES = {
   sunset: { primary: '#FF6B6B', primaryDeep: '#E04B4B', rose: '#FFC08A', peach: '#FFDDB0', cream: '#FFF5E8', butter: '#FFD66A', sand: '#F8E4D0' },
   dark: {
     primary: '#5e9cc5', primaryDeep: '#4f8aa5',
-    rose: '#2A2327', peach: '#272a2b', cream: '#0A0A0C', butter: '#74a0c9', sand: '#26232A',
+    rose: '#00767a', peach: '#272a2b', cream: '#0d0d10', butter: '#74a0c9', sand: '#26232A',
     // BASE overrides for dark mode
     plum: '#F0ECE8', plumLight: '#8A8580', ink: '#000000',
     card: '#1a1a20', cardElevated: '#1C1B22',
-    blush: '#5e81a8', sage: '#5e707a', mint: '#4A6B52', lavender: '#6D5A7A',
+    blush: '#5e81a8', sage: '#00afa7', mint: '#4A6B52', lavender: '#00afa7',
     // Surface used for "dark hero" cards (Streaks hero, primary quick action).
     // plum is the text color in dark mode, so can't double as a dark bg.
     plumBg: '#1C1B22', inkBg: '#000000',

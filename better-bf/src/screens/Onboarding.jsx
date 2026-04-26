@@ -104,14 +104,8 @@ function WelcomeStep() {
         <div style={{
           position: 'relative', zIndex: 1, width: 132, height: 132,
           borderRadius: '50%',
-          background:
-            `radial-gradient(circle at 30% 25%, ${theme.butter} 0%, ${theme.rose} 38%, ${theme.coral} 75%, ${theme.coralDeep} 100%)`,
+          background: `linear-gradient(135deg, ${theme.rose} 0%, ${theme.blush} 50%, ${theme.butter} 100%)`,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          boxShadow:
-            `0 6px 0 ${theme.coralDeep}, ` +
-            `0 30px 60px -16px ${theme.coral}cc, ` +
-            `inset 0 3px 6px rgba(255,255,255,0.45), ` +
-            `inset 0 -4px 10px rgba(0,0,0,0.08)`,
         }}>
           <Heart size={70} color="#fff" style={{ filter: 'drop-shadow(0 2px 6px rgba(0,0,0,0.18))' }}/>
         </div>

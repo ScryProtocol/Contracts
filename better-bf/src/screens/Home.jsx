@@ -4,7 +4,7 @@
 
 import { useTheme } from '../theme.js';
 import { ideaById } from '../lib/schedule.js';
-import { dateKey, addDays, startOfWeek, fmtDate, fmtDayShort, fmtDay3, parseDate } from '../lib/dates.js';
+import { dateKey, addDays, fmtDate, fmtDayShort, fmtDay3, parseDate } from '../lib/dates.js';
 import { computeStreakWeeks } from '../lib/streaks.js';
 import { getUpcomingSpecials, specialCompletionId, specialLabel } from '../lib/specials.js';
 import {
@@ -18,24 +18,28 @@ export function Home({ state, go, toggleDone }) {
   const todayKey = dateKey(now);
   const tomorrow = addDays(now, 1);
   const tomorrowKey = dateKey(tomorrow);
-  const monStart = startOfWeek(now);
-  const monEnd = addDays(monStart, 6);
+  const sevenDayStart = now;
+  const sevenDayEnd = addDays(sevenDayStart, 6);
 
-  // Items within THIS calendar week (Mon-Sun)
+  // Items within the rolling next 7 days, including today.
   const allWeekItems = [];
   if (schedule) {
+    if (schedule.big) {
+      const d = parseDate(schedule.big.date);
+      if (d >= sevenDayStart && d <= sevenDayEnd) allWeekItems.push({ ...schedule.big, kind: 'big' });
+    }
     schedule.biweekly?.forEach(b => {
       const d = parseDate(b.date);
-      if (d >= monStart && d <= monEnd) allWeekItems.push({ ...b, kind: 'biweekly' });
+      if (d >= sevenDayStart && d <= sevenDayEnd) allWeekItems.push({ ...b, kind: 'biweekly' });
     });
     schedule.small?.forEach(s => {
       const d = parseDate(s.date);
-      if (d >= monStart && d <= monEnd) allWeekItems.push({ ...s, kind: 'small' });
+      if (d >= sevenDayStart && d <= sevenDayEnd) allWeekItems.push({ ...s, kind: 'small' });
     });
   }
   plannedDates.forEach(p => {
     const d = parseDate(p.date);
-    if (d >= monStart && d <= monEnd) allWeekItems.push({
+    if (d >= sevenDayStart && d <= sevenDayEnd) allWeekItems.push({
       id: p.id, date: p.date, ideaId: null, kind: 'planned', planned: p,
     });
   });
@@ -60,13 +64,14 @@ export function Home({ state, go, toggleDone }) {
   // Today's items — the ones scheduled for TODAY, any scope
   const todayItems = weekItems.filter(w => w.status === 'today' || (w.status === 'done' && dateKey(w.date) === todayKey));
   const bigIsToday = schedule?.big && schedule.big.date === todayKey;
-  const bigTodayDone = bigIsToday && !!completions[schedule.big.id]?.done;
-  const todayDone = todayItems.filter(w => completions[w.id]?.done).length + (bigTodayDone ? 1 : 0);
-  const todayTotal = todayItems.length + (bigIsToday ? 1 : 0);
+  const todayDone = todayItems.filter(w => completions[w.id]?.done).length;
+  const todayTotal = todayItems.length;
+  const todayListItems = todayItems.filter(w => w.kind !== 'big');
 
   // Tomorrow's items — scope across all
   const tomorrowItems = weekItems.filter(w => dateKey(w.date) === tomorrowKey);
   const bigIsTomorrow = schedule?.big && schedule.big.date === tomorrowKey;
+  const tomorrowListItems = tomorrowItems.filter(w => w.kind !== 'big');
 
   const streakCount = computeStreakWeeks(state);
 
@@ -82,7 +87,7 @@ export function Home({ state, go, toggleDone }) {
   const todaySpecials = upcomingSpecials.filter(e => e.daysUntil === 0);
   const todaySpecialDone = todaySpecials.filter(e => completions[specialCompletionId(e.id)]?.done).length;
   const tomorrowSpecials = upcomingSpecials.filter(e => dateKey(e.date) === tomorrowKey);
-  const weekSpecials = upcomingSpecials.filter(e => e.date >= monStart && e.date <= monEnd);
+  const weekSpecials = upcomingSpecials.filter(e => e.date >= sevenDayStart && e.date <= sevenDayEnd);
   const nextSpecial = upcomingSpecials.find(e => e.daysUntil > 1) || null;
   const tomorrowHasContent = tomorrowItems.length > 0 || bigIsTomorrow || tomorrowSpecials.length > 0;
   const weekSpecialsBeyondToday = weekSpecials.filter(e => e.daysUntil > 0);
@@ -286,7 +291,7 @@ export function Home({ state, go, toggleDone }) {
                 <div style={{ fontSize: 18, opacity: 0.85 }}>›</div>
               </div>
             )}
-            {todayItems.map(w => w.idea && (
+            {todayListItems.map(w => w.idea && (
               <div key={w.id} style={{
                 background: theme.card, borderRadius: 14, padding: '10px 12px',
                 boxShadow: `0 2px 0 ${theme.peach}`,
@@ -379,7 +384,7 @@ export function Home({ state, go, toggleDone }) {
                 <div style={{ fontSize: 16, opacity: 0.85 }}>›</div>
               </div>
             )}
-            {tomorrowItems.map(w => w.idea && (
+            {tomorrowListItems.map(w => w.idea && (
               <div key={w.id} onClick={() => openItem(go, w)} style={{
                 background: theme.card, borderRadius: 14, padding: '9px 12px', cursor: 'pointer',
                 boxShadow: `0 2px 0 ${theme.peach}`,
@@ -413,7 +418,7 @@ export function Home({ state, go, toggleDone }) {
         {/* Day dots */}
         <div style={{ display: 'flex', gap: 6, marginBottom: 14, cursor: 'pointer'}} onClick={() => go('calendar')}>
           {[0,1,2,3,4,5,6].map(i => {
-            const d = addDays(monStart, i);
+            const d = addDays(sevenDayStart, i);
             const dk = dateKey(d);
             const items = weekItems.filter(w => dateKey(w.date) === dk);
             const special = weekSpecials.find(s => dateKey(s.date) === dk);
@@ -438,18 +443,16 @@ export function Home({ state, go, toggleDone }) {
                   fontFamily: 'Nunito', fontSize: 9, fontWeight: 800,
                   color: isToday ? theme.coralDeep : theme.plumLight,
                   textTransform: 'uppercase', letterSpacing: 0.6,
-                }}>{fmtDay3[(i+1)%7]}</div>
+                }}>{fmtDay3[d.getDay()]}</div>
                 <div style={{
                   position: 'relative',
-                  width: '100%', height: 38, borderRadius: 13,
-                  background: baseBg,
+                  width: '100%', height: 32, borderRadius: 10,
+                  background: isToday ? theme.coral : allDone ? theme.sage : hasItem ? theme.peach : special ? theme.butter : theme.card,
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   color: isToday || allDone ? '#fff' : theme.plum,
-                  fontFamily: 'Nunito', fontSize: 13, fontWeight: 800,
-                  boxShadow: shadow,
-                  opacity: isPast && !allDone && hasItem ? 0.55 : 1,
-                  transition: 'transform 0.18s var(--bf-ease-spring)',
-                }}>
+                  fontFamily: 'Nunito', fontSize: 11, fontWeight: 800,
+                  border: isToday ? `2px solid ${theme.coralDeep}` : special && !hasItem ? `2px solid ${theme.rose}` : 'none',
+                  opacity: isPast && !allDone && hasItem ? 0.6 : 1,}}>
                   {allDone ? '✓' : hasItem ? items[0].idea?.icon || '·' : special ? specialIcon(special.kind) : (
                     <span style={{ fontSize: 10, color: theme.plumLight, fontWeight: 700 }}>{d.getDate()}</span>
                   )}
@@ -628,18 +631,20 @@ function WeekItem({ item, onOpen, onToggle }) {
   const theme = useTheme();
   const isDone = item.status === 'done';
   const isToday = item.status === 'today';
-  const typeColor = item.kind === 'biweekly' ? theme.rose : theme.butter;
+  const isBig = item.kind === 'big';
+  const isBiweekly = item.kind === 'biweekly'||item.kind === 'big';
+  const typeColor = isBig ? theme.coral : isBiweekly ? theme.rose : theme.butter;
   return (
     <div onClick={onOpen} style={{
       display: 'flex', alignItems: 'center', gap: 10,
-      background: theme.card, borderRadius: 18, padding: '10px 12px',
+      background: isBiweekly ? theme.rose : theme.card, borderRadius: 18, padding: '10px 12px',
       boxShadow: isToday ? `0 3px 0 ${theme.coralDeep}` : `0 2px 0 ${theme.peach}`,
-      border: isToday ? `2px solid ${theme.coral}` : '2px solid transparent',
+      border: isToday ? `2px solid ${theme.coral}` : isBig ? `2px solid ${theme.coral}` : '2px solid transparent',
       cursor: 'pointer', opacity: item.status === 'missed' ? 0.55 : 1,
     }}>
       <div style={{
         width: 42, height: 42, borderRadius: 12, flexShrink: 0,
-        background: isDone ? theme.sage : typeColor,
+        background: isDone ? theme.sage :  item.kind==='biweekly' ? theme.butter : typeColor,
         display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
         color: isDone ? '#fff' : theme.plum,
       }}>
@@ -648,7 +653,7 @@ function WeekItem({ item, onOpen, onToggle }) {
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
-          <div style={{ width: 8, height: 8, borderRadius: 4, background: isDone ? theme.sage : isToday ? theme.coral : theme.sand }}/>
+          <div style={{ width: 8, height: 8, borderRadius: 4, background: isDone ? theme.sage : isToday ? theme.coral : typeColor }}/>
           <div style={{ fontFamily: 'Nunito', fontSize: 10, color: theme.plumLight, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.3 }}>
             {kindLabel(item)}
           </div>
@@ -663,7 +668,7 @@ function WeekItem({ item, onOpen, onToggle }) {
       </div>
       <div onClick={(e) => { e.stopPropagation(); onToggle(); }} style={{
         width: 34, height: 34, borderRadius: 17,
-        background: isDone ? theme.sage : theme.card,
+        background: isDone ? theme.sage : `${theme.card}aa`,
         border: isDone ? `2px solid ${theme.sage}` : `2px dashed ${theme.plumLight}`,
         display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, cursor: 'pointer',
       }}>
@@ -735,13 +740,15 @@ function specialIcon(kind) {
 }
 
 function kindLabel(item) {
+  if (item.kind === 'big') return 'Big date';
   if (item.kind === 'planned') return 'Your date';
   if (item.kind === 'biweekly') return 'Biweekly date';
   return 'Small gesture';
 }
 
 function openItem(go, w) {
-  if (w.kind === 'planned') go('planDate', { plannedId: w.id });
+  if (w.kind === 'big') go('bigdate');
+  else if (w.kind === 'planned') go('planDate', { plannedId: w.id });
   else if (w.kind === 'biweekly') go('biweeklyDetail', { id: w.id });
   else go('smallDetail', { id: w.id });
 }

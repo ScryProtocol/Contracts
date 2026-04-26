@@ -243,8 +243,7 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
       <div style={{ padding: '12px 18px 0', position: 'relative', zIndex: 2 }}>
         <div onClick={runAIGenerate} style={{
           background: state.profile.bio
-            ? `linear-gradient(135deg, ${theme.lavender || theme.rose} 0%, ${theme.rose} 100%)`
-            : theme.card,
+            ? theme.rose : theme.card,
           borderRadius: 16, padding: '12px 14px', cursor: state.profile.bio && !aiLoading ? 'pointer' : 'default',
           display: 'flex', alignItems: 'center', gap: 10,
           opacity: state.profile.bio ? 1 : 0.7,
