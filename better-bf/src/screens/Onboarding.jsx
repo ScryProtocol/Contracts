@@ -1,7 +1,7 @@
-// First-run walkthrough. Nine steps: welcome → theme pick → basics (names +
-// dates) → bio (optional) → likes per category → love languages → budget →
-// cadence (small-gesture rhythm) → ready. Theme, budget, and cadence steps
-// mutate app state live.
+// First-run walkthrough. Steps: welcome → partner-kind (boyfriend/girlfriend
+// you're dating) → theme pick → basics (names + dates) → bio (optional) →
+// likes per category → love languages → budget → cadence → ready. Theme,
+// budget, and cadence steps mutate app state live.
 
 import { useState } from 'react';
 import { useTheme, THEMES } from '../theme.js';
@@ -9,6 +9,7 @@ import { DEFAULT_STATE } from '../storage.js';
 import { PRESETS, LOVE_LANGUAGES, getAllOptions, getRenderGroups } from '../data/presets.js';
 import { BUDGETS, DEFAULT_BUDGET } from '../lib/budget.js';
 import { SMALL_CADENCES, DEFAULT_CADENCE } from '../lib/cadence.js';
+import { pronouns } from '../lib/pronouns.js';
 import {
   Sparkle, Heart, Btn, Chip, PartnerAvatar,
   Field, inputStyle, MiniBtn,
@@ -17,7 +18,8 @@ import {
 export function Onboarding({ onDone, initial, setTheme, currentTheme, setBudget, currentBudget, setCadence, currentCadence }) {
   const theme = useTheme();
   const [step, setStep] = useState(0);
-  const steps = ['welcome', 'theme', 'basics', 'bio', 'likes', 'lovelang', 'budget', 'cadence', 'ready'];
+  const steps = ['welcome', 'partnerkind', 'theme', 'basics', 'bio', 'likes', 'lovelang', 'budget', 'cadence', 'ready'];
+  const [partnerKind, setPartnerKind] = useState(initial?.profile?.partnerKind || 'girlfriend');
   const [partnerName, setPartnerName] = useState(initial?.profile?.partnerName || '');
   const [userName, setUserName] = useState(initial?.profile?.userName || '');
   const [birthday, setBirthday] = useState(initial?.profile?.birthday || '');
@@ -26,9 +28,12 @@ export function Onboarding({ onDone, initial, setTheme, currentTheme, setBudget,
   const [cats, setCats] = useState(() => initial?.profile?.categories || DEFAULT_STATE.profile.categories);
   const [loveLang, setLoveLang] = useState(() => new Set(initial?.profile?.loveLanguages || []));
 
+  const p = pronouns({ partnerKind });
+
   const stepName = steps[step];
   const canAdvance =
     stepName === 'welcome' ? true :
+    stepName === 'partnerkind' ? true :
     stepName === 'theme' ? true :
     stepName === 'basics' ? partnerName.trim().length > 0 :
     stepName === 'bio' ? true :
@@ -39,6 +44,7 @@ export function Onboarding({ onDone, initial, setTheme, currentTheme, setBudget,
 
   const finish = () => {
     const profile = {
+      partnerKind,
       partnerName: partnerName.trim(),
       userName: userName.trim(),
       birthday, anniversary,
@@ -71,15 +77,16 @@ export function Onboarding({ onDone, initial, setTheme, currentTheme, setBudget,
       </div>
 
       <div style={{ flex: 1, overflowY: 'auto', position: 'relative', zIndex: 2 }}>
-        {stepName === 'welcome' && <WelcomeStep/>}
+        {stepName === 'welcome' && <WelcomeStep p={p}/>}
+        {stepName === 'partnerkind' && <PartnerKindStep partnerKind={partnerKind} setPartnerKind={setPartnerKind}/>}
         {stepName === 'theme' && <ThemeStep currentTheme={currentTheme} setTheme={setTheme}/>}
-        {stepName === 'basics' && <BasicsStep {...{partnerName, setPartnerName, userName, setUserName, birthday, setBirthday, anniversary, setAnniversary}}/>}
-        {stepName === 'bio' && <BioStep name={partnerName || 'her'} bio={bio} setBio={setBio}/>}
-        {stepName === 'likes' && <LikesStep name={partnerName || 'her'} cats={cats} setCats={setCats}/>}
-        {stepName === 'lovelang' && <LoveLangStep name={partnerName || 'her'} selected={loveLang} setSelected={setLoveLang}/>}
+        {stepName === 'basics' && <BasicsStep p={p} {...{partnerName, setPartnerName, userName, setUserName, birthday, setBirthday, anniversary, setAnniversary}}/>}
+        {stepName === 'bio' && <BioStep p={p} name={partnerName || p.obj} bio={bio} setBio={setBio}/>}
+        {stepName === 'likes' && <LikesStep p={p} name={partnerName || p.obj} cats={cats} setCats={setCats}/>}
+        {stepName === 'lovelang' && <LoveLangStep p={p} name={partnerName || p.obj} selected={loveLang} setSelected={setLoveLang}/>}
         {stepName === 'budget' && <BudgetStep currentBudget={currentBudget} setBudget={setBudget}/>}
         {stepName === 'cadence' && <CadenceStep currentCadence={currentCadence} setCadence={setCadence}/>}
-        {stepName === 'ready' && <ReadyStep name={partnerName} lovesCount={lovesCount}/>}
+        {stepName === 'ready' && <ReadyStep p={p} name={partnerName} lovesCount={lovesCount}/>}
       </div>
 
       <div style={{ padding: '16px 24px 24px', display: 'flex', gap: 12, position: 'relative', zIndex: 2 }}>
@@ -93,7 +100,47 @@ export function Onboarding({ onDone, initial, setTheme, currentTheme, setBudget,
   );
 }
 
-function WelcomeStep() {
+function PartnerKindStep({ partnerKind, setPartnerKind }) {
+  const theme = useTheme();
+  const opts = [
+    { id: 'girlfriend', emoji: '👩', label: 'A girlfriend', sub: 'I want to be a betterrr boyfriend' },
+    { id: 'boyfriend',  emoji: '👨', label: 'A boyfriend',  sub: 'I want to be a betterrr girlfriend' },
+  ];
+  return (
+    <div style={{ padding: '8px 28px' }}>
+      <h2 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 30, color: theme.plum, margin: '4px 0 4px', lineHeight: 1.15 }}>
+        Who are you <span style={{ fontStyle: 'italic', color: theme.coral }}>dating</span>?
+      </h2>
+      <p style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plumLight, margin: '0 0 18px' }}>
+        Tunes the ideas, copy, and pronouns. You can change this later in Settings.
+      </p>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {opts.map(o => {
+          const on = partnerKind === o.id;
+          return (
+            <div key={o.id} onClick={() => setPartnerKind(o.id)} style={{
+              borderRadius: 18, padding: '14px 16px', cursor: 'pointer',
+              background: theme.card,
+              border: on ? `2.5px solid ${theme.coral}` : '2.5px solid transparent',
+              boxShadow: on ? `0 4px 0 ${theme.coralDeep}44` : `0 2px 0 ${theme.peach}`,
+              display: 'flex', alignItems: 'center', gap: 14,
+              opacity: on ? 1 : 0.75,
+            }}>
+              <div style={{ fontSize: 32 }}>{o.emoji}</div>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 19, color: theme.plum, lineHeight: 1.1 }}>{o.label}</div>
+                <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, fontWeight: 600, marginTop: 3 }}>{o.sub}</div>
+              </div>
+              {on && <div style={{ color: theme.coral, fontSize: 18, fontWeight: 900 }}>✓</div>}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function WelcomeStep({ p }) {
   const theme = useTheme();
   return (
     <div className="bf-rise" style={{ padding: '8px 28px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
@@ -111,13 +158,13 @@ function WelcomeStep() {
         </div>
       </div>
       <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 40, fontWeight: 400, color: theme.plum, margin: '26px 0 8px', lineHeight: 1.02, letterSpacing: -0.6 }}>
-        Be a<br/><span style={{ fontStyle: 'italic', color: theme.coral }}>betterrr boyfriend</span>.
+        Be a<br/><span style={{ fontStyle: 'italic', color: theme.coral }}>betterrr {p.brand}</span>.
       </h1>
       <p style={{ fontFamily: 'Nunito, system-ui', fontSize: 15.5, color: theme.plumLight, maxWidth: 300, lineHeight: 1.55, margin: '10px 0 0' }}>
-        Helps you plan one big date a month, a date every other week, and small gestures every week — <em>tailored to her</em>.
+        Helps you plan one big date a month, a date every other week, and small gestures every week — <em>tailored to {p.obj}</em>.
       </p>
       <div style={{ marginTop: 28, display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
-        {[['🗓️', 'A full month planned for you'], ['✨', 'Ideas matched to what she loves'], ['🔥', 'Streaks so you stay consistent']].map(([e, t], i) => (
+        {[['🗓️', 'A full month planned for you'], ['✨', `Ideas matched to what ${p.subj} loves`], ['🔥', 'Streaks so you stay consistent']].map(([e, t], i) => (
           <div
             key={t}
             className={`bf-rise-${i+1} bf-card-glow`}
@@ -180,46 +227,51 @@ function ThemeStep({ currentTheme, setTheme }) {
   );
 }
 
-function BasicsStep({ partnerName, setPartnerName, userName, setUserName, birthday, setBirthday, anniversary, setAnniversary }) {
+function BasicsStep({ p, partnerName, setPartnerName, userName, setUserName, birthday, setBirthday, anniversary, setAnniversary }) {
   const theme = useTheme();
+  const examplePartner = p.kind === 'boyfriend' ? 'Alex' : 'Ashley';
+  const exampleUser = p.kind === 'boyfriend' ? 'Sam' : 'Bob';
   return (
     <div style={{ padding: '8px 28px' }}>
       <h2 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 30, color: theme.plum, margin: '4px 0 4px', lineHeight: 1.15 }}>
-        Tell me about <span style={{ fontStyle: 'italic', color: theme.coral }}>her</span>.
+        Tell me about <span style={{ fontStyle: 'italic', color: theme.coral }}>{p.obj}</span>.
       </h2>
       <p style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plumLight, margin: '0 0 20px' }}>
         Only used to tailor ideas. Everything stays on your device.
       </p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <Field label="Her name"><input value={partnerName} onChange={e => setPartnerName(e.target.value)} placeholder="e.g. Ashley" style={inputStyle}/></Field>
-        <Field label="Your name (for headers)"><input value={userName} onChange={e => setUserName(e.target.value)} placeholder="e.g. Bob" style={inputStyle}/></Field>
+        <Field label={`${p.possCap} name`}><input value={partnerName} onChange={e => setPartnerName(e.target.value)} placeholder={`e.g. ${examplePartner}`} style={inputStyle}/></Field>
+        <Field label="Your name (for headers)"><input value={userName} onChange={e => setUserName(e.target.value)} placeholder={`e.g. ${exampleUser}`} style={inputStyle}/></Field>
         <div style={{ display: 'flex', gap: 10 }}>
-          <Field label="Her birthday" flex><input type="date" value={birthday} onChange={e => setBirthday(e.target.value)} style={inputStyle}/></Field>
+          <Field label={`${p.possCap} birthday`} flex><input type="date" value={birthday} onChange={e => setBirthday(e.target.value)} style={inputStyle}/></Field>
           <Field label="Anniversary" flex><input type="date" value={anniversary} onChange={e => setAnniversary(e.target.value)} style={inputStyle}/></Field>
         </div>
         <div style={{ fontFamily: 'Nunito', fontSize: 11.5, color: theme.plumLight, lineHeight: 1.4, marginTop: -4 }}>
-          💡 With these dates, we'll add countdowns + special planning for her birthday and your anniversary.
+          💡 With these dates, we'll add countdowns + special planning for {p.poss} birthday and your anniversary.
         </div>
       </div>
     </div>
   );
 }
 
-function BioStep({ name, bio, setBio }) {
+function BioStep({ p, name, bio, setBio }) {
   const theme = useTheme();
   const chars = bio.length;
+  const examplePlaceholder = p.kind === 'boyfriend'
+    ? `e.g. ${name} is an architect who collects vintage Leicas and drags me to every record store in town. We met at a basement show three years ago and still go to the same Sunday coffee spot — he always orders a black drip with whatever pastry looks saddest. Hates mornings but tolerates them if there's a croissant involved.`
+    : `e.g. ${name} is an architect who collects vintage Pyrex and drags me to every indie bookstore in town. We met at a jazz show three years ago and still go to the same Sunday coffee spot — she always orders a cortado with a side of whatever pastry looks saddest. Hates mornings but tolerates them if there's a croissant involved.`;
   return (
     <div style={{ padding: '8px 28px' }}>
       <h2 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 28, color: theme.plum, margin: '4px 0 4px', lineHeight: 1.15 }}>
         Tell me about <span style={{ fontStyle: 'italic', color: theme.coral }}>{name}</span> & you.
       </h2>
       <p style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plumLight, margin: '0 0 14px', lineHeight: 1.4 }}>
-        Freeform. How you met, her personality, inside jokes, what makes the relationship <em>yours</em>. The AI uses this to tailor ideas beyond the tag matching — skip if you'd rather.
+        Freeform. How you met, {p.poss} personality, inside jokes, what makes the relationship <em>yours</em>. The AI uses this to tailor ideas beyond the tag matching — skip if you'd rather.
       </p>
       <textarea
         value={bio}
         onChange={e => setBio(e.target.value.slice(0, 2000))}
-        placeholder={`e.g. ${name} is an architect who collects vintage Pyrex and drags me to every indie bookstore in town. We met at a jazz show three years ago and still go to the same Sunday coffee spot — she always orders a cortado with a side of whatever pastry looks saddest. Hates mornings but tolerates them if there's a croissant involved.`}
+        placeholder={examplePlaceholder}
         style={{
           ...inputStyle,
           minHeight: 200, resize: 'vertical',
@@ -238,7 +290,7 @@ function BioStep({ name, bio, setBio }) {
   );
 }
 
-const CUSTOM_PLACEHOLDERS = {
+const CUSTOM_PLACEHOLDERS_FEM = {
   Food: 'poke bowls, natural wine…',
   Activities: 'climbing gym, bookstore crawl…',
   Gaming: 'Elden Ring, Palia…',
@@ -250,7 +302,19 @@ const CUSTOM_PLACEHOLDERS = {
   Vibes: 'slow Sundays, cottagecore…',
 };
 
-function LikesStep({ name, cats, setCats }) {
+const CUSTOM_PLACEHOLDERS_MASC = {
+  Food: 'smash burgers, bourbon flights…',
+  Activities: 'climbing gym, top-golf…',
+  Gaming: 'Elden Ring, Helldivers…',
+  Anime: 'Vinland Saga, Berserk…',
+  Movies: 'A24, kung-fu flicks…',
+  Music: 'Tyler the Creator, Phoebe Bridgers…',
+  Places: 'that speakeasy on 5th…',
+  Gifts: 'mechanical watches, cast iron…',
+  Vibes: 'gym rat, gearhead…',
+};
+
+function LikesStep({ p, name, cats, setCats }) {
   const theme = useTheme();
   const [activeCat, setActiveCat] = useState('Food');
   const [newItem, setNewItem] = useState('');
@@ -342,7 +406,7 @@ function LikesStep({ name, cats, setCats }) {
         <input
           value={newItem} onChange={e => setNewItem(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && addCustom()}
-          placeholder={`Add your own — e.g. "${CUSTOM_PLACEHOLDERS[activeCat] || 'anything she loves'}"`}
+          placeholder={`Add your own — e.g. "${(p.kind === 'boyfriend' ? CUSTOM_PLACEHOLDERS_MASC : CUSTOM_PLACEHOLDERS_FEM)[activeCat] || `anything ${p.subj} loves`}"`}
           style={{ ...inputStyle, padding: '11px 14px', fontSize: 14 }}
         />
         <Btn size="sm" onClick={addCustom}>+ Add</Btn>
@@ -351,7 +415,7 @@ function LikesStep({ name, cats, setCats }) {
       <div style={{ marginTop: 16, background: 'rgba(255,255,255,0.55)', padding: 12, borderRadius: 14, display: 'flex', gap: 10, alignItems: 'center' }}>
         <div style={{ fontSize: 20 }}>💡</div>
         <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, lineHeight: 1.4 }}>
-          The more you add, the better ideas match. You can edit this anytime from her profile.
+          The more you add, the better ideas match. You can edit this anytime from {p.poss} profile.
         </div>
       </div>
     </div>
@@ -410,7 +474,7 @@ function GroupedOptions({ group, current, toggle, theme, isCustomGroup, onRemove
   );
 }
 
-function LoveLangStep({ name, selected, setSelected }) {
+function LoveLangStep({ p, name, selected, setSelected }) {
   const theme = useTheme();
   const toggle = (id) => {
     const next = new Set(selected);
@@ -420,7 +484,7 @@ function LoveLangStep({ name, selected, setSelected }) {
   return (
     <div style={{ padding: '8px 24px' }}>
       <h2 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 28, color: theme.plum, margin: '4px 0 4px', lineHeight: 1.15 }}>
-        Her <span style={{ fontStyle: 'italic', color: theme.coral }}>love languages</span>?
+        {p.possCap} <span style={{ fontStyle: 'italic', color: theme.coral }}>love languages</span>?
       </h2>
       <p style={{ fontFamily: 'Nunito', fontSize: 13, color: theme.plumLight, margin: '0 0 18px' }}>
         Pick up to two. Guess if you don't know — you can refine later.
@@ -546,7 +610,7 @@ function CadenceStep({ currentCadence, setCadence }) {
   );
 }
 
-function ReadyStep({ name, lovesCount }) {
+function ReadyStep({ p, name, lovesCount }) {
   const theme = useTheme();
   return (
     <div style={{ padding: '32px 28px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
@@ -557,12 +621,12 @@ function ReadyStep({ name, lovesCount }) {
         <PartnerAvatar size={120} name={name}/>
       </div>
       <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 30, color: theme.plum, margin: '22px 0 6px', lineHeight: 1.1 }}>
-        {name || 'Her'}'s profile is <span style={{ fontStyle: 'italic', color: theme.coral }}>ready</span>.
+        {name || p.objCap}'s profile is <span style={{ fontStyle: 'italic', color: theme.coral }}>ready</span>.
       </h1>
       <p style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plumLight, maxWidth: 280, lineHeight: 1.5 }}>
         {lovesCount > 0
-          ? `${lovesCount} things she loves logged. I'll plan the next 4 weeks based on her vibe.`
-          : `I'll start with a general plan — you can add her loves anytime from her profile.`}
+          ? `${lovesCount} things ${p.subj} loves logged. I'll plan the next 4 weeks based on ${p.poss} vibe.`
+          : `I'll start with a general plan — you can add ${p.poss} loves anytime from ${p.poss} profile.`}
       </p>
     </div>
   );

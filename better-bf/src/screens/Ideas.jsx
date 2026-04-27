@@ -5,18 +5,20 @@
 
 import { useState, useMemo } from 'react';
 import { useTheme } from '../theme.js';
-import { SEED_IDEAS } from '../data/ideas.js';
+import { ideasFor } from '../data/ideas.js';
 import { rankIdeas, flattenProfile } from '../lib/scoring.js';
 import { ideaById, defaultChecklist } from '../lib/schedule.js';
 import { dateKey } from '../lib/dates.js';
 import { BUDGETS, DEFAULT_BUDGET, fitsBudget } from '../lib/budget.js';
 import { generateAIIdeas } from '../lib/ai.js';
+import { pronouns } from '../lib/pronouns.js';
 import {
   Sparkle, Btn, Chip, BackBtn, Field, inputStyle,
 } from '../components/primitives.jsx';
 
 export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
   const theme = useTheme();
+  const p = pronouns(state.profile);
   const [mode, setMode] = useState(aiMode ? 'ai' : 'browse');
   const [query, setQuery] = useState('');
   const [showAdd, setShowAdd] = useState(false);
@@ -28,8 +30,9 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
   const budgetId = state.settings?.budget || DEFAULT_BUDGET;
   const setBudget = (id) => setState(prev => ({ ...prev, settings: { ...prev.settings, budget: id } }));
 
+  const baseIdeas = ideasFor(state.profile?.partnerKind);
   const pool = [
-    ...(scope === 'big' ? SEED_IDEAS.big : scope === 'biweekly' ? SEED_IDEAS.biweekly : SEED_IDEAS.small),
+    ...(scope === 'big' ? baseIdeas.big : scope === 'biweekly' ? baseIdeas.biweekly : baseIdeas.small),
     ...(state.customIdeas[scope] || []),
   ];
 
@@ -179,7 +182,7 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
             background: mode === 'ai' ? theme.coral : 'transparent',
             color: mode === 'ai' ? '#fff' : theme.plum,
             fontFamily: 'Nunito', fontWeight: 800, fontSize: 13.5,
-          }}>✨ Matched to her</div>
+          }}>✨ Matched to {p.obj}</div>
           <div onClick={() => setMode('browse')} style={{
             flex: 1, padding: '9px 14px', borderRadius: 999, textAlign: 'center', cursor: 'pointer',
             background: mode === 'browse' ? theme.coral : 'transparent',
@@ -200,7 +203,7 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
               {loves.length + likes.length > 0
                 ? <>Tuned to: {loves.slice(0, 3).map(l => <b key={l}>{l.toLowerCase()}</b>).reduce((a, b) => [a, ', ', b])}
                   {loves.length > 3 && '…'}</>
-                : <>Add her loves in her profile for tailored picks.</>}
+                : <>Add {p.poss} loves in {p.poss} profile for tailored picks.</>}
             </div>
           </div>
         </div>
@@ -252,12 +255,12 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
           <div style={{ fontSize: 22 }}>{aiLoading ? '⏳' : '🪄'}</div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 15, color: theme.plum, lineHeight: 1.15 }}>
-              {aiLoading ? 'Thinking…' : state.profile.bio ? 'Generate ideas from her bio' : 'Add her bio to unlock AI suggestions'}
+              {aiLoading ? 'Thinking…' : state.profile.bio ? `Generate ideas from ${p.poss} bio` : `Add ${p.poss} bio to unlock AI suggestions`}
             </div>
             <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 600, marginTop: 2 }}>
               {state.profile.bio
                 ? `3 fresh ${title.toLowerCase()} picks tuned to your bio + budget`
-                : <>Edit her bio in <span onClick={(e) => { e.stopPropagation(); go('profile'); }} style={{ textDecoration: 'underline', cursor: 'pointer' }}>her profile</span></>}
+                : <>Edit {p.poss} bio in <span onClick={(e) => { e.stopPropagation(); go('profile'); }} style={{ textDecoration: 'underline', cursor: 'pointer' }}>{p.poss} profile</span></>}
             </div>
           </div>
           {state.profile.bio && !aiLoading && (
@@ -415,6 +418,7 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
 
 function IdeaCard({ idea, featured, profile, budget, scope, onPick }) {
   const theme = useTheme();
+  const p = pronouns(profile);
   const { loves, likes } = flattenProfile(profile);
   const whyMatch = idea.tags?.find(t => loves.some(l => l.toLowerCase().includes(t.toLowerCase()) || t.toLowerCase().includes(l.toLowerCase())))
     || idea.tags?.find(t => likes.some(l => l.toLowerCase().includes(t.toLowerCase()) || t.toLowerCase().includes(l.toLowerCase())));
@@ -464,7 +468,7 @@ function IdeaCard({ idea, featured, profile, budget, scope, onPick }) {
         <div style={{
           marginTop: 10, padding: '9px 11px', background: theme.sand, borderRadius: 12,
           fontFamily: 'Nunito', fontSize: 12, color: theme.plum, lineHeight: 1.4,
-        }}>💡 Matches her <b>{whyMatch}</b></div>
+        }}>💡 Matches {p.poss} <b>{whyMatch}</b></div>
       )}
       {overBudget && (
         <div style={{
@@ -519,7 +523,7 @@ function AddIdeaForm({ scope, initial, onAdd, onCancel }) {
       <input value={tags} onChange={e => setTags(e.target.value)}
         placeholder="Tags for matching (comma sep): cook, cozy, pasta" style={{ ...inputStyle, marginBottom: 6 }}/>
       <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, lineHeight: 1.4, marginBottom: 12 }}>
-        💡 Tags get matched against her loves/likes. Use words like <i>cozy, thai, flowers, romantic</i> so the idea surfaces when it fits.
+        💡 Tags get matched against your partner's loves/likes. Use words like <i>cozy, thai, flowers, romantic</i> so the idea surfaces when it fits.
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
         <Btn variant="secondary" size="sm" style={{ flex: 1 }} onClick={onCancel}>Cancel</Btn>

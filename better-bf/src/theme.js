@@ -26,6 +26,11 @@ export const THEMES = {
 blue:   { primary: '#4A90E2', primaryDeep: '#357ABD', rose: '#A3C0F7', peach: '#D0E4FA', cream: '#EBF5FD', butter: '#B8D4F0', sand: '#E1EBF6',
   plum: '#2b4a48', plumLight: '#4f596b', ink: '#2A1F2A', plumBg: '#A3C0F7', inkBg: '#2A1F2A',
   card: '#ffffff', cardElevated: '#ffffff', blush: '#a8dcff', sage: '#b8d1d4', mint: '#c9e4e3', lavender: '#D4C1E8', inkBg: '#2A1F2A' },
+
+light:   { cream: '#ffffff', card: '#effaff', cardElevated: '#ffffff',
+  primary: '#5ce7ff', primaryDeep: '#3ac0d9', rose: '#a5eef8', peach: '#d0f7fa', butter: '#b8d4f0', sand: '#e1ebf6',
+  plum: '#2b4a48', plumLight: '#4f686b', ink: '#2A1F2A', plumBg: '#A3C0F7', inkBg: '#2A1F2A',
+  blush: '#a8dcff', sage: '#b8d1d4', mint: '#c9e4e3', lavender: '#D4C1E8' },
 };
 
 export const BASE = {

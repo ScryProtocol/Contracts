@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import { useTheme } from '../theme.js';
 import { computePoints } from '../lib/streaks.js';
+import { pronouns } from '../lib/pronouns.js';
 import {
   Btn, BackBtn, Field, inputStyle, StatCard,
 } from '../components/primitives.jsx';
@@ -15,6 +16,7 @@ export function Journal({ state, setState, go }) {
   const totalMoments = memories.length;
   const bigDates = memories.filter(m => m.type === 'big').length;
   const [adding, setAdding] = useState(false);
+  const p = pronouns(state.profile);
 
   return (
     <div style={{ height: '100%', overflowY: 'auto', position: 'relative' }}>
@@ -37,7 +39,7 @@ export function Journal({ state, setState, go }) {
         {!adding ? (
           <Btn variant="secondary" style={{ width: '100%' }} onClick={() => setAdding(true)}>+ Log a memory</Btn>
         ) : (
-          <AddMemoryForm onAdd={(m) => {
+          <AddMemoryForm p={p} onAdd={(m) => {
             setState(prev => ({ ...prev, memories: [...prev.memories, m] }));
             setAdding(false);
           }} onCancel={() => setAdding(false)}/>
@@ -88,7 +90,7 @@ export function Journal({ state, setState, go }) {
   );
 }
 
-function AddMemoryForm({ onAdd, onCancel }) {
+function AddMemoryForm({ onAdd, onCancel, p }) {
   const theme = useTheme();
   const [title, setTitle] = useState('');
   const [note, setNote] = useState('');
@@ -110,7 +112,7 @@ function AddMemoryForm({ onAdd, onCancel }) {
         <input value={emoji} onChange={e => setEmoji(e.target.value.slice(0, 2))} style={{ ...inputStyle, width: 56, flex: 'none', textAlign: 'center', fontSize: 22 }}/>
         <input value={title} onChange={e => setTitle(e.target.value)} placeholder="What happened?" style={inputStyle}/>
       </div>
-      <textarea value={note} onChange={e => setNote(e.target.value)} placeholder="Her words, how it felt, what she said…"
+      <textarea value={note} onChange={e => setNote(e.target.value)} placeholder={`${p?.possCap || 'Her'} words, how it felt, what ${p?.subj || 'she'} said…`}
         style={{ ...inputStyle, minHeight: 54, marginBottom: 8, resize: 'none' }}/>
       <div style={{ display: 'flex', gap: 6, marginBottom: 10 }}>
         {[

@@ -364,3 +364,122 @@ export const SEED_IDEAS = {
   ],
 };
 
+// Audience-coded additions for partnerKind === 'boyfriend'.
+// Spliced into the main pool by mergeIdeasFor() at the bottom of this file —
+// scoring stays the same, just the candidate set differs by partner kind.
+export const MASC_IDEAS = {
+  big: [
+    { id: 'bd_m1', title: 'NBA / NFL game with great seats', icon: '🏟️', blurb: "Lower-bowl tickets, jerseys on, beers + a steakhouse after.", duration: '5h', cost: '$220-400', tags: ['nba games', 'nfl games', 'sports bars', 'tailgates', 'adventurous', 'playful', 'bourbon', 'craft beer'], checklist: ['Buy lower-bowl tickets the day they drop', 'Pick the right jerseys + caps for the night', 'Reserve a steakhouse close to the arena', 'Plan parking + a ride home for after beers'], audience: 'masc' },
+    { id: 'bd_m2', title: 'BBQ + bourbon tasting at home', icon: '🥩', blurb: "Smoke a brisket low + slow, build a 4-pour bourbon flight, finish with cigars on the porch.", duration: '8h', cost: '$120-180', tags: ['southern bbq', 'brisket', 'texas bbq', 'bourbon', 'whiskey tastings', 'cooking together', 'cook'], checklist: ['Trim + season the brisket the night before', 'Light the smoker early — plan 1h/lb', 'Pick 4 bourbons for a structured flight', 'Have cigars + matches ready on the porch'], audience: 'masc' },
+    { id: 'bd_m3', title: 'Track day at a karting circuit', icon: '🏁', blurb: 'Pro karting session for two, tacos + beer at a bar nearby after.', duration: '4h', cost: '$160-220', tags: ['indoor karting', 'go-karts', 'cars & coffee', 'adventurous', 'playful', 'craft beer'], checklist: ['Book the timed karting session for two', 'Bring closed-toe shoes + comfortable pants', 'Map a taco / burger spot for after', 'Confirm the lap-time printout at checkout'], audience: 'masc' },
+    { id: 'bd_m4', title: 'Top-golf bay + smash burgers', icon: '⛳', blurb: 'Two-hour bay, beers in the rotation, smash-burgers and milkshakes after.', duration: '4h', cost: '$140-200', tags: ['top golf', 'driving range', 'smash burgers', 'craft beer', 'playful', 'adventurous'], checklist: ['Reserve a bay 2 weeks out — peak times go fast', 'Bring or rent the right glove + a hat', 'Map a smash-burger spot walking distance', 'Pre-order app drinks at the bay'], audience: 'masc' },
+    { id: 'bd_m5', title: 'Brewery tour + flight afternoon', icon: '🍺', blurb: 'Behind-the-scenes brewery tour, flight at the taproom, food truck dinner.', duration: '5h', cost: '$110-160', tags: ['brewery tours', 'craft beer tastings', 'beer gardens', 'ipa flights', 'playful', 'curious'], checklist: ['Book the brewery tour + tasting flight for two', 'Check what food truck is parked that day', 'Plan a ride home — flights add up', 'Bring a tote for any cans you take home'], audience: 'masc' },
+    { id: 'bd_m6', title: 'Cars & Coffee morning + scenic drive', icon: '🚗', blurb: 'Saturday meet at sunrise, then run a mountain road with coffee in the cup holders.', duration: '5h', cost: '$30-60', tags: ['cars & coffee', 'auto shows', 'scenic drives', 'mountain road runs', 'long drives', 'slow mornings', 'curious'], checklist: ['Find a local cars-and-coffee meet + start time', 'Detail / wash the car the night before', 'Pre-plan the drive route after the meet', 'Pack thermoses of coffee + a breakfast stop'], audience: 'masc' },
+    { id: 'bd_m7', title: 'Steakhouse + cigar lounge after', icon: '🥃', blurb: 'Dry-aged steaks + a bottle of red, walk to a cigar lounge for a nightcap.', duration: '4h', cost: '$280-400', tags: ['steakhouse', 'red wine', 'bourbon', 'cigar lounge', 'formal', 'romantic'], checklist: ['Reserve the steakhouse — request a quiet table', 'Pre-pick a bottle (or pre-talk to sommelier)', 'Book a cigar lounge walking distance', 'Bring cash for tips at both spots'], audience: 'masc' },
+    { id: 'bd_m8', title: 'Rock climbing gym + ramen', icon: '🧗', blurb: 'Top-rope or boulder session, hands-on coaching, ramen after.', duration: '4h', cost: '$80-120', tags: ['rock climbing', 'bouldering', 'ramen', 'adventurous', 'outdoors'], checklist: ['Book the intro/top-rope session for two', 'Bring chalk + comfortable athletic clothes', 'Reserve the ramen spot for after', 'Stretch beforehand + after — forearms will scream'], audience: 'masc' },
+    { id: 'bd_m9', title: 'Range day + diner breakfast first', icon: '🎯', blurb: 'Diner breakfast, then a guided indoor range hour, eye/ear protection provided.', duration: '4h', cost: '$120-180', tags: ['shooting range', 'driving range', 'diner breakfast', 'adventurous', 'curious'], checklist: ['Book the guided range session for two', 'Read the safety brief beforehand', 'Wear closed-toe shoes + a hat', 'Plan the diner breakfast before — full belly, steady hands'], audience: 'masc' },
+    { id: 'bd_m10', title: 'F1 watch party + wings + cocktails', icon: '🏎️', blurb: 'Race-morning watch party at home, wings and a Negroni round.', duration: '4h', cost: '$50-80', tags: ['f1 races', 'watch parties', 'sports bars', 'wings night', 'hot wings', 'cocktails', 'negroni', 'playful'], checklist: ['Confirm race start time + queue the broadcast', 'Order or fry up wings with 2-3 sauce options', 'Stock Negroni ingredients (Campari, vermouth, gin)', 'Print a quick driver/team primer if it\'s a new fan'], audience: 'masc' },
+    { id: 'bd_m11', title: 'Cooking class — knife skills + steak', icon: '🔪', blurb: 'Pro chef teaches the cuts, you grill prime steaks together at the end.', duration: '3h', cost: '$180-240', tags: ['cooking classes', 'steakhouse', 'cook', 'cooking together', 'hands-on', 'learn'], checklist: ['Book the knife-skills + steak class for two', 'Bring a clean apron + closed-toe shoes', 'Take notes on the cuts you both prefer', 'Plan a small wine stop on the way home'], audience: 'masc' },
+    { id: 'bd_m12', title: 'Surf lesson + tacos on the beach', icon: '🏄', blurb: 'Two-hour group lesson, board rental included, tacos at a shack on the way home.', duration: '5h', cost: '$160-220', tags: ['surfing', 'beach days', 'mexican', 'tacos', 'adventurous', 'outdoors'], checklist: ['Book the surf lesson + check tide times', 'Rent or pack wetsuits + reef-safe sunscreen', 'Pack a dry change of clothes in the car', 'Map the taco shack near the beach exit'], audience: 'masc' },
+    { id: 'bd_m13', title: 'Hot-pot dinner + arcade bar night', icon: '🍲', blurb: 'Spicy hot-pot at a busy spot, then beat each other at retro fighters.', duration: '5h', cost: '$110-160', tags: ['hot pot', 'retro arcade bar', 'arcade', 'playful', 'adventurous', 'cocktails'], checklist: ['Book the hot-pot place — share a broth combo', 'Map a retro arcade bar walking distance', 'Bring quarters/tokens or load a card', 'Set a silly bet — loser buys the next round'], audience: 'masc' },
+    { id: 'bd_m14', title: 'Whiskey distillery tour + dinner', icon: '🥃', blurb: 'Tour the still, taste the lineup, sit-down dinner at the on-site restaurant.', duration: '6h', cost: '$220-320', tags: ['distillery tour', 'whiskey tastings', 'bourbon', 'single-malt scotch', 'curious', 'slow', 'formal'], checklist: ['Book the distillery tour + tasting flight', 'Reserve dinner at the on-site restaurant', 'Plan a driver or rideshare — tasting hits hard', 'Bring a small tote for bottles to take home'], audience: 'masc' },
+    { id: 'bd_m15', title: 'Mountain bike trail + post-ride beers', icon: '🚵', blurb: 'Mid-tier trail hour, growler stop on the way home, sit on the porch.', duration: '4h', cost: '$60-100', tags: ['mountain bike', 'bike rides', 'craft beer', 'brewery tours', 'outdoors', 'adventurous'], checklist: ['Pick a trail you both can clear comfortably', 'Pack helmet, gloves, water, snacks', 'Map a brewery / growler stop on the route home', 'Throw a tarp in the car for muddy gear'], audience: 'masc' },
+    { id: 'bd_m16', title: 'Concert at a small live-music venue', icon: '🎸', blurb: 'Standing room at a 200-cap club, tacos beforehand, vinyl shop after.', duration: '5h', cost: '$120-180', tags: ['live music', 'live music venue', 'mexican', 'tacos', 'vinyl shops', 'playful', 'adventurous'], checklist: ['Buy tickets the day they drop', 'Eat tacos at a spot near the venue', 'Wear comfortable shoes — standing room is real', 'Map a vinyl shop for after the show'], audience: 'masc' },
+  ],
+  biweekly: [
+    { id: 'bw_m1', title: 'Sports-bar wings + game night', icon: '🍗', blurb: 'Pick a marquee game, two beers each, lots of wings.', duration: '3h', cost: '$70', tags: ['sports bars', 'wings night', 'hot wings', 'craft beer', 'watch parties', 'playful'], checklist: ['Pick the game + arrive 30 min before tip-off', 'Order wings with 2-3 sauces to compare', 'Set a 2-beer cap — pace it', 'Walk it off after — it\'s a long night otherwise'], audience: 'masc' },
+    { id: 'bw_m2', title: 'Brewery taproom flight + bar food', icon: '🍻', blurb: 'Local taproom, flight of 4, food truck or pretzel for the ride.', duration: '2h 30m', cost: '$45', tags: ['brewery tours', 'craft beer', 'beer gardens', 'ipa flights', 'pilsner', 'stout', 'playful'], checklist: ['Pick a taproom with a 4-pour flight', 'Eat something solid before to pace it', 'Take a couple of cans home for later', 'Map a pretzel / food truck stop nearby'], audience: 'masc' },
+    { id: 'bw_m3', title: 'Cook a steakhouse dinner at home', icon: '🥩', blurb: 'Reverse-sear a ribeye, crispy potatoes, a great red. Candles on, no phones.', duration: '2h 30m', cost: '$60', tags: ['steakhouse', 'cook', 'cooking together', 'red wine', 'candlelit dinners', 'romantic', 'cozy'], checklist: ['Buy a thick ribeye or strip 24h ahead — dry-brine in fridge', 'Reverse-sear: oven low, then ripping-hot pan', 'Make crispy smashed potatoes alongside', 'Open the red 30 min before plating'], audience: 'masc' },
+    { id: 'bw_m4', title: 'Bourbon tasting on the couch — 4 pours', icon: '🥃', blurb: 'Four bourbons, scoring card, jazz vinyl in the background.', duration: '2h', cost: '$50', tags: ['bourbon', 'whiskey tastings', 'live jazz', 'vinyl shops', 'cozy', 'cocktails'], checklist: ['Pick 4 bourbons of different ages / proofs', 'Print a scoring card (nose, palate, finish)', 'Pour 0.5 oz each — small + sip slow', 'Queue a jazz record for the room'], audience: 'masc' },
+    { id: 'bw_m5', title: 'Pickup basketball + smoothies', icon: '🏀', blurb: 'Run a few games at the local court, smoothies after.', duration: '2h', cost: '$15', tags: ['nba games', 'sports bars', 'outdoors', 'playful', 'adventurous'], checklist: ['Check the court hours + bring a real ball', 'Bring water, towels, a wristband', 'Stretch first — pulled hammies are real', 'Smoothie or shake stop on the way home'], audience: 'masc' },
+    { id: 'bw_m6', title: 'Disc golf + craft beers', icon: '🥏', blurb: '9 holes at a wooded course, a 6-pack between you and the ride home.', duration: '3h', cost: '$30', tags: ['disc golf', 'craft beer', 'pilsner', 'outdoors', 'playful', 'spontaneous'], checklist: ['Pack 3-4 discs + a frisbee bag', 'Bring water + bug spray', 'Pick up a 4-pack to share at the course', 'Take photos of weird trees + lost-disc fails'], audience: 'masc' },
+    { id: 'bw_m7', title: 'Pizza + UFC fight night at home', icon: '🥊', blurb: 'Order the main-card stream, two pizzas, two beers each.', duration: '4h', cost: '$70', tags: ['pizza', 'homemade pizza', 'ufc/mma', 'watch parties', 'craft beer', 'cozy', 'quiet nights in'], checklist: ['Order the PPV / stream the day before', 'Pre-order or make 2 pizzas ready by main card', 'Stock 2 beers each + sparkling water', 'Have a clean spot for the post-fight breakdown'], audience: 'masc' },
+    { id: 'bw_m8', title: 'Smash burger + vinyl shop crawl', icon: '🍔', blurb: 'Smash burgers at the spot, two record stores, end with espresso.', duration: '3h', cost: '$60', tags: ['smash burgers', 'burgers', 'vinyl shops', 'live music', 'curious', 'slow'], checklist: ['Pick a top smash-burger spot — go off-peak', 'Map two record stores walking distance', 'Set a small budget — one record each', 'Espresso stop to wrap'], audience: 'masc' },
+    { id: 'bw_m9', title: 'Saturday gym session + protein brunch', icon: '🏋️', blurb: 'Lift together for an hour, brunch at the diner with the big plate.', duration: '3h', cost: '$30', tags: ['workout gear', 'diner breakfast', 'gym rat', 'slow mornings', 'cooking together'], checklist: ['Pick a session — push, pull, or full-body', 'Pack water + a shaker bottle', 'Reserve or arrive early at the diner', 'Order something protein-heavy + share fries'], audience: 'masc' },
+    { id: 'bw_m10', title: 'Ramen + retro arcade bar', icon: '👾', blurb: 'Two bowls of ramen, then quarters at the arcade bar across the street.', duration: '3h', cost: '$70', tags: ['ramen', 'retro arcade bar', 'arcade', 'pinball', 'playful', 'adventurous'], checklist: ['Go off-peak to skip the ramen line', 'Bring tokens / load a card for the arcade', 'Pick a fighter or pinball table you both know', 'Set a silly tournament bet'], audience: 'masc' },
+    { id: 'bw_m11', title: 'Espresso project — pull, taste, dial', icon: '☕', blurb: 'Buy two beans, pull shots side-by-side, score them on a card.', duration: '2h', cost: '$30', tags: ['espresso', 'pour over', 'cooking together', 'slow mornings', 'curious', 'hands-on'], checklist: ['Pick up two single-origin bags', 'Print a scoring card (sweetness, body, finish)', 'Dial in 18g in / 36g out as a baseline', 'Pick a winner + use it for the week'], audience: 'masc' },
+    { id: 'bw_m12', title: 'Hike a real trail + tailgate sandwiches', icon: '🥾', blurb: '3-5 mile trail with a view, sandwiches eaten on the tailgate.', duration: '4h', cost: '$25', tags: ['hiking', 'outdoors', 'nature-forward', 'picnic', 'adventurous'], checklist: ['Pick a 3-5 mile trail with elevation', 'Pack water, electrolytes, sandwiches', 'Wear real boots — not running shoes', 'Take a tailgate photo at the trailhead'], audience: 'masc' },
+    { id: 'bw_m13', title: 'Garage day — wash + detail the car', icon: '🚙', blurb: 'Hand wash, clay bar, vacuum, and a cold beer at the end.', duration: '3h', cost: '$30', tags: ['cars & coffee', 'detail shop visits', 'craft beer', 'hands-on', 'slow', 'cooking together'], checklist: ['Stock 2-bucket wash kit + microfibers', 'Park in the shade — never wash in the sun', 'Vacuum + clean the interior glass last', 'Crack a beer on the tailgate when done'], audience: 'masc' },
+    { id: 'bw_m14', title: 'Pickleball + post-game beers', icon: '🎾', blurb: 'Reserve a court for an hour, bar nearby for cold ones after.', duration: '2h 30m', cost: '$30', tags: ['pickleball', 'tennis', 'sports bars', 'craft beer', 'playful', 'outdoors'], checklist: ['Reserve a court for an hour', 'Bring water + a real paddle (not the plastic one)', 'Map a sports bar walking distance', 'Set the post-game scorecard rule'], audience: 'masc' },
+  ],
+  small: [
+    { id: 'sm_m1', title: 'Cold beer in the freezer for when he gets home', icon: '🍺', duration: '5 min', cost: 'Free', tags: ['craft beer', 'pilsner', 'acts of service', 'cozy', 'thoughtful'], audience: 'masc' },
+    { id: 'sm_m2', title: 'Pour him a bourbon, neat', icon: '🥃', duration: '2 min', cost: 'Free', tags: ['bourbon', 'cocktails', 'acts of service', 'cozy', 'romantic'], audience: 'masc' },
+    { id: 'sm_m3', title: 'Smash burger on the table when he walks in', icon: '🍔', duration: '30 min', cost: '$15', tags: ['smash burgers', 'burgers', 'cook', 'acts of service', 'cozy'], audience: 'masc' },
+    { id: 'sm_m4', title: 'Wings + sauces ready for game night', icon: '🍗', duration: '40 min', cost: '$22', tags: ['wings night', 'hot wings', 'sports bars', 'watch parties', 'cook', 'cozy'], audience: 'masc' },
+    { id: 'sm_m5', title: 'Brisket sandwich plated for lunch', icon: '🥩', duration: '15 min', cost: '$12', tags: ['southern bbq', 'brisket', 'texas bbq', 'cook', 'acts of service'], audience: 'masc' },
+    { id: 'sm_m6', title: 'Espresso pulled exactly his way', icon: '☕', duration: '5 min', cost: 'Free', tags: ['espresso', 'pour over', 'slow mornings', 'acts of service', 'thoughtful'], audience: 'masc' },
+    { id: 'sm_m7', title: 'Diner-style breakfast, big plate', icon: '🍳', duration: '20 min', cost: '$8', tags: ['diner breakfast', 'cook', 'slow mornings', 'acts of service', 'cozy'], audience: 'masc' },
+    { id: 'sm_m8', title: 'His jersey washed + folded for game day', icon: '🏈', duration: '5 min', cost: 'Free', tags: ['nfl games', 'nba games', 'watch parties', 'acts of service', 'thoughtful'], audience: 'masc' },
+    { id: 'sm_m9', title: 'Game queued + couch fluffed before kick-off', icon: '📺', duration: '5 min', cost: 'Free', tags: ['watch parties', 'sports bars', 'nfl games', 'cozy', 'thoughtful', 'acts of service'], audience: 'masc' },
+    { id: 'sm_m10', title: 'Cold sparkling water in his car cup holder', icon: '💧', duration: '1 min', cost: 'Free', tags: ['acts of service', 'thoughtful', 'cars & coffee'], audience: 'masc' },
+    { id: 'sm_m11', title: 'Detail wipe + air freshener for his car', icon: '🚗', duration: '15 min', cost: '$6', tags: ['cars & coffee', 'detail shop visits', 'acts of service', 'thoughtful'], audience: 'masc' },
+    { id: 'sm_m12', title: 'Razor + aftershave restocked', icon: '🪒', duration: '10 min', cost: '$15', tags: ['aftershave', "men's skincare", 'acts of service', 'thoughtful', 'gifts'], audience: 'masc' },
+    { id: 'sm_m13', title: 'Beard oil + comb on the bathroom shelf', icon: '🧔', duration: '5 min', cost: '$14', tags: ['beard oil', 'beard balm', "men's skincare", 'gifts', 'thoughtful'], audience: 'masc' },
+    { id: 'sm_m14', title: "Cologne sample he'd love, in his drawer", icon: '🌲', duration: '10 min', cost: '$8', tags: ['cologne', 'gifts', 'thoughtful', 'minimal'], audience: 'masc' },
+    { id: 'sm_m15', title: 'Sneakers cleaned with a brush + cleaner', icon: '👟', duration: '15 min', cost: 'Free', tags: ['jordans', 'air force 1s', 'sneakers & gear', 'sneakerhead', 'acts of service', 'thoughtful'], audience: 'masc' },
+    { id: 'sm_m16', title: 'New pair of crew socks rolled in his drawer', icon: '🧦', duration: '3 min', cost: '$10', tags: ['gifts', 'playful', 'thoughtful'], audience: 'masc' },
+    { id: 'sm_m17', title: 'Hoodie warm out of the dryer', icon: '🧥', duration: '5 min', cost: 'Free', tags: ['hoodies', 'cozy', 'acts of service', 'thoughtful', 'physical touch'], audience: 'masc' },
+    { id: 'sm_m18', title: 'Pre-game playlist queued in the car', icon: '🎶', duration: '3 min', cost: 'Free', tags: ['live music', 'cars & coffee', 'thoughtful', 'playful', 'acts of service'], audience: 'masc' },
+    { id: 'sm_m19', title: 'Vinyl pulled and set on the turntable', icon: '🎛️', duration: '2 min', cost: 'Free', tags: ['vinyl shops', 'live music', 'turntable', 'cozy', 'romantic'], audience: 'masc' },
+    { id: 'sm_m20', title: 'Cigar + lighter on the porch table', icon: '🚬', duration: '3 min', cost: '$12', tags: ['cigar lounge', 'bourbon', 'cozy', 'romantic', 'thoughtful'], audience: 'masc' },
+    { id: 'sm_m21', title: 'Chef knife stropped + back in the block', icon: '🔪', duration: '5 min', cost: 'Free', tags: ['chef knife', 'whetstone', 'cooking together', 'acts of service', 'thoughtful'], audience: 'masc' },
+    { id: 'sm_m22', title: 'Cast iron seasoned + on the stove', icon: '🍳', duration: '15 min', cost: 'Free', tags: ['cast iron pan', 'cook', 'acts of service', 'thoughtful'], audience: 'masc' },
+    { id: 'sm_m23', title: 'Hot sauce flight on the fridge door', icon: '🌶️', duration: '10 min', cost: '$18', tags: ['hot sauce flight', 'wings night', 'gifts', 'playful', 'thoughtful'], audience: 'masc' },
+    { id: 'sm_m24', title: 'Jerky pack tucked in his work bag', icon: '🥓', duration: '2 min', cost: '$6', tags: ['jerky box', 'gifts', 'thoughtful', 'playful'], audience: 'masc' },
+    { id: 'sm_m25', title: 'A pull-up bar in the doorway, ready to go', icon: '💪', duration: '15 min', cost: '$30', tags: ['pull-up bar', 'workout gear', 'gym rat', 'gifts', 'thoughtful'], audience: 'masc' },
+    { id: 'sm_m26', title: 'Foam roller laid by the TV', icon: '🧘‍♂️', duration: '2 min', cost: 'Free', tags: ['foam roller', 'workout gear', 'acts of service', 'thoughtful'], audience: 'masc' },
+    { id: 'sm_m27', title: 'Watch wound + on the dresser', icon: '⌚', duration: '3 min', cost: 'Free', tags: ['mechanical watch', 'watches & edc', 'acts of service', 'thoughtful', 'minimal'], audience: 'masc' },
+    { id: 'sm_m28', title: 'Polish his leather wallet + watch strap', icon: '💼', duration: '15 min', cost: 'Free', tags: ['leather wallet', 'mechanical watch', 'watches & edc', 'acts of service', 'thoughtful'], audience: 'masc' },
+    { id: 'sm_m29', title: 'Zippo refilled, on his desk', icon: '🔥', duration: '5 min', cost: '$2', tags: ['engraved zippo', 'cigar lounge', 'acts of service', 'thoughtful'], audience: 'masc' },
+    { id: 'sm_m30', title: 'Ticket stub framed on his shelf', icon: '🎫', duration: '15 min', cost: '$8', tags: ['nfl games', 'nba games', 'live music venue', 'gifts', 'thoughtful', 'romantic'], audience: 'masc' },
+    { id: 'sm_m31', title: 'Hand-rolled cigar + bourbon ready by the firepit', icon: '🪵', duration: '10 min', cost: '$18', tags: ['cigar lounge', 'bourbon', 'cozy', 'romantic', 'acts of service'], audience: 'masc' },
+    { id: 'sm_m32', title: 'Engraved pocket knife on his keychain', icon: '🔪', duration: '20 min', cost: '$45', tags: ['pocket knife', 'engraved knife', 'gifts', 'thoughtful', 'minimal'], audience: 'masc' },
+    { id: 'sm_m33', title: 'Pre-stretch playlist + foam roller out before his run', icon: '🏃', duration: '3 min', cost: 'Free', tags: ['workout gear', 'foam roller', 'gym rat', 'acts of service', 'thoughtful'], audience: 'masc' },
+    { id: 'sm_m34', title: 'Two beers in pint glasses, frosted', icon: '🍻', duration: '5 min', cost: 'Free', tags: ['craft beer', 'pilsner', 'stout', 'cozy', 'acts of service', 'romantic'], audience: 'masc' },
+    { id: 'sm_m35', title: 'Stock the fridge with his favorite IPA', icon: '🍺', duration: '20 min', cost: '$18', tags: ['ipa', 'craft beer', 'gifts', 'acts of service', 'thoughtful'], audience: 'masc' },
+    { id: 'sm_m36', title: "Print his fantasy team's standings on the fridge", icon: '📊', duration: '10 min', cost: 'Free', tags: ['fantasy football', 'nfl games', 'playful', 'thoughtful'], audience: 'masc' },
+    { id: 'sm_m37', title: 'Buy a single record he\'s mentioned', icon: '💿', duration: '15 min', cost: '$28', tags: ['vinyl shops', 'live music', 'gifts', 'thoughtful', 'romantic'], audience: 'masc' },
+    { id: 'sm_m38', title: 'Pre-warm the smoker before he gets home', icon: '🔥', duration: '20 min', cost: 'Free', tags: ['southern bbq', 'brisket', 'acts of service', 'cooking together', 'thoughtful'], audience: 'masc' },
+    { id: 'sm_m39', title: 'Set a quiet evening — game on, phones away', icon: '🤫', duration: '5 min', cost: 'Free', tags: ['watch parties', 'cozy', 'quiet nights in', 'thoughtful', 'physical touch'], audience: 'masc' },
+    { id: 'sm_m40', title: 'Hot wings + cold sparkling water on the couch', icon: '🌶️', duration: '20 min', cost: '$14', tags: ['hot wings', 'wings night', 'cook', 'cozy', 'acts of service'], audience: 'masc' },
+  ],
+};
+
+// Curated subset of small gestures that lean clearly feminine. Filtered out
+// when partnerKind === 'boyfriend' so the masc pool isn't full of "warm her
+// robe" suggestions.
+const FEM_ONLY_SMALL_IDS = new Set([
+  'sm_3', 'sm_29', 'sm_45', 'sm_47', 'sm_49', 'sm_60', 'sm_61', 'sm_62',
+  'sm_66', 'sm_67', 'sm_81', 'sm_98', 'sm_99', 'sm_100', 'sm_101', 'sm_102',
+  'sm_103', 'sm_104', 'sm_143', 'sm_145', 'sm_146', 'sm_147', 'sm_154', 'sm_156',
+  'sm_157', 'sm_158', 'sm_159', 'sm_188',
+]);
+const FEM_ONLY_BIG_IDS = new Set([
+  'bd_26', 'bd_33', 'bd_41', 'bd_42', 'bd_50', 'bd_54',
+]);
+const FEM_ONLY_BIWEEKLY_IDS = new Set([
+  'bw_26', 'bw_38', 'bw_40', 'bw_42', 'bw_45',
+]);
+
+export function ideasFor(partnerKind = 'girlfriend') {
+  if (partnerKind === 'boyfriend') {
+    return {
+      big: [
+        ...SEED_IDEAS.big.filter(i => !FEM_ONLY_BIG_IDS.has(i.id)),
+        ...MASC_IDEAS.big,
+      ],
+      biweekly: [
+        ...SEED_IDEAS.biweekly.filter(i => !FEM_ONLY_BIWEEKLY_IDS.has(i.id)),
+        ...MASC_IDEAS.biweekly,
+      ],
+      small: [
+        ...SEED_IDEAS.small.filter(i => !FEM_ONLY_SMALL_IDS.has(i.id)),
+        ...MASC_IDEAS.small,
+      ],
+    };
+  }
+  // girlfriend (default): keep the original pool unchanged.
+  return SEED_IDEAS;
+}
+

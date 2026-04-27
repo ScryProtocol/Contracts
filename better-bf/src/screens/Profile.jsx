@@ -1,4 +1,4 @@
-// Her profile. Edit likes/dislikes/loves per category, see love languages,
+// Partner profile. Edit likes/dislikes/loves per category, see love languages,
 // and access special-event planning (birthday / anniversary) for year-round
 // access — the Home countdown card only shows when the date is within 90
 // days, so this is the way in for longer-lead planning.
@@ -8,12 +8,14 @@ import { useTheme } from '../theme.js';
 import { PRESETS, LOVE_LANGUAGES, getAllOptions, getRenderGroups } from '../data/presets.js';
 import { fmtDate, parseDate } from '../lib/dates.js';
 import { getUpcomingSpecials, specialCompletionId, specialLabel } from '../lib/specials.js';
+import { pronouns } from '../lib/pronouns.js';
 import {
   Btn, Chip, PartnerAvatar, Heart, MiniBtn, inputStyle,
 } from '../components/primitives.jsx';
 
 export function Profile({ state, setState, go }) {
   const theme = useTheme();
+  const p = pronouns(state.profile);
   const [active, setActive] = useState('Food');
   const [editing, setEditing] = useState(false);
   const cur = state.profile.categories[active] || { loves: [], likes: [], dislikes: [] };
@@ -76,7 +78,7 @@ export function Profile({ state, setState, go }) {
       <div style={{ padding: '30px 18px 0', position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', gap: 14 }}>
         <PartnerAvatar size={72} name={state.profile.partnerName}/>
         <div style={{ flex: 1 }}>
-          <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8 }}>Her profile</div>
+          <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8 }}>{p.possCap} profile</div>
           <h1 style={{ fontFamily: 'serif',fontWeight: 800, fontSize: 28, color: theme.plum, margin: '2px 0 3px', lineHeight: 1 }}>{state.profile.partnerName || '—'}</h1>
           <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, fontWeight: 600 }}>
             🎂 {birthdayStr} · 💞 {anniversaryStr}
@@ -98,7 +100,7 @@ export function Profile({ state, setState, go }) {
         </div>
       </div>
 
-      {/* Bio — the freeform "about her" used for AI-generated ideas */}
+      {/* Bio — the freeform "about partner" used for AI-generated ideas */}
       <BioEditor state={state} setState={setState}/>
 
       {state.profile.loveLanguages?.length > 0 && (
@@ -138,7 +140,7 @@ export function Profile({ state, setState, go }) {
                       <div style={{ fontSize: 22 }}>{evt.kind === 'birthday' ? '🎂' : evt.kind === 'valentines' ? '🌹' : '💝'}</div>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontFamily: 'Nunito', fontSize: 13.5, fontWeight: 800, color: theme.plum, lineHeight: 1.2 }}>
-                          {specialLabel(evt, state.profile.partnerName)}
+                          {specialLabel(evt, state.profile.partnerName, state.profile)}
                         </div>
                         <div style={{ fontFamily: 'Nunito', fontSize: 11.5, color: theme.plumLight, fontWeight: 600, marginTop: 1 }}>
                           {fmtDate(evt.date)} · {evt.daysUntil === 0 ? 'today' : evt.daysUntil === 1 ? '1 day' : `${evt.daysUntil} days`}
@@ -189,7 +191,7 @@ export function Profile({ state, setState, go }) {
 
       <div style={{ padding: '8px 18px 0', position: 'relative', zIndex: 2 }}>
         <div style={{ background: theme.card, borderRadius: 18, padding: 14, border: `2px dashed ${theme.coral}` }}>
-          <div style={{ fontFamily: 'Nunito', fontSize: 12, fontWeight: 800, color: theme.plumLight, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 8 }}>Add to her {active}</div>
+          <div style={{ fontFamily: 'Nunito', fontSize: 12, fontWeight: 800, color: theme.plumLight, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 8 }}>Add to {p.poss} {active}</div>
           <input value={newItem} onChange={e => setNewItem(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && addItem()}
             placeholder="e.g. orchids, climbing gym…"
@@ -312,6 +314,7 @@ function PresetGroup({ group, current, toggle, theme, isCustomGroup, onRemove })
 // expanded. Saves on blur (no explicit save button — fewer taps).
 function BioEditor({ state, setState }) {
   const theme = useTheme();
+  const p = pronouns(state.profile);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(state.profile.bio || '');
   const bio = state.profile.bio || '';
@@ -327,7 +330,7 @@ function BioEditor({ state, setState }) {
       <div style={{ background: theme.card, borderRadius: 18, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
           <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8 }}>
-            Her bio <span style={{ color: theme.coral }}>· powers AI suggestions</span>
+            {p.possCap} bio <span style={{ color: theme.coral }}>· powers AI suggestions</span>
           </div>
           <div onClick={() => setOpen(o => !o)} style={{
             fontFamily: 'Nunito', fontSize: 11, fontWeight: 800, color: theme.coral, cursor: 'pointer',
@@ -339,7 +342,7 @@ function BioEditor({ state, setState }) {
           preview
             ? <div style={{ fontFamily: '"Caveat", cursive', fontSize: 16, color: theme.plum, lineHeight: 1.3 }}>"{preview}"</div>
             : <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, fontStyle: 'italic' }}>
-                No bio yet. Add 2-3 sentences about her and the relationship to get AI-generated idea suggestions.
+                No bio yet. Add 2-3 sentences about {p.obj} and the relationship to get AI-generated idea suggestions.
               </div>
         )}
         {open && (
@@ -348,7 +351,7 @@ function BioEditor({ state, setState }) {
               value={draft}
               onChange={e => setDraft(e.target.value.slice(0, 2000))}
               onBlur={save}
-              placeholder="How you met, her personality, inside jokes, anything that makes the relationship yours…"
+              placeholder={`How you met, ${p.poss} personality, inside jokes, anything that makes the relationship yours…`}
               style={{
                 width: '100%', minHeight: 140, resize: 'vertical',
                 background: theme.cream, border: 'none', borderRadius: 12,

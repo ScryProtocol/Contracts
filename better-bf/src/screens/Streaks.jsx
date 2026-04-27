@@ -54,10 +54,7 @@ export function Streaks({ state, go }) {
 
       <div className="bf-rise-1" style={{ padding: '16px 18px 0', position: 'relative', zIndex: 2 }}>
         <div style={{
-          background:
-            `radial-gradient(circle at 18% 12%, ${theme.coral}66 0%, transparent 45%), ` +
-            `radial-gradient(circle at 90% 100%, ${theme.butter}33 0%, transparent 50%), ` +
-            `linear-gradient(160deg, ${theme.plumBg} 0%, ${theme.inkBg} 100%)`,
+          background: theme.primary,
           borderRadius: 26, padding: 20, color: '#fff', position: 'relative', overflow: 'hidden',
           boxShadow:
             `0 6px 0 ${theme.inkBg}, ` +
@@ -74,7 +71,7 @@ export function Streaks({ state, go }) {
             <div>
               <div style={{
                 fontFamily: '"DM Serif Display", serif', fontSize: 44, lineHeight: 1,
-                color: theme.butter,
+                color: theme.cream,
                 textShadow: '0 2px 14px rgba(255,216,138,0.35)',
               }}>{weeks}</div>
               <div style={{

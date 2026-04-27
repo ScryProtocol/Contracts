@@ -4,19 +4,22 @@
 // a 🚫 button to blacklist. "Browse all" falls through to IdeasScreen.
 
 import { useTheme } from '../theme.js';
-import { SEED_IDEAS } from '../data/ideas.js';
+import { ideasFor } from '../data/ideas.js';
 import { rankIdeas, flattenProfile } from '../lib/scoring.js';
 import { ideaById } from '../lib/schedule.js';
 import { DEFAULT_BUDGET } from '../lib/budget.js';
+import { pronouns } from '../lib/pronouns.js';
 import { Blob, Btn, BackBtn } from '../components/primitives.jsx';
 
 export function SwapPicker({ state, setState, go, scope, currentIdeaId, swapId, bigId }) {
   const theme = useTheme();
   const { profile, customIdeas, blacklist = [] } = state;
+  const p = pronouns(profile);
   const budgetId = state.settings?.budget || DEFAULT_BUDGET;
 
+  const baseIdeas = ideasFor(profile?.partnerKind);
   const pool = [
-    ...(scope === 'big' ? SEED_IDEAS.big : scope === 'biweekly' ? SEED_IDEAS.biweekly : SEED_IDEAS.small),
+    ...(scope === 'big' ? baseIdeas.big : scope === 'biweekly' ? baseIdeas.biweekly : baseIdeas.small),
     ...(customIdeas[scope] || []),
   ];
 
@@ -108,7 +111,7 @@ export function SwapPicker({ state, setState, go, scope, currentIdeaId, swapId, 
       {/* Top 5 picks */}
       <div style={{ padding: '16px 18px 0', position: 'relative', zIndex: 2 }}>
         <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum, margin: '0 0 8px' }}>
-          Top 5 matches for <span style={{ fontStyle: 'italic', color: theme.coral }}>{profile.partnerName || 'her'}</span>
+          Top 5 matches for <span style={{ fontStyle: 'italic', color: theme.coral }}>{profile.partnerName || p.obj}</span>
         </h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {ranked.length === 0 ? (
@@ -116,7 +119,7 @@ export function SwapPicker({ state, setState, go, scope, currentIdeaId, swapId, 
               <div style={{ fontSize: 30, marginBottom: 4 }}>🤔</div>
               <div style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plum, fontWeight: 700, marginBottom: 6 }}>No alternatives matched</div>
               <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, marginBottom: 10, lineHeight: 1.4 }}>
-                You may have blacklisted too many, or her loves don't match the {scopeLabel} pool yet.
+                You may have blacklisted too many, or {p.poss} loves don't match the {scopeLabel} pool yet.
               </div>
               <Btn size="sm" onClick={goBrowseAll}>Browse all →</Btn>
             </div>

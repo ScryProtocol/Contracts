@@ -9,6 +9,7 @@
 
 import { flattenProfile } from './scoring.js';
 import { getCadence } from './cadence.js';
+import { pronouns } from './pronouns.js';
 
 const DEFAULT_ANTHROPIC_MODEL = 'claude-opus-4-7';
 const DEFAULT_OPENAI_MODEL = 'gpt-5.4';
@@ -155,20 +156,21 @@ async function requestAIText({ prompt, maxTokens, provider, model, fetchFn = glo
 function buildPrompt({ bio, profile, scope, budget }) {
   const { loves, likes, dislikes } = flattenProfile(profile);
   const ll = profile?.loveLanguages || [];
-  const partnerName = profile?.partnerName || 'her';
+  const p = pronouns(profile);
+  const partnerName = profile?.partnerName || p.obj;
 
   const scopeHint = scope === 'big'      ? 'big date — monthly highlight, 3-5 hours'
                   : scope === 'biweekly' ? 'biweekly date — ~2-3 hours'
                   :                        'small gesture — 5-30 minutes';
 
-  return `You are helping someone plan thoughtful dates and gestures for their partner, ${partnerName}. Based on this bio and profile, suggest 3 fresh, specific ${scopeHint} ideas. Ground each one in details from the bio, likes, dislikes — avoid generic suggestions.
+  return `You are helping someone plan thoughtful dates and gestures for their ${p.partner}, ${partnerName}. Based on this bio and profile, suggest 3 fresh, specific ${scopeHint} ideas. Ground each one in details from the bio, likes, dislikes — avoid generic suggestions.
 
 Bio:
 ${bio || '(none provided)'}
 
-She loves: ${loves.join(', ') || '(none listed)'}
-She likes: ${likes.join(', ') || '(none listed)'}
-She dislikes: ${dislikes.join(', ') || '(none listed)'}
+${p.subjCap} loves: ${loves.join(', ') || '(none listed)'}
+${p.subjCap} likes: ${likes.join(', ') || '(none listed)'}
+${p.subjCap} dislikes: ${dislikes.join(', ') || '(none listed)'}
 Love languages: ${ll.join(', ') || '(none listed)'}
 
 Scope: ${scopeHint}
@@ -183,10 +185,10 @@ Return ONLY valid JSON in this exact shape, no markdown, no backticks, no preamb
 Rules:
 - 3 ideas, always
 - Each idea must reference something specific from the bio or likes if possible
-- Tags should match her stated loves/likes where possible, plus 1-2 from the bio
+- Tags should match ${p.poss} stated loves/likes where possible, plus 1-2 from the bio
 - Cost format: "$40", "$40-80", or "Free"
 - Icon: single emoji, fits the idea
-- Avoid anything in her dislikes list`;
+- Avoid anything in ${p.poss} dislikes list`;
 }
 
 // Strip potential ```json fences and whitespace, then JSON.parse. Returns null on failure.
@@ -246,30 +248,31 @@ export async function generateAIIdeas({ bio, profile, scope, budget, provider, m
 
 // ─── Whole-month plan generator ──────────────────────────────────────────
 // One Claude call produces every idea the next 4 weeks need, all custom-
-// authored to her bio: 3 big-date options, 3 biweekly options (user picks
-// one per slot), enough small-gesture ideas to cover the cadence, and 3
-// options for any special event landing in the window.
+// authored to the partner's bio: 3 big-date options, 3 biweekly options
+// (user picks one per slot), enough small-gesture ideas to cover the
+// cadence, and 3 options for any special event landing in the window.
 //
 // Returns { plan, error }. Plan shape:
 //   { big: [3], biweekly: [3], small: [N], specials: { [eventId]: [3] } }
 function buildPlanPrompt({ profile, budget, smallCadence, specials }) {
   const { loves, likes, dislikes } = flattenProfile(profile);
   const ll = profile?.loveLanguages || [];
-  const partnerName = profile?.partnerName || 'her';
+  const p = pronouns(profile);
+  const partnerName = profile?.partnerName || p.obj;
   const cadence = getCadence(smallCadence);
   const smallCount = cadence.perWeek * 4;
   const specialBlock = specials.length === 0 ? '(none)' : specials.map(s =>
     `- "${s.id}" (${s.kind}, in ${s.daysUntil} days)`
   ).join('\n');
 
-  return `You are planning a thoughtful 4-week stretch of dates and gestures for ${partnerName}. Author every idea fresh, grounded in details from the bio and likes — avoid generic suggestions and avoid anything in her dislikes.
+  return `You are planning a thoughtful 4-week stretch of dates and gestures for ${partnerName}. Author every idea fresh, grounded in details from the bio and likes — avoid generic suggestions and avoid anything in ${p.poss} dislikes.
 
 Bio:
 ${profile?.bio || '(none provided)'}
 
-She loves: ${loves.join(', ') || '(none listed)'}
-She likes: ${likes.join(', ') || '(none listed)'}
-She dislikes: ${dislikes.join(', ') || '(none listed)'}
+${p.subjCap} loves: ${loves.join(', ') || '(none listed)'}
+${p.subjCap} likes: ${likes.join(', ') || '(none listed)'}
+${p.subjCap} dislikes: ${dislikes.join(', ') || '(none listed)'}
 Love languages: ${ll.join(', ') || '(none listed)'}
 
 Budget: ${budget} (tight ≈ frugal, moderate ≈ normal, relaxed ≈ comfortable, unlimited ≈ no cap)
@@ -290,12 +293,12 @@ Rules:
 - biweekly: ~2-3h options, every-other-week date energy
 - small: 1-10 min gestures (note, coffee, flower, playlist, foot rub) — vary the modes
 - specials: tailor to ${partnerName}'s ${specials.map(s => s.kind).join(' / ') || 'special'} — bigger gestures, longer prep
-- Checklist (big/biweekly/special only): 4-6 short, concrete prep items specific to THIS idea — booking, shopping, timing, atmosphere, gifts. No filler like "confirm with her". Specials get 5-6 items (more prep), biweekly gets 3-4.
-- Each idea must reference a specific detail from her bio or likes when possible
-- Tags should match her loves/likes
+- Checklist (big/biweekly/special only): 4-6 short, concrete prep items specific to THIS idea — booking, shopping, timing, atmosphere, gifts. No filler like "confirm with ${p.obj}". Specials get 5-6 items (more prep), biweekly gets 3-4.
+- Each idea must reference a specific detail from ${p.poss} bio or likes when possible
+- Tags should match ${p.poss} loves/likes
 - Cost format: "$40", "$40-80", or "Free"
 - Icon: single emoji
-- Avoid anything in her dislikes`;
+- Avoid anything in ${p.poss} dislikes`;
 }
 
 function safeParsePlan(raw) {

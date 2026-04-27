@@ -6,9 +6,10 @@
 
 import { useState, useMemo } from 'react';
 import { useTheme } from '../theme.js';
-import { SPECIAL_IDEAS } from '../data/specialIdeas.js';
+import { specialIdeasFor } from '../data/specialIdeas.js';
 import { rankIdeas, flattenProfile } from '../lib/scoring.js';
 import { ideaById } from '../lib/schedule.js';
+import { pronouns } from '../lib/pronouns.js';
 import { fmtDate, fmtDayShort } from '../lib/dates.js';
 import {
   getUpcomingSpecials, specialCompletionId, specialLabel, specialPrepChecklist,
@@ -20,15 +21,14 @@ import {
 export function SpecialEventScreen({ state, setState, go, eventId, kind }) {
   const theme = useTheme();
   const { profile, specialPlans = {} } = state;
+  const p = pronouns(profile);
 
   // Recompute current upcoming event for this kind
   const upcoming = getUpcomingSpecials(profile);
   const evt = upcoming.find(e => e.id === eventId) || upcoming.find(e => e.kind === kind) || null;
 
   const plan = (evt && specialPlans[evt.id]) || null;
-  const pool = kind === 'birthday' ? SPECIAL_IDEAS.birthday
-             : kind === 'anniversary' ? SPECIAL_IDEAS.anniversary
-             : SPECIAL_IDEAS.valentines;
+  const pool = specialIdeasFor(kind, profile?.partnerKind);
   const blacklist = state.blacklist || [];
   const favorites = state.favorites || [];
   const ranked = useMemo(() => rankIdeas(pool, profile, blacklist, { favorites }), [profile, kind, blacklist.length, favorites.length]);
@@ -49,9 +49,9 @@ export function SpecialEventScreen({ state, setState, go, eventId, kind }) {
           <div style={{ fontSize: 32, marginBottom: 8 }}>🗓️</div>
           <div style={{ fontFamily: 'Nunito', color: theme.plum, fontSize: 14.5, fontWeight: 700, marginBottom: 4 }}>No date set yet</div>
           <div style={{ fontFamily: 'Nunito', color: theme.plumLight, fontSize: 12.5, marginBottom: 14, lineHeight: 1.4 }}>
-            Add her birthday or your anniversary in her profile to get countdowns and special planning.
+            Add {p.poss} birthday or your anniversary in {p.poss} profile to get countdowns and special planning.
           </div>
-          <Btn size="sm" onClick={() => go('profile')}>Edit her profile →</Btn>
+          <Btn size="sm" onClick={() => go('profile')}>Edit {p.poss} profile →</Btn>
         </div>
       </div>
     );
@@ -66,7 +66,7 @@ export function SpecialEventScreen({ state, setState, go, eventId, kind }) {
   };
 
   const pickIdea = (idea) => {
-    const checklist = specialPrepChecklist(idea, evt);
+    const checklist = specialPrepChecklist(idea, evt, profile);
     setPlan({ ideaId: idea.id, checklist, notes: plan?.notes || '', locked: false });
     setMode('plan');
   };
@@ -105,7 +105,7 @@ export function SpecialEventScreen({ state, setState, go, eventId, kind }) {
       memories: [...prev.memories, {
         id: `mem_${Date.now()}`,
         date: fmtDate(new Date()),
-        title: specialLabel(evt, prev.profile?.partnerName),
+        title: specialLabel(evt, prev.profile?.partnerName, prev.profile),
         type: 'special',
         note: (plan?.notes || '').trim() || pickedIdea.title,
         emoji: pickedIdea.icon,
@@ -115,7 +115,7 @@ export function SpecialEventScreen({ state, setState, go, eventId, kind }) {
 
   const accent = kind === 'birthday' ? theme.rose : kind === 'valentines' ? theme.coral : theme.coral;
   const icon = kind === 'birthday' ? '🎂' : kind === 'valentines' ? '🌹' : '💝';
-  const headerLabel = specialLabel(evt, profile.partnerName);
+  const headerLabel = specialLabel(evt, profile.partnerName, profile);
 
   // Header
   const header = (
@@ -124,7 +124,7 @@ export function SpecialEventScreen({ state, setState, go, eventId, kind }) {
         <BackBtn onClick={() => go('home')}/>
         <div style={{ flex: 1 }}>
           <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 1 }}>
-            {kind === 'birthday' ? 'Her birthday' : kind === 'valentines' ? "Valentine's Day" : 'Anniversary'} · {fmtDayShort[evt.date.getDay()]} {fmtDate(evt.date)}
+            {kind === 'birthday' ? `${p.possCap} birthday` : kind === 'valentines' ? "Valentine's Day" : 'Anniversary'} · {fmtDayShort[evt.date.getDay()]} {fmtDate(evt.date)}
           </div>
           <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 24, color: theme.plum, margin: '2px 0 0', lineHeight: 1.1 }}>
             {headerLabel}
@@ -157,7 +157,7 @@ export function SpecialEventScreen({ state, setState, go, eventId, kind }) {
         {header}
         <div style={{ padding: '14px 18px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum, margin: 0 }}>
-            Matched to <span style={{ fontStyle: 'italic', color: theme.coral }}>{profile.partnerName || 'her'}</span>
+            Matched to <span style={{ fontStyle: 'italic', color: theme.coral }}>{profile.partnerName || p.obj}</span>
           </h3>
           <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 700 }}>
             {ranked.length} ideas

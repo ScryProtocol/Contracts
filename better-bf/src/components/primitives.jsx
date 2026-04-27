@@ -205,7 +205,7 @@ export function MiniStat({ n, label }) {
   const theme = useTheme();
   return (
     <div style={{ flex: 1, background: 'rgba(255,255,255,0.12)', borderRadius: 12, padding: '8px 10px' }}>
-      <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 20, lineHeight: 1, color: theme.butter }}>{n}</div>
+      <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 20, lineHeight: 1, color: theme.cream }}>{n}</div>
       <div style={{ fontFamily: 'Nunito', fontSize: 10.5, opacity: 0.75, fontWeight: 700, marginTop: 2 }}>{label}</div>
     </div>
   );

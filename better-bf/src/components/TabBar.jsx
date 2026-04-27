@@ -2,15 +2,17 @@
 // tab" that stays active across any of the idea-browsing screens.
 
 import { useTheme } from '../theme.js';
+import { pronouns } from '../lib/pronouns.js';
 
-export function TabBar({ active, go }) {
+export function TabBar({ active, go, profile }) {
   const theme = useTheme();
+  const p = pronouns(profile);
 
   const tabs = [
     { id: 'home',        icon: '🏠', label: 'Home' },
     { id: 'ideas_small', icon: '✨', label: 'Ideas' },
     { id: 'streaks',     icon: '🔥', label: 'Streaks' },
-    { id: 'profile',     icon: '💘', label: 'Her' },
+    { id: 'profile',     icon: '💘', label: p.objCap },
     { id: 'journal',     icon: '📓', label: 'Journal' },
   ];
 

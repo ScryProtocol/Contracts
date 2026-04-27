@@ -1,12 +1,13 @@
 // Detail + planning view for the monthly big date. Shows hero card, idea
-// blurb, "why she'll love it" matched tags, prep checklist (stored in
-// bigChecklist so swapping preserves the current idea's state), plus the
+// blurb, "why your partner'll love it" matched tags, prep checklist (stored
+// in bigChecklist so swapping preserves the current idea's state), plus the
 // done/undo + swap-idea buttons at the bottom.
 
 import { useTheme } from '../theme.js';
 import { ideaById, defaultChecklist } from '../lib/schedule.js';
 import { flattenProfile } from '../lib/scoring.js';
 import { fmtDate, fmtDayShort, parseDate } from '../lib/dates.js';
+import { pronouns } from '../lib/pronouns.js';
 import {
   Blob, Sparkle, Heart, Btn, BackBtn, Chip, pillStyle, inputStyle,
 } from '../components/primitives.jsx';
@@ -14,6 +15,7 @@ import { EmptyScreen } from '../components/EmptyScreen.jsx';
 
 export function BigDateScreen({ state, setState, go }) {
   const theme = useTheme();
+  const p = pronouns(state.profile);
   const s = state.schedule?.big;
   if (!s) return <EmptyScreen go={go} msg="No big date planned yet."/>;
   const idea = ideaById(s.ideaId, state.customIdeas);
@@ -28,13 +30,13 @@ export function BigDateScreen({ state, setState, go }) {
       return { ...prev, favorites: next };
     });
   };
-  const checks = state.bigChecklist[s.id] || s.checklist || defaultChecklist(idea);
+  const checks = state.bigChecklist[s.id] || s.checklist || defaultChecklist(idea, state.profile);
   const { loves } = flattenProfile(state.profile);
 
   const whyList = idea.tags
     .filter(tag => loves.some(l => l.toLowerCase().includes(tag.toLowerCase()) || tag.toLowerCase().includes(l.toLowerCase())))
     .slice(0, 3)
-    .map(t => `Matches her love: ${loves.find(l => l.toLowerCase().includes(t.toLowerCase()) || t.toLowerCase().includes(l.toLowerCase())) || t}`);
+    .map(t => `Matches ${p.poss} love: ${loves.find(l => l.toLowerCase().includes(t.toLowerCase()) || t.toLowerCase().includes(l.toLowerCase())) || t}`);
   if (whyList.length === 0) {
     whyList.push(...idea.tags.slice(0, 2).map(t => `Has a ${t} element`));
   }
@@ -109,7 +111,7 @@ export function BigDateScreen({ state, setState, go }) {
           <div style={{ display: 'flex', gap: 5, marginTop: 12, flexWrap: 'wrap', alignItems: 'center' }}>
             <Chip>⏱ {idea.duration}</Chip>
             <Chip>💰 {idea.cost}</Chip>
-            {loves.length > 0 && <Chip color={theme.mint}>✨ Matched to her</Chip>}
+            {loves.length > 0 && <Chip color={theme.mint}>✨ Matched to {p.obj}</Chip>}
             <div onClick={toggleFav} title={favored ? 'Unfavorite — stop boosting this idea' : 'Favorite — +20 boost so this pops up more'}
               style={{
                 padding: '4px 10px', borderRadius: 999, cursor: 'pointer',
@@ -131,7 +133,7 @@ export function BigDateScreen({ state, setState, go }) {
 
       <div style={{ padding: '18px 18px 0' }}>
         <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum, margin: '0 0 8px' }}>
-          Why {state.profile.partnerName || 'she'}'ll love it
+          Why {state.profile.partnerName || p.subj}'ll love it
         </h3>
         <div style={{ background: theme.sand, borderRadius: 18, padding: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
           {whyList.map((w, i) => (

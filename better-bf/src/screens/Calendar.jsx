@@ -12,6 +12,7 @@ import { useTheme } from '../theme.js';
 import { ideaById } from '../lib/schedule.js';
 import { dateKey, addDays, startOfWeek, fmtDate, fmtDay3, parseDate } from '../lib/dates.js';
 import { getUpcomingSpecials } from '../lib/specials.js';
+import { pronouns } from '../lib/pronouns.js';
 import { Blob, BackBtn } from '../components/primitives.jsx';
 
 export function Calendar({ state, go, toggleDone }) {
@@ -204,7 +205,7 @@ export function Calendar({ state, go, toggleDone }) {
               </div>
               <div style={{ flex: 1 }}>
                 <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 14, color: theme.plum }}>
-                  {specialTitle(evt, profile.partnerName)}
+                  {specialTitle(evt, profile.partnerName, profile)}
                 </div>
                 <div onClick={() => go('specialEvent', { eventId: evt.id, kind: evt.kind })} style={{
                   fontFamily: 'Nunito', fontSize: 11, color: theme.coralDeep, fontWeight: 800, marginTop: 2, cursor: 'pointer',
@@ -287,8 +288,9 @@ function specialIcon(kind) {
   return '💝';
 }
 
-function specialTitle(evt, partnerName) {
-  if (evt.kind === 'birthday') return `${partnerName || 'Her'}'s birthday`;
+function specialTitle(evt, partnerName, profile) {
+  const p = pronouns(profile);
+  if (evt.kind === 'birthday') return `${partnerName || p.objCap}'s birthday`;
   if (evt.kind === 'valentines') return "Valentine's Day";
   return 'Anniversary';
 }

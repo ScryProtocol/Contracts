@@ -14,6 +14,7 @@ import { useTheme } from '../theme.js';
 import { generateAIPlan } from '../lib/ai.js';
 import { buildScheduleFromPicks, defaultChecklist } from '../lib/schedule.js';
 import { getUpcomingSpecials, specialLabel, specialPrepChecklist } from '../lib/specials.js';
+import { pronouns } from '../lib/pronouns.js';
 import { DEFAULT_BUDGET } from '../lib/budget.js';
 import { DEFAULT_CADENCE } from '../lib/cadence.js';
 import { fmtDate, fmtDayShort } from '../lib/dates.js';
@@ -54,7 +55,8 @@ export function PlanAI({ state, setState, go }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const partnerName = profile?.partnerName || 'her';
+  const p = pronouns(profile);
+  const partnerName = profile?.partnerName || p.obj;
 
   // Required picks: big + 2 biweekly slots + one per special
   const requiredKeys = ['big', 'biweekly0', 'biweekly1', ...specials.map(s => `special_${s.id}`)];
@@ -89,7 +91,7 @@ export function PlanAI({ state, setState, go }) {
         customSm.push(pick);  // stash alongside — specialPlans only needs the id
         newSpecialPlans[s.id] = {
           ideaId: pick.id,
-          checklist: specialPrepChecklist(pick, s),
+          checklist: specialPrepChecklist(pick, s, profile),
           notes: newSpecialPlans[s.id]?.notes || '',
           locked: false,
         };
@@ -119,7 +121,7 @@ export function PlanAI({ state, setState, go }) {
         </div>
       </div>
 
-      {status === 'loading' && <LoadingBlock theme={theme} partnerName={partnerName}/>}
+      {status === 'loading' && <LoadingBlock theme={theme} partnerName={partnerName} p={p}/>}
       {status === 'error' && <ErrorBlock theme={theme} error={error} onRetry={() => go('planAI')}/>}
 
       {status === 'picking' && plan && (
@@ -152,7 +154,7 @@ export function PlanAI({ state, setState, go }) {
             if (opts.length === 0) return null;
             return (
               <SlotPicker key={s.id} theme={theme}
-                label={`${specialLabel(s, partnerName)} · ${fmtDayShort[s.date.getDay()]} ${fmtDate(s.date)}`}
+                label={`${specialLabel(s, partnerName, profile)} · ${fmtDayShort[s.date.getDay()]} ${fmtDate(s.date)}`}
                 emoji={s.kind === 'birthday' ? '🎂' : s.kind === 'valentines' ? '🌹' : '💝'}
                 options={opts} selectedId={picks[`special_${s.id}`]?.id}
                 onSelect={(idea) => setPicks(p => ({ ...p, [`special_${s.id}`]: idea }))}/>
@@ -191,7 +193,7 @@ export function PlanAI({ state, setState, go }) {
   );
 }
 
-function LoadingBlock({ theme, partnerName }) {
+function LoadingBlock({ theme, partnerName, p }) {
   return (
     <div style={{ padding: '40px 18px 0', textAlign: 'center', position: 'relative', zIndex: 2 }}>
       <div style={{ fontSize: 48, marginBottom: 12 }}>🪄</div>
@@ -199,7 +201,7 @@ function LoadingBlock({ theme, partnerName }) {
         Dreaming up 4 custom weeks for {partnerName}…
       </div>
       <div style={{ fontFamily: 'Nunito', fontSize: 13, color: theme.plumLight, lineHeight: 1.5, maxWidth: 280, margin: '0 auto' }}>
-        Reading her bio, loves, and love languages. You'll get 3 options for each big moment.
+        Reading {p.poss} bio, loves, and love languages. You'll get 3 options for each big moment.
       </div>
       <div style={{ marginTop: 22, display: 'flex', justifyContent: 'center', gap: 6 }}>
         {[0,1,2].map(i => (

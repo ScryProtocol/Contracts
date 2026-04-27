@@ -18,6 +18,8 @@ export const PRESETS = {
           'Mexican', 'Taco trucks', 'Vietnamese pho', 'Dim sum', 'Dumplings', 'Hot pot', 'Izakaya',
           'French bistro', 'Mediterranean', 'Greek', 'Spanish tapas', 'Middle Eastern', 'Peruvian',
           'Soul food', 'Cajun', 'Southern BBQ', 'Pizza night', 'Burgers', 'Poke bowls', 'Banh mi',
+          'Steakhouse', 'BBQ ribs', 'Smash burgers', 'Wings night', 'Brisket', 'Texas BBQ',
+          'Hot wings', 'Diner breakfast',
         ],
       },
       'Sweets & snacks': {
@@ -36,6 +38,8 @@ export const PRESETS = {
           'Natural wine', 'Red wine', 'White wine', 'Champagne', 'Sake', 'Craft beer', 'IPA',
           'Gin & tonic', 'Old fashioned', 'Martini (dirty)', 'Spicy margarita', 'Mezcal', 'Aperol spritz',
           'Mocktails', 'Kombucha',
+          'Bourbon', 'Single-malt scotch', 'Rye whiskey', 'Negroni', 'Manhattan',
+          'Boulevardier', 'Stout', 'Hazy IPA', 'Pilsner',
         ],
       },
       Savory: {
@@ -123,7 +127,33 @@ export const PRESETS = {
           'Bowling', 'Mini golf', 'Arcade', 'Retro arcade bar', 'Pinball',
           'Escape room', 'Board game café', 'Trivia night', 'Ax throwing',
           'Billiards', 'Darts', 'Laser tag', 'Go-karts', 'Batting cages',
-          'Ping pong', 'Pickleball',
+          'Ping pong', 'Pickleball', 'Top golf', 'Disc golf', 'Paintball',
+          'Driving range', 'Shooting range', 'Indoor karting',
+        ],
+      },
+      'Sports & spectator': {
+        emoji: '🏟️',
+        options: [
+          'NBA games', 'NFL games', 'MLB games', 'NHL games', 'MLS games',
+          'College football', 'College basketball', 'F1 races', 'NASCAR',
+          'UFC/MMA', 'Boxing', 'Soccer matches', 'Tailgates',
+          'Sports bars', 'Watch parties', 'Fantasy football',
+        ],
+      },
+      'Cars & motorsports': {
+        emoji: '🚗',
+        options: [
+          'Cars & coffee', 'Auto shows', 'Car museums', 'Track days',
+          'Scenic drives', 'Mountain road runs', 'Classic car shows',
+          'Detail shop visits', 'Rally watching', 'Motorcycle rides',
+        ],
+      },
+      'Beer / whiskey / cigars': {
+        emoji: '🍺',
+        options: [
+          'Brewery tours', 'Craft beer tastings', 'Beer gardens', 'IPA flights',
+          'Whiskey tastings', 'Bourbon trail', 'Scotch tasting', 'Mezcal tasting',
+          'Cigar lounge', 'Speakeasy whiskey bar', 'Distillery tour',
         ],
       },
       'Date staples': {
@@ -140,6 +170,8 @@ export const PRESETS = {
           'Weekend getaways', 'Day trips', 'Camping trips', 'Staycations', 'Bed & breakfasts',
           'City breaks', 'Food tours', 'Wine country', 'Beach trips', 'Ski trips',
           'Theme parks', 'Disney', 'Universal Studios', 'Festivals',
+          'Backpacking trips', 'Fishing trips', 'Hunting trips', 'Whiskey trail trips',
+          'Off-roading weekends', 'Boat / lake trips',
         ],
       },
       'Not into': {
@@ -441,6 +473,40 @@ export const PRESETS = {
           'Candles (bergamot)', 'Candles (vanilla)', 'Candles (sandalwood)', 'Candles (fig)',
           'Bath salts', 'Silk pajamas', 'Robes', 'Silk scrunchies', 'Satin pillowcase',
           'Gua sha', 'Hair oils',
+          'Cologne', 'Beard oil', 'Beard balm', 'Aftershave', 'Razor (DE/safety)',
+          'Men\'s skincare', 'Hair pomade',
+        ],
+      },
+      'Watches & EDC': {
+        emoji: '⌚',
+        options: [
+          'Mechanical watch', 'Dive watch', 'Field watch', 'Vintage watch', 'Apple Watch',
+          'Garmin', 'Leather wallet', 'Card holder', 'Money clip', 'Pocket knife',
+          'Multi-tool', 'Keychain', 'AirTag wallet', 'Sunglasses (Ray-Ban)', 'Sunglasses (Persol)',
+          'Engraved cuff', 'Signet ring', 'Cufflinks', 'Tie bar',
+        ],
+      },
+      'Sneakers & gear': {
+        emoji: '👟',
+        options: [
+          'Jordans', 'Air Force 1s', 'Dunks', 'Yeezys', 'New Balance 990s', 'Sambas',
+          'Hoka runners', 'Salomons', 'Vans', 'Converse',
+          'Hoodies', 'Bomber jacket', 'Leather jacket', 'Flannel shirts',
+          'Carhartt', 'Dickies', 'Patagonia', 'Arc\'teryx',
+          'Sports cap', 'Beanies (men\'s)', 'Cargo pants', 'Workout gear',
+        ],
+      },
+      'Hobby & gear': {
+        emoji: '🎯',
+        options: [
+          'Cast iron pan', 'Chef knife', 'Whetstone', 'Espresso machine', 'Hand grinder',
+          'Whiskey decanter', 'Cocktail kit', 'BBQ smoker', 'Pellet grill', 'Pizza oven',
+          'Dumbbell set', 'Pull-up bar', 'Foam roller', 'Massage gun',
+          'Power drill', 'Toolbox', 'Workbench',
+          'Speakers (KEF/Klipsch)', 'Turntable', 'Hi-fi headphones', 'Studio monitors',
+          'DSLR camera', 'Lens (35mm)', 'Camera bag', 'Drone',
+          'Mountain bike', 'Road bike', 'Surfboard', 'Snowboard', 'Skis',
+          'Fishing rod', 'Tackle box', 'Tent', 'Sleeping bag', 'Cooler (Yeti)',
         ],
       },
       'Home & decor': {
@@ -471,6 +537,8 @@ export const PRESETS = {
           'Handwritten notes', 'Love letters', 'Photo books', 'Scrapbook',
           'Stuffed animals', 'Squishmallows', 'Pop figures', 'Cute stationery',
           'Sticker packs', 'Washi tape',
+          'Custom whiskey glass', 'Engraved zippo', 'Engraved knife',
+          'Custom playing cards', 'Patch jacket', 'Vinyl pressing of "your" song',
         ],
       },
       Edible: {
@@ -478,6 +546,8 @@ export const PRESETS = {
         options: [
           'Artisan chocolate', 'Bean-to-bar chocolate', 'Fruit basket (seasonal)',
           'Matcha kit', 'Tea sampler', 'Bakery box', 'Specialty honey',
+          'Hot sauce flight', 'Jerky box', 'Bourbon flight', 'Single-malt scotch',
+          'Cigar sampler', 'Steak box', 'Coffee bean subscription',
         ],
       },
       'Not into': {
@@ -500,6 +570,9 @@ export const PRESETS = {
       'Quiet nights in', 'Homebody', 'Social butterfly', 'Chaotic good',
       'Dark academia', 'Cottagecore', 'Coastal grandma', 'Clean girl', 'Old money',
       'Y2K', 'Soft girl', 'Tomboy', 'E-girl', 'Goth', 'Indie sleaze',
+      'Outdoorsy', 'Gym rat', 'Gearhead', 'Workshop guy', 'Sneakerhead',
+      'Streetwear', 'Workwear', 'Tech-forward', 'Audiophile',
+      'Foodie / chef-at-home', 'Hands-on tinkerer',
       'Introvert', 'Extrovert', 'Ambivert', 'Early bird', 'Night owl',
       'Big planner', 'Go-with-the-flow',
       // Dislikes

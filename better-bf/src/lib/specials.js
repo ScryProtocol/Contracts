@@ -6,6 +6,7 @@
 // milestones.
 
 import { MS_DAY, parseDate } from './dates.js';
+import { pronouns } from './pronouns.js';
 
 // Returns a Date for the next occurrence of the given ISO date's MM-DD.
 // Returns null for empty / unparseable input.
@@ -74,8 +75,9 @@ export function getUpcomingSpecials(profile) {
   return items;
 }
 
-export function specialLabel(evt, partnerName) {
-  const name = partnerName || 'her';
+export function specialLabel(evt, partnerName, profile) {
+  const p = pronouns(profile);
+  const name = partnerName || p.obj;
   if (evt.kind === 'birthday') {
     if (evt.years && evt.years > 0) return `${name}'s ${ordinal(evt.years)} birthday`;
     return `${name}'s birthday`;
@@ -93,7 +95,8 @@ export function specialCompletionId(eventId) {
 // both title and tags so the items are specific (hotel, cake, letter, etc.)
 // rather than generic reminders. If the idea ships a hand-authored
 // `checklist` (array of strings), use that instead of inferring from tags.
-export function specialPrepChecklist(idea, evt) {
+export function specialPrepChecklist(idea, evt, profile) {
+  const p = pronouns(profile);
   if (Array.isArray(idea?.checklist) && idea.checklist.length > 0) {
     return idea.checklist.map(label => ({ label, done: false }));
   }
@@ -129,7 +132,7 @@ export function specialPrepChecklist(idea, evt) {
 
   if (evt.kind === 'birthday') items.push('Order the cake');
   if (evt.kind === 'anniversary' && !has(/letter|note|photo/))
-    items.push('Write her a note about the year');
+    items.push(`Write ${p.obj} a note about the year`);
 
   // Always-useful closers
   const d = idea?.prepDays || 14;

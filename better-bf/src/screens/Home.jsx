@@ -7,6 +7,7 @@ import { ideaById } from '../lib/schedule.js';
 import { dateKey, addDays, fmtDate, fmtDayShort, fmtDay3, parseDate } from '../lib/dates.js';
 import { computeStreakWeeks } from '../lib/streaks.js';
 import { getUpcomingSpecials, specialCompletionId, specialLabel } from '../lib/specials.js';
+import { pronouns } from '../lib/pronouns.js';
 import {
   Sparkle, Heart, Btn, UserAvatar, pillStyle,
 } from '../components/primitives.jsx';
@@ -14,6 +15,7 @@ import {
 export function Home({ state, go, toggleDone }) {
   const theme = useTheme();
   const { profile, schedule, completions, customIdeas, specialPlans = {}, plannedDates = [] } = state;
+  const p = pronouns(profile);
   const now = new Date(); now.setHours(0,0,0,0);
   const todayKey = dateKey(now);
   const tomorrow = addDays(now, 1);
@@ -121,7 +123,7 @@ export function Home({ state, go, toggleDone }) {
             {greet}{profile.userName ? ` · ${profile.userName}` : ''}
           </div>
           <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 24, color: theme.plum, lineHeight: 1.05, marginTop: 2 }}>
-            Week with <span style={{ fontStyle: 'italic', color: theme.coral }}>{profile.partnerName || 'her'}</span>
+            Week with <span style={{ fontStyle: 'italic', color: theme.coral }}>{profile.partnerName || p.obj}</span>
           </div>
         </div>
         <div onClick={() => go('streaks')}
@@ -167,10 +169,10 @@ export function Home({ state, go, toggleDone }) {
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 1, color: theme.coralDeep }}>
-                {nextSpecial.kind === 'birthday' ? 'Her birthday' : nextSpecial.kind === 'valentines' ? "Valentine's Day" : 'Anniversary'} · {fmtDate(nextSpecial.date)}
+                {nextSpecial.kind === 'birthday' ? `${p.possCap} birthday` : nextSpecial.kind === 'valentines' ? "Valentine's Day" : 'Anniversary'} · {fmtDate(nextSpecial.date)}
               </div>
               <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 20, color: theme.plum, lineHeight: 1.1, margin: '3px 0 2px' }}>
-                {specialLabel(nextSpecial, profile.partnerName)}
+                {specialLabel(nextSpecial, profile.partnerName, profile)}
               </div>
               <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, fontWeight: 600 }}>
                 {nextSpecial.daysUntil === 0 ? 'Today 🎉' :
@@ -251,7 +253,7 @@ export function Home({ state, go, toggleDone }) {
                       Special event today
                     </div>
                     <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 16, color: theme.plum, lineHeight: 1.15, marginTop: 2 }}>
-                      {specialLabel(evt, profile.partnerName)}
+                      {specialLabel(evt, profile.partnerName, profile)}
                     </div>
                     <div style={{ fontFamily: 'Nunito', fontSize: 11.5, color: theme.plumLight, fontWeight: 700, marginTop: 2 }}>
                       {fmtDate(evt.date)} · today
@@ -359,7 +361,7 @@ export function Home({ state, go, toggleDone }) {
                     Special event tomorrow
                   </div>
                   <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 15, color: theme.plum, lineHeight: 1.15, marginTop: 2 }}>
-                    {specialLabel(evt, profile.partnerName)}
+                    {specialLabel(evt, profile.partnerName, profile)}
                   </div>
                 </div>
                 <div style={{ fontSize: 16, color: theme.plumLight }}>›</div>
@@ -495,6 +497,7 @@ export function Home({ state, go, toggleDone }) {
               ? <WeekSpecial key={entry.payload.id} evt={entry.payload}
                   done={!!completions[specialCompletionId(entry.payload.id)]?.done}
                   partnerName={profile.partnerName}
+                  profile={profile}
                   onOpen={() => go('specialEvent', { eventId: entry.payload.id, kind: entry.payload.kind })}/>
               : <WeekItem key={entry.payload.id} item={entry.payload}
                   onOpen={() => openItem(go, entry.payload)}
@@ -680,7 +683,7 @@ function WeekItem({ item, onOpen, onToggle }) {
   );
 }
 
-function WeekSpecial({ evt, done, partnerName, onOpen }) {
+function WeekSpecial({ evt, done, partnerName, profile, onOpen }) {
   const theme = useTheme();
   const d = evt.date;
   return (
@@ -710,7 +713,7 @@ function WeekSpecial({ evt, done, partnerName, onOpen }) {
           lineHeight: 1.25, textDecoration: done ? 'line-through' : 'none',
           opacity: done ? 0.65 : 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
         }}>
-          {specialIcon(evt.kind)} {specialLabel(evt, partnerName)}
+          {specialIcon(evt.kind)} {specialLabel(evt, partnerName, profile)}
         </div>
       </div>
       <div style={{ fontSize: 18, color: theme.plumLight, flexShrink: 0 }}>›</div>

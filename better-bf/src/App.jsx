@@ -460,7 +460,7 @@ export default function App() {
         <PhoneFrame>
           <div style={{ position: 'relative', height: '100%' }}>
             {content}
-            {showTabBar && state.onboarded && <TabBar active={screen} go={go}/>}
+            {showTabBar && state.onboarded && <TabBar active={screen} go={go} profile={state.profile}/>}
           </div>
         </PhoneFrame>
       </div>

@@ -12,6 +12,7 @@ export const DEFAULT_STATE = {
   profile: {
     partnerName: '',
     userName: '',
+    partnerKind: 'girlfriend', // 'girlfriend' | 'boyfriend' — drives pronouns + which idea pool gets surfaced
     birthday: '',
     anniversary: '',
     bio: '',

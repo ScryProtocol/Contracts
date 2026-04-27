@@ -8,11 +8,13 @@ import { DEFAULT_STATE, deleteState } from '../storage.js';
 import { ideaById } from '../lib/schedule.js';
 import { BUDGETS, DEFAULT_BUDGET } from '../lib/budget.js';
 import { SMALL_CADENCES, DEFAULT_CADENCE } from '../lib/cadence.js';
+import { pronouns } from '../lib/pronouns.js';
 import { Btn, BackBtn } from '../components/primitives.jsx';
 
 export function Settings({ state, setState, go, regenerate }) {
   const theme = useTheme();
   const [confirmReset, setConfirmReset] = useState(false);
+  const p = pronouns(state.profile);
 
   const themes = Object.keys(THEMES);
 
@@ -23,7 +25,43 @@ export function Settings({ state, setState, go, regenerate }) {
         <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 26, color: theme.plum, margin: 0, lineHeight: 1.1 }}>Settings</h1>
       </div>
 
+      {/* Partner kind toggle */}
       <div style={{ padding: '18px 18px 0' }}>
+        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
+          <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 4 }}>
+            You're dating
+          </div>
+          <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, lineHeight: 1.4, marginBottom: 10 }}>
+            Tunes pronouns, copy, and which idea pool gets surfaced.
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {[
+              { id: 'girlfriend', emoji: '👩', label: 'A girlfriend' },
+              { id: 'boyfriend',  emoji: '👨', label: 'A boyfriend' },
+            ].map(o => {
+              const active = (state.profile?.partnerKind || 'girlfriend') === o.id;
+              return (
+                <div key={o.id} onClick={() => setState(prev => ({ ...prev, profile: { ...prev.profile, partnerKind: o.id } }))} style={{
+                  flex: 1, borderRadius: 14, padding: '10px 12px', cursor: 'pointer',
+                  textAlign: 'center',
+                  background: active ? `${theme.coral}14` : theme.cream,
+                  border: active ? `2px solid ${theme.coral}` : '2px solid transparent',
+                }}>
+                  <div style={{ fontSize: 22, marginBottom: 2 }}>{o.emoji}</div>
+                  <div style={{ fontFamily: 'Nunito', fontSize: 13, fontWeight: 800, color: theme.plum, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                    {o.label}{active && <span style={{ color: theme.coral }}>✓</span>}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, lineHeight: 1.4, marginTop: 10 }}>
+            💡 Replan after switching to refresh the suggestions.
+          </div>
+        </div>
+      </div>
+
+      <div style={{ padding: '14px 18px 0' }}>
         <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
           <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 8 }}>
             Color theme
@@ -95,7 +133,7 @@ export function Settings({ state, setState, go, regenerate }) {
             Daily rhythm
           </div>
           <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, lineHeight: 1.4, marginBottom: 10 }}>
-            How often you want small gestures planned — a note, her favorite coffee, a compliment.
+            How often you want small gestures planned — a note, {p.poss} favorite coffee, a compliment.
           </div>
           <div style={{ display: 'flex', gap: 6 }}>
             {SMALL_CADENCES.map(c => {
@@ -235,9 +273,9 @@ export function Settings({ state, setState, go, regenerate }) {
 
       <div style={{ padding: '14px 18px 0' }}>
         <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
-          <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum, marginBottom: 4 }}>Edit her profile</div>
+          <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum, marginBottom: 4 }}>Edit {p.poss} profile</div>
           <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, marginBottom: 10, lineHeight: 1.4 }}>
-            Update her name, dates, or redo the likes walkthrough.
+            Update {p.poss} name, dates, or redo the likes walkthrough.
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <Btn size="sm" variant="secondary" style={{ flex: 1 }} onClick={() => go('profile')}>Quick edit</Btn>

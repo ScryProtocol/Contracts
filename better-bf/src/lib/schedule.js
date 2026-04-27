@@ -10,17 +10,19 @@
 // We pick ideas from the ranked-by-profile pool, skipping already-used ones
 // so the month feels varied. Custom ideas (user-added) go into the same pool.
 
-import { SEED_IDEAS } from '../data/ideas.js';
+import { SEED_IDEAS, MASC_IDEAS, ideasFor } from '../data/ideas.js';
 import { SPECIAL_IDEAS } from '../data/specialIdeas.js';
 import { rankIdeas } from './scoring.js';
 import { getCadence } from './cadence.js';
+import { pronouns } from './pronouns.js';
 import { MS_DAY, dateKey, addDays, monthKey, startOfWeek } from './dates.js';
 
 export function generateSchedule(profile, customIdeas, startDate = new Date(), blacklist = [], budget = 'unlimited', smallCadence = 'light', favorites = []) {
+  const base = ideasFor(profile?.partnerKind);
   const pool = {
-    big:      [...SEED_IDEAS.big,      ...(customIdeas?.big || [])],
-    biweekly: [...SEED_IDEAS.biweekly, ...(customIdeas?.biweekly || [])],
-    small:    [...SEED_IDEAS.small,    ...(customIdeas?.small || [])],
+    big:      [...base.big,      ...(customIdeas?.big || [])],
+    biweekly: [...base.biweekly, ...(customIdeas?.biweekly || [])],
+    small:    [...base.small,    ...(customIdeas?.small || [])],
   };
   const ranked = {
     big:      rankIdeas(pool.big,      profile, blacklist, { budget, scope: 'big',      favorites }),
@@ -42,7 +44,7 @@ export function generateSchedule(profile, customIdeas, startDate = new Date(), b
     id: `big_${Date.now()}`,
     ideaId: bigPick.id,
     date: dateKey(bigDay),
-    checklist: defaultChecklist(bigPick),
+    checklist: defaultChecklist(bigPick, profile),
   } : null;
 
   // Biweekly: 2 Fridays (~1 week and ~3 weeks out)
@@ -59,7 +61,7 @@ export function generateSchedule(profile, customIdeas, startDate = new Date(), b
       id: `bw_${fri.getTime()}`,
       ideaId: pick.id,
       date: dateKey(fri),
-      checklist: defaultChecklist(pick),
+      checklist: defaultChecklist(pick, profile),
     });
   }
 
@@ -114,7 +116,8 @@ function weightedPick(items) {
 // requires (book the class vs. shop ingredients vs. pack a blanket), not
 // just generic "confirm with her" filler. If the idea ships a hand-authored
 // `checklist` (array of strings), use that instead of inferring from tags.
-export function defaultChecklist(idea) {
+export function defaultChecklist(idea, profile = null) {
+  const p = pronouns(profile);
   if (Array.isArray(idea?.checklist) && idea.checklist.length > 0) {
     return idea.checklist.map(label => ({ label, done: false }));
   }
@@ -171,7 +174,7 @@ export function defaultChecklist(idea) {
 
   // Atmosphere & drinks
   if (has(/\bwine\b|cocktail|mezcal|\bsake\b|margarita/))
-    items.push("Pick up a bottle she'll like");
+    items.push(`Pick up a bottle ${p.subj}'ll like`);
   if (has(/cheese plates|\bcheese\b|charcuterie/))
     items.push('Build the cheese / charcuterie board');
   if (has(/\bcandle\b|candlelit|vinyl|board game|\bmovie\b|quiet nights in|\bbath\b|puzzle/))
@@ -187,7 +190,7 @@ export function defaultChecklist(idea) {
   if (items.length === 0) {
     items.push('Pick the exact spot and time');
     items.push('Clear the evening — no other plans');
-    items.push("Grab something small she'll love on the way");
+    items.push(`Grab something small ${p.subj}'ll love on the way`);
   }
 
   return items.map(label => ({ label, done: false }));
@@ -197,7 +200,7 @@ export function defaultChecklist(idea) {
 // planner). Unlike generateSchedule, there's no ranking — the caller picked
 // the exact big/biweekly/small ideas and we just place them on the calendar
 // using the same anchoring rules.
-export function buildScheduleFromPicks({ bigIdea, biweeklyIdeas, smallIdeas, smallCadence = 'light', startDate = new Date() }) {
+export function buildScheduleFromPicks({ bigIdea, biweeklyIdeas, smallIdeas, smallCadence = 'light', startDate = new Date(), profile = null }) {
   const mk = monthKey(startDate);
   const today = new Date(startDate); today.setHours(0, 0, 0, 0);
 
@@ -210,7 +213,7 @@ export function buildScheduleFromPicks({ bigIdea, biweeklyIdeas, smallIdeas, sma
     id: `big_${Date.now()}`,
     ideaId: bigIdea.id,
     date: dateKey(bigDay),
-    checklist: defaultChecklist(bigIdea),
+    checklist: defaultChecklist(bigIdea, profile),
   } : null;
 
   const biweekly = [];
@@ -224,7 +227,7 @@ export function buildScheduleFromPicks({ bigIdea, biweeklyIdeas, smallIdeas, sma
       id: `bw_${friDates[i].getTime()}`,
       ideaId: idea.id,
       date: dateKey(friDates[i]),
-      checklist: defaultChecklist(idea),
+      checklist: defaultChecklist(idea, profile),
     });
   });
 
@@ -252,7 +255,10 @@ export function buildScheduleFromPicks({ bigIdea, biweeklyIdeas, smallIdeas, sma
 export function ideaById(id, customIdeas) {
   const pool = [
     ...SEED_IDEAS.big, ...SEED_IDEAS.biweekly, ...SEED_IDEAS.small,
+    ...MASC_IDEAS.big, ...MASC_IDEAS.biweekly, ...MASC_IDEAS.small,
     ...SPECIAL_IDEAS.birthday, ...SPECIAL_IDEAS.anniversary,
+    ...(SPECIAL_IDEAS.birthdayMasc || []), ...(SPECIAL_IDEAS.anniversaryMasc || []),
+    ...(SPECIAL_IDEAS.valentines || []), ...(SPECIAL_IDEAS.valentinesMasc || []),
     ...(customIdeas?.big || []), ...(customIdeas?.biweekly || []), ...(customIdeas?.small || []),
   ];
   return pool.find(i => i.id === id);
