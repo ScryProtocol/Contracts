@@ -105,7 +105,6 @@ function PartnerKindStep({ partnerKind, setPartnerKind }) {
   const opts = [
     { id: 'girlfriend', emoji: '👩', label: 'Girlfriend', sub: 'I want to be a betterrr boyfriend' },
     { id: 'boyfriend',  emoji: '👨', label: 'Boyfriend',  sub: 'I want to be a betterrr girlfriend' },
-    { id: 'neutral',    emoji: '🌈', label: 'Partner',    sub: 'I want to be a betterrr partner' },
   ];
   return (
     <div style={{ padding: '8px 28px' }}>
@@ -634,7 +633,7 @@ function ReadyStep({ p, name, lovesCount }) {
 }// --- The Brand Flip Animation ---
 const Brand = () => {
   const [index, setIndex] = useState(0);
-  const roles = ["boyfriend", "girlfriend", "partner"];
+  const roles = ["boyfriend", "girlfriend"];
   const theme = useTheme();
 
   useEffect(() => {
@@ -674,7 +673,7 @@ const Brand = () => {
               gridArea: '1 / 1',
               transform,
               opacity,
-              transition: 'transform 1.6s cubic-bezier(0.54, 2.56, 1.64, 2), opacity 1.6s ease-out',
+              transition: 'transform 1.6s cubic-bezier(0.34, 1.56, 1.64, 1), opacity 1.6s ease-out',
               display: 'inline-block',
               paddingBottom: '2px' // optical alignment
             }}

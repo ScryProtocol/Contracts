@@ -39,12 +39,6 @@ export function scoreIdea(idea, profile, favorites = []) {
   score -= matchCount(idea.tags, dislikes) * 5;
   score += matchCount(idea.tags, ll) * 2;
   if (favorites.includes(idea.id)) score += 20;
-  // Surface audience-coded ideas ahead of pure unisex picks when the
-  // partner kind matches. Without this the planner draws mostly from the
-  // larger unisex SEED pool and users see generic copy instead of the
-  // gender-coded picks that fit their relationship best.
-  if (profile?.partnerKind === 'boyfriend'  && idea.audience === 'masc') score += 4;
-  if (profile?.partnerKind === 'girlfriend' && idea.audience === 'fem')  score += 4;
   return score;
 }
 
