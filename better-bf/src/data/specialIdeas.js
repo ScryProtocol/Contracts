@@ -79,7 +79,9 @@ export const SPECIAL_IDEAS = {
 };
 
 // Returns the right list for an event id, picking masc variants when the
-// partner is a boyfriend. Falls back to base list if no masc variant exists.
+// partner is a boyfriend. For 'neutral' and the default girlfriend case we
+// return the base list — these picks read fine with any partner since the
+// hero copy in SpecialEvent rewrites pronouns at render time.
 export function specialIdeasFor(eventId, partnerKind = 'girlfriend') {
   if (partnerKind === 'boyfriend') {
     if (eventId === 'birthday'    && SPECIAL_IDEAS.birthdayMasc)    return SPECIAL_IDEAS.birthdayMasc;

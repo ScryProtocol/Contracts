@@ -36,8 +36,9 @@ export function Settings({ state, setState, go, regenerate }) {
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             {[
-              { id: 'girlfriend', emoji: '👩', label: 'A girlfriend' },
-              { id: 'boyfriend',  emoji: '👨', label: 'A boyfriend' },
+              { id: 'girlfriend', emoji: '👩', label: 'Girlfriend' },
+              { id: 'boyfriend',  emoji: '👨', label: 'Boyfriend' },
+              { id: 'neutral',    emoji: '🌈', label: 'Partner' },
             ].map(o => {
               const active = (state.profile?.partnerKind || 'girlfriend') === o.id;
               return (

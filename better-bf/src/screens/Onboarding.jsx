@@ -3,7 +3,7 @@
 // likes per category → love languages → budget → cadence → ready. Theme,
 // budget, and cadence steps mutate app state live.
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTheme, THEMES } from '../theme.js';
 import { DEFAULT_STATE } from '../storage.js';
 import { PRESETS, LOVE_LANGUAGES, getAllOptions, getRenderGroups } from '../data/presets.js';
@@ -103,16 +103,17 @@ export function Onboarding({ onDone, initial, setTheme, currentTheme, setBudget,
 function PartnerKindStep({ partnerKind, setPartnerKind }) {
   const theme = useTheme();
   const opts = [
-    { id: 'girlfriend', emoji: '👩', label: 'A girlfriend', sub: 'I want to be a betterrr boyfriend' },
-    { id: 'boyfriend',  emoji: '👨', label: 'A boyfriend',  sub: 'I want to be a betterrr girlfriend' },
+    { id: 'girlfriend', emoji: '👩', label: 'Girlfriend', sub: 'I want to be a betterrr boyfriend' },
+    { id: 'boyfriend',  emoji: '👨', label: 'Boyfriend',  sub: 'I want to be a betterrr girlfriend' },
+    { id: 'neutral',    emoji: '🌈', label: 'Partner',    sub: 'I want to be a betterrr partner' },
   ];
   return (
     <div style={{ padding: '8px 28px' }}>
       <h2 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 30, color: theme.plum, margin: '4px 0 4px', lineHeight: 1.15 }}>
-        Who are you <span style={{ fontStyle: 'italic', color: theme.coral }}>dating</span>?
+        I want to be <span style={{ fontStyle: 'italic', color: theme.coral }}>better</span> for my
       </h2>
       <p style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plumLight, margin: '0 0 18px' }}>
-        Tunes the ideas, copy, and pronouns. You can change this later in Settings.
+        This helps us tailor date ideas and suggestions to your relationship. You can change this later in Settings.
       </p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {opts.map(o => {
@@ -158,7 +159,7 @@ function WelcomeStep({ p }) {
         </div>
       </div>
       <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 40, fontWeight: 400, color: theme.plum, margin: '26px 0 8px', lineHeight: 1.02, letterSpacing: -0.6 }}>
-        Be a<br/><span style={{ fontStyle: 'italic', color: theme.coral }}>betterrr {p.brand}</span>.
+        Be a<br/><span style={{ fontStyle: 'italic', color: theme.coral }}>betterrr <Brand></Brand></span>.
       </h1>
       <p style={{ fontFamily: 'Nunito, system-ui', fontSize: 15.5, color: theme.plumLight, maxWidth: 300, lineHeight: 1.55, margin: '10px 0 0' }}>
         Helps you plan one big date a month, a date every other week, and small gestures every week — <em>tailored to {p.obj}</em>.
@@ -630,4 +631,58 @@ function ReadyStep({ p, name, lovesCount }) {
       </p>
     </div>
   );
-}
+}// --- The Brand Flip Animation ---
+const Brand = () => {
+  const [index, setIndex] = useState(0);
+  const roles = ["boyfriend", "girlfriend", "partner"];
+  const theme = useTheme();
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setIndex((prev) => (prev + 1) % roles.length);
+    }, 2800);
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <span style={{ 
+      display: 'inline-grid', 
+      position: 'relative', 
+      overflow: 'hidden', 
+      verticalAlign: 'bottom',
+      color: theme.coral,
+    }}>
+      {roles.map((role, i) => {
+        const isActive = i === index;
+        const isPrev = i === (index - 1 + roles.length) % roles.length;
+        
+        let transform = 'translateY(100%)';
+        let opacity = 0;
+        
+        if (isActive) {
+          transform = 'translateY(0)';
+          opacity = 1;
+        } else if (isPrev) {
+          transform = 'translateY(-100%)';
+          opacity = 0;
+        }
+
+        return (
+          <span
+            key={role}
+            style={{
+              gridArea: '1 / 1',
+              transform,
+              opacity,
+              transition: 'transform 1.6s cubic-bezier(0.54, 2.56, 1.64, 2), opacity 1.6s ease-out',
+              display: 'inline-block',
+              paddingBottom: '2px' // optical alignment
+            }}
+          >
+            {role}
+          </span>
+        );
+      })}
+    </span>
+  );
+};

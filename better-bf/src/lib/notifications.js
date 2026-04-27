@@ -14,7 +14,7 @@
 
 import { isNativeShell } from './platform.js';
 import { dateKey, parseDate, addDays, startOfWeek } from './dates.js';
-import { SEED_IDEAS } from '../data/ideas.js';
+import { ideaById } from './schedule.js';
 
 // Fallbacks if a user's stored settings predate the per-time picker.
 const DEFAULT_TODAY_HOUR = 9;
@@ -41,12 +41,9 @@ function hashStr(s) {
 
 function ideaTitle(state, ideaId) {
   if (!ideaId) return 'a date';
-  const all = [
-    ...(SEED_IDEAS.big || []),      ...(state.customIdeas?.big || []),
-    ...(SEED_IDEAS.biweekly || []), ...(state.customIdeas?.biweekly || []),
-    ...(SEED_IDEAS.small || []),    ...(state.customIdeas?.small || []),
-  ];
-  return all.find(i => i.id === ideaId)?.title || 'a date';
+  // ideaById covers seed + masc + special + custom ideas in one place,
+  // so notifications resolve titles for bf-mode picks too.
+  return ideaById(ideaId, state.customIdeas)?.title || 'a date';
 }
 
 function isFullyChecked(state, item, kind) {

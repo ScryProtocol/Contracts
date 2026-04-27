@@ -370,7 +370,7 @@ export const PRESETS = {
           'Metal', 'Punk', 'Emo revival', 'Afrobeats', 'Disco', 'Funk',
         ],
       },
-      'Artists she plays': {
+      'Artists they play': {
         emoji: '⭐',
         options: [
           'Taylor Swift', 'Olivia Rodrigo', 'Sabrina Carpenter', 'Chappell Roan',

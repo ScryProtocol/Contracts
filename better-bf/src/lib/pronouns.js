@@ -1,9 +1,10 @@
 // Resolves pronouns + role labels off the profile's partnerKind.
 // 'girlfriend' (default, original behavior) → female-coded copy.
 // 'boyfriend' → male-coded copy.
-// Used across screens to keep "her/him", "girlfriend/boyfriend", and the
-// app's own brand line ("betterrr boyfriend/girlfriend") consistent without
-// duplicating components.
+// 'neutral'   → they/them, no gendered "boyfriend/girlfriend" labels.
+// Used across screens to keep "her/him/them", role labels, and the
+// app's own brand line ("betterrr boyfriend/girlfriend/partner") consistent
+// without duplicating components.
 
 const FEM = {
   kind: 'girlfriend',
@@ -33,10 +34,28 @@ const MASC = {
   reflexive: 'himself',
 };
 
+const NEUTRAL = {
+  kind: 'neutral',
+  partner: 'partner',
+  partnerCap: 'Partner',
+  user: 'partner',
+  userCap: 'Partner',
+  brand: 'partner',
+  subj: 'they', subjCap: 'They',
+  obj: 'them',  objCap: 'Them',
+  poss: 'their', possCap: 'Their',
+  possessivePronoun: 'theirs',
+  reflexive: 'themself',
+};
+
 export function pronouns(profile) {
-  return profile?.partnerKind === 'boyfriend' ? MASC : FEM;
+  if (profile?.partnerKind === 'boyfriend') return MASC;
+  if (profile?.partnerKind === 'neutral')   return NEUTRAL;
+  return FEM;
 }
 
 export function partnerKindOf(profile) {
-  return profile?.partnerKind === 'boyfriend' ? 'boyfriend' : 'girlfriend';
+  const k = profile?.partnerKind;
+  if (k === 'boyfriend' || k === 'neutral') return k;
+  return 'girlfriend';
 }

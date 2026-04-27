@@ -462,6 +462,13 @@ const FEM_ONLY_BIWEEKLY_IDS = new Set([
   'bw_26', 'bw_38', 'bw_40', 'bw_42', 'bw_45',
 ]);
 
+// Inline-tag the fem-only items with audience: 'fem'. Mirrors how MASC_IDEAS
+// already ship with audience: 'masc' so scoring can give a small boost for
+// partner-kind matches without scoring needing to import id sets.
+function tagFem(items, femSet) {
+  return items.map(i => femSet.has(i.id) ? { ...i, audience: 'fem' } : i);
+}
+
 export function ideasFor(partnerKind = 'girlfriend') {
   if (partnerKind === 'boyfriend') {
     return {
@@ -479,7 +486,21 @@ export function ideasFor(partnerKind = 'girlfriend') {
       ],
     };
   }
-  // girlfriend (default): keep the original pool unchanged.
-  return SEED_IDEAS;
+  if (partnerKind === 'neutral') {
+    // No fem-coded "warm her robe" picks, no masc-coded brewery/bourbon picks.
+    // Pure unisex pool — what a non-binary or undeclared partner sees.
+    return {
+      big:      SEED_IDEAS.big.filter(i => !FEM_ONLY_BIG_IDS.has(i.id)),
+      biweekly: SEED_IDEAS.biweekly.filter(i => !FEM_ONLY_BIWEEKLY_IDS.has(i.id)),
+      small:    SEED_IDEAS.small.filter(i => !FEM_ONLY_SMALL_IDS.has(i.id)),
+    };
+  }
+  // girlfriend (default): all of SEED with fem ideas tagged so the planner
+  // surfaces them ahead of pure unisex picks.
+  return {
+    big:      tagFem(SEED_IDEAS.big, FEM_ONLY_BIG_IDS),
+    biweekly: tagFem(SEED_IDEAS.biweekly, FEM_ONLY_BIWEEKLY_IDS),
+    small:    tagFem(SEED_IDEAS.small, FEM_ONLY_SMALL_IDS),
+  };
 }
 
