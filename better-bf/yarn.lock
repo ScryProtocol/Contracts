@@ -47,6 +47,11 @@
   resolved "https://registry.npmjs.org/@capacitor/ios/-/ios-8.3.1.tgz"
   integrity sha512-BEhLyYYHWJLib4mpaPMaaylbC8meqgxbNYwQJH2svsSLW7yo/hFie+Zoo66a44XnqcMd2tvmAuzimWunXZi/xA==
 
+"@capacitor/local-notifications@^8.0.2":
+  version "8.0.2"
+  resolved "https://registry.npmjs.org/@capacitor/local-notifications/-/local-notifications-8.0.2.tgz"
+  integrity sha512-X7KE/I4ZutMTGVHNUyTjIugYcQEcHJRLks+TsPnOriuS+lo0geSTuaRln6zAZlJSSXSoVMSSzHexdSbIjR/8iw==
+
 "@img/colour@^1.0.0":
   version "1.1.0"
   resolved "https://registry.npmjs.org/@img/colour/-/colour-1.1.0.tgz"

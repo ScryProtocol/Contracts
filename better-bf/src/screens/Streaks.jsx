@@ -38,6 +38,7 @@ export function Streaks({ state, go }) {
     { id: 'b6', name: '5 dates', emoji: '🌹', earned: bwDone >= 5, desc: 'Complete 5 biweekly dates' },
     { id: 'b7', name: '3 big nights', emoji: '👑', earned: bigDone >= 3, desc: 'Complete 3 big dates' },
     { id: 'b8', name: '25 gestures', emoji: '🌻', earned: smallDone >= 25, desc: 'Do 25 small gestures' },
+    
   ];
 
   return (

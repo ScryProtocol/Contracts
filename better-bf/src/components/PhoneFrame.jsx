@@ -16,34 +16,6 @@ function AmbientLayers({ theme, dark }) {
   // atmospheric, and reacts to the live theme palette.
   return (
     <>
-      <div className="bf-bloom-a" style={{
-        position: 'absolute',
-        top: '-22%', right: '-28%',
-        width: '85%', height: '60%',
-        background: `radial-gradient(closest-side, ${theme.rose}${dark ? '55' : '88'} 0%, transparent 72%)`,
-        pointerEvents: 'none',
-        filter: 'blur(12px)',
-        zIndex: 0,
-      }}/>
-      <div className="bf-bloom-b" style={{
-        position: 'absolute',
-        top: '38%', left: '-32%',
-        width: '90%', height: '55%',
-        background: `radial-gradient(closest-side, ${theme.butter}${dark ? '40' : '70'} 0%, transparent 70%)`,
-        pointerEvents: 'none',
-        filter: 'blur(14px)',
-        zIndex: 0,
-      }}/>
-      <div className="bf-bloom-a" style={{
-        position: 'absolute',
-        bottom: '-24%', right: '-16%',
-        width: '70%', height: '50%',
-        background: `radial-gradient(closest-side, ${theme.coral}${dark ? '32' : '4d'} 0%, transparent 70%)`,
-        pointerEvents: 'none',
-        filter: 'blur(18px)',
-        zIndex: 0,
-        animationDelay: '4s',
-      }}/>
       <div className={dark ? 'bf-grain bf-grain-dark' : 'bf-grain'}/>
     </>
   );

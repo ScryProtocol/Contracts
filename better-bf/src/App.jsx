@@ -13,6 +13,7 @@ import {
 } from './storage.js';
 import { generateSchedule } from './lib/schedule.js';
 import { isAndroidShell, isNativeShell, useFillsViewport } from './lib/platform.js';
+import { syncNotifications } from './lib/notifications.js';
 
 import { PhoneFrame } from './components/PhoneFrame.jsx';
 import { TabBar } from './components/TabBar.jsx';
@@ -236,6 +237,15 @@ export default function App() {
     if (firstSave.current) { firstSave.current = false; return; }
     saveState(state);
   }, [state, loaded]);
+
+  // Re-sync local notifications whenever the schedule or completions change.
+  // Debounced so rapid edits (typing in onboarding, toggling checklist items)
+  // don't thrash the OS scheduler.
+  useEffect(() => {
+    if (!loaded || !state.onboarded) return;
+    const t = setTimeout(() => { syncNotifications(state); }, 600);
+    return () => clearTimeout(t);
+  }, [loaded, state.onboarded, state.schedule, state.completions, state.bigChecklist, state.biweeklyChecklist, state.settings?.notifications]);
 
   // Keep the live theme ref in sync with state before each render.
   setThemeValue(state.settings.theme || 'coral');

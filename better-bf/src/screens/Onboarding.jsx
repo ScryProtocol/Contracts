@@ -140,7 +140,7 @@ function WelcomeStep() {
 function ThemeStep({ currentTheme, setTheme }) {
   const theme = useTheme();
   const themes = Object.keys(THEMES);
-  const labels = { coral: 'Coral', berry: 'Berry', sage: 'Sage', ocean: 'Ocean', plum: 'Plum', sunset: 'Sunset', dark: 'Dark' };
+  const labels = { coral: 'Coral', berry: 'Berry', sage: 'Sage', ocean: 'Ocean', plum: 'Plum', sunset: 'Sunset', dark: 'Dark', blue: 'Blue' };
 
   return (
     <div style={{ padding: '8px 28px' }}>

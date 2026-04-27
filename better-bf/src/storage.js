@@ -38,7 +38,14 @@ export const DEFAULT_STATE = {
   specialPlans: {},      // { eventId: { ideaId, checklist, notes, locked } }
   plannedDates: [],      // user-authored dates: { id, title, date, time, place, notes, icon }
   memories: [],
-  settings: { theme: 'coral', budget: 'relaxed', smallCadence: 'light' },
+  settings: {
+    theme: 'coral', budget: 'relaxed', smallCadence: 'light',
+    notifications: {
+      today: true, prep: true, sunday: true,
+      // Hour-of-day (0–23) each reminder fires at — user-tunable in Settings.
+      todayHour: 9, prepHour: 18, sundayHour: 17,
+    },
+  },
 };
 
 // Fills in category keys that got added after the user's last session so the
@@ -46,6 +53,14 @@ export const DEFAULT_STATE = {
 function migrate(s) {
   if (!s) return { ...DEFAULT_STATE };
   const merged = { ...DEFAULT_STATE, ...s };
+  merged.settings = {
+    ...DEFAULT_STATE.settings,
+    ...(s.settings || {}),
+    notifications: {
+      ...DEFAULT_STATE.settings.notifications,
+      ...(s.settings?.notifications || {}),
+    },
+  };
   if (merged.profile) {
     merged.profile = { ...DEFAULT_STATE.profile, ...merged.profile };
     merged.profile.categories = {

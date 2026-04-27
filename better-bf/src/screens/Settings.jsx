@@ -124,6 +124,98 @@ export function Settings({ state, setState, go, regenerate }) {
         </div>
       </div>
 
+      {/* Notifications */}
+      <div style={{ padding: '14px 18px 0' }}>
+        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
+          <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 4 }}>
+            Notifications
+          </div>
+          <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, lineHeight: 1.4, marginBottom: 10 }}>
+            Pick which gentle nudges you want.
+          </div>
+          {[
+            { key: 'today',  hourKey: 'todayHour',  defaultHour: 9,  label: 'Morning of',     blurb: 'Ping when something\'s on today.' },
+            { key: 'prep',   hourKey: 'prepHour',   defaultHour: 18, label: 'Day before',     blurb: 'Reminder if a date\'s prep checklist isn\'t done.' },
+            { key: 'sunday', hourKey: 'sundayHour', defaultHour: 17, label: 'Sunday wrap-up', blurb: 'Sunday nudge if fewer than 2 small gestures done.' },
+          ].map(({ key, hourKey, defaultHour, label, blurb }) => {
+            const on = state.settings?.notifications?.[key] !== false;
+            const hourRaw = state.settings?.notifications?.[hourKey];
+            const hour = Number.isFinite(hourRaw) ? hourRaw : defaultHour;
+            const setNotif = (patch) => setState(prev => ({
+              ...prev,
+              settings: {
+                ...prev.settings,
+                notifications: {
+                  ...(prev.settings?.notifications || {}),
+                  ...patch,
+                },
+              },
+            }));
+            return (
+              <div key={key} style={{
+                padding: '10px 12px', borderRadius: 14,
+                background: on ? `${theme.coral}10` : theme.cream,
+                border: on ? `2px solid ${theme.coral}` : '2px solid transparent',
+                marginBottom: 6,
+              }}>
+                <div onClick={() => setNotif({ [key]: !on })} style={{
+                  display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer',
+                }}>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontFamily: 'Nunito', fontSize: 13.5, fontWeight: 800, color: theme.plum }}>
+                      {label}
+                    </div>
+                    <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 600, marginTop: 2, lineHeight: 1.3 }}>
+                      {blurb}
+                    </div>
+                  </div>
+                  <div style={{
+                    width: 38, height: 22, borderRadius: 999,
+                    background: on ? theme.coral : theme.sand,
+                    position: 'relative', flexShrink: 0,
+                    transition: 'background 0.18s ease',
+                  }}>
+                    <div style={{
+                      position: 'absolute', top: 2, left: on ? 18 : 2,
+                      width: 18, height: 18, borderRadius: 9, background: '#fff',
+                      boxShadow: '0 1px 3px rgba(0,0,0,0.18)',
+                      transition: 'left 0.18s ease',
+                    }}/>
+                  </div>
+                </div>
+                {on && (
+                  <div style={{
+                    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                    marginTop: 8, paddingTop: 8, borderTop: `1px dashed ${theme.peach}`,
+                  }}>
+                    <label htmlFor={`notif-time-${key}`} style={{
+                      fontFamily: 'Nunito', fontSize: 11.5, fontWeight: 700, color: theme.plumLight,
+                    }}>
+                      Time
+                    </label>
+                    <input
+                      id={`notif-time-${key}`}
+                      type="time"
+                      value={`${String(hour).padStart(2, '0')}:00`}
+                      onChange={(e) => {
+                        const [hh] = (e.target.value || '').split(':');
+                        const h = Math.min(23, Math.max(0, parseInt(hh, 10)));
+                        if (Number.isFinite(h)) setNotif({ [hourKey]: h });
+                      }}
+                      style={{
+                        background: theme.card, color: theme.plum,
+                        border: `1.5px solid ${theme.peach}`, borderRadius: 10,
+                        padding: '6px 10px', fontFamily: 'Nunito', fontSize: 13, fontWeight: 700,
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
       <div style={{ padding: '14px 18px 0' }}>
         <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
           <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum, marginBottom: 4 }}>Regenerate plan</div>

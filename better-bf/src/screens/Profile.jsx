@@ -82,6 +82,13 @@ export function Profile({ state, setState, go }) {
             🎂 {birthdayStr} · 💞 {anniversaryStr}
           </div>
         </div>
+        <div onClick={() => go('settings')} style={{
+          width: 34, height: 34, borderRadius: 17, background: theme.card,
+          display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
+          boxShadow: `0 2px 0 ${theme.peach}`,
+        }}>
+          ⚙️
+        </div>
         <div onClick={() => go('onboarding_edit')} style={{
           width: 34, height: 34, borderRadius: 17, background: theme.card,
           display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
