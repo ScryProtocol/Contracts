@@ -10,7 +10,7 @@
 // We pick ideas from the ranked-by-profile pool, skipping already-used ones
 // so the month feels varied. Custom ideas (user-added) go into the same pool.
 
-import { SEED_IDEAS, MASC_IDEAS, ideasFor } from '../data/ideas.js';
+import { SEED_IDEAS, MASC_IDEAS, NEUTRAL_IDEAS, MASC_IDEAS_EXTRA, ideasFor } from '../data/ideas.js';
 import { SPECIAL_IDEAS } from '../data/specialIdeas.js';
 import { rankIdeas } from './scoring.js';
 import { getCadence } from './cadence.js';
@@ -256,6 +256,8 @@ export function ideaById(id, customIdeas) {
   const pool = [
     ...SEED_IDEAS.big, ...SEED_IDEAS.biweekly, ...SEED_IDEAS.small,
     ...MASC_IDEAS.big, ...MASC_IDEAS.biweekly, ...MASC_IDEAS.small,
+    ...MASC_IDEAS_EXTRA.big, ...MASC_IDEAS_EXTRA.biweekly, ...MASC_IDEAS_EXTRA.small,
+    ...NEUTRAL_IDEAS.big, ...NEUTRAL_IDEAS.biweekly, ...NEUTRAL_IDEAS.small,
     ...SPECIAL_IDEAS.birthday, ...SPECIAL_IDEAS.anniversary,
     ...(SPECIAL_IDEAS.birthdayMasc || []), ...(SPECIAL_IDEAS.anniversaryMasc || []),
     ...(SPECIAL_IDEAS.valentines || []), ...(SPECIAL_IDEAS.valentinesMasc || []),
