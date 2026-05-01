@@ -12,9 +12,12 @@
 // the user finishes a checklist or logs a gesture, related reminders go away
 // without waiting for the trigger.
 
+import { registerPlugin } from '@capacitor/core';
 import { isNativeShell } from './platform.js';
 import { dateKey, parseDate, addDays, startOfWeek } from './dates.js';
 import { ideaById } from './schedule.js';
+
+const NativeNotifications = registerPlugin('BetterBfNotifications');
 
 // Fallbacks if a user's stored settings predate the per-time picker.
 const DEFAULT_TODAY_HOUR = 9;
@@ -79,7 +82,7 @@ function nextSunday(now, hour) {
   return d;
 }
 
-async function getPlugin() {
+async function getLocalNotificationsPlugin() {
   try {
     const mod = await import('@capacitor/local-notifications');
     return mod.LocalNotifications;
@@ -96,11 +99,7 @@ async function ensurePermission(LN) {
   return req.display === 'granted';
 }
 
-export async function syncNotifications(state) {
-  if (!isNativeShell()) return;
-  const LN = await getPlugin();
-  if (!LN) return;
-
+function buildReminderNotifications(state) {
   const prefs = state.settings?.notifications || {};
   const wantToday  = prefs.today  !== false;
   const wantPrep   = prefs.prep   !== false;
@@ -108,6 +107,121 @@ export async function syncNotifications(state) {
   const todayHour  = clampHour(prefs.todayHour,  DEFAULT_TODAY_HOUR);
   const prepHour   = clampHour(prefs.prepHour,   DEFAULT_PREP_HOUR);
   const sundayHour = clampHour(prefs.sundayHour, DEFAULT_SUNDAY_HOUR);
+
+  const notifs = [];
+  if (!wantToday && !wantPrep && !wantSunday) return notifs;
+
+  const now = new Date();
+  const today0 = new Date(now); today0.setHours(0, 0, 0, 0);
+  const horizon = addDays(today0, 30);
+
+  const dated = [];
+  if (state.schedule?.big) dated.push({ ...state.schedule.big, kind: 'big' });
+  state.schedule?.biweekly?.forEach(it => dated.push({ ...it, kind: 'biweekly' }));
+  state.schedule?.small?.forEach(it => dated.push({ ...it, kind: 'small' }));
+
+  const byDay = new Map();
+
+  for (const item of dated) {
+    const date = parseDate(item.date);
+    if (!(date >= today0) || date > horizon) continue;
+    if (state.completions?.[item.id]?.done) continue;
+
+    const title = ideaTitle(state, item.ideaId);
+    const dk = dateKey(date);
+    if (!byDay.has(dk)) byDay.set(dk, []);
+    byDay.get(dk).push({ kind: item.kind, title });
+
+    if (wantPrep && (item.kind === 'big' || item.kind === 'biweekly') && !isFullyChecked(state, item, item.kind)) {
+      const prepAt = addDays(date, -1);
+      prepAt.setHours(prepHour, 0, 0, 0);
+      if (prepAt > now) {
+        notifs.push({
+          id: ID_PREP_BASE + hashStr(item.id),
+          title: `Tomorrow: ${title}`,
+          body: 'Prep checklist isn\'t done yet — tap to finish up.',
+          at: prepAt,
+        });
+      }
+    }
+  }
+
+  if (wantToday) {
+    for (const [dk, items] of byDay.entries()) {
+      const at = parseDate(dk);
+      at.setHours(todayHour, 0, 0, 0);
+      if (!(at > now)) continue;
+
+      const big = items.find(i => i.kind === 'big');
+      const bw  = items.find(i => i.kind === 'biweekly');
+      const sm  = items.filter(i => i.kind === 'small');
+
+      let title, body;
+      if (big) { title = 'Big date today ❤️'; body = big.title; }
+      else if (bw) { title = 'Date night today 💫'; body = bw.title; }
+      else if (sm.length) {
+        title = sm.length > 1 ? 'Small gestures today 🌷' : 'Small gesture today 🌷';
+        body = sm.map(s => s.title).join(' · ');
+      } else continue;
+
+      notifs.push({
+        id: ID_TODAY_BASE + hashStr(dk),
+        title, body, at,
+      });
+    }
+  }
+
+  if (wantSunday) {
+    const sun = nextSunday(now, sundayHour);
+    if (smallsDoneThisWeek(state) < 2 && sun > now) {
+      notifs.push({
+        id: ID_SUNDAY,
+        title: 'Week wrap-up 🌅',
+        body: 'You haven\'t logged 2 small gestures yet — there\'s still time today.',
+        at: sun,
+      });
+    }
+  }
+
+  return notifs;
+}
+
+async function syncNativeNotifications(notifs) {
+  try {
+    if (!notifs.length) {
+      await NativeNotifications.sync({ notifications: [] });
+      return true;
+    }
+
+    const checked = await NativeNotifications.checkPermissions();
+    let display = checked?.display;
+    if (display !== 'granted' && display !== 'denied') {
+      const requested = await NativeNotifications.requestPermissions();
+      display = requested?.display;
+    }
+
+    if (display !== 'granted') {
+      await NativeNotifications.sync({ notifications: [] });
+      return true;
+    }
+
+    await NativeNotifications.sync({
+      notifications: notifs.map(n => ({
+        id: n.id,
+        title: n.title,
+        body: n.body,
+        at: n.at.getTime(),
+      })),
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function syncCapacitorLocalNotifications(notifs) {
+  const LN = await getLocalNotificationsPlugin();
+  if (!LN) return;
 
   try {
     const pending = await LN.getPending();
@@ -117,89 +231,28 @@ export async function syncNotifications(state) {
       });
     }
 
-    if (!wantToday && !wantPrep && !wantSunday) return;
+    if (!notifs.length) return;
 
     const granted = await ensurePermission(LN);
     if (!granted) return;
 
-    const notifs = [];
-    const now = new Date();
-    const today0 = new Date(now); today0.setHours(0, 0, 0, 0);
-    const horizon = addDays(today0, 30);
-
-    const dated = [];
-    if (state.schedule?.big) dated.push({ ...state.schedule.big, kind: 'big' });
-    state.schedule?.biweekly?.forEach(it => dated.push({ ...it, kind: 'biweekly' }));
-    state.schedule?.small?.forEach(it => dated.push({ ...it, kind: 'small' }));
-
-    const byDay = new Map();
-
-    for (const item of dated) {
-      const date = parseDate(item.date);
-      if (!(date >= today0) || date > horizon) continue;
-      if (state.completions?.[item.id]?.done) continue;
-
-      const title = ideaTitle(state, item.ideaId);
-      const dk = dateKey(date);
-      if (!byDay.has(dk)) byDay.set(dk, []);
-      byDay.get(dk).push({ kind: item.kind, title });
-
-      if (wantPrep && (item.kind === 'big' || item.kind === 'biweekly') && !isFullyChecked(state, item, item.kind)) {
-        const prepAt = addDays(date, -1);
-        prepAt.setHours(prepHour, 0, 0, 0);
-        if (prepAt > now) {
-          notifs.push({
-            id: ID_PREP_BASE + hashStr(item.id),
-            title: `Tomorrow: ${title}`,
-            body: 'Prep checklist isn\'t done yet — tap to finish up.',
-            schedule: { at: prepAt, allowWhileIdle: true },
-          });
-        }
-      }
-    }
-
-    if (wantToday) {
-      for (const [dk, items] of byDay.entries()) {
-        const at = parseDate(dk);
-        at.setHours(todayHour, 0, 0, 0);
-        if (!(at > now)) continue;
-
-        const big = items.find(i => i.kind === 'big');
-        const bw  = items.find(i => i.kind === 'biweekly');
-        const sm  = items.filter(i => i.kind === 'small');
-
-        let title, body;
-        if (big) { title = 'Big date today ❤️'; body = big.title; }
-        else if (bw) { title = 'Date night today 💫'; body = bw.title; }
-        else if (sm.length) {
-          title = sm.length > 1 ? 'Small gestures today 🌷' : 'Small gesture today 🌷';
-          body = sm.map(s => s.title).join(' · ');
-        } else continue;
-
-        notifs.push({
-          id: ID_TODAY_BASE + hashStr(dk),
-          title, body,
-          schedule: { at, allowWhileIdle: true },
-        });
-      }
-    }
-
-    if (wantSunday) {
-      const sun = nextSunday(now, sundayHour);
-      if (smallsDoneThisWeek(state) < 2 && sun > now) {
-        notifs.push({
-          id: ID_SUNDAY,
-          title: 'Week wrap-up 🌅',
-          body: 'You haven\'t logged 2 small gestures yet — there\'s still time today.',
-          schedule: { at: sun, allowWhileIdle: true },
-        });
-      }
-    }
-
-    if (notifs.length) {
-      await LN.schedule({ notifications: notifs });
-    }
+    await LN.schedule({
+      notifications: notifs.map(n => ({
+        id: n.id,
+        title: n.title,
+        body: n.body,
+        schedule: { at: n.at, allowWhileIdle: true },
+      })),
+    });
   } catch {
     // best-effort
   }
+}
+
+export async function syncNotifications(state) {
+  if (!isNativeShell()) return;
+
+  const notifs = buildReminderNotifications(state);
+  if (await syncNativeNotifications(notifs)) return;
+  await syncCapacitorLocalNotifications(notifs);
 }

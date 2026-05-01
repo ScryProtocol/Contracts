@@ -389,3 +389,125 @@ export async function generateAIPlan({ profile, budget, smallCadence, specials =
     return { error: `Couldn't reach the AI — ${err?.message || 'network error'}.` };
   }
 }
+
+// ─── Onboarding profile generator ────────────────────────────────────────
+// Reads a freeform bio + minimal context and infers the structured profile
+// fields the planner needs (per-category loves/likes/dislikes + love
+// languages). Lets users skip the long likes/lovelang screens during
+// onboarding when they'd rather just describe their partner.
+const PROFILE_CATEGORIES = ['Food', 'Activities', 'Gaming', 'Anime', 'Movies', 'Music', 'Places', 'Gifts', 'Vibes'];
+const PROFILE_LOVE_LANGUAGES = ['Acts of service', 'Quality time', 'Physical touch', 'Words of affirmation', 'Gifts'];
+
+function formatProfileSelections(categories) {
+  const { loves, likes, dislikes } = flattenProfile({ categories });
+  return `${loves.length ? `Loves: ${loves.join(', ')}` : 'Loves: (none listed)'}
+${likes.length ? `Likes: ${likes.join(', ')}` : 'Likes: (none listed)'}
+${dislikes.length ? `Dislikes: ${dislikes.join(', ')}` : 'Dislikes: (none listed)'}`;
+}
+
+function countProfileSelections(categories) {
+  const { loves, likes, dislikes } = flattenProfile({ categories });
+  return loves.length + likes.length + dislikes.length;
+}
+
+function buildProfilePrompt({ bio, partnerKind, partnerName, categories }) {
+  const p = pronouns({ partnerKind });
+  const name = partnerName || p.objCap;
+  return `You're filling in a relationship profile for ${name} (${p.partner}) so a date-planner app can match ideas. Read the bio and selected likes, then infer ${p.poss} preferences across these categories: ${PROFILE_CATEGORIES.join(', ')}.
+
+Bio:
+${bio || '(none provided)'}
+
+Selected preferences already entered by the user:
+${formatProfileSelections(categories)}
+
+For each category, list a few short tags grouped as loves (strong yes), likes (positive), and dislikes (avoid). Treat the selected preferences as high-confidence signals and do not contradict them. Tags should be 1-3 words, lowercase-ish, broad enough to match many ideas (e.g. "coffee", "indie bookstores", "horror movies"). If the bio and selected preferences don't suggest anything for a category, return empty arrays for that category. Don't invent dislikes that aren't hinted at.
+
+Also pick 1-2 love languages from this exact list: ${PROFILE_LOVE_LANGUAGES.join(', ')}. Use the bio and selected preferences to choose; if unclear, pick one safe default like "Quality time".
+
+Return ONLY valid JSON in this exact shape — no markdown, no backticks, no preamble:
+{
+  "categories": {
+    "Food": {"loves": ["..."], "likes": ["..."], "dislikes": ["..."]},
+    "Activities": {"loves": [], "likes": [], "dislikes": []},
+    "Gaming": {"loves": [], "likes": [], "dislikes": []},
+    "Anime": {"loves": [], "likes": [], "dislikes": []},
+    "Movies": {"loves": [], "likes": [], "dislikes": []},
+    "Music": {"loves": [], "likes": [], "dislikes": []},
+    "Places": {"loves": [], "likes": [], "dislikes": []},
+    "Gifts": {"loves": [], "likes": [], "dislikes": []},
+    "Vibes": {"loves": [], "likes": [], "dislikes": []}
+  },
+  "loveLanguages": ["Quality time"]
+}`;
+}
+
+function safeParseProfile(raw) {
+  if (!raw) return null;
+  const cleaned = raw
+    .replace(/^```json\s*/i, '')
+    .replace(/^```\s*/i, '')
+    .replace(/```$/i, '')
+    .trim();
+  try {
+    const parsed = JSON.parse(cleaned);
+    if (!parsed || typeof parsed !== 'object') return null;
+    if (!parsed.categories || typeof parsed.categories !== 'object') return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function normalizeTagList(arr) {
+  if (!Array.isArray(arr)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const item of arr) {
+    const s = String(item || '').trim();
+    if (!s) continue;
+    const key = s.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(s);
+  }
+  return out;
+}
+
+export async function generateAIProfile({ bio, partnerKind, partnerName, categories, provider, model, fetchFn }) {
+  if ((!bio || !bio.trim()) && countProfileSelections(categories) === 0) {
+    return { error: "Add a short bio or a few likes first — that's what the AI reads." };
+  }
+  try {
+    const { text, error } = await requestAIText({
+      prompt: buildProfilePrompt({ bio, partnerKind, partnerName, categories }),
+      maxTokens: 4000,
+      provider,
+      model,
+      fetchFn,
+    });
+    if (error) return { error };
+
+    const parsed = safeParseProfile(text);
+    if (!parsed) return { error: "Got a response but couldn't parse it as a profile. Try again." };
+
+    const normalizedCategories = {};
+    for (const cat of PROFILE_CATEGORIES) {
+      const c = parsed.categories[cat] || {};
+      const loves = normalizeTagList(c.loves);
+      const likes = normalizeTagList(c.likes).filter(x => !loves.includes(x));
+      const dislikes = normalizeTagList(c.dislikes).filter(x => !loves.includes(x) && !likes.includes(x));
+      normalizedCategories[cat] = { loves, likes, dislikes };
+    }
+
+    const llRaw = Array.isArray(parsed.loveLanguages) ? parsed.loveLanguages : [];
+    const loveLanguages = llRaw
+      .map(x => PROFILE_LOVE_LANGUAGES.find(ll => ll.toLowerCase() === String(x).trim().toLowerCase()))
+      .filter(Boolean)
+      .slice(0, 2);
+
+    return { categories: normalizedCategories, loveLanguages };
+  } catch (err) {
+    return { error: `Couldn't reach the AI — ${err?.message || 'network error'}.` };
+  }
+}

@@ -11,11 +11,12 @@
 // so the month feels varied. Custom ideas (user-added) go into the same pool.
 
 import { SEED_IDEAS, MASC_IDEAS, NEUTRAL_IDEAS, MASC_IDEAS_EXTRA, ideasFor } from '../data/ideas.js';
+import { LIKE_GESTURES, LIKE_DATES } from '../data/likeGestures.js';
 import { SPECIAL_IDEAS } from '../data/specialIdeas.js';
 import { rankIdeas } from './scoring.js';
 import { getCadence } from './cadence.js';
 import { pronouns } from './pronouns.js';
-import { MS_DAY, dateKey, addDays, monthKey, startOfWeek } from './dates.js';
+import { MS_DAY, dateKey, addDays, monthKey, startOfWeek, parseDate } from './dates.js';
 
 export function generateSchedule(profile, customIdeas, startDate = new Date(), blacklist = [], budget = 'unlimited', smallCadence = 'light', favorites = []) {
   const base = ideasFor(profile?.partnerKind);
@@ -84,6 +85,35 @@ export function generateSchedule(profile, customIdeas, startDate = new Date(), b
   }
 
   return { monthKey: mk, big, biweekly, small, generatedAt: Date.now() };
+}
+
+export function scheduleEndDate(schedule) {
+  const dates = [
+    schedule?.big?.date,
+    ...(schedule?.biweekly || []).map(item => item.date),
+    ...(schedule?.small || []).map(item => item.date),
+  ]
+    .map(dk => parseDate(dk))
+    .filter(d => !Number.isNaN(d.getTime()));
+
+  if (dates.length === 0) return null;
+  return new Date(Math.max(...dates.map(d => {
+    const day = new Date(d);
+    day.setHours(0, 0, 0, 0);
+    return day.getTime();
+  })));
+}
+
+export function daysUntilScheduleEnds(schedule, fromDate = new Date()) {
+  const end = scheduleEndDate(schedule);
+  if (!end) return Number.NEGATIVE_INFINITY;
+  const today = new Date(fromDate);
+  today.setHours(0, 0, 0, 0);
+  return Math.floor((end - today) / MS_DAY);
+}
+
+export function needsScheduleRefresh(schedule, fromDate = new Date(), thresholdDays = 14) {
+  return daysUntilScheduleEnds(schedule, fromDate) < thresholdDays;
 }
 
 // Weighted random pick: higher-scored ideas (favorites, strong profile matches)
@@ -258,6 +288,9 @@ export function ideaById(id, customIdeas) {
     ...MASC_IDEAS.big, ...MASC_IDEAS.biweekly, ...MASC_IDEAS.small,
     ...MASC_IDEAS_EXTRA.big, ...MASC_IDEAS_EXTRA.biweekly, ...MASC_IDEAS_EXTRA.small,
     ...NEUTRAL_IDEAS.big, ...NEUTRAL_IDEAS.biweekly, ...NEUTRAL_IDEAS.small,
+    ...LIKE_GESTURES.neutral, ...LIKE_GESTURES.fem, ...LIKE_GESTURES.masc,
+    ...LIKE_DATES.big.neutral, ...LIKE_DATES.big.fem, ...LIKE_DATES.big.masc,
+    ...LIKE_DATES.biweekly.neutral, ...LIKE_DATES.biweekly.fem, ...LIKE_DATES.biweekly.masc,
     ...SPECIAL_IDEAS.birthday, ...SPECIAL_IDEAS.anniversary,
     ...(SPECIAL_IDEAS.birthdayMasc || []), ...(SPECIAL_IDEAS.anniversaryMasc || []),
     ...(SPECIAL_IDEAS.valentines || []), ...(SPECIAL_IDEAS.valentinesMasc || []),

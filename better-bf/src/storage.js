@@ -41,6 +41,7 @@ export const DEFAULT_STATE = {
   memories: [],
   settings: {
     theme: 'coral', budget: 'relaxed', smallCadence: 'light',
+    aiEnabled: true,
     notifications: {
       today: true, prep: true, sunday: true,
       // Hour-of-day (0–23) each reminder fires at — user-tunable in Settings.

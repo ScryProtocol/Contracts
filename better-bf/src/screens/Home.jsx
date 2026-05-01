@@ -15,6 +15,7 @@ import {
 export function Home({ state, go, toggleDone }) {
   const theme = useTheme();
   const { profile, schedule, completions, customIdeas, specialPlans = {}, plannedDates = [] } = state;
+  const aiEnabled = state.settings?.aiEnabled !== false;
   const p = pronouns(profile);
   const now = new Date(); now.setHours(0,0,0,0);
   const todayKey = dateKey(now);
@@ -130,13 +131,12 @@ export function Home({ state, go, toggleDone }) {
           className="bf-press bf-card-glow"
           style={{
             display: 'flex', alignItems: 'center', gap: 6,
-            background: `linear-gradient(160deg, ${theme.card} 0%, ${theme.peach}80 100%)`,
+            background: theme.card,
             borderRadius: 999,
             padding: '9px 14px 9px 11px',
             boxShadow:
-              `0 3px 0 ${theme.peach}, ` +
-              `0 8px 16px -8px rgba(20,14,22,0.12), ` +
-              `inset 0 0 0 1px ${theme.sand}88`,
+              `0 4px 0 ${theme.rose}aa, ` +
+              `0 14px 30px -12px ${theme.rose}50`,
             cursor: 'pointer',
           }}>
           <span style={{ fontSize: 17 }}>🔥</span>
@@ -212,11 +212,11 @@ export function Home({ state, go, toggleDone }) {
                 A good day for something spontaneous — or rest.
               </div>
             </div>
-            <div onClick={() => go('ideas_small_ai')} style={{
+            <div onClick={() => go(aiEnabled ? 'ideas_small_ai' : 'ideas_small')} style={{
               padding: '7px 11px', borderRadius: 10, cursor: 'pointer',
               background: theme.coral, color: '#fff', boxShadow: `0 2px 0 ${theme.coralDeep}`,
               fontFamily: 'Nunito', fontSize: 11, fontWeight: 800, whiteSpace: 'nowrap',
-            }}>✨ Spark one</div>
+            }}>{aiEnabled ? '✨ Spark one' : '📚 Browse'}</div>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -587,9 +587,9 @@ export function Home({ state, go, toggleDone }) {
           <Sparkle size={14} color={theme.butter} className="bf-shimmer"/>
         </h3>
         <div style={{ display: 'flex', gap: 8 }}>
-          <QuickAction emoji="🪄" label="AI plan" sub="Full 4 weeks" onClick={() => go('planAI')} primary/>
-          <QuickAction emoji="✨" label="AI pick" sub="Just one small" onClick={() => go('ideas_small_ai')}/>
-          <QuickAction emoji="📅" label="Plan a date" sub="Your own" onClick={() => go('planDate')}/>
+          {aiEnabled && <QuickAction emoji="✨" label="AI pick" sub="Just one small gesture" onClick={() => go('ideas_small_ai')}/>}
+          {!aiEnabled && <QuickAction emoji="📚" label="Browse" sub="Idea library" onClick={() => go('ideas_small')} primary/>}
+          <QuickAction emoji="📅" label="Plan a date" sub="Your own date api" onClick={() => go('planDate')}/>
         </div>
       </div>
 
@@ -713,7 +713,7 @@ function WeekSpecial({ evt, done, partnerName, profile, onOpen }) {
           lineHeight: 1.25, textDecoration: done ? 'line-through' : 'none',
           opacity: done ? 0.65 : 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
         }}>
-          {specialIcon(evt.kind)} {specialLabel(evt, partnerName, profile)}
+          {specialIcon(evt.kind)} {specialLabel(evt, partnerName, profile)} - {evt.name}
         </div>
       </div>
       <div style={{ fontSize: 18, color: theme.plumLight, flexShrink: 0 }}>›</div>

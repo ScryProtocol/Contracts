@@ -1,6 +1,6 @@
 // First-run walkthrough. Steps: welcome → partner-kind (boyfriend/girlfriend
-// you're dating) → theme pick → basics (names + dates) → bio (optional) →
-// likes per category → love languages → budget → cadence → ready. Theme,
+// you're dating) → theme pick → basics (names + dates) → AI choice →
+// bio (optional) → likes per category → love languages → budget → cadence → ready. Theme,
 // budget, and cadence steps mutate app state live.
 
 import { useState, useEffect } from 'react';
@@ -10,15 +10,17 @@ import { PRESETS, LOVE_LANGUAGES, getAllOptions, getRenderGroups } from '../data
 import { BUDGETS, DEFAULT_BUDGET } from '../lib/budget.js';
 import { SMALL_CADENCES, DEFAULT_CADENCE } from '../lib/cadence.js';
 import { pronouns } from '../lib/pronouns.js';
+import { generateAIProfile } from '../lib/ai.js';
 import {
   Sparkle, Heart, Btn, Chip, PartnerAvatar,
   Field, inputStyle, MiniBtn,
 } from '../components/primitives.jsx';
 
-export function Onboarding({ onDone, initial, setTheme, currentTheme, setBudget, currentBudget, setCadence, currentCadence }) {
+export function Onboarding({ onDone, initial, setTheme, currentTheme, setBudget, currentBudget, setCadence, currentCadence, setAiEnabled, currentAiEnabled }) {
   const theme = useTheme();
   const [step, setStep] = useState(0);
-  const steps = ['welcome', 'partnerkind', 'theme', 'basics', 'bio', 'likes', 'lovelang', 'budget', 'cadence', 'ready'];
+  const aiOn = currentAiEnabled !== false;
+  const steps = ['welcome', 'partnerkind', 'theme', 'basics', 'bio', 'likes', 'lovelang', 'budget', 'cadence', 'ai', 'ready'];
   const [partnerKind, setPartnerKind] = useState(initial?.profile?.partnerKind || 'girlfriend');
   const [partnerName, setPartnerName] = useState(initial?.profile?.partnerName || '');
   const [userName, setUserName] = useState(initial?.profile?.userName || '');
@@ -27,13 +29,26 @@ export function Onboarding({ onDone, initial, setTheme, currentTheme, setBudget,
   const [bio, setBio] = useState(initial?.profile?.bio || '');
   const [cats, setCats] = useState(() => initial?.profile?.categories || DEFAULT_STATE.profile.categories);
   const [loveLang, setLoveLang] = useState(() => new Set(initial?.profile?.loveLanguages || []));
+  const [profileGenStatus, setProfileGenStatus] = useState('idle');
+  const [profileGenError, setProfileGenError] = useState('');
+  const [generatedProfileKey, setGeneratedProfileKey] = useState('');
 
   const p = pronouns({ partnerKind });
 
   const stepName = steps[step];
+  const profileGenKey = `${partnerKind}|${partnerName.trim()}|${bio.trim()}`;
+  const shouldGenerateProfile =
+    stepName === 'bio'
+    && aiOn
+    && bio.trim().length > 0
+    && profileGenStatus !== 'error'
+    && generatedProfileKey !== profileGenKey;
+  const profileGenerating = profileGenStatus === 'loading';
   const canAdvance =
+    profileGenerating ? false :
     stepName === 'welcome' ? true :
     stepName === 'partnerkind' ? true :
+    stepName === 'ai' ? true :
     stepName === 'theme' ? true :
     stepName === 'basics' ? partnerName.trim().length > 0 :
     stepName === 'bio' ? true :
@@ -51,11 +66,54 @@ export function Onboarding({ onDone, initial, setTheme, currentTheme, setBudget,
       bio: bio.trim(),
       loveLanguages: [...loveLang],
       categories: cats,
+      aiEnabled: aiOn,
     };
     onDone(profile);
   };
 
   const lovesCount = Object.values(cats).reduce((n, c) => n + (c.loves?.length || 0), 0);
+  const setBioDraft = (nextBio) => {
+    setBio(nextBio);
+    if (profileGenStatus !== 'idle') {
+      setProfileGenStatus('idle');
+      setProfileGenError('');
+    }
+  };
+  const advance = async () => {
+    if (stepName === 'ready') {
+      finish();
+      return;
+    }
+
+    if (shouldGenerateProfile) {
+      setProfileGenStatus('loading');
+      setProfileGenError('');
+      const result = await generateAIProfile({
+        bio: bio.trim(),
+        partnerKind,
+        partnerName: partnerName.trim(),
+      });
+
+      if (result.error) {
+        setProfileGenStatus('error');
+        setProfileGenError(result.error);
+        return;
+      }
+
+      setCats(prev => mergeGeneratedCategories(prev, result.categories));
+      setLoveLang(prev => mergeLoveLanguages(prev, result.loveLanguages));
+      setGeneratedProfileKey(profileGenKey);
+      setProfileGenStatus('done');
+    }
+
+    setStep(s => Math.min(s + 1, steps.length - 1));
+  };
+  const nextLabel =
+    stepName === 'ready' ? (aiOn ? 'Generate plan ✨' : "Let's go 💘") :
+    profileGenerating ? 'Generating…' :
+    shouldGenerateProfile ? 'Generate profile' :
+    profileGenStatus === 'error' && stepName === 'bio' ? 'Continue manually' :
+    stepName === 'welcome' ? 'Start' : 'Continue';
 
   return (
     <div style={{
@@ -79,9 +137,10 @@ export function Onboarding({ onDone, initial, setTheme, currentTheme, setBudget,
       <div style={{ flex: 1, overflowY: 'auto', position: 'relative', zIndex: 2 }}>
         {stepName === 'welcome' && <WelcomeStep p={p}/>}
         {stepName === 'partnerkind' && <PartnerKindStep partnerKind={partnerKind} setPartnerKind={setPartnerKind}/>}
+        {stepName === 'ai' && <AIStep currentAiEnabled={aiOn} setAiEnabled={setAiEnabled}/>}
         {stepName === 'theme' && <ThemeStep currentTheme={currentTheme} setTheme={setTheme}/>}
         {stepName === 'basics' && <BasicsStep p={p} {...{partnerName, setPartnerName, userName, setUserName, birthday, setBirthday, anniversary, setAnniversary}}/>}
-        {stepName === 'bio' && <BioStep p={p} name={partnerName || p.obj} bio={bio} setBio={setBio}/>}
+        {stepName === 'bio' && <BioStep p={p} name={partnerName || p.obj} bio={bio} setBio={setBioDraft} aiOn={aiOn} status={profileGenStatus} error={profileGenError}/>}
         {stepName === 'likes' && <LikesStep p={p} name={partnerName || p.obj} cats={cats} setCats={setCats}/>}
         {stepName === 'lovelang' && <LoveLangStep p={p} name={partnerName || p.obj} selected={loveLang} setSelected={setLoveLang}/>}
         {stepName === 'budget' && <BudgetStep currentBudget={currentBudget} setBudget={setBudget}/>}
@@ -91,13 +150,55 @@ export function Onboarding({ onDone, initial, setTheme, currentTheme, setBudget,
 
       <div style={{ padding: '16px 24px 24px', display: 'flex', gap: 12, position: 'relative', zIndex: 2 }}>
         <Btn size="lg" disabled={!canAdvance}
-          onClick={() => stepName === 'ready' ? finish() : setStep(s => Math.min(s + 1, steps.length - 1))}
+          onClick={advance}
           style={{ width: '100%' }}>
-          {stepName === 'ready' ? "Let's go 💘" : stepName === 'welcome' ? 'Start' : 'Continue'}
+          {nextLabel}
         </Btn>
       </div>
     </div>
   );
+}
+
+function mergeTagList(existing, generated, taken) {
+  const out = Array.isArray(existing) ? [...existing] : [];
+  for (const raw of generated || []) {
+    const item = String(raw || '').trim();
+    const key = item.toLowerCase();
+    if (!item || taken.has(key)) continue;
+    taken.add(key);
+    out.push(item);
+  }
+  return out;
+}
+
+function mergeGeneratedCategories(current, generated = {}) {
+  const merged = {};
+  const categories = Object.keys(DEFAULT_STATE.profile.categories);
+  for (const cat of categories) {
+    const existing = current?.[cat] || DEFAULT_STATE.profile.categories[cat];
+    const incoming = generated?.[cat] || {};
+    const taken = new Set([
+      ...(existing.loves || []),
+      ...(existing.likes || []),
+      ...(existing.dislikes || []),
+    ].map(x => String(x).toLowerCase()));
+
+    const loves = mergeTagList(existing.loves, incoming.loves, taken);
+    const likes = mergeTagList(existing.likes, incoming.likes, taken);
+    const dislikes = mergeTagList(existing.dislikes, incoming.dislikes, taken);
+    merged[cat] = { loves, likes, dislikes };
+  }
+  return merged;
+}
+
+function mergeLoveLanguages(existing, generated = []) {
+  const next = new Set(existing || []);
+  for (const raw of generated || []) {
+    if (next.size >= 2) break;
+    const item = String(raw || '').trim();
+    if (item) next.add(item);
+  }
+  return next;
 }
 
 function PartnerKindStep({ partnerKind, setPartnerKind }) {
@@ -119,6 +220,46 @@ function PartnerKindStep({ partnerKind, setPartnerKind }) {
           const on = partnerKind === o.id;
           return (
             <div key={o.id} onClick={() => setPartnerKind(o.id)} style={{
+              borderRadius: 18, padding: '14px 16px', cursor: 'pointer',
+              background: theme.card,
+              border: on ? `2.5px solid ${theme.coral}` : '2.5px solid transparent',
+              boxShadow: on ? `0 4px 0 ${theme.coralDeep}44` : `0 2px 0 ${theme.peach}`,
+              display: 'flex', alignItems: 'center', gap: 14,
+              opacity: on ? 1 : 0.75,
+            }}>
+              <div style={{ fontSize: 32 }}>{o.emoji}</div>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 19, color: theme.plum, lineHeight: 1.1 }}>{o.label}</div>
+                <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, fontWeight: 600, marginTop: 3 }}>{o.sub}</div>
+              </div>
+              {on && <div style={{ color: theme.coral, fontSize: 18, fontWeight: 900 }}>✓</div>}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function AIStep({ currentAiEnabled, setAiEnabled }) {
+  const theme = useTheme();
+  const opts = [
+    { id: true,  emoji: '🪄', label: 'Use AI',     sub: 'Custom ideas grounded in your bio + likes' },
+    { id: false, emoji: '📚', label: 'Skip AI',    sub: 'Just the built-in idea library — fully offline' },
+  ];
+  return (
+    <div style={{ padding: '8px 28px' }}>
+      <h2 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 30, color: theme.plum, margin: '4px 0 4px', lineHeight: 1.15 }}>
+        Want a <span style={{ fontStyle: 'italic', color: theme.coral }}>personalized</span> experience with AI-generated date ideas?
+      </h2>
+      <p style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plumLight, margin: '0 0 18px' }}>
+AI suggestions are generated based on your partner's profile and your relationship details, providing personalized date ideas. If you prefer a more traditional approach, you can skip AI and explore our built-in idea library, which is fully offline and doesn't require any data input.
+      </p>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {opts.map(o => {
+          const on = currentAiEnabled === o.id;
+          return (
+            <div key={String(o.id)} onClick={() => setAiEnabled && setAiEnabled(o.id)} style={{
               borderRadius: 18, padding: '14px 16px', cursor: 'pointer',
               background: theme.card,
               border: on ? `2.5px solid ${theme.coral}` : '2.5px solid transparent',
@@ -237,7 +378,7 @@ function BasicsStep({ p, partnerName, setPartnerName, userName, setUserName, bir
         Tell me about <span style={{ fontStyle: 'italic', color: theme.coral }}>{p.obj}</span>.
       </h2>
       <p style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plumLight, margin: '0 0 20px' }}>
-        Only used to tailor ideas. Everything stays on your device.
+        Only used to tailor ideas. You'll choose whether AI can use it next.
       </p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <Field label={`${p.possCap} name`}><input value={partnerName} onChange={e => setPartnerName(e.target.value)} placeholder={`e.g. ${examplePartner}`} style={inputStyle}/></Field>
@@ -254,7 +395,7 @@ function BasicsStep({ p, partnerName, setPartnerName, userName, setUserName, bir
   );
 }
 
-function BioStep({ p, name, bio, setBio }) {
+function BioStep({ p, name, bio, setBio, aiOn, status, error }) {
   const theme = useTheme();
   const chars = bio.length;
   const examplePlaceholder = p.kind === 'boyfriend'
@@ -280,12 +421,31 @@ function BioStep({ p, name, bio, setBio }) {
         }}/>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6 }}>
         <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 600 }}>
-          Optional · stays on your device
+          {aiOn ? 'Optional · used if you generate an AI profile' : 'Optional · stays on your device'}
         </div>
         <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: chars > 1800 ? '#C55' : theme.plumLight, fontWeight: 600 }}>
           {chars}/2000
         </div>
       </div>
+      {aiOn && bio.trim().length > 0 && (
+        <div style={{
+          marginTop: 12,
+          background: status === 'error' ? '#FCE2DA' : 'rgba(255,255,255,0.55)',
+          color: status === 'error' ? '#A33' : theme.plumLight,
+          borderRadius: 14,
+          padding: '10px 12px',
+          fontFamily: 'Nunito',
+          fontSize: 12,
+          lineHeight: 1.4,
+          fontWeight: 700,
+        }}>
+          {status === 'loading'
+            ? `Reading ${name}'s bio...`
+            : status === 'error'
+              ? error
+              : `AI will draft ${p.poss} likes and love languages from this.`}
+        </div>
+      )}
     </div>
   );
 }

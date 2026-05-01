@@ -28,6 +28,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         configureFullscreenWindow();
+        registerPlugin(BetterBfNotificationsPlugin.class);
         super.onCreate(savedInstanceState);
         installFullscreenGuards();
         applyFullscreen();

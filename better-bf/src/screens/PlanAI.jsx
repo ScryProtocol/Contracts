@@ -22,7 +22,7 @@ import {
   Sparkle, Btn, BackBtn, pillStyle,
 } from '../components/primitives.jsx';
 
-export function PlanAI({ state, setState, go }) {
+export function PlanAI({ state, setState, go, reason }) {
   const theme = useTheme();
   const { profile } = state;
 
@@ -57,6 +57,7 @@ export function PlanAI({ state, setState, go }) {
 
   const p = pronouns(profile);
   const partnerName = profile?.partnerName || p.obj;
+  const isRefresh = reason === 'refresh';
 
   // Required picks: big + 2 biweekly slots + one per special
   const requiredKeys = ['big', 'biweekly0', 'biweekly1', ...specials.map(s => `special_${s.id}`)];
@@ -113,10 +114,10 @@ export function PlanAI({ state, setState, go }) {
         <BackBtn onClick={() => go('home')}/>
         <div style={{ flex: 1 }}>
           <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.coral, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8 }}>
-            ✨ AI plan · next 4 weeks
+            ✨ AI plan · {isRefresh ? 'fresh next 4 weeks' : 'next 4 weeks'}
           </div>
           <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 24, color: theme.plum, margin: 0, lineHeight: 1.1 }}>
-            Plan with <span style={{ fontStyle: 'italic', color: theme.coral }}>{partnerName}</span> in mind
+            {isRefresh ? 'Time for a fresh plan for' : 'Plan with'} <span style={{ fontStyle: 'italic', color: theme.coral }}>{partnerName}</span>{isRefresh ? '' : ' in mind'}
           </h1>
         </div>
       </div>
@@ -133,7 +134,7 @@ export function PlanAI({ state, setState, go }) {
           }}>
             <div style={{ fontSize: 20 }}>🧠</div>
             <div style={{ flex: 1, fontFamily: 'Nunito', fontSize: 12, lineHeight: 1.3, fontWeight: 700 }}>
-              Pick one per slot — small gestures fill in automatically.
+              {isRefresh ? 'Your current plan has less than two weeks left. Pick one per slot — small gestures fill in automatically.' : 'Pick one per slot — small gestures fill in automatically.'}
             </div>
           </div>
 

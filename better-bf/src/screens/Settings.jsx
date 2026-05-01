@@ -15,6 +15,10 @@ export function Settings({ state, setState, go, regenerate }) {
   const theme = useTheme();
   const [confirmReset, setConfirmReset] = useState(false);
   const p = pronouns(state.profile);
+  const aiEnabled = state.settings?.aiEnabled !== false;
+  const setAiEnabled = (on) => setState(prev => ({
+    ...prev, settings: { ...prev.settings, aiEnabled: !!on },
+  }));
 
   const themes = Object.keys(THEMES);
 
@@ -38,7 +42,6 @@ export function Settings({ state, setState, go, regenerate }) {
             {[
               { id: 'girlfriend', emoji: '👩', label: 'Girlfriend' },
               { id: 'boyfriend',  emoji: '👨', label: 'Boyfriend' },
-              { id: 'neutral',    emoji: '🌈', label: 'Partner' },
             ].map(o => {
               const active = (state.profile?.partnerKind || 'girlfriend') === o.id;
               return (
@@ -257,15 +260,43 @@ export function Settings({ state, setState, go, regenerate }) {
 
       <div style={{ padding: '14px 18px 0' }}>
         <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum, marginBottom: 2 }}>AI assistance</div>
+              <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, lineHeight: 1.4 }}>
+                Use AI to author custom ideas from {p.poss} bio. Off = built-in library only.
+              </div>
+            </div>
+            <div onClick={() => setAiEnabled(!aiEnabled)} style={{
+              width: 50, height: 28, borderRadius: 14, cursor: 'pointer',
+              background: aiEnabled ? theme.coral : theme.sand,
+              position: 'relative', flexShrink: 0,
+              transition: 'background 0.2s',
+            }}>
+              <div style={{
+                position: 'absolute', top: 2, left: aiEnabled ? 24 : 2,
+                width: 24, height: 24, borderRadius: 12, background: '#fff',
+                transition: 'left 0.2s',
+                boxShadow: '0 1px 3px rgba(0,0,0,0.18)',
+              }}/>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ padding: '14px 18px 0' }}>
+        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
           <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum, marginBottom: 4 }}>Regenerate plan</div>
           <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, marginBottom: 10, lineHeight: 1.4 }}>
             Replans the next 4 weeks. Completed items and memories are kept.
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <Btn size="sm" style={{ width: '100%' }} onClick={() => go('planAI')}>
-              ✨ AI plan — 4 weeks of custom ideas
-            </Btn>
-            <Btn size="sm" variant="secondary" style={{ width: '100%' }} onClick={regenerate}>
+            {aiEnabled && (
+              <Btn size="sm" style={{ width: '100%' }} onClick={() => go('planAI')}>
+                ✨ AI plan — 4 weeks of custom ideas
+              </Btn>
+            )}
+            <Btn size="sm" variant={aiEnabled ? 'secondary' : undefined} style={{ width: '100%' }} onClick={regenerate}>
               Replan from seed library
             </Btn>
           </div>

@@ -1,6 +1,9 @@
 // Core library of date & gesture ideas, ranked against the partner's profile.
 // Each idea has tags that get fuzzily matched against her loves/likes/dislikes.
 // See lib/scoring.js for how matching works.
+// dates = bd/bw = big date / bi weekly; sm = small gesture make these small and simple enough to do on a weeknight, or as a surprise after work. These are more about the thought and the gesture than the experience itself, so they can be more flexible and less expensive.  these are small and simple, but they\'re meant to be recurring little moments that build into something bigger over time. They can be things you do at home or out and about, but they should be easy to pull off on a regular basis without needing a lot of planning or money. The key is consistency and thoughtfulness — showing up in small ways that let her know you\'re thinking of her and care about what she loves.',
+// dates must have a checklist of atleast 3 specific steps to pull it off, and an audience (fem/masc/neutral) to help with matching.
+import { LIKE_DATES, LIKE_GESTURES } from './likeGestures.js';
 
 export const SEED_IDEAS = {
   big: [
@@ -128,13 +131,13 @@ export const SEED_IDEAS = {
   ],
   small: [
     { id: 'sm_1', title: 'Handwritten note in her bag', icon: '💌', duration: '3 min', cost: 'Free', tags: ['handwritten notes', 'stationery', 'words of affirmation', 'thoughtful'], audience: 'fem' },
-    { id: 'sm_2', title: '20-min shoulder massage', icon: '💆', duration: '20 min', cost: 'Free', tags: ['massage', 'physical touch', 'acts of service'], audience: 'fem' },
+    { id: 'sm_2', title: 'Hot stone shoulder rub with peppermint oil', icon: '💆', duration: '20 min', cost: '$8', tags: ['massage', 'physical touch', 'acts of service', 'spa'], audience: 'fem' },
     { id: 'sm_3', title: 'Bring her flowers', icon: '💐', duration: '15 min', cost: '$15-25', tags: ['flowers', 'flowers (peonies)', 'flowers (roses)', 'flowers (tulips)', 'gifts', 'thoughtful'], audience: 'fem' },
     { id: 'sm_4', title: 'Make her morning coffee', icon: '☕', duration: '5 min', cost: '$0', tags: ['oat milk lattes', 'slow mornings', 'acts of service', 'matcha'], audience: 'fem' },
     { id: 'sm_5', title: 'Bergamot candle on her desk', icon: '🕯️', duration: '2 min', cost: '$18', tags: ['candles (bergamot)', 'candles', 'gifts', 'cozy'], audience: 'fem' },
     { id: 'sm_6', title: 'Draw her a warm bath', icon: '🛁', duration: '10 min', cost: 'Free', tags: ['spa', 'acts of service', 'physical touch', 'cozy'], audience: 'fem' },
     { id: 'sm_7', title: 'Put her favorite dessert in the fridge', icon: '🍰', duration: '15 min', cost: '$12', tags: ['dark chocolate', 'very sweet desserts', 'dessert', 'gifts', 'thoughtful'], audience: 'fem' },
-    { id: 'sm_8', title: 'Text her something specific you love', icon: '💭', duration: '2 min', cost: 'Free', tags: ['words of affirmation', 'thoughtful'], audience: 'fem' },
+    { id: 'sm_8', title: 'Text her a polaroid of where you walked today', icon: '💭', duration: '2 min', cost: 'Free', tags: ['words of affirmation', 'thoughtful', 'walk'], audience: 'fem' },
     { id: 'sm_9', title: 'Make the bed with hospital corners', icon: '🛏️', duration: '5 min', cost: 'Free', tags: ['acts of service', 'thoughtful', 'slow mornings', 'minimal'], audience: 'fem' },
     { id: 'sm_10', title: 'Pack her lunch (cute note inside)', icon: '🥪', duration: '15 min', cost: '$0', tags: ['acts of service', 'handwritten notes', 'thoughtful'], audience: 'fem' },
     { id: 'sm_11', title: 'Cue her favorite playlist as she walks in', icon: '🎵', duration: '1 min', cost: 'Free', tags: ['live music', 'live jazz', 'thoughtful', 'cozy'], audience: 'fem' },
@@ -143,14 +146,14 @@ export const SEED_IDEAS = {
     { id: 'sm_14', title: 'Tidy her corner (dresser, desk, bedside)', icon: '✨', duration: '15 min', cost: 'Free', tags: ['acts of service', 'minimal'], audience: 'fem' },
     { id: 'sm_15', title: 'Bring her a matcha from her spot', icon: '🍵', duration: '20 min', cost: '$7', tags: ['matcha', 'oat milk lattes', 'thoughtful'], audience: 'fem' },
     { id: 'sm_16', title: 'Book she mentioned once, gift-wrapped', icon: '📖', duration: '10 min', cost: '$18', tags: ['books', 'bookstores', 'gifts', 'curious'], audience: 'fem' },
-    { id: 'sm_17', title: 'Run the errand she\'s been dreading', icon: '✅', duration: '45 min', cost: 'Varies', tags: ['acts of service', 'thoughtful'], audience: 'fem' },
+    { id: 'sm_17', title: 'Renew her library books + return the overdue ones', icon: '✅', duration: '30 min', cost: 'Free', tags: ['acts of service', 'thoughtful', 'books'], audience: 'fem' },
     { id: 'sm_18', title: 'Dinner on the table when she gets home', icon: '🍽️', duration: '1h', cost: '$20', tags: ['cook', 'acts of service', 'cozy'], audience: 'fem' },
     { id: 'sm_19', title: 'Slow dance in the kitchen', icon: '💃', duration: '5 min', cost: 'Free', tags: ['physical touch', 'romantic', 'playful', 'cozy', 'live jazz', 'live music'], audience: 'fem' },
     { id: 'sm_20', title: 'Photo print of a good day, framed', icon: '🖼️', duration: '20 min', cost: '$15', tags: ['art prints', 'thoughtful', 'gifts'], audience: 'fem' },
     { id: 'sm_21', title: 'Foot rub while she reads', icon: '🦶', duration: '15 min', cost: 'Free', tags: ['physical touch', 'acts of service', 'rainy reading days', 'books'], audience: 'fem' },
-    { id: 'sm_22', title: 'Her favorite snack hidden in her bag', icon: '🍫', duration: '2 min', cost: '$4', tags: ['dark chocolate', 'gifts', 'playful', 'thoughtful'], audience: 'fem' },
-    { id: 'sm_23', title: 'Compliment something specific she\'s working on', icon: '🌟', duration: '2 min', cost: 'Free', tags: ['words of affirmation', 'thoughtful'], audience: 'fem' },
-    { id: 'sm_24', title: 'Pick up her dry cleaning / prescription', icon: '🧺', duration: '30 min', cost: 'Varies', tags: ['acts of service', 'thoughtful'], audience: 'fem' },
+    { id: 'sm_22', title: 'Trader Joe\'s dark chocolate almonds in her tote', icon: '🍫', duration: '2 min', cost: '$5', tags: ['dark chocolate', 'gifts', 'playful', 'thoughtful'], audience: 'fem' },
+    { id: 'sm_23', title: 'Read her latest writing + leave one specific note', icon: '🌟', duration: '15 min', cost: 'Free', tags: ['words of affirmation', 'thoughtful', 'books'], audience: 'fem' },
+    { id: 'sm_24', title: 'Drop off her silk blouses for hand-wash dry cleaning', icon: '🧺', duration: '20 min', cost: '$25', tags: ['acts of service', 'thoughtful', 'silk scrunchies'], audience: 'fem' },
     { id: 'sm_25', title: 'Breakfast in bed', icon: '🥞', duration: '30 min', cost: '$10', tags: ['acts of service', 'slow mornings', 'cook', 'cozy', 'croissants'], audience: 'fem' },
     { id: 'sm_26', title: 'Write her a love letter, seal it', icon: '📜', duration: '20 min', cost: 'Free', tags: ['handwritten notes', 'stationery', 'words of affirmation', 'romantic', 'thoughtful'], audience: 'fem' },
     { id: 'sm_27', title: 'Send her a playlist with a note', icon: '📻', duration: '15 min', cost: 'Free', tags: ['live music', 'words of affirmation', 'thoughtful', 'playful'], audience: 'fem' },
@@ -164,12 +167,12 @@ export const SEED_IDEAS = {
     { id: 'sm_35', title: 'Pot a small herb plant for her', icon: '🌱', duration: '20 min', cost: '$8', tags: ['plants', 'thoughtful', 'gifts', 'nature-forward'], audience: 'fem' },
     { id: 'sm_36', title: 'Slip a card in her coat pocket', icon: '💝', duration: '2 min', cost: 'Free', tags: ['handwritten notes', 'stationery', 'thoughtful', 'words of affirmation'], audience: 'fem' },
     { id: 'sm_37', title: 'Fresh sheets + lavender spray', icon: '🌿', duration: '15 min', cost: '$5', tags: ['acts of service', 'cozy', 'quiet nights in', 'slow mornings'], audience: 'fem' },
-    { id: 'sm_38', title: 'Take a chore off her list (no ask)', icon: '🧹', duration: '30 min', cost: 'Free', tags: ['acts of service', 'thoughtful'], audience: 'fem' },
-    { id: 'sm_39', title: 'Fix the thing that\'s been bugging her', icon: '🔧', duration: '45 min', cost: 'Varies', tags: ['acts of service', 'thoughtful'], audience: 'fem' },
+    { id: 'sm_38', title: 'Strip + remake the bed with ironed pillowcases', icon: '🧹', duration: '20 min', cost: 'Free', tags: ['acts of service', 'thoughtful', 'slow mornings'], audience: 'fem' },
+    { id: 'sm_39', title: 'Tighten the loose drawer pull she\'s been cursing at', icon: '🔧', duration: '15 min', cost: 'Free', tags: ['acts of service', 'thoughtful'], audience: 'fem' },
     { id: 'sm_40', title: 'Sticky-note poem in her book', icon: '📝', duration: '5 min', cost: 'Free', tags: ['handwritten notes', 'books', 'words of affirmation', 'stationery', 'thoughtful'], audience: 'fem' },
     { id: 'sm_41', title: 'Cue a candle + music when she gets home', icon: '🎐', duration: '3 min', cost: 'Free', tags: ['candles (bergamot)', 'candles', 'live music', 'cozy', 'thoughtful'], audience: 'fem' },
     { id: 'sm_42', title: 'Chill her favorite drink ready to go', icon: '🥂', duration: '3 min', cost: 'Free', tags: ['wine', 'matcha', 'thoughtful', 'acts of service'], audience: 'fem' },
-    { id: 'sm_43', title: 'Sit and listen — phone down — 20 min', icon: '👂', duration: '20 min', cost: 'Free', tags: ['quality time', 'physical touch', 'thoughtful'], audience: 'fem' },
+    { id: 'sm_43', title: 'Brew chamomile + listen while she vents — no fixing', icon: '👂', duration: '20 min', cost: 'Free', tags: ['quality time', 'physical touch', 'thoughtful'], audience: 'fem' },
     { id: 'sm_44', title: 'Restock her stationery drawer', icon: '✒️', duration: '15 min', cost: '$15', tags: ['stationery', 'thoughtful', 'gifts', 'minimal'], audience: 'fem' },
     { id: 'sm_45', title: 'Hand-cut a rose from outside', icon: '🌹', duration: '5 min', cost: 'Free', tags: ['flowers', 'flowers (roses)', 'romantic', 'thoughtful'], audience: 'fem' },
     { id: 'sm_46', title: 'Pre-warm her car on a cold day', icon: '🚗', duration: '10 min', cost: 'Free', tags: ['acts of service', 'thoughtful'], audience: 'fem' },
@@ -184,11 +187,11 @@ export const SEED_IDEAS = {
     { id: 'sm_55', title: 'Mini wine flight at home — 3 small pours', icon: '🍷', duration: '20 min', cost: '$35', tags: ['wine', 'wine tastings', 'cozy', 'thoughtful', 'romantic', 'playful'], audience: 'fem' },
     { id: 'sm_56', title: 'Book her a drop-in yoga class', icon: '🧘', duration: '5 min', cost: '$18', tags: ['yoga', 'thoughtful', 'gifts', 'acts of service', 'slow mornings'], audience: 'fem' },
     { id: 'sm_57', title: 'Queue a comedy special she hasn\'t seen', icon: '😂', duration: '3 min', cost: 'Free', tags: ['comedy shows', 'playful', 'thoughtful', 'cozy', 'quiet nights in'], audience: 'fem' },
-    { id: 'sm_58', title: 'Vanilla candle + warm bath run', icon: '🛀', duration: '10 min', cost: '$15', tags: ['candles (vanilla)', 'candles', 'spa', 'cozy', 'acts of service', 'physical touch'], audience: 'fem' },
-    { id: 'sm_59', title: 'Ceramic mug with coffee waiting', icon: '☕', duration: '5 min', cost: 'Free', tags: ['ceramic mugs', 'oat milk lattes', 'slow mornings', 'acts of service', 'thoughtful'], audience: 'fem' },
+    { id: 'sm_58', title: 'Eucalyptus shower steamers + warm robe waiting', icon: '🛀', duration: '10 min', cost: '$12', tags: ['spa', 'cozy', 'acts of service', 'physical touch', 'skincare'], audience: 'fem' },
+    { id: 'sm_59', title: 'French press coffee on a tray with one peony', icon: '☕', duration: '10 min', cost: '$3', tags: ['ceramic mugs', 'flowers (peonies)', 'slow mornings', 'acts of service', 'romantic'], audience: 'fem' },
     { id: 'sm_60', title: 'Silk scrunchie on her vanity', icon: '🎀', duration: '2 min', cost: '$14', tags: ['silk scrunchies', 'gifts', 'thoughtful', 'playful', 'romantic'], audience: 'fem' },
     { id: 'sm_61', title: 'Decant her perfume into a travel size', icon: '🌷', duration: '10 min', cost: '$6', tags: ['perfume', 'acts of service', 'thoughtful', 'gifts'], audience: 'fem' },
-    { id: 'sm_62', title: 'Reorder her skincare before it runs out', icon: '🧴', duration: '10 min', cost: '$35', tags: ['skincare', 'acts of service', 'thoughtful', 'gifts'], audience: 'fem' },
+    { id: 'sm_62', title: 'Replace the SPF she\'s been rationing all month', icon: '🧴', duration: '10 min', cost: '$35', tags: ['skincare', 'acts of service', 'thoughtful', 'gifts'], audience: 'fem' },
     { id: 'sm_63', title: 'Frame a print she loved at the museum', icon: '🎨', duration: '25 min', cost: '$22', tags: ['art prints', 'museums', 'art galleries', 'thoughtful', 'gifts', 'romantic'], audience: 'fem' },
     { id: 'sm_64', title: 'Water all her plants before she asks', icon: '🪴', duration: '15 min', cost: 'Free', tags: ['plants', 'nature-forward', 'acts of service', 'thoughtful'], audience: 'fem' },
     { id: 'sm_65', title: 'Dark chocolate bar on her pillow', icon: '🍫', duration: '2 min', cost: '$6', tags: ['dark chocolate', 'gifts', 'thoughtful', 'romantic'], audience: 'fem' },
@@ -216,7 +219,7 @@ export const SEED_IDEAS = {
     { id: 'sm_87', title: 'Stuffed bear in her suitcase for a work trip', icon: '🧸', duration: '3 min', cost: '$12', tags: ['stuffed animals', 'playful', 'thoughtful', 'gifts', 'romantic'], audience: 'fem' },
 
     // Quick morning acts (1-5 min)
-    { id: 'sm_88', title: 'Make her coffee in bed', icon: '☕', duration: '5 min', cost: 'Free', tags: ['oat milk lattes', 'slow mornings', 'acts of service', 'cozy', 'ceramic mugs'], audience: 'fem' },
+    { id: 'sm_88', title: 'Cortado pulled at home + brought to her in bed', icon: '☕', duration: '10 min', cost: 'Free', tags: ['cortado', 'espresso', 'slow mornings', 'acts of service', 'cozy'], audience: 'fem' },
     { id: 'sm_89', title: 'Matcha on her nightstand before she wakes', icon: '🍵', duration: '5 min', cost: 'Free', tags: ['matcha', 'slow mornings', 'acts of service', 'thoughtful'], audience: 'fem' },
     { id: 'sm_90', title: 'Warm her mug before pouring', icon: '☕', duration: '2 min', cost: 'Free', tags: ['ceramic mugs', 'oat milk lattes', 'thoughtful', 'cozy', 'acts of service'], audience: 'fem' },
     { id: 'sm_91', title: 'Oat-milk latte on the counter waiting', icon: '🥛', duration: '5 min', cost: '$5', tags: ['oat milk lattes', 'slow mornings', 'acts of service', 'thoughtful'], audience: 'fem' },
@@ -238,7 +241,7 @@ export const SEED_IDEAS = {
 
     // Physical touch (quick)
     { id: 'sm_105', title: 'Forehead kiss before she leaves', icon: '😘', duration: '1 min', cost: 'Free', tags: ['physical touch', 'romantic', 'thoughtful'], audience: 'fem' },
-    { id: 'sm_106', title: 'Long 30-second hug, phones down', icon: '🤗', duration: '1 min', cost: 'Free', tags: ['physical touch', 'quality time', 'thoughtful'], audience: 'fem' },
+    { id: 'sm_106', title: 'Slow back-hug while she\'s at the kitchen counter', icon: '🤗', duration: '1 min', cost: 'Free', tags: ['physical touch', 'quality time', 'thoughtful', 'cozy'], audience: 'fem' },
     { id: 'sm_107', title: 'Hand on her back while she cooks', icon: '🙌', duration: '5 min', cost: 'Free', tags: ['physical touch', 'quality time', 'cooking together', 'cozy'], audience: 'fem' },
     { id: 'sm_108', title: 'Scratch her head while she reads', icon: '📖', duration: '10 min', cost: 'Free', tags: ['physical touch', 'rainy reading days', 'books', 'cozy', 'quiet nights in'], audience: 'fem' },
     { id: 'sm_109', title: 'Lotion on her feet after a long day', icon: '🦶', duration: '5 min', cost: 'Free', tags: ['physical touch', 'acts of service', 'skincare', 'cozy'], audience: 'fem' },
@@ -247,7 +250,7 @@ export const SEED_IDEAS = {
     // Acts of service (quick)
     { id: 'sm_111', title: 'Fill her water bottle before bed', icon: '💧', duration: '1 min', cost: 'Free', tags: ['acts of service', 'thoughtful'], audience: 'fem' },
     { id: 'sm_112', title: 'Start the shower warm for her', icon: '🚿', duration: '1 min', cost: 'Free', tags: ['acts of service', 'thoughtful', 'slow mornings'], audience: 'fem' },
-    { id: 'sm_113', title: 'Open the jar she\'s been fighting with', icon: '🫙', duration: '1 min', cost: 'Free', tags: ['acts of service', 'thoughtful', 'playful'], audience: 'fem' },
+    { id: 'sm_113', title: 'Twist open the pickle jar before she finds it', icon: '🫙', duration: '1 min', cost: 'Free', tags: ['acts of service', 'thoughtful', 'playful'], audience: 'fem' },
     { id: 'sm_114', title: 'Charge her phone before bed', icon: '🔌', duration: '1 min', cost: 'Free', tags: ['acts of service', 'thoughtful'], audience: 'fem' },
     { id: 'sm_115', title: 'Scrape ice off her windshield', icon: '❄️', duration: '5 min', cost: 'Free', tags: ['acts of service', 'thoughtful'], audience: 'fem' },
     { id: 'sm_116', title: 'Run the dishwasher before she notices', icon: '🍽️', duration: '3 min', cost: 'Free', tags: ['acts of service', 'thoughtful'], audience: 'fem' },
@@ -258,31 +261,31 @@ export const SEED_IDEAS = {
     { id: 'sm_121', title: 'Heat pad on her side of the bed', icon: '🔥', duration: '5 min', cost: 'Free', tags: ['acts of service', 'cozy', 'physical touch', 'thoughtful'], audience: 'fem' },
     { id: 'sm_122', title: 'Weighted blanket laid out on the couch', icon: '🛌', duration: '1 min', cost: 'Free', tags: ['acts of service', 'cozy', 'quiet nights in', 'rainy reading days'], audience: 'fem' },
     { id: 'sm_123', title: 'Umbrella set by her door on a rainy day', icon: '☂️', duration: '1 min', cost: 'Free', tags: ['acts of service', 'rainy reading days', 'thoughtful'], audience: 'fem' },
-    { id: 'sm_124', title: 'Pre-warm the car before a cold commute', icon: '🚗', duration: '5 min', cost: 'Free', tags: ['acts of service', 'thoughtful'], audience: 'fem' },
+    { id: 'sm_124', title: 'Heated seats on + her driving playlist queued', icon: '🚗', duration: '5 min', cost: 'Free', tags: ['acts of service', 'thoughtful', 'live music'], audience: 'fem' },
 
     // Words / notes (quick)
     { id: 'sm_125', title: 'Lipstick "love you" on the bathroom mirror', icon: '💋', duration: '2 min', cost: 'Free', tags: ['handwritten notes', 'words of affirmation', 'romantic', 'playful'], audience: 'fem' },
     { id: 'sm_126', title: 'Post-it inside her laptop lid', icon: '📝', duration: '2 min', cost: 'Free', tags: ['handwritten notes', 'stationery', 'words of affirmation', 'thoughtful', 'playful'], audience: 'fem' },
     { id: 'sm_127', title: 'Post-it on her car dashboard', icon: '🗒️', duration: '2 min', cost: 'Free', tags: ['handwritten notes', 'stationery', 'words of affirmation', 'thoughtful'], audience: 'fem' },
-    { id: 'sm_128', title: 'Record a voicenote she can replay later', icon: '🎙️', duration: '3 min', cost: 'Free', tags: ['words of affirmation', 'thoughtful'], audience: 'fem' },
+    { id: 'sm_128', title: 'Send her a song lyric that reminds you of her', icon: '🎙️', duration: '3 min', cost: 'Free', tags: ['words of affirmation', 'thoughtful', 'live music'], audience: 'fem' },
     { id: 'sm_129', title: 'Slip a 10-word note in her lunch', icon: '📮', duration: '2 min', cost: 'Free', tags: ['handwritten notes', 'words of affirmation', 'thoughtful', 'stationery'], audience: 'fem' },
-    { id: 'sm_130', title: 'One specific compliment today, out loud', icon: '💬', duration: '1 min', cost: 'Free', tags: ['words of affirmation', 'thoughtful', 'quality time'], audience: 'fem' },
-    { id: 'sm_131', title: 'Pastel sticky love-list on her vanity mirror', icon: '💗', duration: '10 min', cost: 'Free', tags: ['handwritten notes', 'words of affirmation', 'stationery', 'playful', 'romantic'], audience: 'fem' },
+    { id: 'sm_130', title: 'Tell her the moment from this week you can\'t stop thinking about', icon: '💬', duration: '1 min', cost: 'Free', tags: ['words of affirmation', 'thoughtful', 'quality time'], audience: 'fem' },
+    { id: 'sm_131', title: 'Five polaroids from this month taped over her vanity', icon: '💗', duration: '15 min', cost: '$10', tags: ['art prints', 'creative', 'stationery', 'playful', 'romantic'], audience: 'fem' },
 
     // Music / ambiance
-    { id: 'sm_132', title: 'Play her favorite song as she walks in', icon: '🎧', duration: '1 min', cost: 'Free', tags: ['live music', 'thoughtful', 'cozy', 'playful'], audience: 'fem' },
+    { id: 'sm_132', title: 'Her concert encore song queued for kitchen sing-along', icon: '🎧', duration: '1 min', cost: 'Free', tags: ['live music', 'karaoke', 'cozy', 'playful'], audience: 'fem' },
     { id: 'sm_133', title: 'Make her a "what I love about you" playlist', icon: '🎵', duration: '15 min', cost: 'Free', tags: ['live music', 'live jazz', 'thoughtful', 'words of affirmation', 'playful', 'romantic'], audience: 'fem' },
     { id: 'sm_134', title: 'Queue jazz + dim the lights at dusk', icon: '🎷', duration: '2 min', cost: 'Free', tags: ['live jazz', 'live music', 'cozy', 'romantic', 'golden hour'], audience: 'fem' },
     { id: 'sm_135', title: 'Karaoke playlist ready for couch sing-along', icon: '🎤', duration: '5 min', cost: 'Free', tags: ['karaoke', 'live music', 'playful', 'quiet nights in', 'cozy'], audience: 'fem' },
 
     // Candles / cozy
-    { id: 'sm_136', title: 'Bergamot candle lit for dinner', icon: '🕯️', duration: '1 min', cost: 'Free', tags: ['candles (bergamot)', 'candles', 'cozy', 'romantic', 'candlelit dinners'], audience: 'fem' },
+    { id: 'sm_136', title: 'Sandalwood candle lit on the dining table at dusk', icon: '🕯️', duration: '1 min', cost: 'Free', tags: ['candles', 'cozy', 'romantic', 'candlelit dinners', 'golden hour'], audience: 'fem' },
     { id: 'sm_137', title: 'Vanilla candle on her vanity', icon: '🪔', duration: '1 min', cost: '$14', tags: ['candles (vanilla)', 'candles', 'gifts', 'cozy'], audience: 'fem' },
-    { id: 'sm_138', title: 'Diffuser on with her favorite oil', icon: '🫧', duration: '2 min', cost: 'Free', tags: ['cozy', 'acts of service', 'quiet nights in', 'slow mornings'], audience: 'fem' },
+    { id: 'sm_138', title: 'Lavender + bergamot blend in the bedroom diffuser', icon: '🫧', duration: '2 min', cost: 'Free', tags: ['cozy', 'acts of service', 'quiet nights in', 'slow mornings', 'candles (bergamot)'], audience: 'fem' },
     { id: 'sm_139', title: 'String lights flipped on at dusk', icon: '✨', duration: '1 min', cost: 'Free', tags: ['cozy', 'romantic', 'golden hour', 'quiet nights in'], audience: 'fem' },
 
     // Plants
-    { id: 'sm_140', title: 'Water her plants without her asking', icon: '🌱', duration: '5 min', cost: 'Free', tags: ['plants', 'acts of service', 'nature-forward', 'thoughtful'], audience: 'fem' },
+    { id: 'sm_140', title: 'Mist her ferns + rotate the fiddle leaf toward the sun', icon: '🌱', duration: '5 min', cost: 'Free', tags: ['plants', 'acts of service', 'nature-forward', 'thoughtful'], audience: 'fem' },
     { id: 'sm_141', title: 'Turn her plants toward the light', icon: '☀️', duration: '2 min', cost: 'Free', tags: ['plants', 'nature-forward', 'slow', 'thoughtful'], audience: 'fem' },
     { id: 'sm_142', title: 'Small succulent on her desk', icon: '🌵', duration: '10 min', cost: '$8', tags: ['plants', 'gifts', 'thoughtful', 'nature-forward', 'minimal'], audience: 'fem' },
 
@@ -303,7 +306,7 @@ export const SEED_IDEAS = {
 
     // Accessories / jewelry
     { id: 'sm_154', title: 'Silk scrunchie set in her drawer', icon: '🎀', duration: '3 min', cost: '$20', tags: ['silk scrunchies', 'gifts', 'thoughtful', 'playful'], audience: 'fem' },
-    { id: 'sm_155', title: 'Cute socks rolled on top of her laundry', icon: '🧦', duration: '3 min', cost: '$10', tags: ['socks (cute)', 'gifts', 'playful', 'thoughtful'], audience: 'fem' },
+    { id: 'sm_155', title: 'Cashmere bed socks tucked into her pillowcase', icon: '🧦', duration: '3 min', cost: '$24', tags: ['socks (cute)', 'gifts', 'cozy', 'thoughtful'], audience: 'fem' },
     { id: 'sm_156', title: 'Tiny stuffed animal clipped to her work bag', icon: '🧸', duration: '3 min', cost: '$8', tags: ['stuffed animals', 'playful', 'thoughtful', 'gifts'], audience: 'fem' },
     { id: 'sm_157', title: 'Vintage earring find from a thrift shop', icon: '💎', duration: '30 min', cost: '$12', tags: ['earrings', 'vintage jewelry', 'thrift shopping', 'gifts', 'thoughtful'], audience: 'fem' },
     { id: 'sm_158', title: 'Polish her fine-jewelry pieces', icon: '💍', duration: '10 min', cost: 'Free', tags: ['fine jewelry', 'vintage jewelry', 'acts of service', 'thoughtful'], audience: 'fem' },
@@ -312,27 +315,27 @@ export const SEED_IDEAS = {
     // Food specifics: Thai / Indian / Ethiopian / Mexican / Sushi / Ramen
     { id: 'sm_160', title: 'Pad thai takeout on the table', icon: '🍲', duration: '15 min', cost: '$22', tags: ['spicy thai', 'thai', 'takeout', 'acts of service', 'cozy'], audience: 'fem' },
     { id: 'sm_161', title: 'Green curry simmering when she arrives', icon: '🌶️', duration: '30 min', cost: '$16', tags: ['spicy thai', 'thai', 'cook', 'acts of service', 'cozy'], audience: 'fem' },
-    { id: 'sm_162', title: 'Sushi lunch delivered to her work', icon: '🍣', duration: '20 min', cost: '$22', tags: ['sushi', 'thoughtful', 'gifts', 'acts of service'], audience: 'fem' },
-    { id: 'sm_163', title: 'Ramen bowls + chopsticks pre-set', icon: '🍜', duration: '15 min', cost: '$15', tags: ['ramen', 'cozy', 'acts of service', 'quiet nights in'], audience: 'fem' },
+    { id: 'sm_162', title: 'Chirashi bowl delivered to her desk at noon', icon: '🍣', duration: '20 min', cost: '$24', tags: ['sushi', 'thoughtful', 'gifts', 'acts of service'], audience: 'fem' },
+    { id: 'sm_163', title: 'Tonkotsu broth simmering when she walks in', icon: '🍜', duration: '15 min', cost: '$15', tags: ['ramen', 'cozy', 'acts of service', 'quiet nights in', 'cook'], audience: 'fem' },
     { id: 'sm_164', title: 'Indian takeout + naan warm on the stove', icon: '🍛', duration: '20 min', cost: '$25', tags: ['indian', 'takeout', 'cozy', 'acts of service'], audience: 'fem' },
-    { id: 'sm_165', title: 'Indian-spiced chai brewing on the stovetop', icon: '🫖', duration: '10 min', cost: 'Free', tags: ['indian', 'matcha', 'slow mornings', 'acts of service', 'cozy'], audience: 'fem' },
+    { id: 'sm_165', title: 'Cardamom + ginger chai steeping on the stove', icon: '🫖', duration: '10 min', cost: 'Free', tags: ['indian', 'chai', 'slow mornings', 'acts of service', 'cozy'], audience: 'fem' },
     { id: 'sm_166', title: 'Ethiopian injera reheated on a plate', icon: '🍲', duration: '15 min', cost: '$18', tags: ['ethiopian', 'takeout', 'cozy', 'curious', 'acts of service'], audience: 'fem' },
     { id: 'sm_167', title: 'Tacos plated with limes + cilantro', icon: '🌮', duration: '15 min', cost: '$12', tags: ['mexican', 'tacos', 'acts of service', 'cozy', 'cook'], audience: 'fem' },
     { id: 'sm_168', title: 'Margarita mixed and chilled for her', icon: '🍹', duration: '5 min', cost: '$5', tags: ['cocktails', 'mexican', 'acts of service', 'playful'], audience: 'fem' },
-    { id: 'sm_169', title: 'Dumplings steamed + ready on a plate', icon: '🥟', duration: '15 min', cost: '$12', tags: ['dumplings', 'cook', 'acts of service', 'cozy'], audience: 'fem' },
+    { id: 'sm_169', title: 'Pan-fried gyoza with chili oil + black vinegar', icon: '🥟', duration: '15 min', cost: '$12', tags: ['dumplings', 'cook', 'acts of service', 'cozy'], audience: 'fem' },
 
     // Food: pasta / pizza / sourdough
     { id: 'sm_170', title: 'Pasta water salted + boiling when she walks in', icon: '🍝', duration: '5 min', cost: 'Free', tags: ['italian pasta', 'pasta', 'italian', 'cook', 'acts of service', 'thoughtful'], audience: 'fem' },
-    { id: 'sm_171', title: 'Homemade pizza dough proofing for tonight', icon: '🍕', duration: '15 min', cost: '$3', tags: ['homemade pizza', 'pizza', 'cook', 'acts of service', 'slow', 'thoughtful'], audience: 'fem' },
+    { id: 'sm_171', title: 'Three-cheese calzones folded with basil', icon: '🍕', duration: '40 min', cost: '$10', tags: ['homemade pizza', 'pizza', 'cook', 'acts of service', 'cheese plates'], audience: 'fem' },
     { id: 'sm_172', title: 'Fresh sourdough slice with butter + jam', icon: '🍞', duration: '5 min', cost: 'Free', tags: ['sourdough', 'acts of service', 'slow mornings', 'cozy', 'fresh berries'], audience: 'fem' },
 
     // Wine / cheese / oysters
     { id: 'sm_173', title: 'Glass of red poured on the counter', icon: '🍷', duration: '1 min', cost: '$4', tags: ['wine', 'acts of service', 'cozy', 'romantic'], audience: 'fem' },
-    { id: 'sm_174', title: 'Mini wine flight — 3 pours in small glasses', icon: '🥂', duration: '10 min', cost: '$15', tags: ['wine', 'wine tastings', 'cozy', 'romantic', 'playful'], audience: 'fem' },
+    { id: 'sm_174', title: 'Three sparkling waters with different fruit garnishes', icon: '🥂', duration: '10 min', cost: '$8', tags: ['mineral water', 'cozy', 'romantic', 'playful', 'fresh berries'], audience: 'fem' },
     { id: 'sm_175', title: 'Cheese plate at 5pm when she clocks out', icon: '🧀', duration: '15 min', cost: '$18', tags: ['cheese plates', 'acts of service', 'cozy', 'wine', 'thoughtful'], audience: 'fem' },
     { id: 'sm_176', title: 'Blue cheese + honey toast snack', icon: '🍯', duration: '10 min', cost: '$8', tags: ['cheese plates', 'blue cheese', 'acts of service', 'cozy'], audience: 'fem' },
     { id: 'sm_177', title: 'Two oysters on ice as an amuse-bouche', icon: '🦪', duration: '10 min', cost: '$10', tags: ['oysters', 'romantic', 'cozy', 'acts of service'], audience: 'fem' },
-    { id: 'sm_178', title: 'Craft cocktail mixed + shaken for her', icon: '🍸', duration: '10 min', cost: '$5', tags: ['cocktails', 'acts of service', 'thoughtful', 'romantic'], audience: 'fem' },
+    { id: 'sm_178', title: 'Espresso martini shaken with the good vodka', icon: '🍸', duration: '10 min', cost: '$8', tags: ['cocktails', 'martini', 'espresso', 'acts of service', 'romantic'], audience: 'fem' },
 
     // Chocolate / dessert
     { id: 'sm_179', title: 'Dark chocolate square on her desk at 3pm', icon: '🍫', duration: '2 min', cost: '$2', tags: ['dark chocolate', 'gifts', 'thoughtful', 'playful'], audience: 'fem' },
@@ -340,7 +343,7 @@ export const SEED_IDEAS = {
 
     // Activities: outdoors, bike, yoga
     { id: 'sm_181', title: 'Yoga mat unrolled + water bottle ready', icon: '🧘', duration: '3 min', cost: 'Free', tags: ['yoga', 'acts of service', 'slow mornings', 'thoughtful'], audience: 'fem' },
-    { id: 'sm_182', title: 'Drop-in yoga pass booked in her name', icon: '🎫', duration: '5 min', cost: '$22', tags: ['yoga', 'gifts', 'thoughtful', 'acts of service'], audience: 'fem' },
+    { id: 'sm_182', title: 'Pilates reformer class booked + grip socks gifted', icon: '🎫', duration: '5 min', cost: '$35', tags: ['pilates', 'gifts', 'thoughtful', 'acts of service'], audience: 'fem' },
     { id: 'sm_183', title: 'Bike tires pumped up before her ride', icon: '🚲', duration: '5 min', cost: 'Free', tags: ['bike rides', 'acts of service', 'thoughtful', 'outdoors'], audience: 'fem' },
     { id: 'sm_184', title: 'Pack picnic snacks for the park', icon: '🧺', duration: '15 min', cost: '$10', tags: ['picnics', 'outdoors', 'acts of service', 'thoughtful'], audience: 'fem' },
     { id: 'sm_185', title: 'Beach towel + sunscreen ready by the door', icon: '🏖️', duration: '5 min', cost: 'Free', tags: ['beach days', 'outdoors', 'acts of service', 'thoughtful'], audience: 'fem' },
@@ -491,7 +494,7 @@ export const NEUTRAL_IDEAS = {
     { id: 'bw_n15', title: 'Two-coffee café crawl + book swap', icon: '📚', blurb: 'Two cafés, one book each picked for the other, read the first chapter together.', duration: '3h', cost: '$30', tags: ['books', 'bookstores', 'oat milk lattes', 'matcha', 'slow', 'curious', 'rainy reading days'], checklist: ['Pick two cafés on the same walking route', 'Set a "blind pick a book for each other" rule', 'Read the first chapter aloud or silent at café two', 'Trade reactions over a final coffee'], audience: 'neutral' },
   ],
   small: [
-    { id: 'sm_n1', title: 'Make their favorite drink and hand it over', icon: '🥤', duration: '5 min', cost: 'Free', tags: ['acts of service', 'thoughtful', 'cozy'], audience: 'neutral' },
+    { id: 'sm_n1', title: 'Their go-to cocktail batched in a chilled carafe', icon: '🥤', duration: '15 min', cost: '$8', tags: ['cocktails', 'acts of service', 'thoughtful', 'cozy'], audience: 'neutral' },
     { id: 'sm_n2', title: 'Pre-order their go-to takeout for tonight', icon: '🥡', duration: '5 min', cost: '$20', tags: ['takeout', 'acts of service', 'thoughtful'], audience: 'neutral' },
     { id: 'sm_n3', title: 'Stock their favorite snack in the pantry', icon: '🍪', duration: '15 min', cost: '$10', tags: ['acts of service', 'thoughtful', 'gifts'], audience: 'neutral' },
     { id: 'sm_n4', title: 'Send a "thinking of you" text mid-day', icon: '💬', duration: '1 min', cost: 'Free', tags: ['words of affirmation', 'thoughtful'], audience: 'neutral' },
@@ -582,21 +585,21 @@ function withAudience(items, audience) {
 }
 
 const FEM_TAGGED = {
-  big:      withAudience(SEED_IDEAS.big,      'fem'),
-  biweekly: withAudience(SEED_IDEAS.biweekly, 'fem'),
-  small:    withAudience(SEED_IDEAS.small,    'fem'),
+  big:      withAudience([...SEED_IDEAS.big,      ...LIKE_DATES.big.fem],      'fem'),
+  biweekly: withAudience([...SEED_IDEAS.biweekly, ...LIKE_DATES.biweekly.fem], 'fem'),
+  small:    withAudience([...SEED_IDEAS.small, ...LIKE_GESTURES.fem], 'fem'),
 };
 
 const MASC_TAGGED = {
-  big:      withAudience([...MASC_IDEAS.big,      ...MASC_IDEAS_EXTRA.big],      'masc'),
-  biweekly: withAudience([...MASC_IDEAS.biweekly, ...MASC_IDEAS_EXTRA.biweekly], 'masc'),
-  small:    withAudience([...MASC_IDEAS.small,    ...MASC_IDEAS_EXTRA.small],    'masc'),
+  big:      withAudience([...MASC_IDEAS.big,      ...MASC_IDEAS_EXTRA.big,      ...LIKE_DATES.big.masc],      'masc'),
+  biweekly: withAudience([...MASC_IDEAS.biweekly, ...MASC_IDEAS_EXTRA.biweekly, ...LIKE_DATES.biweekly.masc], 'masc'),
+  small:    withAudience([...MASC_IDEAS.small,    ...MASC_IDEAS_EXTRA.small, ...LIKE_GESTURES.masc], 'masc'),
 };
 
 const NEUTRAL_TAGGED = {
-  big:      withAudience(NEUTRAL_IDEAS.big,      'neutral'),
-  biweekly: withAudience(NEUTRAL_IDEAS.biweekly, 'neutral'),
-  small:    withAudience(NEUTRAL_IDEAS.small,    'neutral'),
+  big:      withAudience([...NEUTRAL_IDEAS.big,      ...LIKE_DATES.big.neutral],      'neutral'),
+  biweekly: withAudience([...NEUTRAL_IDEAS.biweekly, ...LIKE_DATES.biweekly.neutral], 'neutral'),
+  small:    withAudience([...NEUTRAL_IDEAS.small, ...LIKE_GESTURES.neutral], 'neutral'),
 };
 
 // ideasFor returns the candidate pool that matches the partner kind:
@@ -622,4 +625,3 @@ export function ideasFor(partnerKind = 'girlfriend') {
     small:    [...FEM_TAGGED.small,    ...NEUTRAL_TAGGED.small],
   };
 }
-

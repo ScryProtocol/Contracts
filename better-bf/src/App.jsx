@@ -11,10 +11,9 @@ import {
 import {
   DEFAULT_STATE, loadState, saveState,
 } from './storage.js';
-import { generateSchedule } from './lib/schedule.js';
+import { generateSchedule, needsScheduleRefresh } from './lib/schedule.js';
 import { isAndroidShell, isNativeShell, useFillsViewport } from './lib/platform.js';
 import { syncNotifications } from './lib/notifications.js';
-
 import { PhoneFrame } from './components/PhoneFrame.jsx';
 import { TabBar } from './components/TabBar.jsx';
 
@@ -64,6 +63,7 @@ export default function App() {
   const loadedRef = useRef(false);
   const routeRef = useRef(makeRoute('home'));
   const navDepthRef = useRef(0);
+  const autoRefreshKeyRef = useRef(null);
 
   const applyRoute = useCallback((route) => {
     const next = makeRoute(route.screen, route.args);
@@ -247,6 +247,54 @@ export default function App() {
     return () => clearTimeout(t);
   }, [loaded, state.onboarded, state.schedule, state.completions, state.bigChecklist, state.biweeklyChecklist, state.settings?.notifications]);
 
+  // When the generated plan is nearly exhausted, start the next one. AI plans
+  // still need a user review, so route into that flow; offline plans can be
+  // rebuilt immediately from the seeded idea library.
+  useEffect(() => {
+    if (!loaded || !state.onboarded) return;
+
+    const now = new Date();
+    if (!needsScheduleRefresh(state.schedule, now, 14)) return;
+
+    const refreshKey = `${state.schedule?.generatedAt || 'missing'}:${state.schedule?.monthKey || 'none'}`;
+    if (autoRefreshKeyRef.current === refreshKey) return;
+    autoRefreshKeyRef.current = refreshKey;
+
+    if (state.settings?.aiEnabled !== false) {
+      go('planAI', { reason: 'refresh' }, { replace: true });
+      return;
+    }
+
+    setStateRaw(prev => {
+      if (!needsScheduleRefresh(prev.schedule, new Date(), 14)) return prev;
+      return {
+        ...prev,
+        schedule: generateSchedule(
+          prev.profile,
+          prev.customIdeas,
+          new Date(),
+          prev.blacklist || [],
+          prev.settings?.budget,
+          prev.settings?.smallCadence,
+          prev.favorites || [],
+        ),
+      };
+    });
+    go('home', {}, { replace: true });
+  }, [
+    loaded,
+    state.onboarded,
+    state.schedule,
+    state.settings?.aiEnabled,
+    state.profile,
+    state.customIdeas,
+    state.blacklist,
+    state.settings?.budget,
+    state.settings?.smallCadence,
+    state.favorites,
+    go,
+  ]);
+
   // Keep the live theme ref in sync with state before each render.
   setThemeValue(state.settings.theme || 'coral');
   const t = useTheme();
@@ -275,13 +323,15 @@ export default function App() {
   };
 
   const finishOnboarding = (profile) => {
+    const useAI = profile.aiEnabled !== false;
     setState(prev => ({
       ...prev,
       profile,
       onboarded: true,
+      settings: { ...prev.settings, aiEnabled: useAI },
       schedule: generateSchedule(profile, prev.customIdeas, new Date(), prev.blacklist || [], prev.settings?.budget, prev.settings?.smallCadence, prev.favorites || []),
     }));
-    go('home', {}, { replace: true });
+    go(useAI ? 'planAI' : 'home', {}, { replace: true });
   };
 
   // Splash while we wait for loadState()
@@ -315,9 +365,13 @@ export default function App() {
   const setCadence = (id) => setState(prev => ({
     ...prev, settings: { ...prev.settings, smallCadence: id },
   }));
+  const setAiEnabled = (on) => setState(prev => ({
+    ...prev, settings: { ...prev.settings, aiEnabled: !!on },
+  }));
   const currentThemeName = state.settings?.theme || 'coral';
   const currentBudgetId = state.settings?.budget || 'relaxed';
   const currentCadenceId = state.settings?.smallCadence || 'light';
+  const currentAiEnabled = state.settings?.aiEnabled !== false;
 
   // ─── Routing ──────────────────────────────────────────────
   let content;
@@ -325,15 +379,18 @@ export default function App() {
     content = <Onboarding onDone={finishOnboarding}
       setTheme={setTheme} currentTheme={currentThemeName}
       setBudget={setBudget} currentBudget={currentBudgetId}
-      setCadence={setCadence} currentCadence={currentCadenceId}/>;
+      setCadence={setCadence} currentCadence={currentCadenceId}
+      setAiEnabled={setAiEnabled} currentAiEnabled={currentAiEnabled}/>;
   } else if (screen === 'onboarding_edit') {
     content = <Onboarding initial={state}
       setTheme={setTheme} currentTheme={currentThemeName}
       setBudget={setBudget} currentBudget={currentBudgetId}
       setCadence={setCadence} currentCadence={currentCadenceId}
+      setAiEnabled={setAiEnabled} currentAiEnabled={currentAiEnabled}
       onDone={(profile) => {
         setState(prev => ({
           ...prev, profile,
+          settings: { ...prev.settings, aiEnabled: profile.aiEnabled !== false },
           schedule: generateSchedule(profile, prev.customIdeas, new Date(), prev.blacklist || [], prev.settings?.budget, prev.settings?.smallCadence, prev.favorites || []),
         }));
         go('profile', {}, { replace: true });
@@ -374,7 +431,7 @@ export default function App() {
   } else if (screen === 'planDate') {
     content = <PlanDate state={state} setState={setState} go={go} plannedId={screenArgs.plannedId}/>;
   } else if (screen === 'planAI') {
-    content = <PlanAI state={state} setState={setState} go={go}/>;
+    content = <PlanAI state={state} setState={setState} go={go} reason={screenArgs.reason}/>;
   } else {
     content = <Home state={state} go={go} toggleDone={toggleDone}/>;
   }

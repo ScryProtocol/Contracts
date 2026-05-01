@@ -19,7 +19,8 @@ import {
 export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
   const theme = useTheme();
   const p = pronouns(state.profile);
-  const [mode, setMode] = useState(aiMode ? 'ai' : 'browse');
+  const aiEnabled = state.settings?.aiEnabled !== false;
+  const [mode, setMode] = useState(aiMode && aiEnabled ? 'ai' : 'browse');
   const [query, setQuery] = useState('');
   const [showAdd, setShowAdd] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -40,7 +41,7 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
   const ranked = rankIdeas(pool, state.profile, state.blacklist || [], { budget: budgetId, scope, favorites: state.favorites || [] });
 
   const filtered = useMemo(() => {
-    const base = mode === 'ai' ? ranked.slice(0, 6) : pool;
+    const base = mode === 'ai' ? ranked: pool;
     if (!query.trim()) return base;
     const q = query.toLowerCase();
     return base.filter(i =>
@@ -243,6 +244,7 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
       </div>
 
       {/* AI generator — surfaces bio-informed suggestions from Claude. */}
+      {aiEnabled && (
       <div style={{ padding: '12px 18px 0', position: 'relative', zIndex: 2 }}>
         <div onClick={runAIGenerate} style={{
           background: state.profile.bio
@@ -330,6 +332,7 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
           </div>
         )}
       </div>
+      )}
 
       {/* "My ideas" management section — only when the user has added customs */}
       {customsForScope.length > 0 && !showAdd && (
