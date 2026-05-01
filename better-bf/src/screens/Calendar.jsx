@@ -7,22 +7,36 @@
 // about an anniversary 2 weeks out have no way to see the whole plan without
 // waiting for it to scroll into view. This fixes that.
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTheme } from '../theme.js';
-import { ideaById } from '../lib/schedule.js';
+import {
+  canQueueNextSchedule,
+  getScheduleFirstDate,
+  ideaById,
+} from '../lib/schedule.js';
 import { dateKey, addDays, startOfWeek, fmtDate, fmtDay3, parseDate } from '../lib/dates.js';
 import { getUpcomingSpecials } from '../lib/specials.js';
 import { pronouns } from '../lib/pronouns.js';
-import { Blob, BackBtn } from '../components/primitives.jsx';
+import { BackBtn } from '../components/primitives.jsx';
 
-export function Calendar({ state, go, toggleDone }) {
+export function Calendar({ state, go, toggleDone, queueNextSeedPlan }) {
   const theme = useTheme();
-  const { schedule, completions, customIdeas, profile, plannedDates = [] } = state;
+  const { schedule, nextSchedule, completions, customIdeas, profile, plannedDates = [] } = state;
   const [selectedDay, setSelectedDay] = useState(null);
+  const [planView, setPlanView] = useState('current');
 
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const todayKey = dateKey(today);
-  const gridStart = startOfWeek(today);
+  const canQueueNext = !!schedule && canQueueNextSchedule(schedule);
+  const canSeeNextPlan = canQueueNext && !!nextSchedule;
+  const showingNextPlan = canSeeNextPlan && planView === 'next';
+  const displaySchedule = showingNextPlan ? nextSchedule : schedule;
+  const firstScheduleDate = showingNextPlan ? getScheduleFirstDate(displaySchedule) : null;
+  const gridStart = startOfWeek(firstScheduleDate || today);
+
+  useEffect(() => {
+    if (!canSeeNextPlan && planView === 'next') setPlanView('current');
+  }, [canSeeNextPlan, planView]);
 
   // 28 cells = 4 weeks × 7 days, starting from this Monday
   const cells = [];
@@ -30,15 +44,16 @@ export function Calendar({ state, go, toggleDone }) {
     const d = addDays(gridStart, i);
     cells.push({ date: d, key: dateKey(d) });
   }
+  const gridEnd = cells[27].date;
 
   // Build a map: dateKey → array of items scheduled that day
   const itemsByDay = {};
-  if (schedule) {
-    if (schedule.big) {
-      (itemsByDay[schedule.big.date] ||= []).push({ ...schedule.big, kind: 'big' });
+  if (displaySchedule) {
+    if (displaySchedule.big) {
+      (itemsByDay[displaySchedule.big.date] ||= []).push({ ...displaySchedule.big, kind: 'big' });
     }
-    schedule.biweekly?.forEach(b => (itemsByDay[b.date] ||= []).push({ ...b, kind: 'biweekly' }));
-    schedule.small?.forEach(s => (itemsByDay[s.date] ||= []).push({ ...s, kind: 'small' }));
+    displaySchedule.biweekly?.forEach(b => (itemsByDay[b.date] ||= []).push({ ...b, kind: 'biweekly' }));
+    displaySchedule.small?.forEach(s => (itemsByDay[s.date] ||= []).push({ ...s, kind: 'small' }));
   }
   plannedDates.forEach(p => {
     (itemsByDay[p.date] ||= []).push({
@@ -49,7 +64,7 @@ export function Calendar({ state, go, toggleDone }) {
   // Specials that fall within the 28-day window
   const specialsByDay = {};
   getUpcomingSpecials(profile).forEach(evt => {
-    if (evt.daysUntil >= 0 && evt.daysUntil < 28) {
+    if (evt.date >= gridStart && evt.date <= gridEnd) {
       (specialsByDay[dateKey(evt.date)] ||= []).push(evt);
     }
   });
@@ -61,6 +76,11 @@ export function Calendar({ state, go, toggleDone }) {
   const firstMonth = cells[0].date.toLocaleDateString('en-US', { month: 'long' });
   const lastMonth = cells[27].date.toLocaleDateString('en-US', { month: 'long' });
   const monthLabel = firstMonth === lastMonth ? firstMonth : `${firstMonth}–${lastMonth}`;
+  const queueNextFromCalendar = () => {
+    if (!canQueueNext) return;
+    if (state.settings?.aiEnabled !== false) go('planAI', { queueNext: true });
+    else queueNextSeedPlan?.();
+  };
 
   return (
     <div style={{ height: '100%', overflowY: 'auto', position: 'relative' }}>
@@ -68,13 +88,88 @@ export function Calendar({ state, go, toggleDone }) {
         <BackBtn onClick={() => go('home')}/>
         <div style={{ flex: 1 }}>
           <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.coral, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8 }}>
-            Next 4 weeks
+            {showingNextPlan ? 'Queued next plan' : 'Next 4 weeks'}
           </div>
           <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 24, color: theme.plum, margin: 0, lineHeight: 1.1 }}>
             <span style={{ fontStyle: 'italic', color: theme.coral }}>{monthLabel}</span>
           </h1>
         </div>
       </div>
+
+      {canSeeNextPlan && (
+        <div style={{ padding: '12px 18px 0', position: 'relative', zIndex: 2 }}>
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: '1fr 1fr',
+            gap: 4,
+            background: theme.card,
+            borderRadius: 14,
+            padding: 4,
+            boxShadow: `0 2px 0 ${theme.peach}`,
+          }}>
+            {[
+              { id: 'current', label: 'Current' },
+              { id: 'next', label: 'Next plan' },
+            ].map(option => {
+              const active = planView === option.id;
+              return (
+                <button key={option.id} type="button" onClick={() => setPlanView(option.id)} style={{
+                  border: 'none',
+                  borderRadius: 10,
+                  padding: '8px 10px',
+                  background: active ? theme.coral : 'transparent',
+                  color: active ? '#fff' : theme.plum,
+                  fontFamily: 'Nunito',
+                  fontSize: 12,
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                }}>
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {canQueueNext && !nextSchedule && (
+        <div style={{ padding: '12px 18px 0', position: 'relative', zIndex: 2 }}>
+          <div style={{
+            background: theme.card,
+            borderRadius: 16,
+            padding: '10px 12px',
+            boxShadow: `0 2px 0 ${theme.peach}`,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+          }}>
+            <div style={{ fontSize: 20 }}>🗓️</div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plum, fontWeight: 800 }}>
+                Next plan is available
+              </div>
+              <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 600, lineHeight: 1.3 }}>
+                Your active plan has under 2 weeks left.
+              </div>
+            </div>
+            <button type="button" onClick={queueNextFromCalendar} style={{
+              border: 'none',
+              borderRadius: 999,
+              background: theme.coral,
+              color: '#fff',
+              padding: '8px 11px',
+              boxShadow: `0 2px 0 ${theme.coralDeep}`,
+              fontFamily: 'Nunito',
+              fontSize: 11,
+              fontWeight: 800,
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+            }}>
+              Generate
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Legend */}
       <div style={{ padding: '12px 18px 0', position: 'relative', zIndex: 2 }}>
@@ -240,6 +335,7 @@ export function Calendar({ state, go, toggleDone }) {
                   : ideaById(item.ideaId, customIdeas);
                 if (!idea) return null;
                 const done = !!completions[item.id]?.done;
+                const queuedPreview = showingNextPlan && item.kind !== 'planned';
                 return (
                   <div key={item.id} style={{
                     background: theme.card, borderRadius: 14, padding: 12,
@@ -249,26 +345,41 @@ export function Calendar({ state, go, toggleDone }) {
                   }}>
                     <div style={{ fontSize: 24 }}>{idea.icon}</div>
                     <div onClick={() => {
+                      if (queuedPreview) return;
                       if (item.kind === 'big') go('bigdate');
                       else if (item.kind === 'biweekly') go('biweeklyDetail', { id: item.id });
                       else if (item.kind === 'planned') go('planDate', { plannedId: item.id });
                       else go('smallDetail', { id: item.id });
-                    }} style={{ flex: 1, minWidth: 0, cursor: 'pointer' }}>
+                    }} style={{ flex: 1, minWidth: 0, cursor: queuedPreview ? 'default' : 'pointer' }}>
                       <div style={{
                         fontFamily: '"DM Serif Display", serif', fontSize: 14, color: theme.plum,
                         textDecoration: done ? 'line-through' : 'none',
                       }}>{idea.title}</div>
                       <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                        {item.kind === 'big' ? 'Big date ✨' : item.kind === 'biweekly' ? 'Biweekly' : item.kind === 'planned' ? 'Your date 💘' : 'Small'}
+                        {queuedPreview
+                          ? (item.kind === 'big' ? 'Queued big date ✨' : item.kind === 'biweekly' ? 'Queued biweekly' : 'Queued small')
+                          : (item.kind === 'big' ? 'Big date ✨' : item.kind === 'biweekly' ? 'Biweekly' : item.kind === 'planned' ? 'Your date 💘' : 'Small')}
                       </div>
                     </div>
-                    <div onClick={() => toggleDone(item.id)} style={{
-                      width: 28, height: 28, borderRadius: 14,
-                      background: done ? theme.coral : theme.cream,
-                      color: done ? '#fff' : theme.plumLight,
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      cursor: 'pointer', fontWeight: 900, fontSize: 14,
-                    }}>✓</div>
+                    {queuedPreview ? (
+                      <div style={{
+                        borderRadius: 999,
+                        background: theme.cream,
+                        color: theme.coralDeep,
+                        padding: '6px 9px',
+                        fontFamily: 'Nunito',
+                        fontSize: 10.5,
+                        fontWeight: 800,
+                      }}>queued</div>
+                    ) : (
+                      <div onClick={() => toggleDone(item.id)} style={{
+                        width: 28, height: 28, borderRadius: 14,
+                        background: done ? theme.coral : theme.cream,
+                        color: done ? '#fff' : theme.plumLight,
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        cursor: 'pointer', fontWeight: 900, fontSize: 14,
+                      }}>✓</div>
+                    )}
                   </div>
                 );
               })}

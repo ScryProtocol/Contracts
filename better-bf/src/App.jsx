@@ -385,7 +385,7 @@ export default function App() {
   } else if (screen === 'home') {
     content = <Home state={state} go={go} toggleDone={toggleDone}/>;
   } else if (screen === 'calendar') {
-    content = <Calendar state={state} go={go} toggleDone={toggleDone}/>;
+    content = <Calendar state={state} go={go} toggleDone={toggleDone} queueNextSeedPlan={queueNextSeedPlan}/>;
   } else if (screen === 'bigdate') {
     content = <BigDateScreen state={state} setState={setState} go={go}/>;
   } else if (screen === 'swapPicker') {
