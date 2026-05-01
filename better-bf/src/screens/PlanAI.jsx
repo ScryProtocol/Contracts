@@ -12,6 +12,7 @@
 import { useState, useEffect } from 'react';
 import { useTheme } from '../theme.js';
 import { generateAIPlan } from '../lib/ai.js';
+import { spotMapsUrl } from '../lib/spots.js';
 import { buildScheduleFromPicks, defaultChecklist, getNextScheduleStartDate } from '../lib/schedule.js';
 import { getUpcomingSpecials, specialLabel, specialPrepChecklist } from '../lib/specials.js';
 import { pronouns } from '../lib/pronouns.js';
@@ -29,6 +30,7 @@ export function PlanAI({ state, setState, go, queueNext = false }) {
 
   const budget = state.settings?.budget || DEFAULT_BUDGET;
   const smallCadence = state.settings?.smallCadence || DEFAULT_CADENCE;
+  const city = (profile?.city || '').trim();
   const specials = getUpcomingSpecials(profile, planStartDate).filter(e => e.daysUntil >= 0 && e.daysUntil <= 30);
 
   const [status, setStatus] = useState('loading');  // 'loading' | 'picking' | 'saving' | 'error'
@@ -166,17 +168,17 @@ export function PlanAI({ state, setState, go, queueNext = false }) {
           </div>
 
           <SlotPicker theme={theme} label="Big date · monthly highlight" emoji="🌹"
-            options={plan.big} pick={picks.big}
+            options={plan.big} pick={picks.big} city={city}
             onSelectIdea={(idea) => selectIdea('big', idea)}
             onSelectSpot={(spot) => selectSpot('big', spot)}/>
 
           <SlotPicker theme={theme} label="First biweekly · ~1 week out" emoji="💖"
-            options={plan.biweekly} pick={picks.biweekly0}
+            options={plan.biweekly} pick={picks.biweekly0} city={city}
             onSelectIdea={(idea) => selectIdea('biweekly0', idea)}
             onSelectSpot={(spot) => selectSpot('biweekly0', spot)}/>
 
           <SlotPicker theme={theme} label="Second biweekly · ~3 weeks out" emoji="💫"
-            options={plan.biweekly} pick={picks.biweekly1}
+            options={plan.biweekly} pick={picks.biweekly1} city={city}
             onSelectIdea={(idea) => selectIdea('biweekly1', idea)}
             onSelectSpot={(spot) => selectSpot('biweekly1', spot)}/>
 
@@ -188,7 +190,7 @@ export function PlanAI({ state, setState, go, queueNext = false }) {
               <SlotPicker key={s.id} theme={theme}
                 label={`${specialLabel(s, partnerName, profile)} · ${fmtDayShort[s.date.getDay()]} ${fmtDate(s.date)}`}
                 emoji={s.kind === 'birthday' ? '🎂' : s.kind === 'valentines' ? '🌹' : '💝'}
-                options={opts} pick={picks[key]}
+                options={opts} pick={picks[key]} city={city}
                 onSelectIdea={(idea) => selectIdea(key, idea)}
                 onSelectSpot={(spot) => selectSpot(key, spot)}/>
             );
@@ -270,7 +272,7 @@ function ErrorBlock({ theme, error, onRetry }) {
   );
 }
 
-function SlotPicker({ theme, label, emoji, options, pick, onSelectIdea, onSelectSpot }) {
+function SlotPicker({ theme, label, emoji, options, pick, onSelectIdea, onSelectSpot, city }) {
   const selectedId = pick?.idea?.id;
   const selectedSpotName = pick?.spot?.name;
   return (
@@ -337,7 +339,7 @@ function SlotPicker({ theme, label, emoji, options, pick, onSelectIdea, onSelect
                   </div>
                 )}
                 {active && spots.length > 0 && (
-                  <SpotList theme={theme} spots={spots} selectedSpotName={selectedSpotName} onSelectSpot={onSelectSpot}/>
+                  <SpotList theme={theme} spots={spots} selectedSpotName={selectedSpotName} onSelectSpot={onSelectSpot} city={city}/>
                 )}
               </div>
             </div>
@@ -348,7 +350,7 @@ function SlotPicker({ theme, label, emoji, options, pick, onSelectIdea, onSelect
   );
 }
 
-function SpotList({ theme, spots, selectedSpotName, onSelectSpot }) {
+function SpotList({ theme, spots, selectedSpotName, onSelectSpot, city }) {
   return (
     <div style={{ marginTop: 10 }} onClick={e => e.stopPropagation()}>
       <div style={{ fontFamily: 'Nunito', fontSize: 10, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 6 }}>
@@ -357,6 +359,7 @@ function SpotList({ theme, spots, selectedSpotName, onSelectSpot }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         {spots.map((s, i) => {
           const on = s.name === selectedSpotName;
+          const mapsUrl = spotMapsUrl(s, city);
           return (
             <div key={`${s.name}_${i}`} onClick={() => onSelectSpot(s)} style={{
               background: on ? theme.coral : 'rgba(255,255,255,0.65)',
@@ -377,6 +380,18 @@ function SpotList({ theme, spots, selectedSpotName, onSelectSpot }) {
                   <div style={{ fontFamily: 'Nunito', fontSize: 11, fontWeight: 600, lineHeight: 1.35, marginTop: 2, opacity: on ? 0.92 : 0.78 }}>
                     {s.why}
                   </div>
+                )}
+                {mapsUrl && (
+                  <a href={mapsUrl} target="_blank" rel="noopener noreferrer"
+                    onClick={e => e.stopPropagation()}
+                    style={{
+                      display: 'inline-block', marginTop: 4,
+                      fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800,
+                      color: on ? '#fff' : theme.coralDeep,
+                      textDecoration: 'underline', textUnderlineOffset: 2,
+                    }}>
+                    Open in Maps ↗
+                  </a>
                 )}
               </div>
               {on && <div style={{ fontSize: 12, fontWeight: 900 }}>✓</div>}

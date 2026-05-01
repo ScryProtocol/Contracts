@@ -6,6 +6,7 @@
 import { useTheme } from '../theme.js';
 import { ideaById, defaultChecklist } from '../lib/schedule.js';
 import { flattenProfile } from '../lib/scoring.js';
+import { spotMapsUrl } from '../lib/spots.js';
 import { fmtDate, fmtDayShort, parseDate } from '../lib/dates.js';
 import { pronouns } from '../lib/pronouns.js';
 import {
@@ -152,6 +153,23 @@ export function BigDateScreen({ state, setState, go }) {
                   {idea.spot.why}
                 </div>
               )}
+              {(() => {
+                const url = spotMapsUrl(idea.spot, state.profile?.city);
+                if (!url) return null;
+                return (
+                  <a href={url} target="_blank" rel="noopener noreferrer"
+                    style={{
+                      display: 'inline-block', marginTop: 8,
+                      padding: '5px 10px', borderRadius: 999,
+                      background: theme.coral, color: '#fff',
+                      fontFamily: 'Nunito', fontSize: 11, fontWeight: 800,
+                      textDecoration: 'none',
+                      boxShadow: `0 2px 0 ${theme.coralDeep}`,
+                    }}>
+                    Open in Maps ↗
+                  </a>
+                );
+              })()}
             </div>
           </div>
         </div>
