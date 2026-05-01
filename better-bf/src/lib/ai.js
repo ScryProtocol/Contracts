@@ -370,18 +370,42 @@ ${spotsRule}
 - Tags should match ${p.poss} loves/likes
 - Cost format: "$40", "$40-80", or "Free"
 - Icon: single emoji
-- Avoid anything in ${p.poss} dislikes`;
+- Avoid anything in ${p.poss} dislikes
+- After any web_search calls, your FINAL message must be the JSON object only — no commentary, no "Here's the plan", no markdown fences.`;
+}
+
+// Extract the outermost {...} JSON object, tolerating preamble text and
+// stray code fences that web_search responses tend to include.
+function extractJsonObject(raw) {
+  if (!raw) return '';
+  const stripped = raw
+    .replace(/```json\s*/gi, '')
+    .replace(/```/g, '');
+  const start = stripped.indexOf('{');
+  if (start < 0) return '';
+  let depth = 0;
+  let inString = false;
+  let escape = false;
+  for (let i = start; i < stripped.length; i++) {
+    const ch = stripped[i];
+    if (escape) { escape = false; continue; }
+    if (ch === '\\') { escape = true; continue; }
+    if (ch === '"') { inString = !inString; continue; }
+    if (inString) continue;
+    if (ch === '{') depth++;
+    else if (ch === '}') {
+      depth--;
+      if (depth === 0) return stripped.slice(start, i + 1);
+    }
+  }
+  return '';
 }
 
 function safeParsePlan(raw) {
-  if (!raw) return null;
-  const cleaned = raw
-    .replace(/^```json\s*/i, '')
-    .replace(/^```\s*/i, '')
-    .replace(/```$/i, '')
-    .trim();
+  const candidate = extractJsonObject(raw);
+  if (!candidate) return null;
   try {
-    const parsed = JSON.parse(cleaned);
+    const parsed = JSON.parse(candidate);
     if (!parsed || typeof parsed !== 'object') return null;
     if (!Array.isArray(parsed.big) || !Array.isArray(parsed.biweekly) || !Array.isArray(parsed.small)) return null;
     return parsed;
