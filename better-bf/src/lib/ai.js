@@ -267,8 +267,8 @@ function buildPlanPrompt({ profile, budget, smallCadence, specials }) {
   ).join('\n');
 
   const spotsRule = city
-    ? `- spots (big/biweekly/special only): 3 SPECIFIC, real-sounding venues in ${city} where this date could happen — name the actual place. Each spot: { "name": "Spot name", "neighborhood": "neighborhood/area", "why": "1 short sentence why it fits THIS idea + ${p.poss} taste" }. Vary vibe across the 3 (e.g. cozy / lively / hidden-gem) so the user has a real choice.`
-    : `- spots (big/biweekly/special only): 3 venue archetypes the user can search for locally — name a TYPE of place (e.g. "natural-wine bar with patio", "indie bookstore café"). Each spot: { "name": "Type of place", "neighborhood": "vibe/area cue", "why": "1 short sentence why it fits THIS idea + ${p.poss} taste" }. Vary vibe across the 3.`;
+    ? `- spots (big/biweekly/special, ONLY when the idea naturally happens at an outside venue — skip for stay-at-home or roaming-everywhere ideas by setting "spots": []): 3 REAL, currently-operating businesses in ${city} that you actually know exist — venues a user could find on Google Maps right now. Use full proper names (e.g. "Maison Pickle", not "a French bistro"). Each spot: { "name": "Exact business name", "neighborhood": "specific neighborhood in ${city}", "why": "1 short sentence why this real place fits THIS idea + ${p.poss} taste" }. Vary vibe across the 3 (cozy / lively / hidden-gem). If you can't recall 3 real places that genuinely fit, return fewer rather than invent — DO NOT make up plausible-sounding venue names.`
+    : `- spots (big/biweekly/special, ONLY when the idea happens at an outside venue — skip stay-at-home ideas with "spots": []): 3 venue archetypes the user can search for locally — name a TYPE of place (e.g. "natural-wine bar with patio", "indie bookstore café"). Each spot: { "name": "Type of place", "neighborhood": "vibe/area cue", "why": "1 short sentence why it fits THIS idea + ${p.poss} taste" }. Vary vibe across the 3.`;
 
   return `You are planning a thoughtful 4-week stretch of dates and gestures for ${partnerName}. Author every idea fresh, grounded in details from the bio and likes — avoid generic suggestions and avoid anything in ${p.poss} dislikes.
 
@@ -288,7 +288,7 @@ ${specialBlock}
 
 Return ONLY valid JSON in this exact shape — no markdown, no backticks, no preamble:
 {
-  "big": [{"title": "...", "icon": "🌹", "blurb": "...", "duration": "3h", "cost": "$120", "tags": ["lowercase"], "checklist": ["Book X", "Pick up Y", "Set the mood"], "spots": [{"name": "...", "neighborhood": "...", "why": "..."}, {...}, {...}]}, ... 3 total],
+  "big": [{"title": "...", "icon": "🌹", "blurb": "...", "duration": "3h", "cost": "$120", "tags": ["lowercase"], "checklist": ["Book X", "Pick up Y", "Set the mood"], "spots": [{"name": "...", "neighborhood": "...", "why": "..."}, {...}, {...}] /* OR [] if stay-at-home */}, ... 3 total],
   "biweekly": [{...3 options, same shape with checklist + spots}],
   "small": [{...${smallCount} small gestures — NO checklist or spots, they're quick}],
   "specials": { ${specials.map(s => `"${s.id}": [{...3 options matched to the ${s.kind}, with checklist + spots}]`).join(', ') || ''} }

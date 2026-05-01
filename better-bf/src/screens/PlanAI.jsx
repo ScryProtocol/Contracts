@@ -167,6 +167,20 @@ export function PlanAI({ state, setState, go, queueNext = false }) {
             </div>
           </div>
 
+          {!city && (
+            <div onClick={() => go('settings')} style={{
+              background: '#FFF1E6', border: `1.5px dashed ${theme.coral}`,
+              borderRadius: 14, padding: '9px 11px', display: 'flex', alignItems: 'center', gap: 8,
+              color: theme.plum, marginBottom: 14, cursor: 'pointer',
+            }}>
+              <div style={{ fontSize: 16 }}>📍</div>
+              <div style={{ flex: 1, fontFamily: 'Nunito', fontSize: 11.5, lineHeight: 1.3, fontWeight: 700 }}>
+                Add your city in Settings to get real venue picks instead of generic types.
+              </div>
+              <div style={{ fontSize: 14, color: theme.coralDeep, fontWeight: 900 }}>›</div>
+            </div>
+          )}
+
           <SlotPicker theme={theme} label="Big date · monthly highlight" emoji="🌹"
             options={plan.big} pick={picks.big} city={city}
             onSelectIdea={(idea) => selectIdea('big', idea)}
