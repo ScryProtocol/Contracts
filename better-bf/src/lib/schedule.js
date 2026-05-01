@@ -16,7 +16,7 @@ import { SPECIAL_IDEAS } from '../data/specialIdeas.js';
 import { rankIdeas } from './scoring.js';
 import { getCadence } from './cadence.js';
 import { pronouns } from './pronouns.js';
-import { MS_DAY, dateKey, addDays, monthKey, startOfWeek, parseDate } from './dates.js';
+import { MS_DAY, dateKey, addDays, monthKey, startOfWeek } from './dates.js';
 
 export function generateSchedule(profile, customIdeas, startDate = new Date(), blacklist = [], budget = 'unlimited', smallCadence = 'light', favorites = []) {
   const base = ideasFor(profile?.partnerKind);
@@ -85,35 +85,6 @@ export function generateSchedule(profile, customIdeas, startDate = new Date(), b
   }
 
   return { monthKey: mk, big, biweekly, small, generatedAt: Date.now() };
-}
-
-export function scheduleEndDate(schedule) {
-  const dates = [
-    schedule?.big?.date,
-    ...(schedule?.biweekly || []).map(item => item.date),
-    ...(schedule?.small || []).map(item => item.date),
-  ]
-    .map(dk => parseDate(dk))
-    .filter(d => !Number.isNaN(d.getTime()));
-
-  if (dates.length === 0) return null;
-  return new Date(Math.max(...dates.map(d => {
-    const day = new Date(d);
-    day.setHours(0, 0, 0, 0);
-    return day.getTime();
-  })));
-}
-
-export function daysUntilScheduleEnds(schedule, fromDate = new Date()) {
-  const end = scheduleEndDate(schedule);
-  if (!end) return Number.NEGATIVE_INFINITY;
-  const today = new Date(fromDate);
-  today.setHours(0, 0, 0, 0);
-  return Math.floor((end - today) / MS_DAY);
-}
-
-export function needsScheduleRefresh(schedule, fromDate = new Date(), thresholdDays = 14) {
-  return daysUntilScheduleEnds(schedule, fromDate) < thresholdDays;
 }
 
 // Weighted random pick: higher-scored ideas (favorites, strong profile matches)
