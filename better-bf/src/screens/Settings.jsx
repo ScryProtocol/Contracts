@@ -5,13 +5,21 @@
 import { useState } from 'react';
 import { useTheme, THEMES } from '../theme.js';
 import { DEFAULT_STATE, deleteState } from '../storage.js';
-import { ideaById } from '../lib/schedule.js';
+import {
+  ideaById,
+  canQueueNextSchedule,
+  getNextScheduleStartDate,
+  getScheduleDaysRemaining,
+  getScheduleFirstDate,
+  getScheduleLastDate,
+} from '../lib/schedule.js';
 import { BUDGETS, DEFAULT_BUDGET } from '../lib/budget.js';
 import { SMALL_CADENCES, DEFAULT_CADENCE } from '../lib/cadence.js';
 import { pronouns } from '../lib/pronouns.js';
+import { fmtDate } from '../lib/dates.js';
 import { Btn, BackBtn } from '../components/primitives.jsx';
 
-export function Settings({ state, setState, go, regenerate }) {
+export function Settings({ state, setState, go, regenerate, queueNextSeedPlan }) {
   const theme = useTheme();
   const [confirmReset, setConfirmReset] = useState(false);
   const p = pronouns(state.profile);
@@ -21,6 +29,18 @@ export function Settings({ state, setState, go, regenerate }) {
   }));
 
   const themes = Object.keys(THEMES);
+  const hasActiveSchedule = !!state.schedule;
+  const daysRemaining = getScheduleDaysRemaining(state.schedule);
+  const currentPlanEnd = getScheduleLastDate(state.schedule);
+  const canQueueNext = hasActiveSchedule && canQueueNextSchedule(state.schedule);
+  const queuedStart = getScheduleFirstDate(state.nextSchedule);
+  const queuedEnd = getScheduleLastDate(state.nextSchedule);
+  const nextStart = state.nextSchedule ? queuedStart : getNextScheduleStartDate(state.schedule);
+  const nextAction = () => {
+    if (!canQueueNext && !state.nextSchedule) return;
+    if (aiEnabled) go('planAI', { queueNext: true });
+    else queueNextSeedPlan();
+  };
 
   return (
     <div style={{ height: '100%', overflowY: 'auto', position: 'relative' }}>
@@ -286,9 +306,38 @@ export function Settings({ state, setState, go, regenerate }) {
 
       <div style={{ padding: '14px 18px 0' }}>
         <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
-          <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum, marginBottom: 4 }}>Regenerate plan</div>
+          <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum, marginBottom: 4 }}>Next plan</div>
           <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, marginBottom: 10, lineHeight: 1.4 }}>
-            Replans the next 4 weeks. Completed items and memories are kept.
+            {state.nextSchedule
+              ? `Queued for ${queuedStart ? fmtDate(queuedStart) : 'the next cycle'}${queuedEnd ? ` through ${fmtDate(queuedEnd)}` : ''}. Current plan stays active${currentPlanEnd ? ` through ${fmtDate(currentPlanEnd)}` : ''}.`
+              : !hasActiveSchedule
+                ? 'No active plan yet. Finish onboarding or replace the current plan to start fresh.'
+              : canQueueNext
+                ? `Current plan has ${formatDaysLeft(daysRemaining)}. Generate the next 4 weeks now; it starts ${nextStart ? fmtDate(nextStart) : 'after this plan'} and keeps current items untouched.`
+                : `Available when the active plan has under 2 weeks left. ${formatDaysLeft(daysRemaining)} right now.`}
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <Btn size="sm" style={{ width: '100%' }} onClick={nextAction} disabled={!canQueueNext && !state.nextSchedule}>
+              {state.nextSchedule
+                ? (aiEnabled ? '✨ Refresh queued plan with AI' : 'Refresh queued plan')
+                : canQueueNext
+                  ? (aiEnabled ? '✨ Generate next plan with AI' : 'Generate next plan')
+                  : 'Available under 2 weeks left'}
+            </Btn>
+            {(canQueueNext || state.nextSchedule) && aiEnabled && (
+              <Btn size="sm" variant="secondary" style={{ width: '100%' }} onClick={queueNextSeedPlan}>
+                Use seed library instead
+              </Btn>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div style={{ padding: '14px 18px 0' }}>
+        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
+          <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum, marginBottom: 4 }}>Replace current plan</div>
+          <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, marginBottom: 10, lineHeight: 1.4 }}>
+            Replans the active 4 weeks now. Completed items and memories are kept, but current suggestions are replaced.
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {aiEnabled && (
@@ -383,4 +432,12 @@ export function Settings({ state, setState, go, regenerate }) {
       </div>
     </div>
   );
+}
+
+function formatDaysLeft(days) {
+  if (days == null) return 'no active plan';
+  if (days < 0) return 'ended';
+  if (days === 0) return 'its last day today';
+  if (days === 1) return '1 day left';
+  return `${days} days left`;
 }

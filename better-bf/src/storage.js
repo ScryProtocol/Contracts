@@ -32,7 +32,8 @@ export const DEFAULT_STATE = {
   customIdeas: { big: [], biweekly: [], small: [] },
   blacklist: [],         // idea ids the user never wants suggested again
   favorites: [],         // idea ids the user ❤️'d — +20 score, so the planner picks them more
-  schedule: null,        // output of generateSchedule()
+  schedule: null,        // active output of generateSchedule()
+  nextSchedule: null,    // queued plan, promoted after the active plan ends
   completions: {},       // keyed by schedule-item id or `sp_${eventId}` for specials
   bigChecklist: {},      // { scheduleItemId: [bool] } override per big date
   biweeklyChecklist: {}, // { scheduleItemId: [bool] } override per biweekly date

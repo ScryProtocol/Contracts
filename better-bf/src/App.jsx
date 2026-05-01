@@ -11,7 +11,12 @@ import {
 import {
   DEFAULT_STATE, loadState, saveState,
 } from './storage.js';
-import { generateSchedule } from './lib/schedule.js';
+import {
+  generateSchedule,
+  canQueueNextSchedule,
+  getNextScheduleStartDate,
+  isScheduleExpired,
+} from './lib/schedule.js';
 import { isAndroidShell, isNativeShell, useFillsViewport } from './lib/platform.js';
 import { syncNotifications } from './lib/notifications.js';
 import { PhoneFrame } from './components/PhoneFrame.jsx';
@@ -237,6 +242,16 @@ export default function App() {
     saveState(state);
   }, [state, loaded]);
 
+  // Keep a queued next plan from replacing the active one until every active
+  // scheduled item is in the past.
+  useEffect(() => {
+    if (!loaded || !state.nextSchedule || !isScheduleExpired(state.schedule)) return;
+    setStateRaw(prev => {
+      if (!prev.nextSchedule || !isScheduleExpired(prev.schedule)) return prev;
+      return { ...prev, schedule: prev.nextSchedule, nextSchedule: null };
+    });
+  }, [loaded, state.schedule, state.nextSchedule]);
+
   // Re-sync local notifications whenever the schedule or completions change.
   // Debounced so rapid edits (typing in onboarding, toggling checklist items)
   // don't thrash the OS scheduler.
@@ -269,8 +284,27 @@ export default function App() {
     setState(prev => ({
       ...prev,
       schedule: generateSchedule(prev.profile, prev.customIdeas, new Date(), prev.blacklist || [], prev.settings?.budget, prev.settings?.smallCadence, prev.favorites || []),
+      nextSchedule: null,
     }));
     go('home');
+  };
+
+  const queueNextSeedPlan = () => {
+    setState(prev => {
+      if (!prev.schedule || isScheduleExpired(prev.schedule)) {
+        return {
+          ...prev,
+          schedule: generateSchedule(prev.profile, prev.customIdeas, new Date(), prev.blacklist || [], prev.settings?.budget, prev.settings?.smallCadence, prev.favorites || []),
+          nextSchedule: null,
+        };
+      }
+      if (!canQueueNextSchedule(prev.schedule) && !prev.nextSchedule) return prev;
+      const startDate = getNextScheduleStartDate(prev.schedule);
+      return {
+        ...prev,
+        nextSchedule: generateSchedule(prev.profile, prev.customIdeas, startDate, prev.blacklist || [], prev.settings?.budget, prev.settings?.smallCadence, prev.favorites || []),
+      };
+    });
   };
 
   const finishOnboarding = (profile) => {
@@ -281,6 +315,7 @@ export default function App() {
       onboarded: true,
       settings: { ...prev.settings, aiEnabled: useAI },
       schedule: generateSchedule(profile, prev.customIdeas, new Date(), prev.blacklist || [], prev.settings?.budget, prev.settings?.smallCadence, prev.favorites || []),
+      nextSchedule: null,
     }));
     go(useAI ? 'planAI' : 'home', {}, { replace: true });
   };
@@ -343,6 +378,7 @@ export default function App() {
           ...prev, profile,
           settings: { ...prev.settings, aiEnabled: profile.aiEnabled !== false },
           schedule: generateSchedule(profile, prev.customIdeas, new Date(), prev.blacklist || [], prev.settings?.budget, prev.settings?.smallCadence, prev.favorites || []),
+          nextSchedule: null,
         }));
         go('profile', {}, { replace: true });
       }}/>;
@@ -378,11 +414,11 @@ export default function App() {
   } else if (screen === 'journal') {
     content = <Journal state={state} setState={setState} go={go}/>;
   } else if (screen === 'settings') {
-    content = <Settings state={state} setState={setState} go={go} regenerate={regenerate}/>;
+    content = <Settings state={state} setState={setState} go={go} regenerate={regenerate} queueNextSeedPlan={queueNextSeedPlan}/>;
   } else if (screen === 'planDate') {
     content = <PlanDate state={state} setState={setState} go={go} plannedId={screenArgs.plannedId}/>;
   } else if (screen === 'planAI') {
-    content = <PlanAI state={state} setState={setState} go={go}/>;
+    content = <PlanAI state={state} setState={setState} go={go} queueNext={!!screenArgs.queueNext}/>;
   } else {
     content = <Home state={state} go={go} toggleDone={toggleDone}/>;
   }

@@ -16,7 +16,61 @@ import { SPECIAL_IDEAS } from '../data/specialIdeas.js';
 import { rankIdeas } from './scoring.js';
 import { getCadence } from './cadence.js';
 import { pronouns } from './pronouns.js';
-import { MS_DAY, dateKey, addDays, monthKey, startOfWeek } from './dates.js';
+import { MS_DAY, dateKey, addDays, monthKey, startOfWeek, parseDate } from './dates.js';
+
+const NEXT_PLAN_THRESHOLD_DAYS = 14;
+
+function normalizeDay(d) {
+  const day = typeof d === 'string' ? parseDate(d) : new Date(d);
+  day.setHours(0, 0, 0, 0);
+  return day;
+}
+
+function scheduleDates(schedule) {
+  const dates = [];
+  if (schedule?.big?.date) dates.push(schedule.big.date);
+  schedule?.biweekly?.forEach(item => item?.date && dates.push(item.date));
+  schedule?.small?.forEach(item => item?.date && dates.push(item.date));
+  return dates
+    .map(date => normalizeDay(date))
+    .filter(date => !Number.isNaN(date.getTime()));
+}
+
+export function getScheduleFirstDate(schedule) {
+  const dates = scheduleDates(schedule);
+  if (dates.length === 0) return null;
+  return new Date(Math.min(...dates.map(date => date.getTime())));
+}
+
+export function getScheduleLastDate(schedule) {
+  const dates = scheduleDates(schedule);
+  if (dates.length === 0) return null;
+  return new Date(Math.max(...dates.map(date => date.getTime())));
+}
+
+export function getScheduleDaysRemaining(schedule, from = new Date()) {
+  const last = getScheduleLastDate(schedule);
+  if (!last) return null;
+  const today = normalizeDay(from);
+  return Math.round((last - today) / MS_DAY);
+}
+
+export function canQueueNextSchedule(schedule, from = new Date()) {
+  const daysRemaining = getScheduleDaysRemaining(schedule, from);
+  return daysRemaining == null || daysRemaining < NEXT_PLAN_THRESHOLD_DAYS;
+}
+
+export function isScheduleExpired(schedule, from = new Date()) {
+  const daysRemaining = getScheduleDaysRemaining(schedule, from);
+  return daysRemaining != null && daysRemaining < 0;
+}
+
+export function getNextScheduleStartDate(schedule, from = new Date()) {
+  const today = normalizeDay(from);
+  const last = getScheduleLastDate(schedule);
+  if (!last || last < today) return today;
+  return addDays(last, 1);
+}
 
 export function generateSchedule(profile, customIdeas, startDate = new Date(), blacklist = [], budget = 'unlimited', smallCadence = 'light', favorites = []) {
   const base = ideasFor(profile?.partnerKind);

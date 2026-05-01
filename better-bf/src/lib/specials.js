@@ -47,27 +47,27 @@ export function ordinal(n) {
 // Returns special events sorted by days until. Valentine's Day is always
 // included (no profile data required — Feb 14 is Feb 14). Birthday /
 // anniversary are only added if the user provided those dates.
-export function getUpcomingSpecials(profile) {
+export function getUpcomingSpecials(profile, from = new Date()) {
   const items = [];
-  const bday = nextOccurrenceOf(profile?.birthday);
+  const bday = nextOccurrenceOf(profile?.birthday, from);
   if (bday) items.push({
     kind: 'birthday', date: bday,
-    daysUntil: daysUntil(bday),
+    daysUntil: daysUntil(bday, from),
     years: yearsOnNext(profile.birthday, bday),
     id: `bday_${bday.getFullYear()}`,
   });
-  const anv = nextOccurrenceOf(profile?.anniversary);
+  const anv = nextOccurrenceOf(profile?.anniversary, from);
   if (anv) items.push({
     kind: 'anniversary', date: anv,
-    daysUntil: daysUntil(anv),
+    daysUntil: daysUntil(anv, from),
     years: yearsOnNext(profile.anniversary, anv),
     id: `anv_${anv.getFullYear()}`,
   });
   // Valentine's — Feb 14 every year. Reuse the same month-day rollover helper.
-  const val = nextOccurrenceOf('2000-02-14');
+  const val = nextOccurrenceOf('2000-02-14', from);
   if (val) items.push({
     kind: 'valentines', date: val,
-    daysUntil: daysUntil(val),
+    daysUntil: daysUntil(val, from),
     years: null,
     id: `val_${val.getFullYear()}`,
   });

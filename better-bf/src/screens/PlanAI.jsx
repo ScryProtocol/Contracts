@@ -3,16 +3,16 @@
 // special, plus a full set of small-gesture ideas. The user picks one
 // option per big/biweekly/special slot; small gestures get auto-filled.
 //
-// When the user confirms, the picks become the active schedule: chosen
-// ideas are saved into customIdeas (so they survive rerenders), the
-// schedule is rebuilt from those picks, and special picks flow into
-// specialPlans[] the same way the Special-event screen would have written
-// them.
+// When the user confirms, the picks become either the active schedule or a
+// queued next schedule: chosen ideas are saved into customIdeas (so they
+// survive rerenders), the schedule is rebuilt from those picks, and special
+// picks flow into specialPlans[] the same way the Special-event screen would
+// have written them.
 
 import { useState, useEffect } from 'react';
 import { useTheme } from '../theme.js';
 import { generateAIPlan } from '../lib/ai.js';
-import { buildScheduleFromPicks, defaultChecklist } from '../lib/schedule.js';
+import { buildScheduleFromPicks, defaultChecklist, getNextScheduleStartDate } from '../lib/schedule.js';
 import { getUpcomingSpecials, specialLabel, specialPrepChecklist } from '../lib/specials.js';
 import { pronouns } from '../lib/pronouns.js';
 import { DEFAULT_BUDGET } from '../lib/budget.js';
@@ -22,13 +22,14 @@ import {
   Sparkle, Btn, BackBtn, pillStyle,
 } from '../components/primitives.jsx';
 
-export function PlanAI({ state, setState, go }) {
+export function PlanAI({ state, setState, go, queueNext = false }) {
   const theme = useTheme();
   const { profile } = state;
+  const [planStartDate] = useState(() => queueNext ? getNextScheduleStartDate(state.schedule) : new Date());
 
   const budget = state.settings?.budget || DEFAULT_BUDGET;
   const smallCadence = state.settings?.smallCadence || DEFAULT_CADENCE;
-  const specials = getUpcomingSpecials(profile).filter(e => e.daysUntil >= 0 && e.daysUntil <= 30);
+  const specials = getUpcomingSpecials(profile, planStartDate).filter(e => e.daysUntil >= 0 && e.daysUntil <= 30);
 
   const [status, setStatus] = useState('loading');  // 'loading' | 'picking' | 'saving' | 'error'
   const [error, setError] = useState(null);
@@ -79,7 +80,8 @@ export function PlanAI({ state, setState, go }) {
 
       const schedule = buildScheduleFromPicks({
         bigIdea, biweeklyIdeas, smallIdeas, smallCadence,
-        startDate: new Date(),
+        startDate: planStartDate,
+        profile,
       });
 
       // Specials — write picked idea into specialPlans with a prep checklist
@@ -100,7 +102,7 @@ export function PlanAI({ state, setState, go }) {
       return {
         ...prev,
         customIdeas: { big: customBig, biweekly: customBi, small: customSm },
-        schedule,
+        ...(queueNext ? { nextSchedule: schedule } : { schedule, nextSchedule: null }),
         specialPlans: newSpecialPlans,
       };
     });
@@ -113,7 +115,7 @@ export function PlanAI({ state, setState, go }) {
         <BackBtn onClick={() => go('home')}/>
         <div style={{ flex: 1 }}>
           <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.coral, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8 }}>
-            ✨ AI plan · next 4 weeks
+            ✨ AI plan · {queueNext ? 'queued next' : 'next 4 weeks'}
           </div>
           <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 24, color: theme.plum, margin: 0, lineHeight: 1.1 }}>
             Plan with <span style={{ fontStyle: 'italic', color: theme.coral }}>{partnerName}</span> in mind
@@ -133,7 +135,7 @@ export function PlanAI({ state, setState, go }) {
           }}>
             <div style={{ fontSize: 20 }}>🧠</div>
             <div style={{ flex: 1, fontFamily: 'Nunito', fontSize: 12, lineHeight: 1.3, fontWeight: 700 }}>
-              Pick one per slot — small gestures fill in automatically.
+              Pick one per slot — small gestures fill in automatically{queueNext ? ', without changing the active plan' : ''}.
             </div>
           </div>
 
@@ -177,7 +179,7 @@ export function PlanAI({ state, setState, go }) {
 
           <div style={{ position: 'sticky', bottom: 0, padding: '12px 0 24px', background: `linear-gradient(to top, ${theme.cream} 70%, transparent)` }}>
             <Btn style={{ width: '100%' }} onClick={confirm} disabled={!allPicked}>
-              {allPicked ? 'Lock in this plan ✨' : `Pick ${requiredKeys.filter(k => !picks[k]).length} more…`}
+              {allPicked ? (queueNext ? 'Queue next plan ✨' : 'Lock in this plan ✨') : `Pick ${requiredKeys.filter(k => !picks[k]).length} more…`}
             </Btn>
           </div>
         </div>
@@ -186,7 +188,9 @@ export function PlanAI({ state, setState, go }) {
       {status === 'saving' && (
         <div style={{ padding: '40px 18px', textAlign: 'center' }}>
           <div style={{ fontSize: 36, marginBottom: 8 }}>💘</div>
-          <div style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plum, fontWeight: 700 }}>Locking in your month…</div>
+          <div style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plum, fontWeight: 700 }}>
+            {queueNext ? 'Queueing your next month…' : 'Locking in your month…'}
+          </div>
         </div>
       )}
     </div>
