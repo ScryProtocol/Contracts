@@ -162,20 +162,31 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
                 </div>
               )}
               {(() => {
-                const url = spotMapsUrl(idea.spot, state.profile?.city);
-                if (!url) return null;
+                const mapsUrl = spotMapsUrl(idea.spot, state.profile?.city);
+                const siteUrl = idea.spot?.url;
+                if (!mapsUrl && !siteUrl) return null;
+                const linkStyle = {
+                  display: 'inline-block', marginTop: 7, marginRight: 6,
+                  padding: '4px 9px', borderRadius: 999,
+                  background: theme.coral, color: '#fff',
+                  fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800,
+                  textDecoration: 'none',
+                  boxShadow: `0 2px 0 ${theme.coralDeep}`,
+                };
                 return (
-                  <a href={url} target="_blank" rel="noopener noreferrer"
-                    style={{
-                      display: 'inline-block', marginTop: 7,
-                      padding: '4px 9px', borderRadius: 999,
-                      background: theme.coral, color: '#fff',
-                      fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800,
-                      textDecoration: 'none',
-                      boxShadow: `0 2px 0 ${theme.coralDeep}`,
-                    }}>
-                    Open in Maps ↗
-                  </a>
+                  <>
+                    {siteUrl && (
+                      <a href={siteUrl} target="_blank" rel="noopener noreferrer" style={linkStyle}>
+                        Open site ↗
+                      </a>
+                    )}
+                    {mapsUrl && (
+                      <a href={mapsUrl} target="_blank" rel="noopener noreferrer"
+                        style={{ ...linkStyle, background: siteUrl ? theme.plum : theme.coral, boxShadow: `0 2px 0 ${siteUrl ? theme.plumLight : theme.coralDeep}` }}>
+                        Open in Maps ↗
+                      </a>
+                    )}
+                  </>
                 );
               })()}
             </div>

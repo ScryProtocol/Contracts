@@ -93,12 +93,18 @@ function resolveAIConfig({ provider, model, maxTokens }) {
   };
 }
 
-function createAIRequest({ prompt, maxTokens, provider, model }) {
+function createAIRequest({ prompt, maxTokens, provider, model, webSearch }) {
   const config = resolveAIConfig({ provider, model, maxTokens });
   if (config.provider === 'openai') {
     config.body.input[0].content[0].text = prompt;
   } else {
     config.body.messages[0].content = prompt;
+    if (webSearch) {
+      const tool = { type: 'web_search_20260209', name: 'web_search' };
+      if (webSearch.maxUses) tool.max_uses = webSearch.maxUses;
+      if (webSearch.userLocation) tool.user_location = webSearch.userLocation;
+      config.body.tools = [tool];
+    }
   }
   return config;
 }
@@ -129,12 +135,12 @@ function extractAnthropicText(data) {
     .join('\n');
 }
 
-async function requestAIText({ prompt, maxTokens, provider, model, fetchFn = globalThis.fetch }) {
+async function requestAIText({ prompt, maxTokens, provider, model, webSearch, fetchFn = globalThis.fetch }) {
   if (typeof fetchFn !== 'function') {
     return { error: 'AI generation needs a fetch implementation.' };
   }
 
-  const request = createAIRequest({ prompt, maxTokens, provider, model });
+  const request = createAIRequest({ prompt, maxTokens, provider, model, webSearch });
   const res = await fetchFn(request.url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -267,8 +273,8 @@ function buildPlanPrompt({ profile, budget, smallCadence, specials }) {
   ).join('\n');
 
   const spotsRule = city
-    ? `- spots (big/biweekly/special, ONLY when the idea naturally happens at an outside venue — skip for stay-at-home or roaming-everywhere ideas by setting "spots": []): 3 REAL, currently-operating businesses in ${city} that you actually know exist — venues a user could find on Google Maps right now. Use full proper names (e.g. "Maison Pickle", not "a French bistro"). Each spot: { "name": "Exact business name", "neighborhood": "specific neighborhood in ${city}", "why": "1 short sentence why this real place fits THIS idea + ${p.poss} taste" }. Vary vibe across the 3 (cozy / lively / hidden-gem). If you can't recall 3 real places that genuinely fit, return fewer rather than invent — DO NOT make up plausible-sounding venue names.`
-    : `- spots (big/biweekly/special, ONLY when the idea happens at an outside venue — skip stay-at-home ideas with "spots": []): 3 venue archetypes the user can search for locally — name a TYPE of place (e.g. "natural-wine bar with patio", "indie bookstore café"). Each spot: { "name": "Type of place", "neighborhood": "vibe/area cue", "why": "1 short sentence why it fits THIS idea + ${p.poss} taste" }. Vary vibe across the 3.`;
+    ? `- spots (big/biweekly/special, ONLY when the idea naturally happens at an outside venue — skip for stay-at-home or roaming-everywhere ideas by setting "spots": []): USE THE web_search TOOL to find 3 REAL, currently-operating venues in ${city} that genuinely fit this idea AND match ${p.poss} taste. Search queries should combine the idea + ${city} + a relevant detail (e.g. "best natural wine bars Williamsburg Brooklyn", "vintage record shops Mission District San Francisco"). Each spot: { "name": "Exact business name from search", "neighborhood": "specific neighborhood in ${city}", "url": "the venue's actual website or a high-quality listing URL (Yelp, Eater, official site) taken from web_search results — never invent", "why": "1 short sentence why this real place fits THIS idea + ${p.poss} taste" }. Vary vibe across the 3 (cozy / lively / hidden-gem). If web_search can't surface 3 strong fits, return fewer rather than invent — DO NOT fabricate venue names or URLs.`
+    : `- spots (big/biweekly/special, ONLY when the idea happens at an outside venue — skip stay-at-home ideas with "spots": []): 3 venue archetypes the user can search for locally — name a TYPE of place (e.g. "natural-wine bar with patio", "indie bookstore café"). Each spot: { "name": "Type of place", "neighborhood": "vibe/area cue", "why": "1 short sentence why it fits THIS idea + ${p.poss} taste" }. Vary vibe across the 3. Omit url (set to "").`;
 
   return `You are planning a thoughtful 4-week stretch of dates and gestures for ${partnerName}. Author every idea fresh, grounded in details from the bio and likes — avoid generic suggestions and avoid anything in ${p.poss} dislikes.
 
@@ -288,7 +294,7 @@ ${specialBlock}
 
 Return ONLY valid JSON in this exact shape — no markdown, no backticks, no preamble:
 {
-  "big": [{"title": "...", "icon": "🌹", "blurb": "...", "duration": "3h", "cost": "$120", "tags": ["lowercase"], "checklist": ["Book X", "Pick up Y", "Set the mood"], "spots": [{"name": "...", "neighborhood": "...", "why": "..."}, {...}, {...}] /* OR [] if stay-at-home */}, ... 3 total],
+  "big": [{"title": "...", "icon": "🌹", "blurb": "...", "duration": "3h", "cost": "$120", "tags": ["lowercase"], "checklist": ["Book X", "Pick up Y", "Set the mood"], "spots": [{"name": "...", "neighborhood": "...", "url": "https://...", "why": "..."}, {...}, {...}] /* OR [] if stay-at-home */}, ... 3 total],
   "biweekly": [{...3 options, same shape with checklist + spots}],
   "small": [{...${smallCount} small gestures — NO checklist or spots, they're quick}],
   "specials": { ${specials.map(s => `"${s.id}": [{...3 options matched to the ${s.kind}, with checklist + spots}]`).join(', ') || ''} }
@@ -341,6 +347,18 @@ function getAIErrorMessage(res, data, provider = getDefaultAIProvider()) {
   return `AI request failed (${res.status}). Try again in a moment.`;
 }
 
+function sanitizeSpotUrl(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return '';
+    return u.toString();
+  } catch {
+    return '';
+  }
+}
+
 function stampIdea(scope, raw, idx) {
   const checklist = Array.isArray(raw.checklist)
     ? raw.checklist.map(x => String(x)).filter(Boolean).slice(0, 8)
@@ -351,6 +369,7 @@ function stampIdea(scope, raw, idx) {
           ? {
               name: String(s.name || '').trim(),
               neighborhood: String(s.neighborhood || '').trim(),
+              url: sanitizeSpotUrl(s.url),
               why: String(s.why || '').trim(),
             }
           : null)
@@ -376,11 +395,14 @@ export async function generateAIPlan({ profile, budget, smallCadence, specials =
   try {
     const cadence = getCadence(smallCadence);
     const smallCount = cadence.perWeek * 4;
+    const city = String(profile?.city || '').trim();
+    const useWebSearch = !!city && normalizeAIProvider(provider || getDefaultAIProvider()) === 'anthropic';
     const { text, error } = await requestAIText({
       prompt: buildPlanPrompt({ profile, budget, smallCadence, specials }),
       maxTokens: 50000,
       provider,
       model,
+      webSearch: useWebSearch ? { maxUses: 8 } : undefined,
       fetchFn,
     });
     if (error) {

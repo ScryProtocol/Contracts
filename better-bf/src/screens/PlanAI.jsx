@@ -395,18 +395,30 @@ function SpotList({ theme, spots, selectedSpotName, onSelectSpot, city }) {
                     {s.why}
                   </div>
                 )}
-                {mapsUrl && (
-                  <a href={mapsUrl} target="_blank" rel="noopener noreferrer"
-                    onClick={e => e.stopPropagation()}
-                    style={{
-                      display: 'inline-block', marginTop: 4,
-                      fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800,
-                      color: on ? '#fff' : theme.coralDeep,
-                      textDecoration: 'underline', textUnderlineOffset: 2,
-                    }}>
-                    Open in Maps ↗
-                  </a>
-                )}
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 4 }}>
+                  {s.url && (
+                    <a href={s.url} target="_blank" rel="noopener noreferrer"
+                      onClick={e => e.stopPropagation()}
+                      style={{
+                        fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800,
+                        color: on ? '#fff' : theme.coralDeep,
+                        textDecoration: 'underline', textUnderlineOffset: 2,
+                      }}>
+                      Open site ↗
+                    </a>
+                  )}
+                  {mapsUrl && (
+                    <a href={mapsUrl} target="_blank" rel="noopener noreferrer"
+                      onClick={e => e.stopPropagation()}
+                      style={{
+                        fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800,
+                        color: on ? '#fff' : theme.coralDeep,
+                        textDecoration: 'underline', textUnderlineOffset: 2,
+                      }}>
+                      Open in Maps ↗
+                    </a>
+                  )}
+                </div>
               </div>
               {on && <div style={{ fontSize: 12, fontWeight: 900 }}>✓</div>}
             </div>
