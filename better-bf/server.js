@@ -40,7 +40,29 @@ app.use((req, res, next) => {
   return next();
 });
 
-app.use(express.json());
+app.use(express.json({ limit: '2mb' }));
+
+const HOP_BY_HOP = new Set(['content-length', 'connection', 'transfer-encoding', 'keep-alive']);
+
+async function pipeUpstream(upstreamRes, res) {
+  res.status(upstreamRes.status);
+  upstreamRes.headers.forEach((value, key) => {
+    if (HOP_BY_HOP.has(key.toLowerCase())) return;
+    res.setHeader(key, value);
+  });
+  if (typeof res.flushHeaders === 'function') res.flushHeaders();
+  if (!upstreamRes.body) return res.end();
+  const reader = upstreamRes.body.getReader();
+  res.on('close', () => { try { reader.cancel(); } catch {} });
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    if (!res.write(Buffer.from(value))) {
+      await new Promise(r => res.once('drain', r));
+    }
+  }
+  res.end();
+}
 
 app.use('/api/anthropic', async (req, res) => {
   if (!anthropicKey) {
@@ -63,17 +85,15 @@ app.use('/api/anthropic', async (req, res) => {
       headers,
       body: req.method === 'GET' || req.method === 'HEAD' ? undefined : JSON.stringify(req.body),
     });
-
-    const body = await response.text();
-    response.headers.forEach((value, key) => {
-      if (key.toLowerCase() === 'content-length' || key.toLowerCase() === 'connection') return;
-      res.setHeader(key, value);
-    });
-    res.status(response.status).send(body);
+    await pipeUpstream(response, res);
   } catch (error) {
-    res.status(502).json({
-      error: `Failed to proxy Anthropic request: ${error?.message || 'network error'}`,
-    });
+    if (!res.headersSent) {
+      res.status(502).json({
+        error: `Failed to proxy Anthropic request: ${error?.message || 'network error'}`,
+      });
+    } else {
+      res.end();
+    }
   }
 });
 
@@ -96,17 +116,15 @@ app.use('/api/openai', async (req, res) => {
       headers,
       body: req.method === 'GET' || req.method === 'HEAD' ? undefined : JSON.stringify(req.body),
     });
-
-    const body = await response.text();
-    response.headers.forEach((value, key) => {
-      if (key.toLowerCase() === 'content-length' || key.toLowerCase() === 'connection') return;
-      res.setHeader(key, value);
-    });
-    res.status(response.status).send(body);
+    await pipeUpstream(response, res);
   } catch (error) {
-    res.status(502).json({
-      error: `Failed to proxy OpenAI request: ${error?.message || 'network error'}`,
-    });
+    if (!res.headersSent) {
+      res.status(502).json({
+        error: `Failed to proxy OpenAI request: ${error?.message || 'network error'}`,
+      });
+    } else {
+      res.end();
+    }
   }
 });
 
@@ -115,6 +133,9 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'dist', 'index.html'));
 });
 
-app.listen(port, () => {
+const server = app.listen(port, () => {
   console.log(`better-bf server listening on http://localhost:${port}`);
 });
+server.requestTimeout = 0;
+server.headersTimeout = 0;
+server.keepAliveTimeout = 120000;
