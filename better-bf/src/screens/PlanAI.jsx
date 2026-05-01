@@ -34,7 +34,8 @@ export function PlanAI({ state, setState, go, queueNext = false }) {
   const [status, setStatus] = useState('loading');  // 'loading' | 'picking' | 'saving' | 'error'
   const [error, setError] = useState(null);
   const [plan, setPlan] = useState(null);
-  // picks = { big: idea, biweekly0: idea, biweekly1: idea, special_<id>: idea }
+  // picks = { big: { idea, spot }, biweekly0: { idea, spot }, biweekly1: { idea, spot }, special_<id>: { idea, spot } }
+  // spot is null when the idea has no spots; otherwise it's one of idea.spots
   const [picks, setPicks] = useState({});
 
   useEffect(() => {
@@ -61,14 +62,39 @@ export function PlanAI({ state, setState, go, queueNext = false }) {
 
   // Required picks: big + 2 biweekly slots + one per special
   const requiredKeys = ['big', 'biweekly0', 'biweekly1', ...specials.map(s => `special_${s.id}`)];
-  const allPicked = requiredKeys.every(k => picks[k]);
+  const isPickComplete = (pick) => {
+    if (!pick?.idea) return false;
+    const spots = Array.isArray(pick.idea.spots) ? pick.idea.spots : [];
+    if (spots.length === 0) return true;
+    return !!pick.spot;
+  };
+  const allPicked = requiredKeys.every(k => isPickComplete(picks[k]));
+
+  // Default a slot's spot to the idea's first spot when an idea is freshly picked.
+  const selectIdea = (key, idea) => setPicks(prev => {
+    const spots = Array.isArray(idea?.spots) ? idea.spots : [];
+    const prevSpotName = prev[key]?.spot?.name;
+    const keepPrevSpot = spots.find(s => s.name === prevSpotName);
+    return { ...prev, [key]: { idea, spot: keepPrevSpot || spots[0] || null } };
+  });
+  const selectSpot = (key, spot) => setPicks(prev => {
+    if (!prev[key]?.idea) return prev;
+    return { ...prev, [key]: { ...prev[key], spot } };
+  });
+
+  // Merge the chosen spot into the saved idea so calendar / details can render it.
+  const ideaWithSpot = (pick) => {
+    if (!pick?.idea) return null;
+    if (!pick.spot) return pick.idea;
+    return { ...pick.idea, spot: pick.spot };
+  };
 
   const confirm = () => {
     if (!plan || !allPicked) return;
     setStatus('saving');
 
-    const bigIdea = picks.big;
-    const biweeklyIdeas = [picks.biweekly0, picks.biweekly1];
+    const bigIdea = ideaWithSpot(picks.big);
+    const biweeklyIdeas = [ideaWithSpot(picks.biweekly0), ideaWithSpot(picks.biweekly1)];
     const smallIdeas = plan.small;
 
     // Persist chosen + small ideas as customs, then rebuild the schedule
@@ -87,13 +113,13 @@ export function PlanAI({ state, setState, go, queueNext = false }) {
       // Specials — write picked idea into specialPlans with a prep checklist
       const newSpecialPlans = { ...(prev.specialPlans || {}) };
       for (const s of specials) {
-        const pick = picks[`special_${s.id}`];
-        if (!pick) continue;
+        const specialPick = ideaWithSpot(picks[`special_${s.id}`]);
+        if (!specialPick) continue;
         // Merge into customIdeas so ideaById can later resolve it elsewhere
-        customSm.push(pick);  // stash alongside — specialPlans only needs the id
+        customSm.push(specialPick);  // stash alongside — specialPlans only needs the id
         newSpecialPlans[s.id] = {
-          ideaId: pick.id,
-          checklist: specialPrepChecklist(pick, s, profile),
+          ideaId: specialPick.id,
+          checklist: specialPrepChecklist(specialPick, s, profile),
           notes: newSpecialPlans[s.id]?.notes || '',
           locked: false,
         };
@@ -140,26 +166,31 @@ export function PlanAI({ state, setState, go, queueNext = false }) {
           </div>
 
           <SlotPicker theme={theme} label="Big date · monthly highlight" emoji="🌹"
-            options={plan.big} selectedId={picks.big?.id}
-            onSelect={(idea) => setPicks(p => ({ ...p, big: idea }))}/>
+            options={plan.big} pick={picks.big}
+            onSelectIdea={(idea) => selectIdea('big', idea)}
+            onSelectSpot={(spot) => selectSpot('big', spot)}/>
 
           <SlotPicker theme={theme} label="First biweekly · ~1 week out" emoji="💖"
-            options={plan.biweekly} selectedId={picks.biweekly0?.id}
-            onSelect={(idea) => setPicks(p => ({ ...p, biweekly0: idea }))}/>
+            options={plan.biweekly} pick={picks.biweekly0}
+            onSelectIdea={(idea) => selectIdea('biweekly0', idea)}
+            onSelectSpot={(spot) => selectSpot('biweekly0', spot)}/>
 
           <SlotPicker theme={theme} label="Second biweekly · ~3 weeks out" emoji="💫"
-            options={plan.biweekly} selectedId={picks.biweekly1?.id}
-            onSelect={(idea) => setPicks(p => ({ ...p, biweekly1: idea }))}/>
+            options={plan.biweekly} pick={picks.biweekly1}
+            onSelectIdea={(idea) => selectIdea('biweekly1', idea)}
+            onSelectSpot={(spot) => selectSpot('biweekly1', spot)}/>
 
           {specials.map(s => {
             const opts = plan.specials?.[s.id] || [];
             if (opts.length === 0) return null;
+            const key = `special_${s.id}`;
             return (
               <SlotPicker key={s.id} theme={theme}
                 label={`${specialLabel(s, partnerName, profile)} · ${fmtDayShort[s.date.getDay()]} ${fmtDate(s.date)}`}
                 emoji={s.kind === 'birthday' ? '🎂' : s.kind === 'valentines' ? '🌹' : '💝'}
-                options={opts} selectedId={picks[`special_${s.id}`]?.id}
-                onSelect={(idea) => setPicks(p => ({ ...p, [`special_${s.id}`]: idea }))}/>
+                options={opts} pick={picks[key]}
+                onSelectIdea={(idea) => selectIdea(key, idea)}
+                onSelectSpot={(spot) => selectSpot(key, spot)}/>
             );
           })}
 
@@ -179,7 +210,7 @@ export function PlanAI({ state, setState, go, queueNext = false }) {
 
           <div style={{ position: 'sticky', bottom: 0, padding: '12px 0 24px', background: `linear-gradient(to top, ${theme.cream} 70%, transparent)` }}>
             <Btn style={{ width: '100%' }} onClick={confirm} disabled={!allPicked}>
-              {allPicked ? (queueNext ? 'Queue next plan ✨' : 'Lock in this plan ✨') : `Pick ${requiredKeys.filter(k => !picks[k]).length} more…`}
+              {allPicked ? (queueNext ? 'Queue next plan ✨' : 'Lock in this plan ✨') : `Pick ${requiredKeys.filter(k => !isPickComplete(picks[k])).length} more…`}
             </Btn>
           </div>
         </div>
@@ -239,7 +270,9 @@ function ErrorBlock({ theme, error, onRetry }) {
   );
 }
 
-function SlotPicker({ theme, label, emoji, options, selectedId, onSelect }) {
+function SlotPicker({ theme, label, emoji, options, pick, onSelectIdea, onSelectSpot }) {
+  const selectedId = pick?.idea?.id;
+  const selectedSpotName = pick?.spot?.name;
   return (
     <div style={{ marginBottom: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
@@ -253,8 +286,9 @@ function SlotPicker({ theme, label, emoji, options, selectedId, onSelect }) {
         {options.map(idea => {
           const active = idea.id === selectedId;
           const checklist = Array.isArray(idea.checklist) ? idea.checklist : [];
+          const spots = Array.isArray(idea.spots) ? idea.spots : [];
           return (
-            <div key={idea.id} onClick={() => onSelect(idea)} style={{
+            <div key={idea.id} onClick={() => onSelectIdea(idea)} style={{
               background: active ? `linear-gradient(135deg, ${theme.peach}, ${theme.rose}55)` : theme.card,
               borderRadius: 18, padding: 12, cursor: 'pointer',
               boxShadow: active ? `0 3px 0 ${theme.coralDeep}` : `0 2px 0 ${theme.peach}`,
@@ -302,7 +336,50 @@ function SlotPicker({ theme, label, emoji, options, selectedId, onSelect }) {
                     </ul>
                   </div>
                 )}
+                {active && spots.length > 0 && (
+                  <SpotList theme={theme} spots={spots} selectedSpotName={selectedSpotName} onSelectSpot={onSelectSpot}/>
+                )}
               </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function SpotList({ theme, spots, selectedSpotName, onSelectSpot }) {
+  return (
+    <div style={{ marginTop: 10 }} onClick={e => e.stopPropagation()}>
+      <div style={{ fontFamily: 'Nunito', fontSize: 10, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 6 }}>
+        📍 Pick a spot · 3 options
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {spots.map((s, i) => {
+          const on = s.name === selectedSpotName;
+          return (
+            <div key={`${s.name}_${i}`} onClick={() => onSelectSpot(s)} style={{
+              background: on ? theme.coral : 'rgba(255,255,255,0.65)',
+              color: on ? '#fff' : theme.plum,
+              borderRadius: 12, padding: '8px 10px', cursor: 'pointer',
+              border: on ? `2px solid ${theme.coralDeep}` : '2px solid transparent',
+              display: 'flex', gap: 8, alignItems: 'flex-start',
+            }}>
+              <div style={{ fontSize: 14, lineHeight: 1.1, marginTop: 1 }}>{on ? '📌' : '📍'}</div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontFamily: 'Nunito', fontSize: 12.5, fontWeight: 800, lineHeight: 1.2 }}>
+                  {s.name}
+                  {s.neighborhood && (
+                    <span style={{ fontWeight: 600, opacity: on ? 0.85 : 0.7 }}> · {s.neighborhood}</span>
+                  )}
+                </div>
+                {s.why && (
+                  <div style={{ fontFamily: 'Nunito', fontSize: 11, fontWeight: 600, lineHeight: 1.35, marginTop: 2, opacity: on ? 0.92 : 0.78 }}>
+                    {s.why}
+                  </div>
+                )}
+              </div>
+              {on && <div style={{ fontSize: 12, fontWeight: 900 }}>✓</div>}
             </div>
           );
         })}

@@ -26,6 +26,7 @@ export function Onboarding({ onDone, initial, setTheme, currentTheme, setBudget,
   const [userName, setUserName] = useState(initial?.profile?.userName || '');
   const [birthday, setBirthday] = useState(initial?.profile?.birthday || '');
   const [anniversary, setAnniversary] = useState(initial?.profile?.anniversary || '');
+  const [city, setCity] = useState(initial?.profile?.city || '');
   const [bio, setBio] = useState(initial?.profile?.bio || '');
   const [cats, setCats] = useState(() => initial?.profile?.categories || DEFAULT_STATE.profile.categories);
   const [loveLang, setLoveLang] = useState(() => new Set(initial?.profile?.loveLanguages || []));
@@ -63,6 +64,7 @@ export function Onboarding({ onDone, initial, setTheme, currentTheme, setBudget,
       partnerName: partnerName.trim(),
       userName: userName.trim(),
       birthday, anniversary,
+      city: city.trim(),
       bio: bio.trim(),
       loveLanguages: [...loveLang],
       categories: cats,
@@ -139,7 +141,7 @@ export function Onboarding({ onDone, initial, setTheme, currentTheme, setBudget,
         {stepName === 'partnerkind' && <PartnerKindStep partnerKind={partnerKind} setPartnerKind={setPartnerKind}/>}
         {stepName === 'ai' && <AIStep currentAiEnabled={aiOn} setAiEnabled={setAiEnabled}/>}
         {stepName === 'theme' && <ThemeStep currentTheme={currentTheme} setTheme={setTheme}/>}
-        {stepName === 'basics' && <BasicsStep p={p} {...{partnerName, setPartnerName, userName, setUserName, birthday, setBirthday, anniversary, setAnniversary}}/>}
+        {stepName === 'basics' && <BasicsStep p={p} {...{partnerName, setPartnerName, userName, setUserName, birthday, setBirthday, anniversary, setAnniversary, city, setCity}}/>}
         {stepName === 'bio' && <BioStep p={p} name={partnerName || p.obj} bio={bio} setBio={setBioDraft} aiOn={aiOn} status={profileGenStatus} error={profileGenError}/>}
         {stepName === 'likes' && <LikesStep p={p} name={partnerName || p.obj} cats={cats} setCats={setCats}/>}
         {stepName === 'lovelang' && <LoveLangStep p={p} name={partnerName || p.obj} selected={loveLang} setSelected={setLoveLang}/>}
@@ -368,7 +370,7 @@ function ThemeStep({ currentTheme, setTheme }) {
   );
 }
 
-function BasicsStep({ p, partnerName, setPartnerName, userName, setUserName, birthday, setBirthday, anniversary, setAnniversary }) {
+function BasicsStep({ p, partnerName, setPartnerName, userName, setUserName, birthday, setBirthday, anniversary, setAnniversary, city, setCity }) {
   const theme = useTheme();
   const examplePartner = p.kind === 'boyfriend' ? 'Alex' : 'Ashley';
   const exampleUser = p.kind === 'boyfriend' ? 'Sam' : 'Bob';
@@ -383,6 +385,7 @@ function BasicsStep({ p, partnerName, setPartnerName, userName, setUserName, bir
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <Field label={`${p.possCap} name`}><input value={partnerName} onChange={e => setPartnerName(e.target.value)} placeholder={`e.g. ${examplePartner}`} style={inputStyle}/></Field>
         <Field label="Your name (for headers)"><input value={userName} onChange={e => setUserName(e.target.value)} placeholder={`e.g. ${exampleUser}`} style={inputStyle}/></Field>
+        <Field label="Your city (for date spots)"><input value={city} onChange={e => setCity(e.target.value)} placeholder="e.g. Brooklyn, NY" style={inputStyle}/></Field>
         <div style={{ display: 'flex', gap: 10 }}>
           <Field label={`${p.possCap} birthday`} flex><input type="date" value={birthday} onChange={e => setBirthday(e.target.value)} style={inputStyle}/></Field>
           <Field label="Anniversary" flex><input type="date" value={anniversary} onChange={e => setAnniversary(e.target.value)} style={inputStyle}/></Field>

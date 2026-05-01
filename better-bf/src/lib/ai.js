@@ -261,9 +261,14 @@ function buildPlanPrompt({ profile, budget, smallCadence, specials }) {
   const partnerName = profile?.partnerName || p.obj;
   const cadence = getCadence(smallCadence);
   const smallCount = cadence.perWeek * 4;
+  const city = (profile?.city || '').trim();
   const specialBlock = specials.length === 0 ? '(none)' : specials.map(s =>
     `- "${s.id}" (${s.kind}, in ${s.daysUntil} days)`
   ).join('\n');
+
+  const spotsRule = city
+    ? `- spots (big/biweekly/special only): 3 SPECIFIC, real-sounding venues in ${city} where this date could happen — name the actual place. Each spot: { "name": "Spot name", "neighborhood": "neighborhood/area", "why": "1 short sentence why it fits THIS idea + ${p.poss} taste" }. Vary vibe across the 3 (e.g. cozy / lively / hidden-gem) so the user has a real choice.`
+    : `- spots (big/biweekly/special only): 3 venue archetypes the user can search for locally — name a TYPE of place (e.g. "natural-wine bar with patio", "indie bookstore café"). Each spot: { "name": "Type of place", "neighborhood": "vibe/area cue", "why": "1 short sentence why it fits THIS idea + ${p.poss} taste" }. Vary vibe across the 3.`;
 
   return `You are planning a thoughtful 4-week stretch of dates and gestures for ${partnerName}. Author every idea fresh, grounded in details from the bio and likes — avoid generic suggestions and avoid anything in ${p.poss} dislikes.
 
@@ -275,6 +280,7 @@ ${p.subjCap} likes: ${likes.join(', ') || '(none listed)'}
 ${p.subjCap} dislikes: ${dislikes.join(', ') || '(none listed)'}
 Love languages: ${ll.join(', ') || '(none listed)'}
 
+City: ${city || '(not set — suggest venue archetypes instead of named places)'}
 Budget: ${budget} (tight ≈ frugal, moderate ≈ normal, relaxed ≈ comfortable, unlimited ≈ no cap)
 Small-gesture cadence: ${cadence.label} (${cadence.perWeek}/week → need ${smallCount} small ideas)
 Upcoming specials in the window:
@@ -282,10 +288,10 @@ ${specialBlock}
 
 Return ONLY valid JSON in this exact shape — no markdown, no backticks, no preamble:
 {
-  "big": [{"title": "...", "icon": "🌹", "blurb": "...", "duration": "3h", "cost": "$120", "tags": ["lowercase"], "checklist": ["Book X", "Pick up Y", "Set the mood"]}, ... 3 total],
-  "biweekly": [{...3 options, same shape with checklist}],
-  "small": [{...${smallCount} small gestures — NO checklist field needed, they're quick}],
-  "specials": { ${specials.map(s => `"${s.id}": [{...3 options matched to the ${s.kind}, with checklist}]`).join(', ') || ''} }
+  "big": [{"title": "...", "icon": "🌹", "blurb": "...", "duration": "3h", "cost": "$120", "tags": ["lowercase"], "checklist": ["Book X", "Pick up Y", "Set the mood"], "spots": [{"name": "...", "neighborhood": "...", "why": "..."}, {...}, {...}]}, ... 3 total],
+  "biweekly": [{...3 options, same shape with checklist + spots}],
+  "small": [{...${smallCount} small gestures — NO checklist or spots, they're quick}],
+  "specials": { ${specials.map(s => `"${s.id}": [{...3 options matched to the ${s.kind}, with checklist + spots}]`).join(', ') || ''} }
 }
 
 Rules:
@@ -294,6 +300,7 @@ Rules:
 - small: 1-10 min gestures (note, coffee, flower, playlist, foot rub) — vary the modes
 - specials: tailor to ${partnerName}'s ${specials.map(s => s.kind).join(' / ') || 'special'} — bigger gestures, longer prep
 - Checklist (big/biweekly/special only): 4-6 short, concrete prep items specific to THIS idea — booking, shopping, timing, atmosphere, gifts. No filler like "confirm with ${p.obj}". Specials get 5-6 items (more prep), biweekly gets 3-4.
+${spotsRule}
 - Each idea must reference a specific detail from ${p.poss} bio or likes when possible
 - Tags should match ${p.poss} loves/likes
 - Cost format: "$40", "$40-80", or "Free"
@@ -338,6 +345,18 @@ function stampIdea(scope, raw, idx) {
   const checklist = Array.isArray(raw.checklist)
     ? raw.checklist.map(x => String(x)).filter(Boolean).slice(0, 8)
     : undefined;
+  const spots = Array.isArray(raw.spots)
+    ? raw.spots
+        .map(s => s && typeof s === 'object'
+          ? {
+              name: String(s.name || '').trim(),
+              neighborhood: String(s.neighborhood || '').trim(),
+              why: String(s.why || '').trim(),
+            }
+          : null)
+        .filter(s => s && s.name)
+        .slice(0, 3)
+    : undefined;
   return {
     id: `ai_${scope}_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
     title: String(raw.title || 'Untitled'),
@@ -347,6 +366,7 @@ function stampIdea(scope, raw, idx) {
     cost: raw.cost || 'Varies',
     tags: Array.isArray(raw.tags) ? raw.tags.map(t => String(t).toLowerCase()) : [],
     ...(checklist && checklist.length > 0 ? { checklist } : {}),
+    ...(spots && spots.length > 0 ? { spots } : {}),
     custom: true,
     aiGenerated: true,
   };

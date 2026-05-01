@@ -131,6 +131,32 @@ export function BigDateScreen({ state, setState, go }) {
         </div>
       </div>
 
+      {idea.spot && (
+        <div style={{ padding: '14px 18px 0' }}>
+          <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}`, display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+            <div style={{ fontSize: 24, lineHeight: 1 }}>📍</div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.coral, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7 }}>
+                Where to go
+              </div>
+              <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum, lineHeight: 1.15, marginTop: 2 }}>
+                {idea.spot.name}
+              </div>
+              {idea.spot.neighborhood && (
+                <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, fontWeight: 700, marginTop: 2 }}>
+                  {idea.spot.neighborhood}
+                </div>
+              )}
+              {idea.spot.why && (
+                <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plum, lineHeight: 1.4, marginTop: 6, fontWeight: 600 }}>
+                  {idea.spot.why}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       <div style={{ padding: '18px 18px 0' }}>
         <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum, margin: '0 0 8px' }}>
           Why {state.profile.partnerName || p.subj}'ll love it

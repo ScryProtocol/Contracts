@@ -17,7 +17,7 @@ import { BUDGETS, DEFAULT_BUDGET } from '../lib/budget.js';
 import { SMALL_CADENCES, DEFAULT_CADENCE } from '../lib/cadence.js';
 import { pronouns } from '../lib/pronouns.js';
 import { fmtDate } from '../lib/dates.js';
-import { Btn, BackBtn } from '../components/primitives.jsx';
+import { Btn, BackBtn, inputStyle } from '../components/primitives.jsx';
 
 export function Settings({ state, setState, go, regenerate, queueNextSeedPlan }) {
   const theme = useTheme();
@@ -82,6 +82,24 @@ export function Settings({ state, setState, go, regenerate, queueNextSeedPlan })
           <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, lineHeight: 1.4, marginTop: 10 }}>
             💡 Replan after switching to refresh the suggestions.
           </div>
+        </div>
+      </div>
+
+      {/* City — used by AI plan to suggest local date spots */}
+      <div style={{ padding: '14px 18px 0' }}>
+        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
+          <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 4 }}>
+            Your city
+          </div>
+          <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, lineHeight: 1.4, marginBottom: 10 }}>
+            AI plan uses this to suggest 3 specific date spots near you per idea.
+          </div>
+          <input
+            value={state.profile?.city || ''}
+            onChange={e => setState(prev => ({ ...prev, profile: { ...prev.profile, city: e.target.value } }))}
+            placeholder="e.g. Brooklyn, NY"
+            style={inputStyle}
+          />
         </div>
       </div>
 

@@ -139,6 +139,32 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
         </div>
       </div>
 
+      {idea.spot && (
+        <div style={{ padding: '18px 18px 0', position: 'relative', zIndex: 2 }}>
+          <div style={{ background: theme.card, borderRadius: 18, padding: 12, boxShadow: `0 3px 0 ${theme.peach}`, display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+            <div style={{ fontSize: 20, lineHeight: 1 }}>📍</div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontFamily: 'Nunito', fontSize: 10, color: theme.coral, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7 }}>
+                Where to go
+              </div>
+              <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 16, color: theme.plum, lineHeight: 1.15, marginTop: 2 }}>
+                {idea.spot.name}
+              </div>
+              {idea.spot.neighborhood && (
+                <div style={{ fontFamily: 'Nunito', fontSize: 11.5, color: theme.plumLight, fontWeight: 700, marginTop: 2 }}>
+                  {idea.spot.neighborhood}
+                </div>
+              )}
+              {idea.spot.why && (
+                <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plum, lineHeight: 1.4, marginTop: 5, fontWeight: 600 }}>
+                  {idea.spot.why}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {why && (
         <div style={{ padding: '18px 18px 0', position: 'relative', zIndex: 2 }}>
           <div style={{ background: theme.sand, borderRadius: 16, padding: 12, display: 'flex', gap: 9, alignItems: 'flex-start' }}>

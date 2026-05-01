@@ -15,6 +15,7 @@ export const DEFAULT_STATE = {
     partnerKind: 'girlfriend', // 'girlfriend' | 'boyfriend' | 'neutral' — drives pronouns + which idea pool gets surfaced
     birthday: '',
     anniversary: '',
+    city: '',
     bio: '',
     loveLanguages: [],
     categories: {
