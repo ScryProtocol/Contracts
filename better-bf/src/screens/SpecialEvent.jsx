@@ -11,6 +11,7 @@ import { rankIdeas, flattenProfile } from '../lib/scoring.js';
 import { ideaById } from '../lib/schedule.js';
 import { pronouns } from '../lib/pronouns.js';
 import { fmtDate, fmtDayShort } from '../lib/dates.js';
+import { spotMapsUrl } from '../lib/spots.js';
 import {
   getUpcomingSpecials, specialCompletionId, specialLabel, specialPrepChecklist,
 } from '../lib/specials.js';
@@ -175,7 +176,7 @@ export function SpecialEventScreen({ state, setState, go, eventId, kind }) {
   // Plan mode — show chosen idea and checklist
   const doneCount = (plan?.checklist || []).filter(c => c.done).length;
   const totalCount = (plan?.checklist || []).length;
-
+const idea = ideaById(plan.ideaId, state.customIdeas);
   return (
     <div style={{ height: '100%', overflowY: 'auto', background: theme.cream, position: 'relative', paddingBottom: 'calc(40px + var(--bf-safe-bottom, 0px))' }}>
       {header}
@@ -244,6 +245,59 @@ export function SpecialEventScreen({ state, setState, go, eventId, kind }) {
           </div>
         </div>
       </div>
+      {idea.spot && (
+        <div style={{ padding: '14px 18px 0' }}>
+          <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}`, display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+            <div style={{ fontSize: 24, lineHeight: 1 }}>📍</div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.coral, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7 }}>
+                Where to go
+              </div>
+              <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum, lineHeight: 1.15, marginTop: 2 }}>
+                {idea.spot.name}
+              </div>
+              {idea.spot.neighborhood && (
+                <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, fontWeight: 700, marginTop: 2 }}>
+                  {idea.spot.neighborhood}
+                </div>
+              )}
+              {idea.spot.why && (
+                <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plum, lineHeight: 1.4, marginTop: 6, fontWeight: 600 }}>
+                  {idea.spot.why}
+                </div>
+              )}
+              {(() => {
+                const mapsUrl = spotMapsUrl(idea.spot, state.profile?.city);
+                const siteUrl = idea.spot?.url;
+                if (!mapsUrl && !siteUrl) return null;
+                const linkStyle = {
+                  display: 'inline-block', marginTop: 8, marginRight: 6,
+                  padding: '5px 10px', borderRadius: 999,
+                  background: theme.coral, color: '#fff',
+                  fontFamily: 'Nunito', fontSize: 11, fontWeight: 800,
+                  textDecoration: 'none',
+                  boxShadow: `0 2px 0 ${theme.coralDeep}`,
+                };
+                return (
+                  <>
+                    {siteUrl && (
+                      <a href={siteUrl} target="_blank" rel="noopener noreferrer" style={linkStyle}>
+                        Open site ↗
+                      </a>
+                    )}
+                    {mapsUrl && (
+                      <a href={mapsUrl} target="_blank" rel="noopener noreferrer"
+                        style={{ ...linkStyle, background: siteUrl ? theme.plum : theme.coral, boxShadow: `0 2px 0 ${siteUrl ? theme.plumLight : theme.coralDeep}` }}>
+                        Open in Maps ↗
+                      </a>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Notes */}
       <div style={{ padding: '14px 18px 0' }}>

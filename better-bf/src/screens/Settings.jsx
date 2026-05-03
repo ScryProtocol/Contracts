@@ -98,7 +98,7 @@ export function Settings({ state, setState, go, regenerate, queueNextSeedPlan })
             value={state.profile?.city || ''}
             onChange={e => setState(prev => ({ ...prev, profile: { ...prev.profile, city: e.target.value } }))}
             placeholder="e.g. Brooklyn, NY"
-            style={inputStyle}
+            style={{ ...inputStyle, width: '100%', boxSizing: 'border-box', background: theme.cream, color: theme.plum}}
           />
         </div>
       </div>
