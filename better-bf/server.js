@@ -14,6 +14,7 @@ const anthropicKey = process.env.ANTHROPIC_API_KEY;
 const anthropicBase = process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com';
 const openaiKey = process.env.OPENAI_API_KEY;
 const openaiBase = process.env.OPENAI_BASE_URL || 'https://api.openai.com';
+const openaiTimeoutMs = process.env.OPENAI_GENERATE_TIMEOUT_MS;
 const defaultAllowedOrigins = [
   'http://localhost:5173',
   'http://127.0.0.1:5173',
@@ -104,6 +105,7 @@ app.post('/api/openai/generate-text', async (req, res) => {
       body: req.body,
       apiKey: openaiKey,
       baseURL: openaiBase,
+      timeoutMs: openaiTimeoutMs,
     });
     res.json(result);
   } catch (error) {

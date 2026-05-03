@@ -163,24 +163,25 @@ The app has a 🪄 "Generate ideas from her bio" button on every Ideas screen. I
 
 **In the Claude.ai artifact runtime** this works out of the box — Anthropic's environment authenticates the request automatically.
 
-**In this standalone Vite deployment**, the unauthenticated call to `api.anthropic.com` returns 401. This repo now includes a built-in backend proxy in `server.js` that injects your `ANTHROPIC_API_KEY` server-side. Run it with:
+**In this standalone Vite deployment**, the app defaults to OpenAI through a server-side AI SDK route, so the browser never receives your API key. Run it with:
 
 ```bash
-export ANTHROPIC_API_KEY="sk-..."
+export OPENAI_API_KEY="sk-..."
+export VITE_OPENAI_MODEL="gpt-5.4"         # optional; defaults to gpt-5.4
+export OPENAI_GENERATE_TIMEOUT_MS="25000"  # optional; returns JSON before the host gateway times out
 npm start
 ```
 
-To use OpenAI instead, set:
+To use Anthropic instead, set:
 
 ```bash
-export VITE_AI_PROVIDER="openai"
-export OPENAI_API_KEY="sk-..."
-export VITE_OPENAI_MODEL="gpt-5.4"   # optional; defaults to gpt-5.4
+export VITE_AI_PROVIDER="anthropic"
+export ANTHROPIC_API_KEY="sk-..."
 npm run build
 npm start
 ```
 
-For local Vite dev, the proxy also reads `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` from `.env`. Anthropic uses Vite's upstream proxy; OpenAI uses a Vite middleware backed by the AI SDK. The frontend reads `VITE_AI_PROVIDER`, `VITE_AI_MODEL`, `VITE_ANTHROPIC_MODEL`, `VITE_OPENAI_MODEL`, and optional token caps like `VITE_OPENAI_MAX_OUTPUT_TOKENS`. The simulator also accepts unprefixed `AI_PROVIDER`, `AI_MODEL`, `ANTHROPIC_MODEL`, `OPENAI_MODEL`, and `OPENAI_MAX_OUTPUT_TOKENS`.
+For local Vite dev, the proxy also reads `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` from `.env`. Anthropic uses Vite's upstream proxy; OpenAI uses a Vite middleware backed by the AI SDK. The frontend reads `VITE_AI_PROVIDER`, `VITE_AI_MODEL`, `VITE_ANTHROPIC_MODEL`, `VITE_OPENAI_MODEL`, and optional OpenAI caps like `VITE_OPENAI_MAX_OUTPUT_TOKENS` and `VITE_OPENAI_GENERATE_TIMEOUT_MS`. The simulator also accepts unprefixed `AI_PROVIDER`, `AI_MODEL`, `ANTHROPIC_MODEL`, `OPENAI_MODEL`, `OPENAI_MAX_OUTPUT_TOKENS`, and `OPENAI_GENERATE_TIMEOUT_MS`.
 
 For packaged Android/iOS builds, also set `VITE_API_BASE_URL` to the HTTPS origin where the backend proxy is deployed. Relative `/api/...` URLs only work for same-origin web deployments.
 

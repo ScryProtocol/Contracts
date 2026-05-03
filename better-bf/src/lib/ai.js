@@ -13,7 +13,7 @@ import { pronouns } from './pronouns.js';
 
 const DEFAULT_ANTHROPIC_MODEL = 'claude-opus-4-7';
 const DEFAULT_OPENAI_MODEL = 'gpt-5.4';
-const DEFAULT_PROVIDER = 'anthropic';
+const DEFAULT_PROVIDER = 'openai';
 const PROVIDER_ALIASES = {
   claude: 'anthropic',
   anthropic: 'anthropic',
@@ -61,6 +61,10 @@ function resolveAIConfig({ provider, model, maxTokens }) {
   const resolvedMaxTokens = Number.isFinite(requestedMaxTokens) && requestedMaxTokens > 0
     ? requestedMaxTokens
     : providerDefaultMaxTokens;
+  const timeoutOverride = selectedProvider === 'openai'
+    ? (envValue('VITE_OPENAI_GENERATE_TIMEOUT_MS') || envValue('OPENAI_GENERATE_TIMEOUT_MS'))
+    : undefined;
+  const requestedTimeoutMs = Number(timeoutOverride);
 
   if (selectedProvider === 'openai') {
     return {
@@ -71,6 +75,9 @@ function resolveAIConfig({ provider, model, maxTokens }) {
         model: selectedModel,
         prompt: '',
         maxOutputTokens: resolvedMaxTokens,
+        ...(Number.isFinite(requestedTimeoutMs) && requestedTimeoutMs > 0
+          ? { timeoutMs: requestedTimeoutMs }
+          : {}),
       },
     };
   }
@@ -93,7 +100,7 @@ function createAIRequest({ prompt, maxTokens, provider, model, webSearch, stream
     config.body.prompt = prompt;
     if (webSearch) {
       config.body.webSearch = {
-        searchContextSize: webSearch.searchContextSize || 'medium',
+        searchContextSize: webSearch.searchContextSize || 'low',
         ...(webSearch.maxUses ? { maxUses: webSearch.maxUses } : {}),
         ...(webSearch.userLocation ? { userLocation: webSearch.userLocation } : {}),
       };
@@ -493,12 +500,15 @@ export async function generateAIPlan({ profile, budget, smallCadence, specials =
     const selectedProvider = normalizeAIProvider(provider || getDefaultAIProvider());
     const isAnthropic = selectedProvider === 'anthropic';
     const useWebSearch = !!city && (isAnthropic || selectedProvider === 'openai');
+    const openAIWebSearch = selectedProvider === 'openai'
+      ? { maxUses: 4, searchContextSize: 'low' }
+      : { maxUses: 8 };
     const { text, error } = await requestAIText({
       prompt: buildPlanPrompt({ profile, budget, smallCadence, specials }),
       maxTokens: 50000,
       provider: selectedProvider,
       model,
-      webSearch: useWebSearch ? { maxUses: 8 } : undefined,
+      webSearch: useWebSearch ? openAIWebSearch : undefined,
       stream: isAnthropic,
       fetchFn,
     });

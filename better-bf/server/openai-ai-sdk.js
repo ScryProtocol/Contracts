@@ -2,6 +2,7 @@ import { generateText, stepCountIs } from 'ai';
 import { createOpenAI } from '@ai-sdk/openai';
 
 const DEFAULT_OPENAI_BASE_URL = 'https://api.openai.com';
+const DEFAULT_OPENAI_GENERATE_TIMEOUT_MS = 25000;
 
 function normalizeBaseURL(baseURL = DEFAULT_OPENAI_BASE_URL) {
   const trimmed = String(baseURL || DEFAULT_OPENAI_BASE_URL).replace(/\/+$/, '');
@@ -16,6 +17,40 @@ function positiveInteger(value) {
 function nonNegativeInteger(value) {
   const n = Number(value);
   return Number.isInteger(n) && n >= 0 ? n : undefined;
+}
+
+function openAITimeoutError(timeoutMs) {
+  const error = new Error(
+    `OpenAI generation timed out after ${Math.max(1, Math.ceil(timeoutMs / 1000))}s. Try again, raise OPENAI_GENERATE_TIMEOUT_MS, lower the output token cap, or disable city web search for faster planning.`
+  );
+  error.status = 504;
+  return error;
+}
+
+function isTimeoutLike(error) {
+  let current = error;
+  const seen = new Set();
+  while (current && typeof current === 'object' && !seen.has(current)) {
+    seen.add(current);
+    const name = String(current.name || '').toLowerCase();
+    const code = String(current.code || '').toLowerCase();
+    const message = String(current.message || '').toLowerCase();
+    if (
+      name.includes('timeout') ||
+      code.includes('timeout') ||
+      message.includes('timeout') ||
+      message.includes('timed out')
+    ) {
+      return true;
+    }
+    current = current.cause;
+  }
+  return false;
+}
+
+function isGPT5ReasoningModel(model) {
+  const id = String(model || '').toLowerCase();
+  return id.startsWith('gpt-5') && !id.startsWith('gpt-5-chat');
 }
 
 function cleanWebSearchOptions(webSearch) {
@@ -69,7 +104,7 @@ export function openAIErrorPayload(error) {
   };
 }
 
-export async function generateOpenAIText({ body, apiKey, baseURL, fetchFn }) {
+export async function generateOpenAIText({ body, apiKey, baseURL, fetchFn, timeoutMs }) {
   if (!apiKey) {
     const error = new Error('Missing OpenAI API key on the server. Set OPENAI_API_KEY to enable AI planning.');
     error.status = 401;
@@ -86,6 +121,9 @@ export async function generateOpenAIText({ body, apiKey, baseURL, fetchFn }) {
   const model = String(body?.model || 'gpt-5.4').trim();
   const maxOutputTokens = positiveInteger(body?.maxOutputTokens ?? body?.max_output_tokens);
   const maxRetries = nonNegativeInteger(body?.maxRetries ?? body?.max_retries);
+  const requestTimeoutMs = positiveInteger(body?.timeoutMs ?? body?.timeout_ms)
+    || positiveInteger(timeoutMs)
+    || DEFAULT_OPENAI_GENERATE_TIMEOUT_MS;
   const openai = createOpenAI({
     apiKey,
     baseURL: normalizeBaseURL(baseURL),
@@ -97,24 +135,35 @@ export async function generateOpenAIText({ body, apiKey, baseURL, fetchFn }) {
     ? stepCountIs(Math.min(Math.max((maxToolCalls || 8) + 1, 2), 12))
     : stepCountIs(1);
 
-  const result = await generateText({
-    model: openai(model),
-    prompt,
-    maxRetries: maxRetries ?? 0,
-    stopWhen,
-    ...(maxOutputTokens ? { maxOutputTokens } : {}),
-    ...(webSearchOptions ? {
-      tools: {
-        web_search: openai.tools.webSearch(webSearchOptions),
+  let result;
+  try {
+    result = await generateText({
+      model: openai(model),
+      prompt,
+      maxRetries: maxRetries ?? 0,
+      stopWhen,
+      timeout: { totalMs: requestTimeoutMs },
+      ...(maxOutputTokens ? { maxOutputTokens } : {}),
+      ...(webSearchOptions ? {
+        tools: {
+          web_search: openai.tools.webSearch(webSearchOptions),
+        },
+      } : {}),
+      providerOptions: {
+        openai: {
+          store: false,
+          ...(maxToolCalls ? { maxToolCalls } : {}),
+          ...(isGPT5ReasoningModel(model) ? {
+            reasoningEffort: 'low',
+            textVerbosity: 'low',
+          } : {}),
+        },
       },
-    } : {}),
-    providerOptions: {
-      openai: {
-        store: false,
-        ...(maxToolCalls ? { maxToolCalls } : {}),
-      },
-    },
-  });
+    });
+  } catch (error) {
+    if (isTimeoutLike(error)) throw openAITimeoutError(requestTimeoutMs);
+    throw error;
+  }
   const text = (result.text || textFromContent(result.content)).trim();
   if (!text) emptyTextError(result);
 

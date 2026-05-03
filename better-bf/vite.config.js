@@ -43,6 +43,7 @@ export default defineConfig(({ mode }) => {
   const anthropicKey = env.ANTHROPIC_API_KEY || '';
   const openaiKey = env.OPENAI_API_KEY || '';
   const openaiBase = env.OPENAI_BASE_URL || 'https://api.openai.com';
+  const openaiTimeoutMs = env.OPENAI_GENERATE_TIMEOUT_MS || env.VITE_OPENAI_GENERATE_TIMEOUT_MS;
 
   return {
     plugins: [
@@ -65,6 +66,7 @@ export default defineConfig(({ mode }) => {
                 body,
                 apiKey: openaiKey,
                 baseURL: openaiBase,
+                timeoutMs: openaiTimeoutMs,
               });
               sendJson(res, 200, result);
             } catch (error) {

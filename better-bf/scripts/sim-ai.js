@@ -431,6 +431,7 @@ function createSimFetch({ provider, dryRun }) {
           body: requestBody,
           apiKey,
           baseURL: process.env.OPENAI_BASE_URL,
+          timeoutMs: process.env.OPENAI_GENERATE_TIMEOUT_MS,
         });
         return new Response(JSON.stringify(result), {
           status: 200,
