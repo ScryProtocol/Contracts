@@ -1,9 +1,62 @@
-import { generateText, streamText, stepCountIs } from 'ai';
+import { generateText, streamText, stepCountIs, Output } from 'ai';
 import { createOpenAI } from '@ai-sdk/openai';
+import { z } from 'zod';
 
 const DEFAULT_OPENAI_BASE_URL = 'https://api.openai.com';
 const DEFAULT_OPENAI_GENERATE_TIMEOUT_MS = 25000;
 const OPENAI_STREAM_HEARTBEAT_MS = 10000;
+const simpleIdeaSchema = z.object({
+  title: z.string(),
+  icon: z.string(),
+  blurb: z.string(),
+  duration: z.string(),
+  cost: z.string(),
+  tags: z.array(z.string()),
+});
+const spotSchema = z.object({
+  name: z.string(),
+  neighborhood: z.string(),
+  url: z.string(),
+  why: z.string(),
+});
+const plannedIdeaSchema = simpleIdeaSchema.extend({
+  checklist: z.array(z.string()),
+  spots: z.array(spotSchema),
+});
+const profileCategorySchema = z.object({
+  loves: z.array(z.string()),
+  likes: z.array(z.string()),
+  dislikes: z.array(z.string()),
+});
+const profileSchema = z.object({
+  categories: z.object({
+    Food: profileCategorySchema,
+    Activities: profileCategorySchema,
+    Gaming: profileCategorySchema,
+    Anime: profileCategorySchema,
+    Movies: profileCategorySchema,
+    Music: profileCategorySchema,
+    Places: profileCategorySchema,
+    Gifts: profileCategorySchema,
+    Vibes: profileCategorySchema,
+  }),
+  loveLanguages: z.array(z.string()),
+});
+
+function planSchemaFor(body) {
+  const specialIds = Array.isArray(body?.specialIds)
+    ? body.specialIds.map(id => String(id || '').trim()).filter(Boolean)
+    : [];
+  const specialsShape = Object.fromEntries(
+    specialIds.map(id => [id, z.array(plannedIdeaSchema)])
+  );
+  return z.object({
+    big: z.array(plannedIdeaSchema),
+    biweekly: z.array(plannedIdeaSchema),
+    small: z.array(simpleIdeaSchema),
+    specials: z.object(specialsShape),
+  });
+}
 
 function normalizeBaseURL(baseURL = DEFAULT_OPENAI_BASE_URL) {
   const trimmed = String(baseURL || DEFAULT_OPENAI_BASE_URL).replace(/\/+$/, '');
@@ -96,6 +149,38 @@ function emptyTextError({ finishReason, rawFinishReason, steps }) {
   throw error;
 }
 
+function outputSpecFor(body, webSearchOptions) {
+  if (webSearchOptions) return undefined;
+  const kind = String(body?.output || body?.responseFormat || body?.response_format || '').trim().toLowerCase();
+  if (kind === 'ideas') {
+    return Output.array({
+      element: simpleIdeaSchema,
+      name: 'ideas',
+      description: 'Exactly three date or gesture ideas.',
+    });
+  }
+  if (kind === 'plan') {
+    return Output.object({
+      schema: planSchemaFor(body),
+      name: 'plan',
+      description: 'A complete 4-week relationship plan.',
+    });
+  }
+  if (kind === 'profile') {
+    return Output.object({
+      schema: profileSchema,
+      name: 'relationship_profile',
+      description: 'Structured relationship planning preferences.',
+    });
+  }
+  if (kind === 'json') return Output.json();
+  return undefined;
+}
+
+function stringifyOutput(output) {
+  return output === undefined ? '' : JSON.stringify(output);
+}
+
 function createOpenAITextCall({ body, apiKey, baseURL, fetchFn, timeoutMs, abortSignal }) {
   if (!apiKey) {
     const error = new Error('Missing OpenAI API key on the server. Set OPENAI_API_KEY to enable AI planning.');
@@ -123,6 +208,7 @@ function createOpenAITextCall({ body, apiKey, baseURL, fetchFn, timeoutMs, abort
   });
   const webSearchOptions = cleanWebSearchOptions(body?.webSearch);
   const maxToolCalls = positiveInteger(body?.webSearch?.maxUses);
+  const outputSpec = outputSpecFor(body, webSearchOptions);
   const stopWhen = webSearchOptions
     ? stepCountIs(Math.min(Math.max((maxToolCalls || 8) + 1, 2), 12))
     : stepCountIs(1);
@@ -130,6 +216,7 @@ function createOpenAITextCall({ body, apiKey, baseURL, fetchFn, timeoutMs, abort
   return {
     model,
     requestTimeoutMs,
+    jsonOutput: !!outputSpec,
     call: {
       model: openai(model),
       prompt,
@@ -138,6 +225,7 @@ function createOpenAITextCall({ body, apiKey, baseURL, fetchFn, timeoutMs, abort
       timeout: { totalMs: requestTimeoutMs },
       ...(abortSignal ? { abortSignal } : {}),
       ...(maxOutputTokens ? { maxOutputTokens } : {}),
+      ...(outputSpec ? { output: outputSpec } : {}),
       ...(webSearchOptions ? {
         tools: {
           web_search: openai.tools.webSearch(webSearchOptions),
@@ -177,7 +265,7 @@ export function openAIErrorPayload(error) {
 }
 
 export async function generateOpenAIText({ body, apiKey, baseURL, fetchFn, timeoutMs, abortSignal }) {
-  const { call, model, requestTimeoutMs } = createOpenAITextCall({
+  const { call, model, requestTimeoutMs, jsonOutput } = createOpenAITextCall({
     body,
     apiKey,
     baseURL,
@@ -193,7 +281,8 @@ export async function generateOpenAIText({ body, apiKey, baseURL, fetchFn, timeo
     if (isTimeoutLike(error)) throw openAITimeoutError(requestTimeoutMs);
     throw error;
   }
-  const text = (result.text || textFromContent(result.content)).trim();
+  const generatedJson = jsonOutput ? result.output : undefined;
+  const text = (stringifyOutput(generatedJson) || result.text || textFromContent(result.content)).trim();
   if (!text) {
     emptyTextError({
       finishReason: result.finishReason,
@@ -210,12 +299,13 @@ export async function generateOpenAIText({ body, apiKey, baseURL, fetchFn, timeo
     totalUsage: result.totalUsage,
     finishReason: result.finishReason,
     rawFinishReason: result.rawFinishReason,
+    ...(jsonOutput ? { json: generatedJson } : {}),
     sources: result.sources || [],
   };
 }
 
 export async function streamOpenAIText({ body, apiKey, baseURL, fetchFn, timeoutMs, abortSignal, onEvent }) {
-  const { call, model, requestTimeoutMs } = createOpenAITextCall({
+  const { call, model, requestTimeoutMs, jsonOutput } = createOpenAITextCall({
     body,
     apiKey,
     baseURL,
@@ -264,7 +354,8 @@ export async function streamOpenAIText({ body, apiKey, baseURL, fetchFn, timeout
       }
     }
 
-    text = text.trim();
+    const generatedJson = jsonOutput ? await result.output : undefined;
+    text = (stringifyOutput(generatedJson) || text).trim();
     if (!text) emptyTextError({ finishReason, rawFinishReason, steps });
 
     const final = {
@@ -276,6 +367,7 @@ export async function streamOpenAIText({ body, apiKey, baseURL, fetchFn, timeout
       totalUsage,
       finishReason,
       rawFinishReason,
+      ...(jsonOutput ? { json: generatedJson } : {}),
       sources,
     };
     send(final);

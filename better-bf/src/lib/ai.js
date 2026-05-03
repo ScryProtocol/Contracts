@@ -99,11 +99,15 @@ function resolveAIConfig({ provider, model, maxTokens }) {
   };
 }
 
-function createAIRequest({ prompt, maxTokens, provider, model, webSearch, stream }) {
+function createAIRequest({ prompt, maxTokens, provider, model, webSearch, stream, jsonOutput, specialIds }) {
   const config = resolveAIConfig({ provider, model, maxTokens });
   if (config.provider === 'openai') {
     config.body.prompt = prompt;
     if (stream) config.body.stream = true;
+    if (jsonOutput) config.body.output = String(jsonOutput);
+    if (Array.isArray(specialIds) && specialIds.length > 0) {
+      config.body.specialIds = specialIds.map(id => String(id || '').trim()).filter(Boolean);
+    }
     if (webSearch) {
       config.body.webSearch = {
         searchContextSize: webSearch.searchContextSize || 'low',
@@ -242,14 +246,23 @@ function extractAnthropicText(data) {
     .join('\n');
 }
 
-async function requestAIText({ prompt, maxTokens, provider, model, webSearch, stream, fetchFn = globalThis.fetch }) {
+async function requestAIText({ prompt, maxTokens, provider, model, webSearch, stream, jsonOutput, specialIds, fetchFn = globalThis.fetch }) {
   if (typeof fetchFn !== 'function') {
     return { error: 'AI generation needs a fetch implementation.' };
   }
 
   const selectedProvider = normalizeAIProvider(provider || getDefaultAIProvider());
   const useStream = !!stream && (selectedProvider === 'anthropic' || selectedProvider === 'openai');
-  const request = createAIRequest({ prompt, maxTokens, provider: selectedProvider, model, webSearch, stream: useStream });
+  const request = createAIRequest({
+    prompt,
+    maxTokens,
+    provider: selectedProvider,
+    model,
+    webSearch,
+    stream: useStream,
+    jsonOutput: selectedProvider === 'openai' ? jsonOutput : false,
+    specialIds,
+  });
   const res = await fetchFn(request.url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -370,6 +383,7 @@ export async function generateAIIdeas({ bio, profile, scope, budget, provider, m
       provider: selectedProvider,
       model,
       stream: selectedProvider === 'openai',
+      jsonOutput: selectedProvider === 'openai' ? 'ideas' : false,
       fetchFn,
     });
     if (error) {
@@ -503,6 +517,43 @@ function safeParsePlan(raw) {
   }
 }
 
+function buildPlanRepairPrompt(raw) {
+  return `Convert this AI planner response into one valid JSON object for the app. Preserve the original ideas, venue names, URLs, checklists, and wording when possible. Fill any missing string fields with "" and any missing arrays with [].
+
+Required shape:
+{
+  "big": [{"title": "", "icon": "", "blurb": "", "duration": "", "cost": "", "tags": [], "checklist": [], "spots": [{"name": "", "neighborhood": "", "url": "", "why": ""}]}],
+  "biweekly": [{"title": "", "icon": "", "blurb": "", "duration": "", "cost": "", "tags": [], "checklist": [], "spots": []}],
+  "small": [{"title": "", "icon": "", "blurb": "", "duration": "", "cost": "", "tags": []}],
+  "specials": {}
+}
+
+Rules:
+- Return JSON only.
+- Keep exactly the top-level keys shown above.
+- Keep big and biweekly as date ideas with checklist and spots arrays.
+- Keep small as quick gestures without checklist or spots.
+- specials is an object whose values are arrays of date ideas with checklist and spots.
+
+Raw response:
+${raw || '(empty)'}`;
+}
+
+async function repairOpenAIPlanJson({ raw, model, specialIds, fetchFn }) {
+  const { text, error } = await requestAIText({
+    prompt: buildPlanRepairPrompt(raw),
+    maxTokens: 16000,
+    provider: 'openai',
+    model,
+    stream: true,
+    jsonOutput: 'plan',
+    specialIds,
+    fetchFn,
+  });
+  if (error) return { error };
+  return { parsed: safeParsePlan(text) };
+}
+
 function getAIErrorMessage(res, data, provider = getDefaultAIProvider()) {
   const rawMessage = data?.error?.message || (typeof data?.error === 'string' ? data.error : undefined) || data?.message;
   if (typeof rawMessage === 'string') {
@@ -583,13 +634,20 @@ export async function generateAIPlan({ profile, budget, smallCadence, specials =
       model,
       webSearch: useWebSearch ? openAIWebSearch : undefined,
       stream: useStreaming,
+      jsonOutput: selectedProvider === 'openai' && !useWebSearch ? 'plan' : false,
+      specialIds: specials.map(s => s.id),
       fetchFn,
     });
     if (error) {
       return { error };
     }
 
-    const parsed = safeParsePlan(text);
+    let parsed = safeParsePlan(text);
+    if (!parsed && selectedProvider === 'openai' && useWebSearch) {
+      const repaired = await repairOpenAIPlanJson({ raw: text, model, specialIds: specials.map(s => s.id), fetchFn });
+      if (repaired.error) return { error: repaired.error };
+      parsed = repaired.parsed;
+    }
     if (!parsed) return { error: 'Got a response but couldn\'t parse it as a plan. Try again.' };
 
     const plan = {
@@ -706,6 +764,7 @@ export async function generateAIProfile({ bio, partnerKind, partnerName, categor
       maxTokens: 4000,
       provider,
       model,
+      jsonOutput: normalizeAIProvider(provider || getDefaultAIProvider()) === 'openai' ? 'profile' : false,
       fetchFn,
     });
     if (error) return { error };
