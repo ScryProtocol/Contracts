@@ -168,7 +168,7 @@ The app has a 🪄 "Generate ideas from her bio" button on every Ideas screen. I
 ```bash
 export OPENAI_API_KEY="sk-..."
 export VITE_OPENAI_MODEL="gpt-5.4"         # optional; defaults to gpt-5.4
-export OPENAI_GENERATE_TIMEOUT_MS="25000"  # optional; returns JSON before the host gateway times out
+export OPENAI_GENERATE_TIMEOUT_MS="180000" # optional; long plan calls stream keepalive chunks
 npm start
 ```
 
@@ -181,7 +181,7 @@ npm run build
 npm start
 ```
 
-For local Vite dev, the proxy also reads `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` from `.env`. Anthropic uses Vite's upstream proxy; OpenAI uses a Vite middleware backed by the AI SDK. The frontend reads `VITE_AI_PROVIDER`, `VITE_AI_MODEL`, `VITE_ANTHROPIC_MODEL`, `VITE_OPENAI_MODEL`, and optional OpenAI caps like `VITE_OPENAI_MAX_OUTPUT_TOKENS` and `VITE_OPENAI_GENERATE_TIMEOUT_MS`. The simulator also accepts unprefixed `AI_PROVIDER`, `AI_MODEL`, `ANTHROPIC_MODEL`, `OPENAI_MODEL`, `OPENAI_MAX_OUTPUT_TOKENS`, and `OPENAI_GENERATE_TIMEOUT_MS`.
+For local Vite dev, the proxy also reads `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` from `.env`. Anthropic uses Vite's upstream proxy; OpenAI uses a Vite middleware backed by the AI SDK. Long OpenAI plan calls request a streamed newline-delimited JSON response so Codespaces and other gateways see keepalive chunks instead of timing out while the model is still working. The frontend reads `VITE_AI_PROVIDER`, `VITE_AI_MODEL`, `VITE_ANTHROPIC_MODEL`, `VITE_OPENAI_MODEL`, and optional OpenAI caps like `VITE_OPENAI_MAX_OUTPUT_TOKENS` and `VITE_OPENAI_GENERATE_TIMEOUT_MS`. The simulator also accepts unprefixed `AI_PROVIDER`, `AI_MODEL`, `ANTHROPIC_MODEL`, `OPENAI_MODEL`, `OPENAI_MAX_OUTPUT_TOKENS`, and `OPENAI_GENERATE_TIMEOUT_MS`.
 
 For packaged Android/iOS builds, also set `VITE_API_BASE_URL` to the HTTPS origin where the backend proxy is deployed. Relative `/api/...` URLs only work for same-origin web deployments.
 

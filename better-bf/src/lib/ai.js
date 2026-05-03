@@ -14,6 +14,8 @@ import { pronouns } from './pronouns.js';
 const DEFAULT_ANTHROPIC_MODEL = 'claude-opus-4-7';
 const DEFAULT_OPENAI_MODEL = 'gpt-5.4';
 const DEFAULT_PROVIDER = 'openai';
+const DEFAULT_OPENAI_IDEA_TIMEOUT_MS = 60000;
+const DEFAULT_OPENAI_PLAN_TIMEOUT_MS = 180000;
 const PROVIDER_ALIASES = {
   claude: 'anthropic',
   anthropic: 'anthropic',
@@ -65,7 +67,12 @@ function resolveAIConfig({ provider, model, maxTokens }) {
     ? (envValue('VITE_OPENAI_GENERATE_TIMEOUT_MS') || envValue('OPENAI_GENERATE_TIMEOUT_MS'))
     : undefined;
   const requestedTimeoutMs = Number(timeoutOverride);
-
+  const providerDefaultTimeoutMs = maxTokens > 12000
+    ? DEFAULT_OPENAI_PLAN_TIMEOUT_MS
+    : DEFAULT_OPENAI_IDEA_TIMEOUT_MS;
+  const resolvedTimeoutMs = Number.isFinite(requestedTimeoutMs) && requestedTimeoutMs > 0
+    ? requestedTimeoutMs
+    : providerDefaultTimeoutMs;
   if (selectedProvider === 'openai') {
     return {
       provider: selectedProvider,
@@ -75,9 +82,7 @@ function resolveAIConfig({ provider, model, maxTokens }) {
         model: selectedModel,
         prompt: '',
         maxOutputTokens: resolvedMaxTokens,
-        ...(Number.isFinite(requestedTimeoutMs) && requestedTimeoutMs > 0
-          ? { timeoutMs: requestedTimeoutMs }
-          : {}),
+        timeoutMs: resolvedTimeoutMs,
       },
     };
   }
@@ -98,6 +103,7 @@ function createAIRequest({ prompt, maxTokens, provider, model, webSearch, stream
   const config = resolveAIConfig({ provider, model, maxTokens });
   if (config.provider === 'openai') {
     config.body.prompt = prompt;
+    if (stream) config.body.stream = true;
     if (webSearch) {
       config.body.webSearch = {
         searchContextSize: webSearch.searchContextSize || 'low',
@@ -163,6 +169,52 @@ async function readAnthropicStream(res) {
   return { text };
 }
 
+async function readOpenAIEventStream(res) {
+  const reader = res.body?.getReader?.();
+  if (!reader) throw new Error('Streaming response had no readable body.');
+  const decoder = new TextDecoder('utf-8');
+  let buffer = '';
+  let text = '';
+  let finalEvent = null;
+  let streamError = null;
+
+  const handleLine = (line) => {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    let event;
+    try { event = JSON.parse(trimmed); } catch { return; }
+    if (event.type === 'text-delta' && typeof event.text === 'string') {
+      text += event.text;
+    } else if (event.type === 'finish') {
+      finalEvent = event;
+      if (typeof event.text === 'string') text = event.text;
+    } else if (event.type === 'error') {
+      streamError = event.error || event.message || 'AI stream error';
+    }
+  };
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let lineEnd;
+    while ((lineEnd = buffer.indexOf('\n')) >= 0) {
+      const line = buffer.slice(0, lineEnd);
+      buffer = buffer.slice(lineEnd + 1);
+      handleLine(line);
+    }
+  }
+  buffer += decoder.decode();
+  if (buffer) handleLine(buffer);
+  if (streamError) return { text, error: streamError };
+  return {
+    text,
+    provider: finalEvent?.provider || 'openai',
+    model: finalEvent?.model,
+    raw: finalEvent || undefined,
+  };
+}
+
 async function readResponseJson(res) {
   const raw = await res.text();
   if (!raw) return {};
@@ -196,7 +248,7 @@ async function requestAIText({ prompt, maxTokens, provider, model, webSearch, st
   }
 
   const selectedProvider = normalizeAIProvider(provider || getDefaultAIProvider());
-  const useStream = !!stream && selectedProvider === 'anthropic';
+  const useStream = !!stream && (selectedProvider === 'anthropic' || selectedProvider === 'openai');
   const request = createAIRequest({ prompt, maxTokens, provider: selectedProvider, model, webSearch, stream: useStream });
   const res = await fetchFn(request.url, {
     method: 'POST',
@@ -209,7 +261,25 @@ async function requestAIText({ prompt, maxTokens, provider, model, webSearch, st
     return { error: getAIErrorMessage(res, data, request.provider) };
   }
 
-  if (useStream) {
+  if (useStream && request.provider === 'openai') {
+    try {
+      const contentType = res.headers?.get?.('content-type') || '';
+      if (contentType.includes('application/json')) {
+        const data = await readResponseJson(res);
+        const text = extractOpenAIText(data);
+        if (!text) return { error: 'AI returned no text.' };
+        return { text, provider: request.provider, model: request.model, raw: data };
+      }
+      const { text, error, raw } = await readOpenAIEventStream(res);
+      if (error) return { error };
+      if (!text) return { error: 'AI stream returned no text.' };
+      return { text, provider: request.provider, model: raw?.model || request.model, raw };
+    } catch (err) {
+      return { error: `AI stream interrupted — ${err?.message || 'network error'}.` };
+    }
+  }
+
+  if (useStream && request.provider === 'anthropic') {
     try {
       const contentType = res.headers?.get?.('content-type') || '';
       if (contentType.includes('application/json')) {
@@ -293,11 +363,13 @@ function safeParseIdeas(raw) {
 // Main entry point. Returns { ideas: [...] } or { error: '...' }.
 export async function generateAIIdeas({ bio, profile, scope, budget, provider, model, fetchFn }) {
   try {
+    const selectedProvider = normalizeAIProvider(provider || getDefaultAIProvider());
     const { text, error } = await requestAIText({
       prompt: buildPrompt({ bio, profile, scope, budget }),
       maxTokens: 1000,
-      provider,
+      provider: selectedProvider,
       model,
+      stream: selectedProvider === 'openai',
       fetchFn,
     });
     if (error) {
@@ -503,13 +575,14 @@ export async function generateAIPlan({ profile, budget, smallCadence, specials =
     const openAIWebSearch = selectedProvider === 'openai'
       ? { maxUses: 4, searchContextSize: 'low' }
       : { maxUses: 8 };
+    const useStreaming = isAnthropic || selectedProvider === 'openai';
     const { text, error } = await requestAIText({
       prompt: buildPlanPrompt({ profile, budget, smallCadence, specials }),
       maxTokens: 50000,
       provider: selectedProvider,
       model,
       webSearch: useWebSearch ? openAIWebSearch : undefined,
-      stream: isAnthropic,
+      stream: useStreaming,
       fetchFn,
     });
     if (error) {

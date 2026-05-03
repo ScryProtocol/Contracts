@@ -1,6 +1,6 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
-import { generateOpenAIText, openAIErrorPayload } from './server/openai-ai-sdk.js';
+import { generateOpenAIText, openAIErrorPayload, streamOpenAIText } from './server/openai-ai-sdk.js';
 
 function readJsonBody(req) {
   return new Promise((resolve, reject) => {
@@ -38,6 +38,19 @@ function sendJson(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
+function startJsonLineStream(res) {
+  res.statusCode = 200;
+  res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('X-Accel-Buffering', 'no');
+  if (typeof res.flushHeaders === 'function') res.flushHeaders();
+}
+
+function writeJsonLine(res, event) {
+  if (res.destroyed || res.writableEnded) return;
+  res.write(`${JSON.stringify(event)}\n`);
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const anthropicKey = env.ANTHROPIC_API_KEY || '';
@@ -62,12 +75,64 @@ export default defineConfig(({ mode }) => {
             }
             try {
               const body = await readJsonBody(req);
+              if (body?.stream) {
+                const controller = new AbortController();
+                let streaming = false;
+                let finished = false;
+                res.on('close', () => {
+                  if (!finished && !res.writableEnded) {
+                    controller.abort(new Error('client disconnected'));
+                  }
+                });
+
+                const onEvent = (event) => {
+                  if (res.destroyed || res.writableEnded) return;
+                  if (!streaming) {
+                    streaming = true;
+                    startJsonLineStream(res);
+                  }
+                  writeJsonLine(res, event);
+                };
+
+                try {
+                  await streamOpenAIText({
+                    body,
+                    apiKey: openaiKey,
+                    baseURL: openaiBase,
+                    timeoutMs: openaiTimeoutMs,
+                    abortSignal: controller.signal,
+                    onEvent,
+                  });
+                  finished = true;
+                  if (!res.writableEnded) res.end();
+                } catch (error) {
+                  finished = true;
+                  const { status, body: errorBody } = openAIErrorPayload(error);
+                  if (!streaming && !res.headersSent) {
+                    sendJson(res, status, errorBody);
+                  } else if (!res.destroyed && !res.writableEnded) {
+                    onEvent({ type: 'error', status, error: errorBody.error });
+                    res.end();
+                  }
+                }
+                return;
+              }
+
+              const controller = new AbortController();
+              let finished = false;
+              res.on('close', () => {
+                if (!finished && !res.writableEnded) {
+                  controller.abort(new Error('client disconnected'));
+                }
+              });
               const result = await generateOpenAIText({
                 body,
                 apiKey: openaiKey,
                 baseURL: openaiBase,
                 timeoutMs: openaiTimeoutMs,
+                abortSignal: controller.signal,
               });
+              finished = true;
               sendJson(res, 200, result);
             } catch (error) {
               const { status, body } = openAIErrorPayload(error);

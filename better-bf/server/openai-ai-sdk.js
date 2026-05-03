@@ -1,8 +1,9 @@
-import { generateText, stepCountIs } from 'ai';
+import { generateText, streamText, stepCountIs } from 'ai';
 import { createOpenAI } from '@ai-sdk/openai';
 
 const DEFAULT_OPENAI_BASE_URL = 'https://api.openai.com';
 const DEFAULT_OPENAI_GENERATE_TIMEOUT_MS = 25000;
+const OPENAI_STREAM_HEARTBEAT_MS = 10000;
 
 function normalizeBaseURL(baseURL = DEFAULT_OPENAI_BASE_URL) {
   const trimmed = String(baseURL || DEFAULT_OPENAI_BASE_URL).replace(/\/+$/, '');
@@ -84,10 +85,10 @@ function textFromContent(content) {
     .join('\n');
 }
 
-function emptyTextError(result) {
-  const finish = result?.rawFinishReason || result?.finishReason || 'unknown';
-  const toolCalls = result?.steps?.reduce((sum, step) => sum + (step.toolCalls?.length || 0), 0) || 0;
-  const stepCount = result?.steps?.length || 0;
+function emptyTextError({ finishReason, rawFinishReason, steps }) {
+  const finish = rawFinishReason || finishReason || 'unknown';
+  const toolCalls = steps?.reduce((sum, step) => sum + (step.toolCalls?.length || 0), 0) || 0;
+  const stepCount = steps?.length || 0;
   const error = new Error(
     `OpenAI returned no text (finish reason: ${finish}, steps: ${stepCount}, tool calls: ${toolCalls}). Try again or raise VITE_OPENAI_MAX_OUTPUT_TOKENS.`
   );
@@ -95,16 +96,7 @@ function emptyTextError(result) {
   throw error;
 }
 
-export function openAIErrorPayload(error) {
-  const message = aiSdkErrorMessage(error);
-  const status = Number(error?.statusCode || error?.status || error?.response?.status);
-  return {
-    status: Number.isFinite(status) ? status : 502,
-    body: { error: message },
-  };
-}
-
-export async function generateOpenAIText({ body, apiKey, baseURL, fetchFn, timeoutMs }) {
+function createOpenAITextCall({ body, apiKey, baseURL, fetchFn, timeoutMs, abortSignal }) {
   if (!apiKey) {
     const error = new Error('Missing OpenAI API key on the server. Set OPENAI_API_KEY to enable AI planning.');
     error.status = 401;
@@ -135,14 +127,16 @@ export async function generateOpenAIText({ body, apiKey, baseURL, fetchFn, timeo
     ? stepCountIs(Math.min(Math.max((maxToolCalls || 8) + 1, 2), 12))
     : stepCountIs(1);
 
-  let result;
-  try {
-    result = await generateText({
+  return {
+    model,
+    requestTimeoutMs,
+    call: {
       model: openai(model),
       prompt,
       maxRetries: maxRetries ?? 0,
       stopWhen,
       timeout: { totalMs: requestTimeoutMs },
+      ...(abortSignal ? { abortSignal } : {}),
       ...(maxOutputTokens ? { maxOutputTokens } : {}),
       ...(webSearchOptions ? {
         tools: {
@@ -159,13 +153,54 @@ export async function generateOpenAIText({ body, apiKey, baseURL, fetchFn, timeo
           } : {}),
         },
       },
-    });
+    },
+  };
+}
+
+function serializeSource(source) {
+  return {
+    sourceType: source.sourceType,
+    id: source.id,
+    title: source.title,
+    url: source.url,
+    providerMetadata: source.providerMetadata,
+  };
+}
+
+export function openAIErrorPayload(error) {
+  const message = aiSdkErrorMessage(error);
+  const status = Number(error?.statusCode || error?.status || error?.response?.status);
+  return {
+    status: Number.isFinite(status) ? status : 502,
+    body: { error: message },
+  };
+}
+
+export async function generateOpenAIText({ body, apiKey, baseURL, fetchFn, timeoutMs, abortSignal }) {
+  const { call, model, requestTimeoutMs } = createOpenAITextCall({
+    body,
+    apiKey,
+    baseURL,
+    fetchFn,
+    timeoutMs,
+    abortSignal,
+  });
+
+  let result;
+  try {
+    result = await generateText(call);
   } catch (error) {
     if (isTimeoutLike(error)) throw openAITimeoutError(requestTimeoutMs);
     throw error;
   }
   const text = (result.text || textFromContent(result.content)).trim();
-  if (!text) emptyTextError(result);
+  if (!text) {
+    emptyTextError({
+      finishReason: result.finishReason,
+      rawFinishReason: result.rawFinishReason,
+      steps: result.steps,
+    });
+  }
 
   return {
     text,
@@ -177,4 +212,78 @@ export async function generateOpenAIText({ body, apiKey, baseURL, fetchFn, timeo
     rawFinishReason: result.rawFinishReason,
     sources: result.sources || [],
   };
+}
+
+export async function streamOpenAIText({ body, apiKey, baseURL, fetchFn, timeoutMs, abortSignal, onEvent }) {
+  const { call, model, requestTimeoutMs } = createOpenAITextCall({
+    body,
+    apiKey,
+    baseURL,
+    fetchFn,
+    timeoutMs,
+    abortSignal,
+  });
+  const send = typeof onEvent === 'function' ? onEvent : () => {};
+  let heartbeat;
+
+  try {
+    send({ type: 'start', provider: 'openai', model });
+    heartbeat = setInterval(() => {
+      send({ type: 'ping', at: Date.now() });
+    }, OPENAI_STREAM_HEARTBEAT_MS);
+    heartbeat.unref?.();
+
+    const result = streamText(call);
+    let text = '';
+    let usage;
+    let totalUsage;
+    let finishReason;
+    let rawFinishReason;
+    const steps = [];
+    const sources = [];
+
+    for await (const part of result.fullStream) {
+      if (part.type === 'text-delta') {
+        text += part.text;
+        send({ type: 'text-delta', text: part.text });
+      } else if (part.type === 'source') {
+        const source = serializeSource(part);
+        sources.push(source);
+        send({ type: 'source', source });
+      } else if (part.type === 'finish-step') {
+        usage = part.usage;
+        finishReason = part.finishReason;
+        rawFinishReason = part.rawFinishReason;
+        steps.push(part);
+      } else if (part.type === 'finish') {
+        finishReason = part.finishReason;
+        rawFinishReason = part.rawFinishReason;
+        totalUsage = part.totalUsage;
+      } else if (part.type === 'error') {
+        throw part.error;
+      }
+    }
+
+    text = text.trim();
+    if (!text) emptyTextError({ finishReason, rawFinishReason, steps });
+
+    const final = {
+      type: 'finish',
+      text,
+      model,
+      provider: 'openai',
+      usage,
+      totalUsage,
+      finishReason,
+      rawFinishReason,
+      sources,
+    };
+    send(final);
+    return final;
+  } catch (error) {
+    if (isTimeoutLike(error)) throw openAITimeoutError(requestTimeoutMs);
+    throw error;
+  } finally {
+    if (heartbeat) clearInterval(heartbeat);
+  }
 }

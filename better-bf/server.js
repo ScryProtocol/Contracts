@@ -2,7 +2,7 @@ import dotenv from 'dotenv';
 import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { generateOpenAIText, openAIErrorPayload } from './server/openai-ai-sdk.js';
+import { generateOpenAIText, openAIErrorPayload, streamOpenAIText } from './server/openai-ai-sdk.js';
 
 dotenv.config();
 
@@ -45,6 +45,19 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: '2mb' }));
 
 const HOP_BY_HOP = new Set(['content-length', 'connection', 'transfer-encoding', 'keep-alive']);
+
+function startJsonLineStream(res) {
+  res.status(200);
+  res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('X-Accel-Buffering', 'no');
+  if (typeof res.flushHeaders === 'function') res.flushHeaders();
+}
+
+function writeJsonLine(res, event) {
+  if (res.destroyed || res.writableEnded) return;
+  res.write(`${JSON.stringify(event)}\n`);
+}
 
 async function pipeUpstream(upstreamRes, res) {
   res.status(upstreamRes.status);
@@ -100,15 +113,67 @@ app.use('/api/anthropic', async (req, res) => {
 });
 
 app.post('/api/openai/generate-text', async (req, res) => {
+  if (req.body?.stream) {
+    const controller = new AbortController();
+    let streaming = false;
+    let finished = false;
+    res.on('close', () => {
+      if (!finished && !res.writableEnded) {
+        controller.abort(new Error('client disconnected'));
+      }
+    });
+
+    const onEvent = (event) => {
+      if (res.destroyed || res.writableEnded) return;
+      if (!streaming) {
+        streaming = true;
+        startJsonLineStream(res);
+      }
+      writeJsonLine(res, event);
+    };
+
+    try {
+      await streamOpenAIText({
+        body: req.body,
+        apiKey: openaiKey,
+        baseURL: openaiBase,
+        timeoutMs: openaiTimeoutMs,
+        abortSignal: controller.signal,
+        onEvent,
+      });
+      finished = true;
+      if (!res.writableEnded) res.end();
+    } catch (error) {
+      finished = true;
+      const { status, body } = openAIErrorPayload(error);
+      if (!streaming && !res.headersSent) {
+        res.status(status).json(body);
+      } else if (!res.destroyed && !res.writableEnded) {
+        onEvent({ type: 'error', status, error: body.error });
+        res.end();
+      }
+    }
+    return;
+  }
+
+  const controller = new AbortController();
+  let finished = false;
+  res.on('close', () => {
+    if (!finished && !res.writableEnded) controller.abort(new Error('client disconnected'));
+  });
+
   try {
     const result = await generateOpenAIText({
       body: req.body,
       apiKey: openaiKey,
       baseURL: openaiBase,
       timeoutMs: openaiTimeoutMs,
+      abortSignal: controller.signal,
     });
+    finished = true;
     res.json(result);
   } catch (error) {
+    finished = true;
     const { status, body } = openAIErrorPayload(error);
     res.status(status).json(body);
   }
