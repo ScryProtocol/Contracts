@@ -19,14 +19,17 @@
     "ios:build": "npm run build && cap sync ios && xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release -destination generic/platform=iOS build"
   },
   "dependencies": {
+    "@ai-sdk/openai": "^3.0.58",
     "@capacitor/app": "^8.1.0",
     "@capacitor/core": "^8.3.1",
     "@capacitor/local-notifications": "^8.0.2",
+    "ai": "^6.0.174",
     "dotenv": "^16.4.0",
     "express": "^4.18.4",
     "lucide-react": "^1.14.0",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "zod": "^4.4.2"
   },
   "devDependencies": {
     "@capacitor/android": "^8.3.1",

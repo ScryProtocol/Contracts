@@ -2,6 +2,7 @@ import dotenv from 'dotenv';
 import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { generateOpenAIText, openAIErrorPayload } from './server/openai-ai-sdk.js';
 
 dotenv.config();
 
@@ -95,6 +96,24 @@ app.use('/api/anthropic', async (req, res) => {
       res.end();
     }
   }
+});
+
+app.post('/api/openai/generate-text', async (req, res) => {
+  try {
+    const result = await generateOpenAIText({
+      body: req.body,
+      apiKey: openaiKey,
+      baseURL: openaiBase,
+    });
+    res.json(result);
+  } catch (error) {
+    const { status, body } = openAIErrorPayload(error);
+    res.status(status).json(body);
+  }
+});
+
+app.all('/api/openai/generate-text', (_req, res) => {
+  res.status(405).json({ error: 'Method not allowed.' });
 });
 
 app.use('/api/openai', async (req, res) => {

@@ -46,7 +46,7 @@ export function getDefaultAIProvider() {
 }
 
 function resolveAIConfig({ provider, model, maxTokens }) {
-  const selectedProvider = normalizeAIProvider(provider || getDefaultAIProvider());
+  const selectedProvider = 'openai'//normalizeAIProvider(provider || getDefaultAIProvider());
   const providerModelEnv = selectedProvider === 'openai'
     ? (envValue('VITE_OPENAI_MODEL') || envValue('OPENAI_MODEL'))
     : (envValue('VITE_ANTHROPIC_MODEL') || envValue('ANTHROPIC_MODEL'));
@@ -66,17 +66,11 @@ function resolveAIConfig({ provider, model, maxTokens }) {
     return {
       provider: selectedProvider,
       model: selectedModel,
-      url: apiUrl('/api/openai/v1/responses'),
+      url: apiUrl('/api/openai/generate-text'),
       body: {
         model: selectedModel,
-        input: [
-          {
-            role: 'user',
-            content: [{ type: 'input_text', text: '' }],
-          },
-        ],
-        max_output_tokens: resolvedMaxTokens,
-        text: { format: { type: 'text' } },
+        prompt: '',
+        maxOutputTokens: resolvedMaxTokens,
       },
     };
   }
@@ -96,7 +90,14 @@ function resolveAIConfig({ provider, model, maxTokens }) {
 function createAIRequest({ prompt, maxTokens, provider, model, webSearch, stream }) {
   const config = resolveAIConfig({ provider, model, maxTokens });
   if (config.provider === 'openai') {
-    config.body.input[0].content[0].text = prompt;
+    config.body.prompt = prompt;
+    if (webSearch) {
+      config.body.webSearch = {
+        searchContextSize: webSearch.searchContextSize || 'medium',
+        ...(webSearch.maxUses ? { maxUses: webSearch.maxUses } : {}),
+        ...(webSearch.userLocation ? { userLocation: webSearch.userLocation } : {}),
+      };
+    }
   } else {
     config.body.messages[0].content = prompt;
     if (webSearch) {
@@ -166,6 +167,7 @@ async function readResponseJson(res) {
 }
 
 function extractOpenAIText(data) {
+  if (typeof data.text === 'string') return data.text;
   if (typeof data.output_text === 'string') return data.output_text;
   return (data.output || [])
     .flatMap(item => item.content || [])
@@ -186,8 +188,9 @@ async function requestAIText({ prompt, maxTokens, provider, model, webSearch, st
     return { error: 'AI generation needs a fetch implementation.' };
   }
 
-  const useStream = !!stream && normalizeAIProvider(provider || getDefaultAIProvider()) === 'anthropic';
-  const request = createAIRequest({ prompt, maxTokens, provider, model, webSearch, stream: useStream });
+  const selectedProvider = normalizeAIProvider(provider || getDefaultAIProvider());
+  const useStream = !!stream && selectedProvider === 'anthropic';
+  const request = createAIRequest({ prompt, maxTokens, provider: selectedProvider, model, webSearch, stream: useStream });
   const res = await fetchFn(request.url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -201,6 +204,13 @@ async function requestAIText({ prompt, maxTokens, provider, model, webSearch, st
 
   if (useStream) {
     try {
+      const contentType = res.headers?.get?.('content-type') || '';
+      if (contentType.includes('application/json')) {
+        const data = await readResponseJson(res);
+        const text = extractAnthropicText(data);
+        if (!text) return { error: 'AI returned no text.' };
+        return { text, provider: request.provider, model: request.model, raw: data };
+      }
       const { text, error } = await readAnthropicStream(res);
       if (error) return { error };
       if (!text) return { error: 'AI stream returned no text.' };
@@ -419,7 +429,8 @@ function getAIErrorMessage(res, data, provider = getDefaultAIProvider()) {
   if (typeof rawMessage === 'string') {
     const message = rawMessage.trim();
     if (/credit balance|low to access|balance is too low|insufficient credits/i.test(message)) {
-      return 'AI request failed due to Anthropic billing/credit limits. Top up your Anthropic account or use a different API key.';
+      const providerName = normalizeAIProvider(provider) === 'openai' ? 'OpenAI' : 'Anthropic';
+      return `AI request failed due to ${providerName} billing/credit limits. Top up your ${providerName} account or use a different API key.`;
     }
     return message;
   }
@@ -479,8 +490,9 @@ export async function generateAIPlan({ profile, budget, smallCadence, specials =
     const cadence = getCadence(smallCadence);
     const smallCount = cadence.perWeek * 4;
     const city = String(profile?.city || '').trim();
-    const isAnthropic = normalizeAIProvider(provider || getDefaultAIProvider()) === 'anthropic';
-    const useWebSearch = !!city && isAnthropic;
+    const selectedProvider = normalizeAIProvider(provider || getDefaultAIProvider());
+    const isAnthropic = selectedProvider === 'anthropic';
+    const useWebSearch = !!city && (isAnthropic || selectedProvider === 'openai');
     const { text, error } = await requestAIText({
       prompt: buildPlanPrompt({ profile, budget, smallCadence, specials }),
       maxTokens: 50000,

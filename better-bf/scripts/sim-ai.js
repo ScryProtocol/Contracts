@@ -10,6 +10,7 @@ import {
   getDefaultAIModel,
   normalizeAIProvider,
 } from '../src/lib/ai.js';
+import { generateOpenAIText, openAIErrorPayload } from '../server/openai-ai-sdk.js';
 import fs from 'fs';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -225,8 +226,8 @@ function joinUrl(base, pathname) {
 function upstreamPath(provider, url) {
   const textUrl = String(url);
   if (provider === 'openai') {
-    if (!textUrl.startsWith('/api/openai')) throw new Error(`OpenAI sim cannot route ${textUrl}`);
-    return textUrl.replace(/^\/api\/openai/, '');
+    if (textUrl.endsWith('/api/openai/generate-text')) return '/api/openai/generate-text';
+    throw new Error(`OpenAI sim cannot route ${textUrl}`);
   }
   if (!textUrl.startsWith('/api/anthropic')) throw new Error(`Anthropic sim cannot route ${textUrl}`);
   return textUrl.replace(/^\/api\/anthropic/, '');
@@ -381,16 +382,12 @@ function fakePlan() {
 
 function fakeResponseBody(provider, requestBody) {
   const prompt = provider === 'openai'
-    ? requestBody?.input?.[0]?.content?.[0]?.text
+    ? requestBody?.prompt
     : requestBody?.messages?.[0]?.content;
   const text = String(prompt || '').includes('4-week stretch') ? fakePlan() : fakeIdeas();
 
   if (provider === 'openai') {
-    return {
-      id: 'resp_sim_dry_run',
-      object: 'response',
-      output: [{ type: 'message', content: [{ type: 'output_text', text }] }],
-    };
+    return { text, provider: 'openai', model: requestBody?.model };
   }
   return { content: [{ type: 'text', text }] };
 }
@@ -399,9 +396,11 @@ function createSimFetch({ provider, dryRun }) {
   return async (url, opts = {}) => {
     const requestBody = opts.body ? JSON.parse(opts.body) : {};
     const pathname = upstreamPath(provider, url);
-    const upstreamUrl = joinUrl(providerBaseUrl(provider), pathname);
     const headers = providerHeaders(provider, opts.headers);
     const apiKey = process.env[providerApiKeyName(provider)];
+    const upstreamUrl = provider === 'openai'
+      ? 'ai-sdk:@ai-sdk/openai'
+      : joinUrl(providerBaseUrl(provider), pathname);
 
     if (dryRun) {
       console.log(JSON.stringify({
@@ -424,6 +423,26 @@ function createSimFetch({ provider, dryRun }) {
         status: 401,
         headers: { 'Content-Type': 'application/json' },
       });
+    }
+
+    if (provider === 'openai') {
+      try {
+        const result = await generateOpenAIText({
+          body: requestBody,
+          apiKey,
+          baseURL: process.env.OPENAI_BASE_URL,
+        });
+        return new Response(JSON.stringify(result), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      } catch (error) {
+        const { status, body } = openAIErrorPayload(error);
+        return new Response(JSON.stringify(body), {
+          status,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
     }
 
     return fetch(upstreamUrl, {

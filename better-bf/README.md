@@ -75,10 +75,11 @@ VITE_API_BASE_URL="https://your-api.example.com" npm run mobile:sync
 
 Keep `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` server-side only. Set `CORS_ORIGIN` on the deployed server to allow the native origins, for example `capacitor://localhost,https://localhost`.
 
-## Running with the Anthropic backend proxy
+## Running with the backend proxy
 
 This repo now includes a simple backend proxy at `server.js`.
 It forwards `/api/anthropic/v1/messages` to Anthropic and injects your server-side `x-api-key` header.
+OpenAI requests go through the server-side AI SDK (`ai` + `@ai-sdk/openai`) at `/api/openai/generate-text`, so the browser and mobile app never receive your OpenAI key.
 
 ```bash
 export ANTHROPIC_API_KEY="sk-..."
@@ -174,12 +175,12 @@ To use OpenAI instead, set:
 ```bash
 export VITE_AI_PROVIDER="openai"
 export OPENAI_API_KEY="sk-..."
-export VITE_OPENAI_MODEL="gpt-5.2"   # optional; defaults to gpt-5.2
+export VITE_OPENAI_MODEL="gpt-5.4"   # optional; defaults to gpt-5.4
 npm run build
 npm start
 ```
 
-For local Vite dev, the proxy also reads `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` from `.env`. The frontend reads `VITE_AI_PROVIDER`, `VITE_AI_MODEL`, `VITE_ANTHROPIC_MODEL`, `VITE_OPENAI_MODEL`, and optional token caps like `VITE_OPENAI_MAX_OUTPUT_TOKENS`. The simulator also accepts unprefixed `AI_PROVIDER`, `AI_MODEL`, `ANTHROPIC_MODEL`, `OPENAI_MODEL`, and `OPENAI_MAX_OUTPUT_TOKENS`.
+For local Vite dev, the proxy also reads `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` from `.env`. Anthropic uses Vite's upstream proxy; OpenAI uses a Vite middleware backed by the AI SDK. The frontend reads `VITE_AI_PROVIDER`, `VITE_AI_MODEL`, `VITE_ANTHROPIC_MODEL`, `VITE_OPENAI_MODEL`, and optional token caps like `VITE_OPENAI_MAX_OUTPUT_TOKENS`. The simulator also accepts unprefixed `AI_PROVIDER`, `AI_MODEL`, `ANTHROPIC_MODEL`, `OPENAI_MODEL`, and `OPENAI_MAX_OUTPUT_TOKENS`.
 
 For packaged Android/iOS builds, also set `VITE_API_BASE_URL` to the HTTPS origin where the backend proxy is deployed. Relative `/api/...` URLs only work for same-origin web deployments.
 
@@ -188,8 +189,8 @@ For packaged Android/iOS builds, also set `VITE_API_BASE_URL` to the HTTPS origi
 Run the real `src/lib/ai.js` generation path from Node with:
 
 ```bash
-npm run sim:ai -- --provider openai --model gpt-5.2 --mode ideas
-npm run sim:ai -- --provider openai --models gpt-5.2,gpt-4.1 --mode both
+npm run sim:ai -- --provider openai --model gpt-5.4 --mode ideas
+npm run sim:ai -- --provider openai --models gpt-5.4,gpt-5.4-mini --mode both
 npm run sim:ai -- --provider anthropic --model claude-opus-4-7 --dry-run
 ```
 

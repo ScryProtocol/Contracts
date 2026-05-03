@@ -9,7 +9,7 @@
 // picks flow into specialPlans[] the same way the Special-event screen would
 // have written them.
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useTheme } from '../theme.js';
 import { generateAIPlan } from '../lib/ai.js';
 import { spotMapsUrl } from '../lib/spots.js';
@@ -36,28 +36,45 @@ export function PlanAI({ state, setState, go, queueNext = false }) {
   const [status, setStatus] = useState('loading');  // 'loading' | 'picking' | 'saving' | 'error'
   const [error, setError] = useState(null);
   const [plan, setPlan] = useState(null);
+  const [requestAttempt, setRequestAttempt] = useState(0);
+  const planRequestRef = useRef(null);
   // picks = { big: { idea, spot }, biweekly0: { idea, spot }, biweekly1: { idea, spot }, special_<id>: { idea, spot } }
   // spot is null when the idea has no spots; otherwise it's one of idea.spots
   const [picks, setPicks] = useState({});
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      setStatus('loading');
-      setError(null);
-      const { plan, error } = await generateAIPlan({ profile, budget, smallCadence, specials });
-      if (cancelled) return;
-      if (error) {
-        setError(error);
+    let active = true;
+    setStatus('loading');
+    setError(null);
+    setPlan(null);
+
+    if (!planRequestRef.current || planRequestRef.current.key !== requestAttempt) {
+      planRequestRef.current = {
+        key: requestAttempt,
+        promise: generateAIPlan({ profile, budget, smallCadence, specials }),
+      };
+    }
+
+    planRequestRef.current.promise
+      .then(({ plan, error }) => {
+        if (!active) return;
+        if (error) {
+          setError(error);
+          setStatus('error');
+          return;
+        }
+        setPlan(plan);
+        setStatus('picking');
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(`Couldn't reach the AI — ${err?.message || 'network error'}.`);
         setStatus('error');
-        return;
-      }
-      setPlan(plan);
-      setStatus('picking');
-    })();
-    return () => { cancelled = true; };
+      });
+
+    return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [requestAttempt]);
 
   const p = pronouns(profile);
   const partnerName = profile?.partnerName || p.obj;
@@ -152,7 +169,7 @@ export function PlanAI({ state, setState, go, queueNext = false }) {
       </div>
 
       {status === 'loading' && <LoadingBlock theme={theme} partnerName={partnerName} p={p}/>}
-      {status === 'error' && <ErrorBlock theme={theme} error={error} onRetry={() => go('planAI')}/>}
+      {status === 'error' && <ErrorBlock theme={theme} error={error} onRetry={() => setRequestAttempt(n => n + 1)}/>}
 
       {status === 'picking' && plan && (
         <div style={{ padding: '16px 18px 0', position: 'relative', zIndex: 2 }}>
