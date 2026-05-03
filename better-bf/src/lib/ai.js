@@ -46,7 +46,7 @@ export function getDefaultAIProvider() {
 }
 
 function resolveAIConfig({ provider, model, maxTokens }) {
-  const selectedProvider = 'openai'//normalizeAIProvider(provider || getDefaultAIProvider());
+  const selectedProvider = normalizeAIProvider(provider || getDefaultAIProvider());
   const providerModelEnv = selectedProvider === 'openai'
     ? (envValue('VITE_OPENAI_MODEL') || envValue('OPENAI_MODEL'))
     : (envValue('VITE_ANTHROPIC_MODEL') || envValue('ANTHROPIC_MODEL'));
@@ -496,7 +496,7 @@ export async function generateAIPlan({ profile, budget, smallCadence, specials =
     const { text, error } = await requestAIText({
       prompt: buildPlanPrompt({ profile, budget, smallCadence, specials }),
       maxTokens: 50000,
-      provider,
+      provider: selectedProvider,
       model,
       webSearch: useWebSearch ? { maxUses: 8 } : undefined,
       stream: isAnthropic,

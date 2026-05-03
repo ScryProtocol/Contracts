@@ -1,4 +1,4 @@
-import { generateText } from 'ai';
+import { generateText, stepCountIs } from 'ai';
 import { createOpenAI } from '@ai-sdk/openai';
 
 const DEFAULT_OPENAI_BASE_URL = 'https://api.openai.com';
@@ -41,6 +41,25 @@ function aiSdkErrorMessage(error) {
   return error?.cause?.message || error?.message || 'OpenAI request failed.';
 }
 
+function textFromContent(content) {
+  if (!Array.isArray(content)) return '';
+  return content
+    .filter(part => part?.type === 'text' && typeof part.text === 'string')
+    .map(part => part.text)
+    .join('\n');
+}
+
+function emptyTextError(result) {
+  const finish = result?.rawFinishReason || result?.finishReason || 'unknown';
+  const toolCalls = result?.steps?.reduce((sum, step) => sum + (step.toolCalls?.length || 0), 0) || 0;
+  const stepCount = result?.steps?.length || 0;
+  const error = new Error(
+    `OpenAI returned no text (finish reason: ${finish}, steps: ${stepCount}, tool calls: ${toolCalls}). Try again or raise VITE_OPENAI_MAX_OUTPUT_TOKENS.`
+  );
+  error.status = 502;
+  throw error;
+}
+
 export function openAIErrorPayload(error) {
   const message = aiSdkErrorMessage(error);
   const status = Number(error?.statusCode || error?.status || error?.response?.status);
@@ -74,11 +93,15 @@ export async function generateOpenAIText({ body, apiKey, baseURL, fetchFn }) {
   });
   const webSearchOptions = cleanWebSearchOptions(body?.webSearch);
   const maxToolCalls = positiveInteger(body?.webSearch?.maxUses);
+  const stopWhen = webSearchOptions
+    ? stepCountIs(Math.min(Math.max((maxToolCalls || 8) + 1, 2), 12))
+    : stepCountIs(1);
 
   const result = await generateText({
     model: openai(model),
     prompt,
     maxRetries: maxRetries ?? 0,
+    stopWhen,
     ...(maxOutputTokens ? { maxOutputTokens } : {}),
     ...(webSearchOptions ? {
       tools: {
@@ -92,12 +115,17 @@ export async function generateOpenAIText({ body, apiKey, baseURL, fetchFn }) {
       },
     },
   });
+  const text = (result.text || textFromContent(result.content)).trim();
+  if (!text) emptyTextError(result);
 
   return {
-    text: result.text,
+    text,
     model,
     provider: 'openai',
     usage: result.usage,
+    totalUsage: result.totalUsage,
+    finishReason: result.finishReason,
+    rawFinishReason: result.rawFinishReason,
     sources: result.sources || [],
   };
 }
