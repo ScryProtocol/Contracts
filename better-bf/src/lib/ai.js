@@ -12,7 +12,7 @@ import { getCadence } from './cadence.js';
 import { pronouns } from './pronouns.js';
 
 const DEFAULT_ANTHROPIC_MODEL = 'claude-opus-4-7';
-const DEFAULT_OPENAI_MODEL = 'gpt-5.4';
+const DEFAULT_OPENAI_MODEL = 'gpt-5.4-mini';
 const DEFAULT_PROVIDER = 'openai';
 const DEFAULT_OPENAI_IDEA_TIMEOUT_MS = 60000;
 const DEFAULT_OPENAI_PLAN_TIMEOUT_MS = 180000;
@@ -348,7 +348,7 @@ Return ONLY valid JSON in this exact shape, no markdown, no backticks, no preamb
 ]
 
 Rules:
-- 3 ideas, always
+- 3-5 ideas, always
 - Each idea must reference something specific from the bio or likes if possible
 - Tags should match ${p.poss} stated loves/likes where possible, plus 1-2 from the bio
 - Cost format: "$40", "$40-80", or "Free"
@@ -396,7 +396,7 @@ export async function generateAIIdeas({ bio, profile, scope, budget, provider, m
     }
 
     // Stamp each idea with an id, custom flag, and an aiGenerated marker.
-    const stamped = ideas.slice(0, 3).map((i, idx) => ({
+    const stamped = ideas.map((i, idx) => ({
       id: `ai_${scope}_${Date.now()}_${idx}`,
       title: i.title,
       icon: i.icon || '✨',
@@ -457,10 +457,11 @@ ${specialBlock}
 Return ONLY valid JSON in this exact shape — no markdown, no backticks, no preamble:
 {
   "big": [{"title": "...", "icon": "🌹", "blurb": "...", "duration": "3h", "cost": "$120", "tags": ["lowercase"], "checklist": ["Book X", "Pick up Y", "Set the mood"], "spots": [{"name": "...", "neighborhood": "...", "url": "https://...", "why": "..."}, {...}, {...}] /* OR [] if stay-at-home */}, ... 3 total],
-  "biweekly": [{...3 options, same shape with checklist + spots}],
+  "biweekly": [{...5 options, same shape with checklist + spots}],
   "small": [{...${smallCount} small gestures — NO checklist or spots, they're quick}],
   "specials": { ${specials.map(s => `"${s.id}": [{...3 options matched to the ${s.kind}, with checklist + spots}]`).join(', ') || ''} }
 }
+- IMPORTANT: Be super creative with the ideas, supercreative modes on! Ideas do not need to be directly related to the stated loves/likes but should still feel personalized and thoughtful based on the profile. Avoid generic, widely-known date ideas — aim for super unique, memorable ones that would surprise and delight.
 
 Rules:
 - big: 3-5h date-night options, monthly-highlight scope
@@ -470,10 +471,12 @@ Rules:
 - Checklist (big/biweekly/special only): 4-6 short, concrete prep items specific to THIS idea — booking, shopping, timing, atmosphere, gifts. No filler like "confirm with ${p.obj}". Specials get 5-6 items (more prep), biweekly gets 3-4.
 ${spotsRule}
 - Each idea must reference a specific detail from ${p.poss} bio or likes when possible
+- Ideas must feel distinct across the plan, not just variations on the same theme, creative
 - Tags should match ${p.poss} loves/likes
 - Cost format: "$40", "$40-80", or "Free"
 - Icon: single emoji
 - Avoid anything in ${p.poss} dislikes
+- Dont use '—' in the text
 - After any web_search calls, your FINAL message must be the JSON object only — no commentary, no "Here's the plan", no markdown fences.`;
 }
 
@@ -583,6 +586,10 @@ function sanitizeSpotUrl(value) {
   }
 }
 
+function isIdeaObject(raw) {
+  return raw && typeof raw === 'object' && String(raw.title || '').trim();
+}
+
 function stampIdea(scope, raw, idx) {
   const checklist = Array.isArray(raw.checklist)
     ? raw.checklist.map(x => String(x)).filter(Boolean).slice(0, 8)
@@ -602,7 +609,7 @@ function stampIdea(scope, raw, idx) {
     : undefined;
   return {
     id: `ai_${scope}_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
-    title: String(raw.title || 'Untitled'),
+    title: String(raw.title).trim(),
     icon: raw.icon || '✨',
     blurb: raw.blurb || '',
     duration: raw.duration || (scope === 'big' ? '3h' : scope === 'biweekly' ? '2h' : '15 min'),
@@ -613,6 +620,13 @@ function stampIdea(scope, raw, idx) {
     custom: true,
     aiGenerated: true,
   };
+}
+
+function stampIdeas(scope, rawIdeas, limit) {
+  return (Array.isArray(rawIdeas) ? rawIdeas : [])
+    .filter(isIdeaObject)
+    .slice(0, limit)
+    .map((r, i) => stampIdea(scope, r, i));
 }
 
 export async function generateAIPlan({ profile, budget, smallCadence, specials = [], provider, model, fetchFn }) {
@@ -651,16 +665,20 @@ export async function generateAIPlan({ profile, budget, smallCadence, specials =
     if (!parsed) return { error: 'Got a response but couldn\'t parse it as a plan. Try again.' };
 
     const plan = {
-      big: parsed.big.slice(0, 3).map((r, i) => stampIdea('big', r, i)),
-      biweekly: parsed.biweekly.slice(0, 3).map((r, i) => stampIdea('biweekly', r, i)),
-      small: parsed.small.slice(0, smallCount).map((r, i) => stampIdea('small', r, i)),
+      big: stampIdeas('big', parsed.big, 3),
+      biweekly: stampIdeas('biweekly', parsed.biweekly, 5),
+      small: stampIdeas('small', parsed.small, smallCount),
       specials: {},
     };
+    if (plan.big.length === 0 || plan.biweekly.length === 0 || plan.small.length === 0) {
+      return { error: 'Got a response but couldn\'t parse enough complete ideas. Try again.' };
+    }
     if (parsed.specials && typeof parsed.specials === 'object') {
-      for (const evtId of Object.keys(parsed.specials)) {
+      for (const evtId of specials.map(s => String(s.id || '').trim()).filter(Boolean)) {
         const arr = parsed.specials[evtId];
         if (Array.isArray(arr)) {
-          plan.specials[evtId] = arr.slice(0, 3).map((r, i) => stampIdea('special', r, i));
+          const stamped = stampIdeas('special', arr, 3);
+          if (stamped.length > 0) plan.specials[evtId] = stamped;
         }
       }
     }

@@ -12,22 +12,22 @@ const simpleIdeaSchema = z.object({
   duration: z.string(),
   cost: z.string(),
   tags: z.array(z.string()),
-});
+}).strict();
 const spotSchema = z.object({
   name: z.string(),
   neighborhood: z.string(),
   url: z.string(),
   why: z.string(),
-});
+}).strict();
 const plannedIdeaSchema = simpleIdeaSchema.extend({
   checklist: z.array(z.string()),
   spots: z.array(spotSchema),
-});
+}).strict();
 const profileCategorySchema = z.object({
   loves: z.array(z.string()),
   likes: z.array(z.string()),
   dislikes: z.array(z.string()),
-});
+}).strict();
 const profileSchema = z.object({
   categories: z.object({
     Food: profileCategorySchema,
@@ -39,9 +39,9 @@ const profileSchema = z.object({
     Places: profileCategorySchema,
     Gifts: profileCategorySchema,
     Vibes: profileCategorySchema,
-  }),
+  }).strict(),
   loveLanguages: z.array(z.string()),
-});
+}).strict();
 
 function planSchemaFor(body) {
   const specialIds = Array.isArray(body?.specialIds)
@@ -54,8 +54,8 @@ function planSchemaFor(body) {
     big: z.array(plannedIdeaSchema),
     biweekly: z.array(plannedIdeaSchema),
     small: z.array(simpleIdeaSchema),
-    specials: z.object(specialsShape),
-  });
+    specials: z.object(specialsShape).strict(),
+  }).strict();
 }
 
 function normalizeBaseURL(baseURL = DEFAULT_OPENAI_BASE_URL) {
@@ -156,7 +156,7 @@ function outputSpecFor(body, webSearchOptions) {
     return Output.array({
       element: simpleIdeaSchema,
       name: 'ideas',
-      description: 'Exactly three date or gesture ideas.',
+      description: 'Three to five date or gesture ideas.',
     });
   }
   if (kind === 'plan') {

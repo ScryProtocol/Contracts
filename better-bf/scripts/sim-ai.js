@@ -498,7 +498,7 @@ async function runModel({ provider, model, mode, scope, budget, smallCadence, dr
     await fs.promises.writeFile(path.join(__dirname, `plan_${provider}_${model}_${Date.now()}.json`), JSON.stringify(result, null, 2));
     
     assert.equal(result.plan.big.length, 3);
-    assert.equal(result.plan.biweekly.length, 3);
+    assert.ok(result.plan.biweekly.length >= 3 && result.plan.biweekly.length <= 5);
     assert.ok(result.plan.small.length > 0);
     console.log('plan ok');
     summarizePlan(result.plan);
