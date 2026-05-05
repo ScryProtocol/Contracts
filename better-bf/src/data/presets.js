@@ -103,7 +103,7 @@ General: {
       'Interests & hobbies': {
         emoji: '💡',
         options: [
-          'Photography', 'Baking', 'Writing', 'Reading', 'Volunteering', 'Investing',
+          'Photography', 'Baking', 'Plants', 'Writing', 'Reading', 'Volunteering', 'Investing',
           'Tech', 'Entrepreneurship', 'History', 'Art',
           'Science', 'Astronomy', 'Astrology', 'Tarot', 'Podcasts',
           'Audiobooks', 'Stand-up comedy', 'Architecture', 'Interior design',

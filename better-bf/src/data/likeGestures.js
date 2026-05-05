@@ -311,7 +311,7 @@ const RAW_LIKES = {
     // ---------------- Cars & motorsports ----------------
     { id: 'bw_lk_n1200', title: 'Track day morning at the kart circuit',          icon: '🏁', duration: '4h', cost: '$200', tags: ['track days', 'go-karts', 'cars & coffee'] },
     { id: 'bw_lk_n1201', title: 'Classic car show Saturday morning',              icon: '🚗', duration: '3h', cost: '$25', tags: ['classic cars', 'cars & coffee', 'slow mornings'] },
-    { id: 'sm_lk_n1202', title: 'Pro detail shop appointment for the car',        icon: '🚙', duration: '3h', cost: '$180', tags: ['detail shops', 'detail shop visits', 'cars & coffee'] },
+    { id: 'bw_lk_n1202', title: 'Pro detail shop appointment for the car',        icon: '🚙', duration: '3h', cost: '$180', tags: ['detail shops', 'detail shop visits', 'cars & coffee'] },
     { id: 'bw_lk_n1203', title: 'Rally racing watch party',                       icon: '🏎️', duration: '3h', cost: '$25', tags: ['rally watching', 'watch parties'] },
     { id: 'bw_lk_n1204', title: 'Sunday motorcycle ride + diner stop',            icon: '🏍️', duration: '4h', cost: '$30', tags: ['motorcycle rides', 'long drives', 'diner'] },
 
@@ -442,7 +442,7 @@ const RAW_LIKES = {
     { id: 'sm_lk_n1703', title: 'A24 indie film night — pick from the list',    icon: '🎬', duration: '2h 30m', cost: '$10', tags: ['a24 indie', 'movie theaters', 'curious'] },
     { id: 'sm_lk_n1704', title: 'Sci-fi rewatch — popcorn + a soda each',       icon: '🚀', duration: '2h 30m', cost: '$10', tags: ['sci-fi', 'movie theaters', 'curious'] },
     { id: 'sm_lk_n1705', title: 'Big action flick — full surround sound',       icon: '💥', duration: '2h 30m', cost: '$10', tags: ['action', 'movie theaters', 'playful'] },
-    { id: 'sm_lk_n1706', title: 'Superhero movie + comic store stop',           icon: '🦸', duration: '4h', cost: '$30', tags: ['superhero', 'marvel', 'movie theaters'] },
+    { id: 'bw_lk_n1706', title: 'Superhero movie + comic store stop',           icon: '🦸', duration: '4h', cost: '$30', tags: ['superhero', 'marvel', 'movie theaters'] },
     { id: 'sm_lk_n1707', title: 'Musical movie sing-along night',               icon: '🎶', duration: '2h 30m', cost: '$10', tags: ['musicals', 'movie theaters', 'playful'] },
     { id: 'sm_lk_n1708', title: 'Animated movie pick + dessert',                icon: '🎨', duration: '2h 30m', cost: '$15', tags: ['animated', 'pixar', 'movie theaters'] },
     { id: 'sm_lk_n1709', title: 'Documentary night + tea',                      icon: '🎥', duration: '1h 30m', cost: 'Free', tags: ['documentaries', 'curious', 'cozy'] },
@@ -454,7 +454,7 @@ const RAW_LIKES = {
     { id: 'sm_lk_n1715', title: 'Coming-of-age rewatch + ice cream',            icon: '🎈', duration: '2h 30m', cost: '$10', tags: ['coming-of-age', 'movie theaters', 'cozy'] },
     { id: 'sm_lk_n1716', title: 'Wes Anderson rewatch — pastel snacks',         icon: '🎭', duration: '2h', cost: '$15', tags: ['wes anderson', 'movie theaters', 'curious'] },
     { id: 'sm_lk_n1717', title: 'Greta Gerwig night — Lady Bird',               icon: '🎬', duration: '2h', cost: 'Free', tags: ['greta gerwig', 'coming-of-age', 'curious'] },
-    { id: 'sm_lk_n1718', title: 'Nolan IMAX rewatch on the big screen',         icon: '🎬', duration: '3h', cost: '$25', tags: ['christopher nolan', 'imax', 'movie theaters'] },
+    { id: 'bw_lk_n1718', title: 'Nolan IMAX rewatch on the big screen',         icon: '🎬', duration: '3h', cost: '$25', tags: ['christopher nolan', 'imax', 'movie theaters'] },
     { id: 'sm_lk_n1719', title: 'Villeneuve rewatch — Dune surround sound',     icon: '🏜️', duration: '3h', cost: 'Free', tags: ['denis villeneuve', 'sci-fi', 'movie theaters'] },
     { id: 'sm_lk_n1720', title: 'Bong Joon-ho double — Parasite + Memories',    icon: '🎬', duration: '4h', cost: 'Free', tags: ['bong joon-ho', 'foreign films', 'thrillers'] },
     { id: 'sm_lk_n1721', title: 'Park Chan-wook night — The Handmaiden',        icon: '🎬', duration: '2h 30m', cost: 'Free', tags: ['park chan-wook', 'foreign films', 'thrillers'] },
@@ -650,7 +650,7 @@ const RAW_LIKES = {
     // ---------------- Places ----------------
     { id: 'bw_lk_n2000', title: 'Dog café visit + lattes',                      icon: '🐶', duration: '1h 30m', cost: '$25', tags: ['dog café', 'curious', 'playful'] },
     { id: 'bw_lk_n2001', title: 'Dessert café — sweet flight to share',         icon: '🍰', duration: '1h 30m', cost: '$30', tags: ['dessert café', 'dessert', 'romantic'] },
-    { id: 'bw_lk_n2002', title: 'French bakery morning — flour-dusted box',     icon: '🥐', duration: '20 min', cost: '$15', tags: ['french bakery', 'pastries', 'slow mornings'] },
+    { id: 'sm_lk_n2002', title: 'French bakery morning — flour-dusted box',     icon: '🥐', duration: '20 min', cost: '$15', tags: ['french bakery', 'pastries', 'slow mornings'] },
     { id: 'bw_lk_n2003', title: 'Brunch spot reservation Saturday morning',     icon: '🍳', duration: '2h', cost: '$60', tags: ['brunch spots', 'brunch', 'slow mornings'] },
     { id: 'bw_lk_n2004', title: 'Indie café crawl — three different roasters',  icon: '☕', duration: '2h', cost: '$25', tags: ['indie cafés', 'specialty coffee', 'curious'] },
     { id: 'bw_lk_n2005', title: 'Irish pub night — pint + Sheppy\'s pie',       icon: '🍺', duration: '2h 30m', cost: '$40', tags: ['irish pub', 'irish', 'cozy'] },
