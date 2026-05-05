@@ -67,23 +67,44 @@ export function Home({ state, go, toggleDone }) {
   // Today's items — the ones scheduled for TODAY, any scope
   const todayItems = weekItems.filter(w => w.status === 'today' || (w.status === 'done' && dateKey(w.date) === todayKey));
   const bigIsToday = schedule?.big && schedule.big.date === todayKey;
+  const biweeklyToday = todayItems.filter(w => w.kind === 'biweekly').map(w => {
+    const checks = state.biweeklyChecklist?.[w.id] || w.checklist || [];
+    const prepTotal = checks.length;
+    const prepDone = checks.filter(c => c.done).length;
+    const prepPct = prepTotal ? Math.round((prepDone / prepTotal) * 100) : 0;
+    return { ...w, prepTotal, prepPct };
+  });
   const todayDone = todayItems.filter(w => completions[w.id]?.done).length;
   const todayTotal = todayItems.length;
-  const todayListItems = todayItems.filter(w => w.kind !== 'big');
+  const todayListItems = todayItems.filter(w => w.kind !== 'big' && w.kind !== 'biweekly');
 
   // Tomorrow's items — scope across all
   const tomorrowItems = weekItems.filter(w => dateKey(w.date) === tomorrowKey);
   const bigIsTomorrow = schedule?.big && schedule.big.date === tomorrowKey;
-  const tomorrowListItems = tomorrowItems.filter(w => w.kind !== 'big');
+  const biweeklyTomorrow = tomorrowItems.filter(w => w.kind === 'biweekly').map(w => {
+    const checks = state.biweeklyChecklist?.[w.id] || w.checklist || [];
+    const prepTotal = checks.length;
+    const prepDone = checks.filter(c => c.done).length;
+    const prepPct = prepTotal ? Math.round((prepDone / prepTotal) * 100) : 0;
+    return { ...w, prepTotal, prepPct };
+  });
+  const tomorrowListItems = tomorrowItems.filter(w => w.kind !== 'big' && w.kind !== 'biweekly');
 
   const streakCount = computeStreakWeeks(state);
 
-  const bigDate = schedule?.big ? {
+  let bigDate = schedule?.big ? {
     ...schedule.big,
     idea: ideaById(schedule.big.ideaId, customIdeas),
     dateObj: parseDate(schedule.big.date),
     done: !!completions[schedule.big.id]?.done,
   } : null;
+
+  if (bigDate) {
+    const checks = state.bigChecklist?.[bigDate.id] || bigDate.checklist || [];
+    bigDate.prepTotal = checks.length;
+    bigDate.prepDone = checks.filter(c => c.done).length;
+    bigDate.prepPct = bigDate.prepTotal ? Math.round((bigDate.prepDone / bigDate.prepTotal) * 100) : 0;
+  }
 
   // Upcoming special events within 90 days
   const upcomingSpecials = getUpcomingSpecials(profile).filter(e => e.daysUntil <= 90 && e.daysUntil >= 0);
@@ -276,9 +297,9 @@ export function Home({ state, go, toggleDone }) {
             })}
             {bigIsToday && bigDate?.idea && (
               <div onClick={() => go('bigdate')} style={{
-                background: `linear-gradient(135deg, ${theme.coral} 0%, ${theme.coralDeep} 100%)`,
+                background: bigDate.done ? theme.sage : `linear-gradient(135deg, ${theme.coral} 0%, ${theme.coralDeep} 100%)`,
                 borderRadius: 18, padding: '12px 14px', color: '#fff', cursor: 'pointer',
-                boxShadow: `0 3px 0 ${theme.coralDeep}`,
+                boxShadow: bigDate.done ? `` : `0 3px 0 ${theme.coralDeep}`,
                 display: 'flex', alignItems: 'center', gap: 11,
               }}>
                 <div style={{ fontSize: 28 }}>{bigDate.idea.icon}</div>
@@ -289,10 +310,39 @@ export function Home({ state, go, toggleDone }) {
                   <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 16, lineHeight: 1.15 }}>
                     {bigDate.idea.title}
                   </div>
+                  {bigDate.prepTotal > 0 && (
+                    <div style={{ marginTop: 6, height: 5, background: 'rgba(255,255,255,0.25)', borderRadius: 3, overflow: 'hidden' }}>
+                      <div style={{ width: `${bigDate.prepPct}%`, height: '100%', background: theme.card, transition: 'width 0.4s ease' }}/>
+                    </div>
+                  )}
                 </div>
                 <div style={{ fontSize: 18, opacity: 0.85 }}>›</div>
               </div>
             )}
+            {biweeklyToday.map(w => w.idea && (
+              <div key={w.id} onClick={() => openItem(go, w)} style={{
+                background: w.status === 'done' ? theme.sage : `linear-gradient(135deg, ${theme.coral} 0%, ${theme.coralDeep} 100%)`,
+                borderRadius: 18, padding: '12px 14px', color: '#fff', cursor: 'pointer',
+                boxShadow: w.status === 'done' ? `` : `0 3px 0 ${theme.coralDeep}`,
+                display: 'flex', alignItems: 'center', gap: 11,
+              }}>
+                <div style={{ fontSize: 28 }}>{w.idea.icon}</div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontFamily: 'Nunito', fontSize: 9.5, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7, opacity: 0.85 }}>
+                    Biweekly date today ✨
+                  </div>
+                  <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 16, lineHeight: 1.15 }}>
+                    {w.idea.title}
+                  </div>
+                  {w.prepTotal > 0 && (
+                    <div style={{ marginTop: 6, height: 5, background: 'rgba(255,255,255,0.25)', borderRadius: 3, overflow: 'hidden' }}>
+                      <div style={{ width: `${w.prepPct}%`, height: '100%', background: theme.card, transition: 'width 0.4s ease' }}/>
+                    </div>
+                  )}
+                </div>
+                <div style={{ fontSize: 18, opacity: 0.85 }}>›</div>
+              </div>
+            ))}
             {todayListItems.map(w => w.idea && (
               <div key={w.id} style={{
                 background: theme.card, borderRadius: 14, padding: '10px 12px',
@@ -382,10 +432,39 @@ export function Home({ state, go, toggleDone }) {
                   <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 15, lineHeight: 1.15 }}>
                     {bigDate.idea.title}
                   </div>
+                  {bigDate.prepTotal > 0 && (
+                    <div style={{ marginTop: 6, height: 4, background: 'rgba(255,255,255,0.25)', borderRadius: 3, overflow: 'hidden' }}>
+                      <div style={{ width: `${bigDate.prepPct}%`, height: '100%', background: theme.card, transition: 'width 0.4s ease' }}/>
+                    </div>
+                  )}
                 </div>
                 <div style={{ fontSize: 16, opacity: 0.85 }}>›</div>
               </div>
             )}
+            {biweeklyTomorrow.map(w => w.idea && (
+              <div key={w.id} onClick={() => openItem(go, w)} style={{
+                background: `linear-gradient(135deg, ${theme.coral} 0%, ${theme.coralDeep} 100%)`,
+                borderRadius: 16, padding: '10px 12px', color: '#fff', cursor: 'pointer',
+                boxShadow: `0 2px 0 ${theme.coralDeep}`,
+                display: 'flex', alignItems: 'center', gap: 11,
+              }}>
+                <div style={{ fontSize: 24 }}>{w.idea.icon}</div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontFamily: 'Nunito', fontSize: 9.5, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7, opacity: 0.85 }}>
+                    Biweekly date tomorrow ✨
+                  </div>
+                  <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 15, lineHeight: 1.15 }}>
+                    {w.idea.title}
+                  </div>
+                  {w.prepTotal > 0 && (
+                    <div style={{ marginTop: 6, height: 4, background: 'rgba(255,255,255,0.25)', borderRadius: 3, overflow: 'hidden' }}>
+                      <div style={{ width: `${w.prepPct}%`, height: '100%', background: theme.card, transition: 'width 0.4s ease' }}/>
+                    </div>
+                  )}
+                </div>
+                <div style={{ fontSize: 16, opacity: 0.85 }}>›</div>
+              </div>
+            ))}
             {tomorrowListItems.map(w => w.idea && (
               <div key={w.id} onClick={() => openItem(go, w)} style={{
                 background: theme.card, borderRadius: 14, padding: '9px 12px', cursor: 'pointer',
@@ -408,7 +487,7 @@ export function Home({ state, go, toggleDone }) {
         </div>
       )}
 
-      {/* Week progress */}
+      {/* Week        ress */}
       <div className="bf-rise-4" style={{ padding: '18px 20px 0', position: 'relative', zIndex: 2 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
           <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 20, color: theme.plum, margin: 0 }}>This week</h3>
@@ -493,16 +572,44 @@ export function Home({ state, go, toggleDone }) {
             ...weekSpecials.map(s => ({ _sortDate: dateKey(s.date), _type: 'special', payload: s })),
           ]
             .sort((a, b) => a._sortDate.localeCompare(b._sortDate))
-            .map(entry => entry._type === 'special'
-              ? <WeekSpecial key={entry.payload.id} evt={entry.payload}
-                  done={!!completions[specialCompletionId(entry.payload.id)]?.done}
-                  partnerName={profile.partnerName}
-                  profile={profile}
-                  onOpen={() => go('specialEvent', { eventId: entry.payload.id, kind: entry.payload.kind })}/>
-              : <WeekItem key={entry.payload.id} item={entry.payload}
+            .map(entry => {
+              if (entry._type === 'special') {
+                const plan = specialPlans[entry.payload.id];
+                const title = plan?.ideaId ? ideaById(plan.ideaId, customIdeas)?.title : plan?.title;
+                const checks = plan?.checklist || [];
+                const prepTotal = checks.length;
+                const prepPct = prepTotal ? Math.round((checks.filter(c => c.done).length / prepTotal) * 100) : 0;
+                return (
+                  <WeekSpecial key={entry.payload.id} evt={entry.payload}
+                    done={!!completions[specialCompletionId(entry.payload.id)]?.done}
+                    partnerName={profile.partnerName}
+                    profile={profile}
+                    title={title}
+                    prepTotal={prepTotal}
+                    prepPct={prepPct}
+                    onOpen={() => go('specialEvent', { eventId: entry.payload.id, kind: entry.payload.kind })}/>
+                );
+              }
+              const item = entry.payload;
+              let prepTotal = 0;
+              let prepPct = 0;
+              if (item.kind === 'big') {
+                const checks = state.bigChecklist?.[item.id] || item.checklist || [];
+                prepTotal = checks.length;
+                prepPct = prepTotal ? Math.round((checks.filter(c => c.done).length / prepTotal) * 100) : 0;
+              } else if (item.kind === 'biweekly') {
+                const checks = state.biweeklyChecklist?.[item.id] || item.checklist || [];
+                prepTotal = checks.length;
+                prepPct = prepTotal ? Math.round((checks.filter(c => c.done).length / prepTotal) * 100) : 0;
+              }
+              return (
+                <WeekItem key={entry.payload.id} item={entry.payload}
+                  prepTotal={prepTotal}
+                  prepPct={prepPct}
                   onOpen={() => openItem(go, entry.payload)}
                   onToggle={() => toggleDone(entry.payload.id)}/>
-            )}
+              );
+            })}
         </div>
       </div>
 
@@ -630,7 +737,7 @@ export function Home({ state, go, toggleDone }) {
 }
 
 
-function WeekItem({ item, onOpen, onToggle }) {
+function WeekItem({ item, onOpen, onToggle, prepTotal, prepPct }) {
   const theme = useTheme();
   const isDone = item.status === 'done';
   const isToday = item.status === 'today';
@@ -668,6 +775,11 @@ function WeekItem({ item, onOpen, onToggle }) {
         }}>
           {item.idea?.icon} {item.idea?.title || '(idea missing)'}
         </div>
+        {prepTotal > 0 && (
+          <div style={{ marginTop: 6, height: 5, background: 'rgba(0,0,0,0.06)', borderRadius: 3, overflow: 'hidden' }}>
+            <div style={{ width: `${prepPct}%`, height: '100%', background: isDone ? theme.sage : '#caffc5', transition: 'width 0.4s ease' }}/>
+          </div>
+        )}
       </div>
       <div onClick={(e) => { e.stopPropagation(); onToggle(); }} style={{
         width: 34, height: 34, borderRadius: 17,
@@ -683,7 +795,7 @@ function WeekItem({ item, onOpen, onToggle }) {
   );
 }
 
-function WeekSpecial({ evt, done, partnerName, profile, onOpen }) {
+function WeekSpecial({ evt, done, partnerName, profile, onOpen, title, prepTotal, prepPct }) {
   const theme = useTheme();
   const d = evt.date;
   return (
@@ -713,8 +825,13 @@ function WeekSpecial({ evt, done, partnerName, profile, onOpen }) {
           lineHeight: 1.25, textDecoration: done ? 'line-through' : 'none',
           opacity: done ? 0.65 : 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
         }}>
-          {specialIcon(evt.kind)} {specialLabel(evt, partnerName, profile)} - {evt.name}
+          {specialIcon(evt.kind)} {specialLabel(evt, partnerName, profile)}{title ? ` - ${title}` : null}
         </div>
+        {prepTotal > 0 && (
+          <div style={{ marginTop: 6, height: 5, background: 'rgba(0,0,0,0.06)', borderRadius: 3, overflow: 'hidden' }}>
+            <div style={{ width: `${prepPct}%`, height: '100%', background: done ? theme.sage : theme.coral, transition: 'width 0.4s ease' }}/>
+          </div>
+        )}
       </div>
       <div style={{ fontSize: 18, color: theme.plumLight, flexShrink: 0 }}>›</div>
     </div>

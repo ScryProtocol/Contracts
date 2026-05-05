@@ -49,12 +49,17 @@ function ideaTitle(state, ideaId) {
   return ideaById(ideaId, state.customIdeas)?.title || 'a date';
 }
 
+function checklistItemDone(item) {
+  if (item && typeof item === 'object') return !!item.done;
+  return !!item;
+}
+
 function isFullyChecked(state, item, kind) {
   const overrideKey = kind === 'big' ? 'bigChecklist' : 'biweeklyChecklist';
   const override = state[overrideKey]?.[item.id];
-  if (Array.isArray(override) && override.length > 0) return override.every(Boolean);
+  if (Array.isArray(override) && override.length > 0) return override.every(checklistItemDone);
   if (Array.isArray(item.checklist) && item.checklist.length > 0) {
-    return item.checklist.every(c => c.done);
+    return item.checklist.every(checklistItemDone);
   }
   return false;
 }

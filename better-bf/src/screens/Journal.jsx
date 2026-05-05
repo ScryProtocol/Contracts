@@ -6,8 +6,9 @@ import { useState } from 'react';
 import { useTheme } from '../theme.js';
 import { computePoints } from '../lib/streaks.js';
 import { pronouns } from '../lib/pronouns.js';
+import { fmtDate } from '../lib/dates.js';
 import {
-  Btn, BackBtn, Field, inputStyle, StatCard,
+  Btn, BackBtn, inputStyle, StatCard,
 } from '../components/primitives.jsx';
 
 export function Journal({ state, setState, go }) {

@@ -96,7 +96,50 @@ export const PRESETS = {
       },
     },
   },
+General: {
+    label: 'General likes',
+    emoji: '❤️',
+    groups: {
+      'Interests & hobbies': {
+        emoji: '💡',
+        options: [
+          'Photography', 'Baking', 'Writing', 'Reading', 'Volunteering', 'Investing',
+          'Tech', 'Entrepreneurship', 'History', 'Art',
+          'Science', 'Astronomy', 'Astrology', 'Tarot', 'Podcasts',
+          'Audiobooks', 'Stand-up comedy', 'Architecture', 'Interior design',
+          'Fashion', 'Language learning', 'Trivia nights',
+        ],
+      },
+      'Lifestyle & habits': {
+        emoji: '🌱',
+        options: [
+          'Minimalism', 'Zero-waste', 'Sustainability', 'Digital nomad',
+          'Van life', 'City living', 'Suburbs', 'Country life', 
+          'Always traveling', 'Homebody', 'Daily meditation', 'Journaling',
+          'Early bird', 'Night owl',
+        ],
+      },
+      'Pets & animals': {
+        emoji: '🐾',
+        options: [
+          'Dogs', 'Cats', 'Reptiles', 'Birds', 'Aquariums', 'Equestrian',
+          'Fostering animals', 'Dog park trips', 'Cuddling with pets',
+          'Allergic to cats', 'Allergic to dogs',
+        ],
+      },
 
+      'Not into': {
+        emoji: '🙅',
+        options: [
+          'Parties', 'Clubbing', 'Loud music', 'Large crowds', 'Small talk',
+          'Public speaking', 'Spicy food', 'Hot weather', 'Cold weather',
+          'Waking up early', 'Staying up late', 'Traveling', 'Flying',
+          'Long-distance relationships', 'Pets', 'Animals',
+        ],
+      },
+    },
+  },
+      
   Activities: {
     label: 'Activities',
     emoji: '🎨',
@@ -142,7 +185,7 @@ export const PRESETS = {
       'Classes & making': {
         emoji: '🎨',
         options: [
-          'Pottery', 'Painting', 'Candle making', 'Ceramics', 'Sip & paint',
+          'Drawing', 'Pottery', 'Painting', 'Candle making', 'Ceramics', 'Sip & paint',
           'Cooking classes', 'Baking', 'Cooking together', 'Pasta making',
           'Sushi rolling', 'Flower arranging', 'Calligraphy', 'Mixology',
           'Wine tasting', 'Whiskey tasting', 'Creative', 'Hands-on',
@@ -332,7 +375,21 @@ export const PRESETS = {
           'Anime (general)',
         ],
       },
-      Anime: {
+      'Movie-date style': {
+        emoji: '🍿',
+        options: [
+          'Indie theater', 'IMAX', 'Drive-in', 'Dinner + movie',
+          'Midnight premieres', 'Movie marathons', 'Letterboxd',
+        ],
+      },
+    },
+  },
+
+  Anime: {
+    label: 'Anime & manga',
+    emoji: '🔥',
+    groups: {
+      'Current favorites': {
         emoji: '🔥',
         options: [
           'Frieren', 'Dan Da Dan', 'Jujutsu Kaisen', 'Chainsaw Man',
@@ -389,13 +446,6 @@ export const PRESETS = {
           'Manga', 'Webtoons', 'Manhwa', 'Light novels', 'Nendoroids',
           'Figures', 'Plushies', 'Art books', 'Cosplay', 'Conventions',
           'Anime Expo',
-        ],
-      },
-      'Movie-date style': {
-        emoji: '🍿',
-        options: [
-          'Indie theater', 'IMAX', 'Drive-in', 'Dinner + movie',
-          'Midnight premieres', 'Movie marathons', 'Letterboxd',
         ],
       },
     },

@@ -13,6 +13,7 @@ import {
   Blob, Sparkle, Heart, Btn, BackBtn, Chip, pillStyle, inputStyle,
 } from '../components/primitives.jsx';
 import { EmptyScreen } from '../components/EmptyScreen.jsx';
+import { useState } from 'react';
 
 export function BigDateScreen({ state, setState, go }) {
   const theme = useTheme();
@@ -33,7 +34,7 @@ export function BigDateScreen({ state, setState, go }) {
   };
   const checks = state.bigChecklist[s.id] || s.checklist || defaultChecklist(idea, state.profile);
   const { loves } = flattenProfile(state.profile);
-
+  const [note, setNote] = useState(state.completions[s.id]?.note || '');
   const whyList = idea.tags
     .filter(tag => loves.some(l => l.toLowerCase().includes(tag.toLowerCase()) || tag.toLowerCase().includes(l.toLowerCase())))
     .slice(0, 3)
@@ -67,18 +68,23 @@ export function BigDateScreen({ state, setState, go }) {
         return { ...prev, completions: c };
       });
     } else {
-      setState(prev => ({
-        ...prev,
-        completions: { ...prev.completions, [s.id]: { done: true, completedAt: Date.now() } },
-        memories: [...prev.memories, {
-          id: `mem_${Date.now()}`,
-          date: fmtDate(new Date()),
-          title: idea.title,
-          type: 'big',
-          note: '',
-          emoji: idea.icon,
-        }],
-      }));
+      const cleanNote = note.trim();
+      setState(prev => {
+        const existing = prev.completions[s.id] || {};
+        return {
+          ...prev,
+          completions: { ...prev.completions, [s.id]: { ...existing, done: true, completedAt: Date.now(), note: cleanNote } },
+          memories: [...prev.memories, {
+            id: `mem_${Date.now()}`,
+            sourceId: s.id,
+            date: fmtDate(new Date()),
+            title: idea.title,
+            type: 'big',
+            note: cleanNote,
+            emoji: idea.icon,
+          }],
+        };
+      });
     }
   };
 
@@ -109,22 +115,16 @@ export function BigDateScreen({ state, setState, go }) {
           <p style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plumLight, lineHeight: 1.5, margin: 0 }}>
             {idea.blurb}
           </p>
-          <div style={{ display: 'flex', gap: 5, marginTop: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: 5, marginTop: 12, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' }}>
             <Chip>⏱ {idea.duration}</Chip>
             <Chip>💰 {idea.cost}</Chip>
             {loves.length > 0 && <Chip color={theme.mint}>✨ Matched to {p.obj}</Chip>}
-            <div onClick={toggleFav} title={favored ? 'Unfavorite — stop boosting this idea' : 'Favorite — +20 boost so this pops up more'}
-              style={{
-                padding: '4px 10px', borderRadius: 999, cursor: 'pointer',
-                background: favored ? theme.coral : theme.card,
-                color: favored ? '#fff' : theme.plum,
-                fontFamily: 'Nunito', fontSize: 11, fontWeight: 800,
-                boxShadow: favored ? `0 2px 0 ${theme.coralDeep}` : `0 2px 0 ${theme.peach}`,
-              }}>
+            <Chip onClick={toggleFav} title={favored ? 'Unfavorite — stop boosting this idea' : 'Favorite — +20 boost so this pops up more'}
+              color={favored ? theme.coral : theme.rose}>
               {favored ? '❤️ Favorited' : '🤍 Favorite'}
-            </div>
+            </Chip>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12 }}>
             <span style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, fontWeight: 700 }}>Move to</span>
             <input type="date" value={s.date} onChange={e => moveDate(e.target.value)}
               style={{ ...inputStyle, width: 'auto', padding: '7px 12px', fontSize: 13, background: theme.sand }}/>
@@ -225,6 +225,25 @@ export function BigDateScreen({ state, setState, go }) {
         </div>
       </div>
 
+      <div style={{ padding: '18px 18px 0', position: 'relative', zIndex: 2 }}>
+        <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 }}>
+          A note for the journal (optional)
+        </div>
+        <textarea value={note} onChange={e => {
+          const nextNote = e.target.value;
+          setNote(nextNote);
+          setState(prev => {
+            const c = prev.completions[s.id] || {};
+            const completions = { ...prev.completions, [s.id]: { ...c, note: nextNote } };
+            const memories = c.done
+              ? prev.memories.map(m => m.sourceId === s.id ? { ...m, note: nextNote.trim() } : m)
+              : prev.memories;
+            return { ...prev, completions, memories };
+          });
+        }}
+          placeholder={`How'd it go? "${idea.icon} …"`}
+          style={{ ...inputStyle, minHeight: 70, resize: 'none' }}/>
+      </div>
       <div style={{ padding: '18px 18px calc(40px + var(--bf-safe-bottom, 0px))', display: 'flex', gap: 10 }}>
         <Btn variant="secondary" style={{ flex: 1 }} onClick={swap}>Swap idea</Btn>
         <Btn style={{ flex: 1.5 }} onClick={markDone}>{done ? '↺ Undo' : 'Mark done ✓'}</Btn>

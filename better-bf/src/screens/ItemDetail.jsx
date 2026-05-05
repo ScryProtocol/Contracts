@@ -40,18 +40,23 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
         return { ...prev, completions: c };
       });
     } else {
-      setState(prev => ({
-        ...prev,
-        completions: { ...prev.completions, [item.id]: { done: true, completedAt: Date.now(), note } },
-        memories: [...prev.memories, {
-          id: `mem_${Date.now()}`,
-          date: fmtDate(new Date()),
-          title: idea.title,
-          type: kind === 'biweekly' ? 'date' : 'small',
-          note: note || '',
-          emoji: idea.icon,
-        }],
-      }));
+      const cleanNote = note.trim();
+      setState(prev => {
+        const existing = prev.completions[item.id] || {};
+        return {
+          ...prev,
+          completions: { ...prev.completions, [item.id]: { ...existing, done: true, completedAt: Date.now(), note: cleanNote } },
+          memories: [...prev.memories, {
+            id: `mem_${Date.now()}`,
+            sourceId: item.id,
+            date: fmtDate(new Date()),
+            title: idea.title,
+            type: kind === 'biweekly' ? 'date' : 'small',
+            note: cleanNote,
+            emoji: idea.icon,
+          }],
+        };
+      });
       go('home');
     }
   };
@@ -121,17 +126,10 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center' }}>
           <Chip>⏱ {idea.duration}</Chip>
           <Chip>💰 {idea.cost}</Chip>
-          <div onClick={toggleFav} title={favored ? 'Unfavorite — stop boosting this idea' : 'Favorite — +20 boost so this pops up more'}
-            style={{
-              padding: '5px 11px', borderRadius: 999, cursor: 'pointer',
-              background: favored ? theme.coral : theme.card,
-              color: favored ? '#fff' : theme.plum,
-              fontFamily: 'Nunito', fontSize: 11.5, fontWeight: 800,
-              boxShadow: favored ? `0 2px 0 ${theme.coralDeep}` : `0 2px 0 ${theme.peach}`,
-              display: 'flex', alignItems: 'center', gap: 4,
-            }}>
+          <Chip onClick={toggleFav} title={favored ? 'Unfavorite — stop boosting this idea' : 'Favorite — +20 boost so this pops up more'}
+            color={favored ? theme.coral : theme.rose}>
             {favored ? '❤️ Favorited' : '🤍 Favorite'}
-          </div>
+          </Chip>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center', marginTop: 12 }}>
           <span style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, fontWeight: 700 }}>Move to</span>
@@ -241,7 +239,18 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
         <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 }}>
           A note for the journal (optional)
         </div>
-        <textarea value={note} onChange={e => setNote(e.target.value)}
+        <textarea value={note} onChange={e => {
+          const nextNote = e.target.value;
+          setNote(nextNote);
+          setState(prev => {
+            const c = prev.completions[item.id] || {};
+            const completions = { ...prev.completions, [item.id]: { ...c, note: nextNote } };
+            const memories = c.done
+              ? prev.memories.map(m => m.sourceId === item.id ? { ...m, note: nextNote.trim() } : m)
+              : prev.memories;
+            return { ...prev, completions, memories };
+          });
+        }}
           placeholder={`How'd it go? "${idea.icon} …"`}
           style={{ ...inputStyle, minHeight: 70, resize: 'none' }}/>
       </div>

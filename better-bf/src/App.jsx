@@ -275,7 +275,7 @@ export default function App() {
     setState(prev => {
       const c = { ...prev.completions };
       if (c[id]?.done) delete c[id];
-      else             c[id] = { done: true, completedAt: Date.now() };
+      else             c[id] = { ...(c[id] || {}), done: true, completedAt: Date.now() };
       return { ...prev, completions: c };
     });
   };

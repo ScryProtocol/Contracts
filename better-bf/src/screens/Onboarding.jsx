@@ -30,23 +30,11 @@ export function Onboarding({ onDone, initial, setTheme, currentTheme, setBudget,
   const [bio, setBio] = useState(initial?.profile?.bio || '');
   const [cats, setCats] = useState(() => initial?.profile?.categories || DEFAULT_STATE.profile.categories);
   const [loveLang, setLoveLang] = useState(() => new Set(initial?.profile?.loveLanguages || []));
-  const [profileGenStatus, setProfileGenStatus] = useState('idle');
-  const [profileGenError, setProfileGenError] = useState('');
-  const [generatedProfileKey, setGeneratedProfileKey] = useState('');
 
   const p = pronouns({ partnerKind });
 
   const stepName = steps[step];
-  const profileGenKey = `${partnerKind}|${partnerName.trim()}|${bio.trim()}`;
-  const shouldGenerateProfile =
-    stepName === 'bio'
-    && aiOn
-    && bio.trim().length > 0
-    && profileGenStatus !== 'error'
-    && generatedProfileKey !== profileGenKey;
-  const profileGenerating = profileGenStatus === 'loading';
   const canAdvance =
-    profileGenerating ? false :
     stepName === 'welcome' ? true :
     stepName === 'partnerkind' ? true :
     stepName === 'ai' ? true :
@@ -74,47 +62,16 @@ export function Onboarding({ onDone, initial, setTheme, currentTheme, setBudget,
   };
 
   const lovesCount = Object.values(cats).reduce((n, c) => n + (c.loves?.length || 0), 0);
-  const setBioDraft = (nextBio) => {
-    setBio(nextBio);
-    if (profileGenStatus !== 'idle') {
-      setProfileGenStatus('idle');
-      setProfileGenError('');
-    }
-  };
   const advance = async () => {
     if (stepName === 'ready') {
       finish();
       return;
     }
 
-    if (shouldGenerateProfile) {
-      setProfileGenStatus('loading');
-      setProfileGenError('');
-      const result = await generateAIProfile({
-        bio: bio.trim(),
-        partnerKind,
-        partnerName: partnerName.trim(),
-      });
-
-      if (result.error) {
-        setProfileGenStatus('error');
-        setProfileGenError(result.error);
-        return;
-      }
-
-      setCats(prev => mergeGeneratedCategories(prev, result.categories));
-      setLoveLang(prev => mergeLoveLanguages(prev, result.loveLanguages));
-      setGeneratedProfileKey(profileGenKey);
-      setProfileGenStatus('done');
-    }
-
     setStep(s => Math.min(s + 1, steps.length - 1));
   };
   const nextLabel =
     stepName === 'ready' ? (aiOn ? 'Generate plan ✨' : "Let's go 💘") :
-    profileGenerating ? 'Generating…' :
-    shouldGenerateProfile ? 'Generate profile' :
-    profileGenStatus === 'error' && stepName === 'bio' ? 'Continue manually' :
     stepName === 'welcome' ? 'Start' : 'Continue';
 
   return (
@@ -142,7 +99,7 @@ export function Onboarding({ onDone, initial, setTheme, currentTheme, setBudget,
         {stepName === 'ai' && <AIStep currentAiEnabled={aiOn} setAiEnabled={setAiEnabled}/>}
         {stepName === 'theme' && <ThemeStep currentTheme={currentTheme} setTheme={setTheme}/>}
         {stepName === 'basics' && <BasicsStep p={p} {...{partnerName, setPartnerName, userName, setUserName, birthday, setBirthday, anniversary, setAnniversary, city, setCity}}/>}
-        {stepName === 'bio' && <BioStep p={p} name={partnerName || p.obj} bio={bio} setBio={setBioDraft} aiOn={aiOn} status={profileGenStatus} error={profileGenError}/>}
+        {stepName === 'bio' && <BioStep p={p} name={partnerName || p.obj} bio={bio} setBio={setBio} />}
         {stepName === 'likes' && <LikesStep p={p} name={partnerName || p.obj} cats={cats} setCats={setCats}/>}
         {stepName === 'lovelang' && <LoveLangStep p={p} name={partnerName || p.obj} selected={loveLang} setSelected={setLoveLang}/>}
         {stepName === 'budget' && <BudgetStep currentBudget={currentBudget} setBudget={setBudget}/>}
@@ -398,7 +355,7 @@ function BasicsStep({ p, partnerName, setPartnerName, userName, setUserName, bir
   );
 }
 
-function BioStep({ p, name, bio, setBio, aiOn, status, error }) {
+function BioStep({ p, name, bio, setBio }) {
   const theme = useTheme();
   const chars = bio.length;
   const examplePlaceholder = p.kind === 'boyfriend'
@@ -410,7 +367,7 @@ function BioStep({ p, name, bio, setBio, aiOn, status, error }) {
         Tell me about <span style={{ fontStyle: 'italic', color: theme.coral }}>{name}</span> & you.
       </h2>
       <p style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plumLight, margin: '0 0 14px', lineHeight: 1.4 }}>
-        Freeform. How you met, {p.poss} personality, inside jokes, what makes the relationship <em>yours</em>. The AI uses this to tailor ideas beyond the tag matching — skip if you'd rather.
+        Freeform. How you met, {p.poss} personality, inside jokes, what makes the relationship <em>yours</em>. Optional · stays on your device.
       </p>
       <textarea
         value={bio}
@@ -422,33 +379,11 @@ function BioStep({ p, name, bio, setBio, aiOn, status, error }) {
           padding: '12px 14px',
           fontSize: 14, fontWeight: 500, lineHeight: 1.5,
         }}/>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6 }}>
-        <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 600 }}>
-          {aiOn ? 'Optional · used if you generate an AI profile' : 'Optional · stays on your device'}
-        </div>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 6 }}>
         <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: chars > 1800 ? '#C55' : theme.plumLight, fontWeight: 600 }}>
           {chars}/2000
         </div>
       </div>
-      {aiOn && bio.trim().length > 0 && (
-        <div style={{
-          marginTop: 12,
-          background: status === 'error' ? '#FCE2DA' : 'rgba(255,255,255,0.55)',
-          color: status === 'error' ? '#A33' : theme.plumLight,
-          borderRadius: 14,
-          padding: '10px 12px',
-          fontFamily: 'Nunito',
-          fontSize: 12,
-          lineHeight: 1.4,
-          fontWeight: 700,
-        }}>
-          {status === 'loading'
-            ? `Reading ${name}'s bio...`
-            : status === 'error'
-              ? error
-              : `AI will draft ${p.poss} likes and love languages from this.`}
-        </div>
-      )}
     </div>
   );
 }
