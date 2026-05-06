@@ -96,7 +96,7 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
     go('home');
   };
 
-  const customsForScope = state.customIdeas[scope] || [];
+  const customsForScope = state.customIdeas[scope].filter(i => !i.aiGenerated) || [];
   const editingIdea = editingId ? customsForScope.find(i => i.id === editingId) : null;
 
   const addOrUpdateCustom = (idea) => {
@@ -441,13 +441,22 @@ function IdeaCard({ idea, featured, profile, budget, scope, onPick }) {
           fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.5,
         }}>Top pick ✨</div>
       )}
-      {idea.custom && !featured && (
+      {idea.custom && !featured && !idea.aiGenerated && (
         <div style={{
           position: 'absolute', top: -10, right: 12,
           background: theme.rose, color: theme.plum,
           padding: '3px 10px', borderRadius: 999,
           fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.5,
         }}>✏️ yours</div>
+      )}
+      
+      {idea.custom && !featured && idea.aiGenerated && (
+        <div style={{
+          position: 'absolute', top: -10, right: 12,
+          background: theme.rose, color: theme.plum,
+          padding: '3px 10px', borderRadius: 999,
+          fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.5,
+        }}>⚡ AI generated</div>
       )}
       <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
         <div style={{
