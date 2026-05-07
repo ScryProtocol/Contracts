@@ -6,6 +6,8 @@
 import { useState } from 'react';
 import { useTheme } from '../theme.js';
 import { dateKey, addDays, fmtDate, fmtDayShort, parseDate } from '../lib/dates.js';
+import { generateAIIdeas } from '../lib/ai.js';
+import { DEFAULT_BUDGET } from '../lib/budget.js';
 import {
   Btn, BackBtn, Field, inputStyle,
 } from '../components/primitives.jsx';
@@ -16,6 +18,7 @@ export function PlanDate({ state, setState, go, plannedId }) {
   const theme = useTheme();
   const existing = plannedId ? (state.plannedDates || []).find(p => p.id === plannedId) : null;
   const isEdit = !!existing;
+  const aiEnabled = state.settings?.aiEnabled !== false;
 
   const defaultDate = dateKey(addDays(new Date(), 1));
   const [title, setTitle] = useState(existing?.title || '');
@@ -24,6 +27,26 @@ export function PlanDate({ state, setState, go, plannedId }) {
   const [place, setPlace] = useState(existing?.place || '');
   const [notes, setNotes] = useState(existing?.notes || '');
   const [icon, setIcon] = useState(existing?.icon || '💘');
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState(null);
+
+  const aiSuggest = async () => {
+    setAiLoading(true);
+    setAiError(null);
+    const { ideas, error } = await generateAIIdeas({
+      bio: state.profile?.bio || '',
+      profile: state.profile,
+      scope: 'biweekly',
+      budget: state.settings?.budget || DEFAULT_BUDGET,
+    });
+    setAiLoading(false);
+    if (error) { setAiError(error); return; }
+    const idea = ideas?.[0];
+    if (!idea) { setAiError('No idea came back — try again.'); return; }
+    setTitle(idea.title);
+    setIcon(idea.icon || '✨');
+    setNotes(idea.blurb || '');
+  };
 
   const done = existing ? !!state.completions[existing.id]?.done : false;
   const d = parseDate(date);
@@ -111,6 +134,35 @@ export function PlanDate({ state, setState, go, plannedId }) {
           </h1>
         </div>
       </div>
+
+      {aiEnabled && !isEdit && (
+        <div style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
+          <div onClick={aiLoading ? undefined : aiSuggest} style={{
+            background: `linear-gradient(135deg, ${theme.lavender || theme.rose}, ${theme.rose})`,
+            borderRadius: 16, padding: '11px 13px', cursor: aiLoading ? 'default' : 'pointer',
+            display: 'flex', alignItems: 'center', gap: 10, color: theme.plum,
+            boxShadow: `0 3px 0 ${theme.peach}`, opacity: aiLoading ? 0.75 : 1,
+          }}>
+            <div style={{ fontSize: 20 }}>{aiLoading ? '⏳' : '🪄'}</div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 15, color: theme.plum, lineHeight: 1.15 }}>
+                {aiLoading ? 'Dreaming up a date…' : 'Suggest a date with AI'}
+              </div>
+              <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 600, marginTop: 2 }}>
+                One idea tuned to {state.profile?.partnerName || 'your partner'} — edit before saving
+              </div>
+            </div>
+            {!aiLoading && <div style={{ color: theme.coralDeep, fontFamily: 'Nunito', fontWeight: 900, fontSize: 16 }}>→</div>}
+          </div>
+          {aiError && (
+            <div style={{
+              marginTop: 8, padding: '8px 12px', borderRadius: 12,
+              background: '#FCE2DA', color: '#C55',
+              fontFamily: 'Nunito', fontSize: 12, fontWeight: 600, lineHeight: 1.4,
+            }}>{aiError}</div>
+          )}
+        </div>
+      )}
 
       <div style={{ padding: '18px 18px 0', position: 'relative', zIndex: 2 }}>
         <div style={{ background: theme.card, borderRadius: 22, padding: 16, boxShadow: `0 3px 0 ${theme.peach}` }}>
