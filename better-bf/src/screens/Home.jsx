@@ -754,7 +754,7 @@ function WeekItem({ item, onOpen, onToggle, prepTotal, prepPct }) {
     }}>
       <div style={{
         width: 42, height: 42, borderRadius: 12, flexShrink: 0,
-        background: isDone ? theme.sage :  item.kind==='biweekly' ? theme.butter : typeColor,
+        background: isDone ? theme.sage :  item.kind==='biweekly' ? theme.butter : item.kind=== 'planned'? theme.butter : typeColor,
         display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
         color: isDone ? '#fff' : theme.plum,
       }}>
