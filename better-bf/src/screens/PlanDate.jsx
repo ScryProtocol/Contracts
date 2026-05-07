@@ -15,6 +15,22 @@ import {
 
 const EMOJI_PALETTE = ['💘','💐','🌹','🍷','🍽️','🎬','🎶','🚗','🏞️','🌅','🍰','☕','🎁','🛌','🌙','✨'];
 
+const normChecklist = (raw) => {
+  if (!Array.isArray(raw)) return [];
+  return raw.map(c => typeof c === 'string'
+    ? { label: c, done: false }
+    : { label: String(c?.label || ''), done: !!c?.done });
+};
+
+const linksFromSpot = (spot, city) => {
+  if (!spot) return [];
+  const out = [];
+  if (spot.url) out.push({ label: `${spot.name} site`, url: spot.url });
+  const mu = spotMapsUrl(spot, city);
+  if (mu) out.push({ label: `${spot.name} on Maps`, url: mu });
+  return out;
+};
+
 export function PlanDate({ state, setState, go, plannedId }) {
   const theme = useTheme();
   const existing = plannedId ? (state.plannedDates || []).find(p => p.id === plannedId) : null;
@@ -28,6 +44,11 @@ export function PlanDate({ state, setState, go, plannedId }) {
   const [place, setPlace] = useState(existing?.place || '');
   const [notes, setNotes] = useState(existing?.notes || '');
   const [icon, setIcon] = useState(existing?.icon || '💘');
+  const [checklist, setChecklist] = useState(normChecklist(existing?.checklist));
+  const [newCheck, setNewCheck] = useState('');
+  const [links, setLinks] = useState(Array.isArray(existing?.links) ? existing.links : []);
+  const [newLinkLabel, setNewLinkLabel] = useState('');
+  const [newLinkUrl, setNewLinkUrl] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState(null);
   const [aiOptions, setAiOptions] = useState([]);
@@ -55,28 +76,45 @@ export function PlanDate({ state, setState, go, plannedId }) {
     setAiPickedSpot(null);
   };
 
-  const pickAiOption = (idea) => {
+  const applyIdea = (idea, spot) => {
     setAiPickedId(idea.id);
+    setAiPickedSpot(spot || null);
     setTitle(idea.title);
     setIcon(idea.icon || '✨');
     setNotes(idea.blurb || '');
-    const firstSpot = Array.isArray(idea.spots) && idea.spots[0] ? idea.spots[0] : null;
-    setAiPickedSpot(firstSpot);
-    if (firstSpot) {
-      const loc = [firstSpot.name, firstSpot.neighborhood].filter(Boolean).join(' · ');
+    setChecklist(normChecklist(idea.checklist));
+    setLinks(linksFromSpot(spot, city));
+    if (spot) {
+      const loc = [spot.name, spot.neighborhood].filter(Boolean).join(' · ');
       setPlace(loc);
     }
   };
 
-  const pickAiSpot = (idea, spot) => {
-    setAiPickedId(idea.id);
-    setAiPickedSpot(spot);
-    setTitle(idea.title);
-    setIcon(idea.icon || '✨');
-    setNotes(idea.blurb || '');
-    const loc = [spot.name, spot.neighborhood].filter(Boolean).join(' · ');
-    setPlace(loc);
+  const pickAiOption = (idea) => {
+    const firstSpot = Array.isArray(idea.spots) && idea.spots[0] ? idea.spots[0] : null;
+    applyIdea(idea, firstSpot);
   };
+
+  const pickAiSpot = (idea, spot) => applyIdea(idea, spot);
+
+  const addCheck = () => {
+    const label = newCheck.trim();
+    if (!label) return;
+    setChecklist(prev => [...prev, { label, done: false }]);
+    setNewCheck('');
+  };
+  const toggleCheck = (i) => setChecklist(prev => prev.map((c, j) => j === i ? { ...c, done: !c.done } : c));
+  const removeCheck = (i) => setChecklist(prev => prev.filter((_, j) => j !== i));
+
+  const addLink = () => {
+    const url = newLinkUrl.trim();
+    if (!url) return;
+    const label = newLinkLabel.trim() || url.replace(/^https?:\/\//, '').slice(0, 40);
+    setLinks(prev => [...prev, { label, url }]);
+    setNewLinkLabel('');
+    setNewLinkUrl('');
+  };
+  const removeLink = (i) => setLinks(prev => prev.filter((_, j) => j !== i));
 
   const done = existing ? !!state.completions[existing.id]?.done : false;
   const d = parseDate(date);
@@ -98,6 +136,8 @@ export function PlanDate({ state, setState, go, plannedId }) {
       place: place.trim(),
       notes: notes.trim(),
       icon: icon || '💘',
+      checklist: checklist.filter(c => c.label.trim()).map(c => ({ label: c.label.trim(), done: !!c.done })),
+      links: links.filter(l => l.url?.trim()).map(l => ({ label: (l.label || '').trim(), url: l.url.trim() })),
     };
     setState(prev => {
       const list = prev.plannedDates || [];
@@ -363,6 +403,100 @@ export function PlanDate({ state, setState, go, plannedId }) {
               style={{ ...inputStyle, minHeight: 80, resize: 'none' }}
             />
           </Field>
+        </div>
+      </div>
+
+      <div style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
+        <div style={{ background: theme.card, borderRadius: 22, padding: 16, boxShadow: `0 3px 0 ${theme.peach}` }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+            <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum }}>Prep checklist</div>
+            <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800 }}>
+              {checklist.filter(c => c.done).length}/{checklist.length}
+            </div>
+          </div>
+          {checklist.length > 0 && (
+            <div style={{ background: theme.cream, borderRadius: 14, padding: 4, marginBottom: 10 }}>
+              {checklist.map((c, i) => (
+                <div key={i} style={{
+                  display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px',
+                  borderBottom: i < checklist.length - 1 ? `1px solid ${theme.peach}` : 'none',
+                }}>
+                  <div onClick={() => toggleCheck(i)} style={{
+                    width: 20, height: 20, borderRadius: 10, cursor: 'pointer', flexShrink: 0,
+                    background: c.done ? theme.coral : 'transparent',
+                    border: `2px solid ${c.done ? theme.coral : theme.plumLight}`,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  }}>
+                    {c.done && <svg width="10" height="8" viewBox="0 0 12 9"><path d="M1 4 L4 7 L11 1" stroke="#fff" strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+                  </div>
+                  <input
+                    value={c.label}
+                    onChange={e => setChecklist(prev => prev.map((p, j) => j === i ? { ...p, label: e.target.value } : p))}
+                    style={{
+                      flex: 1, background: 'transparent', border: 'none', outline: 'none',
+                      fontFamily: 'Nunito', fontSize: 13.5, color: theme.plum, fontWeight: 600,
+                      textDecoration: c.done ? 'line-through' : 'none', opacity: c.done ? 0.55 : 1,
+                    }}
+                  />
+                  <div onClick={() => removeCheck(i)} style={{
+                    cursor: 'pointer', color: theme.plumLight, fontSize: 16, fontWeight: 800, padding: '0 4px',
+                  }}>×</div>
+                </div>
+              ))}
+            </div>
+          )}
+          <div style={{ display: 'flex', gap: 6 }}>
+            <input
+              value={newCheck}
+              onChange={e => setNewCheck(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addCheck(); } }}
+              placeholder="Add a prep step…"
+              style={{ ...inputStyle, fontSize: 13 }}
+            />
+            <Btn size="sm" variant="secondary" onClick={addCheck} disabled={!newCheck.trim()}>+ Add</Btn>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
+        <div style={{ background: theme.card, borderRadius: 22, padding: 16, boxShadow: `0 3px 0 ${theme.peach}` }}>
+          <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum, marginBottom: 8 }}>Links</div>
+          {links.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 10 }}>
+              {links.map((l, i) => (
+                <div key={i} style={{
+                  background: theme.cream, borderRadius: 12, padding: '8px 10px',
+                  display: 'flex', gap: 8, alignItems: 'center',
+                }}>
+                  <div style={{ fontSize: 14 }}>🔗</div>
+                  <a href={l.url} target="_blank" rel="noopener noreferrer" style={{
+                    flex: 1, minWidth: 0, fontFamily: 'Nunito', fontSize: 12.5, fontWeight: 800,
+                    color: theme.coralDeep, textDecoration: 'underline', textUnderlineOffset: 2,
+                    overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                  }}>{l.label || l.url}</a>
+                  <div onClick={() => removeLink(i)} style={{
+                    cursor: 'pointer', color: theme.plumLight, fontSize: 16, fontWeight: 800, padding: '0 4px',
+                  }}>×</div>
+                </div>
+              ))}
+            </div>
+          )}
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            <input
+              value={newLinkLabel}
+              onChange={e => setNewLinkLabel(e.target.value)}
+              placeholder="Label (optional)"
+              style={{ ...inputStyle, flex: 1, minWidth: 100, fontSize: 13 }}
+            />
+            <input
+              value={newLinkUrl}
+              onChange={e => setNewLinkUrl(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addLink(); } }}
+              placeholder="https://…"
+              style={{ ...inputStyle, flex: 2, minWidth: 140, fontSize: 13 }}
+            />
+            <Btn size="sm" variant="secondary" onClick={addLink} disabled={!newLinkUrl.trim()}>+ Add</Btn>
+          </div>
         </div>
       </div>
 

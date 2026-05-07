@@ -39,7 +39,7 @@ export const DEFAULT_STATE = {
   bigChecklist: {},      // { scheduleItemId: [bool] } override per big date
   biweeklyChecklist: {}, // { scheduleItemId: [bool] } override per biweekly date
   specialPlans: {},      // { eventId: { ideaId, checklist, notes, locked } }
-  plannedDates: [],      // user-authored dates: { id, title, date, time, place, notes, icon }
+  plannedDates: [],      // user-authored dates: { id, title, date, time, place, notes, icon, checklist?, links? }
   memories: [],
   settings: {
     theme: 'coral', budget: 'relaxed', smallCadence: 'light',
