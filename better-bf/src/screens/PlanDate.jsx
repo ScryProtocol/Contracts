@@ -9,7 +9,7 @@ import { dateKey, addDays, fmtDate, fmtDayShort, parseDate } from '../lib/dates.
 import { generateAIIdeas } from '../lib/ai.js';
 import { DEFAULT_BUDGET } from '../lib/budget.js';
 import {
-  Btn, BackBtn, Field, inputStyle,
+  Btn, BackBtn, Field, inputStyle, pillStyle,
 } from '../components/primitives.jsx';
 
 const EMOJI_PALETTE = ['💘','💐','🌹','🍷','🍽️','🎬','🎶','🚗','🏞️','🌅','🍰','☕','🎁','🛌','🌙','✨'];
@@ -29,6 +29,8 @@ export function PlanDate({ state, setState, go, plannedId }) {
   const [icon, setIcon] = useState(existing?.icon || '💘');
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState(null);
+  const [aiOptions, setAiOptions] = useState([]);
+  const [aiPickedId, setAiPickedId] = useState(null);
 
   const aiSuggest = async () => {
     setAiLoading(true);
@@ -41,8 +43,13 @@ export function PlanDate({ state, setState, go, plannedId }) {
     });
     setAiLoading(false);
     if (error) { setAiError(error); return; }
-    const idea = ideas?.[0];
-    if (!idea) { setAiError('No idea came back — try again.'); return; }
+    if (!ideas || ideas.length === 0) { setAiError('No ideas came back — try again.'); return; }
+    setAiOptions(ideas);
+    setAiPickedId(null);
+  };
+
+  const pickAiOption = (idea) => {
+    setAiPickedId(idea.id);
     setTitle(idea.title);
     setIcon(idea.icon || '✨');
     setNotes(idea.blurb || '');
@@ -146,13 +153,17 @@ export function PlanDate({ state, setState, go, plannedId }) {
             <div style={{ fontSize: 20 }}>{aiLoading ? '⏳' : '🪄'}</div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 15, color: theme.plum, lineHeight: 1.15 }}>
-                {aiLoading ? 'Dreaming up a date…' : 'Suggest a date with AI'}
+                {aiLoading
+                  ? 'Dreaming up 3 dates…'
+                  : aiOptions.length > 0 ? 'Shuffle 3 fresh ideas' : 'Suggest a date with AI'}
               </div>
               <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 600, marginTop: 2 }}>
-                One idea tuned to {state.profile?.partnerName || 'your partner'} — edit before saving
+                {aiOptions.length > 0
+                  ? 'Pick one below — you can still edit before saving'
+                  : `3 ideas tuned to ${state.profile?.partnerName || 'your partner'} — pick one`}
               </div>
             </div>
-            {!aiLoading && <div style={{ color: theme.coralDeep, fontFamily: 'Nunito', fontWeight: 900, fontSize: 16 }}>→</div>}
+            {!aiLoading && <div style={{ color: theme.coralDeep, fontFamily: 'Nunito', fontWeight: 900, fontSize: 16 }}>{aiOptions.length > 0 ? '↻' : '→'}</div>}
           </div>
           {aiError && (
             <div style={{
@@ -160,6 +171,46 @@ export function PlanDate({ state, setState, go, plannedId }) {
               background: '#FCE2DA', color: '#C55',
               fontFamily: 'Nunito', fontSize: 12, fontWeight: 600, lineHeight: 1.4,
             }}>{aiError}</div>
+          )}
+          {aiOptions.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
+              {aiOptions.map(idea => {
+                const active = idea.id === aiPickedId;
+                return (
+                  <div key={idea.id} onClick={() => pickAiOption(idea)} style={{
+                    background: active ? `linear-gradient(135deg, ${theme.peach}, ${theme.rose}55)` : theme.card,
+                    borderRadius: 18, padding: 12, cursor: 'pointer',
+                    boxShadow: active ? `0 3px 0 ${theme.coralDeep}` : `0 2px 0 ${theme.peach}`,
+                    border: active ? `2px solid ${theme.coral}` : '2px solid transparent',
+                    display: 'flex', gap: 10, alignItems: 'flex-start',
+                  }}>
+                    <div style={{
+                      width: 44, height: 44, flexShrink: 0,
+                      background: theme.cream, borderRadius: 13,
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22,
+                    }}>{idea.icon || '✨'}</div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 15.5, color: theme.plum, lineHeight: 1.2 }}>
+                        {idea.title}
+                      </div>
+                      {idea.blurb && (
+                        <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, lineHeight: 1.4, margin: '3px 0 6px' }}>
+                          {idea.blurb}
+                        </div>
+                      )}
+                      <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+                        <div style={{ ...pillStyle, background: theme.card, color: theme.plumLight }}>⏱ {idea.duration}</div>
+                        <div style={{ ...pillStyle, background: theme.card, color: theme.plumLight }}>💰 {idea.cost}</div>
+                        {idea.tags?.slice(0, 2).map(t => (
+                          <div key={t} style={{ ...pillStyle, background: theme.cream, color: theme.coralDeep }}>#{t}</div>
+                        ))}
+                      </div>
+                    </div>
+                    {active && <div style={{ fontSize: 14, color: theme.coralDeep, fontWeight: 900 }}>✓</div>}
+                  </div>
+                );
+              })}
+            </div>
           )}
         </div>
       )}
