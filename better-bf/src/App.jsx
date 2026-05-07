@@ -283,7 +283,7 @@ export default function App() {
   const regenerate = () => {
     setState(prev => ({
       ...prev,
-      schedule: generateSchedule(prev.profile, prev.customIdeas, new Date(), prev.blacklist || [], prev.settings?.budget, prev.settings?.smallCadence, prev.favorites || []),
+      schedule: generateSchedule(prev.profile, prev.customIdeas, new Date(), prev.blacklist || [], prev.settings?.budget, prev.settings?.smallCadence, prev.favorites || [], prev.settings?.dateFreq),
       nextSchedule: null,
     }));
     go('home');
@@ -294,7 +294,7 @@ export default function App() {
       if (!prev.schedule || isScheduleExpired(prev.schedule)) {
         return {
           ...prev,
-          schedule: generateSchedule(prev.profile, prev.customIdeas, new Date(), prev.blacklist || [], prev.settings?.budget, prev.settings?.smallCadence, prev.favorites || []),
+          schedule: generateSchedule(prev.profile, prev.customIdeas, new Date(), prev.blacklist || [], prev.settings?.budget, prev.settings?.smallCadence, prev.favorites || [], prev.settings?.dateFreq),
           nextSchedule: null,
         };
       }
@@ -302,7 +302,7 @@ export default function App() {
       const startDate = getNextScheduleStartDate(prev.schedule);
       return {
         ...prev,
-        nextSchedule: generateSchedule(prev.profile, prev.customIdeas, startDate, prev.blacklist || [], prev.settings?.budget, prev.settings?.smallCadence, prev.favorites || []),
+        nextSchedule: generateSchedule(prev.profile, prev.customIdeas, startDate, prev.blacklist || [], prev.settings?.budget, prev.settings?.smallCadence, prev.favorites || [], prev.settings?.dateFreq),
       };
     });
   };
@@ -314,7 +314,7 @@ export default function App() {
       profile,
       onboarded: true,
       settings: { ...prev.settings, aiEnabled: useAI },
-      schedule: generateSchedule(profile, prev.customIdeas, new Date(), prev.blacklist || [], prev.settings?.budget, prev.settings?.smallCadence, prev.favorites || []),
+      schedule: generateSchedule(profile, prev.customIdeas, new Date(), prev.blacklist || [], prev.settings?.budget, prev.settings?.smallCadence, prev.favorites || [], prev.settings?.dateFreq),
       nextSchedule: null,
     }));
     go(useAI ? 'planAI' : 'home', {}, { replace: true });
@@ -351,12 +351,16 @@ export default function App() {
   const setCadence = (id) => setState(prev => ({
     ...prev, settings: { ...prev.settings, smallCadence: id },
   }));
+  const setDateFreq = (id) => setState(prev => ({
+    ...prev, settings: { ...prev.settings, dateFreq: id },
+  }));
   const setAiEnabled = (on) => setState(prev => ({
     ...prev, settings: { ...prev.settings, aiEnabled: !!on },
   }));
   const currentThemeName = state.settings?.theme || 'coral';
   const currentBudgetId = state.settings?.budget || 'relaxed';
   const currentCadenceId = state.settings?.smallCadence || 'light';
+  const currentDateFreqId = state.settings?.dateFreq || 'big_bw2';
   const currentAiEnabled = state.settings?.aiEnabled !== false;
 
   // ─── Routing ──────────────────────────────────────────────
@@ -366,18 +370,20 @@ export default function App() {
       setTheme={setTheme} currentTheme={currentThemeName}
       setBudget={setBudget} currentBudget={currentBudgetId}
       setCadence={setCadence} currentCadence={currentCadenceId}
+      setDateFreq={setDateFreq} currentDateFreq={currentDateFreqId}
       setAiEnabled={setAiEnabled} currentAiEnabled={currentAiEnabled}/>;
   } else if (screen === 'onboarding_edit') {
     content = <Onboarding initial={state}
       setTheme={setTheme} currentTheme={currentThemeName}
       setBudget={setBudget} currentBudget={currentBudgetId}
       setCadence={setCadence} currentCadence={currentCadenceId}
+      setDateFreq={setDateFreq} currentDateFreq={currentDateFreqId}
       setAiEnabled={setAiEnabled} currentAiEnabled={currentAiEnabled}
       onDone={(profile) => {
         setState(prev => ({
           ...prev, profile,
           settings: { ...prev.settings, aiEnabled: profile.aiEnabled !== false },
-          schedule: generateSchedule(profile, prev.customIdeas, new Date(), prev.blacklist || [], prev.settings?.budget, prev.settings?.smallCadence, prev.favorites || []),
+          schedule: generateSchedule(profile, prev.customIdeas, new Date(), prev.blacklist || [], prev.settings?.budget, prev.settings?.smallCadence, prev.favorites || [], prev.settings?.dateFreq),
           nextSchedule: null,
         }));
         go('profile', {}, { replace: true });

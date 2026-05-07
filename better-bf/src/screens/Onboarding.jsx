@@ -9,6 +9,7 @@ import { DEFAULT_STATE } from '../storage.js';
 import { PRESETS, LOVE_LANGUAGES, getAllOptions, getRenderGroups } from '../data/presets.js';
 import { BUDGETS, DEFAULT_BUDGET } from '../lib/budget.js';
 import { SMALL_CADENCES, DEFAULT_CADENCE } from '../lib/cadence.js';
+import { DATE_FREQUENCIES, DEFAULT_DATE_FREQ } from '../lib/dateFreq.js';
 import { pronouns } from '../lib/pronouns.js';
 import { generateAIProfile } from '../lib/ai.js';
 import {
@@ -16,11 +17,11 @@ import {
   Field, inputStyle, MiniBtn,
 } from '../components/primitives.jsx';
 
-export function Onboarding({ onDone, initial, setTheme, currentTheme, setBudget, currentBudget, setCadence, currentCadence, setAiEnabled, currentAiEnabled }) {
+export function Onboarding({ onDone, initial, setTheme, currentTheme, setBudget, currentBudget, setCadence, currentCadence, setDateFreq, currentDateFreq, setAiEnabled, currentAiEnabled }) {
   const theme = useTheme();
   const [step, setStep] = useState(0);
   const aiOn = currentAiEnabled !== false;
-  const steps = ['welcome', 'partnerkind', 'theme', 'basics', 'bio', 'likes', 'lovelang', 'budget', 'cadence', 'ai', 'ready'];
+  const steps = ['welcome', 'partnerkind', 'theme', 'basics', 'bio', 'likes', 'lovelang', 'budget', 'datefreq', 'cadence', 'ai', 'ready'];
   const [partnerKind, setPartnerKind] = useState(initial?.profile?.partnerKind || 'girlfriend');
   const [partnerName, setPartnerName] = useState(initial?.profile?.partnerName || '');
   const [userName, setUserName] = useState(initial?.profile?.userName || '');
@@ -44,6 +45,7 @@ export function Onboarding({ onDone, initial, setTheme, currentTheme, setBudget,
     stepName === 'likes' ? true :
     stepName === 'lovelang' ? true :
     stepName === 'budget' ? true :
+    stepName === 'datefreq' ? true :
     stepName === 'cadence' ? true : true;
 
   const finish = () => {
@@ -103,6 +105,7 @@ export function Onboarding({ onDone, initial, setTheme, currentTheme, setBudget,
         {stepName === 'likes' && <LikesStep p={p} name={partnerName || p.obj} cats={cats} setCats={setCats}/>}
         {stepName === 'lovelang' && <LoveLangStep p={p} name={partnerName || p.obj} selected={loveLang} setSelected={setLoveLang}/>}
         {stepName === 'budget' && <BudgetStep currentBudget={currentBudget} setBudget={setBudget}/>}
+        {stepName === 'datefreq' && <DateFreqStep currentDateFreq={currentDateFreq} setDateFreq={setDateFreq}/>}
         {stepName === 'cadence' && <CadenceStep currentCadence={currentCadence} setCadence={setCadence}/>}
         {stepName === 'ready' && <ReadyStep p={p} name={partnerName} lovesCount={lovesCount}/>}
       </div>
@@ -658,6 +661,48 @@ function BudgetStep({ currentBudget, setBudget }) {
       </div>
       <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, lineHeight: 1.4, marginTop: 12 }}>
         💡 Ideas with unclear cost ("Varies", "Gift") are never filtered — you'll always see those.
+      </div>
+    </div>
+  );
+}
+
+function DateFreqStep({ currentDateFreq, setDateFreq }) {
+  const theme = useTheme();
+  const active = currentDateFreq || DEFAULT_DATE_FREQ;
+  return (
+    <div style={{ padding: '8px 28px' }}>
+      <h2 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 28, color: theme.plum, margin: '4px 0 4px', lineHeight: 1.15 }}>
+        How many <span style={{ fontStyle: 'italic', color: theme.coral }}>dates per month</span>?
+      </h2>
+      <p style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plumLight, margin: '0 0 16px', lineHeight: 1.4 }}>
+        Big date is always on. Pick how many biweekly dates you want layered in. You can change this later.
+      </p>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {DATE_FREQUENCIES.map(f => {
+          const on = active === f.id;
+          return (
+            <div key={f.id} onClick={() => setDateFreq && setDateFreq(f.id)} style={{
+              borderRadius: 18, padding: '12px 14px', cursor: 'pointer',
+              background: theme.card,
+              border: on ? `2.5px solid ${theme.coral}` : '2.5px solid transparent',
+              boxShadow: on ? `0 4px 0 ${theme.coralDeep}44` : `0 2px 0 ${theme.peach}`,
+              transition: 'all 0.2s',
+              display: 'flex', alignItems: 'center', gap: 12,
+              opacity: on ? 1 : 0.75,
+            }}>
+              <div style={{ fontSize: 26 }}>{f.emoji}</div>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum, lineHeight: 1.1 }}>
+                  {f.label}
+                </div>
+                <div style={{ fontFamily: 'Nunito', fontSize: 11.5, color: theme.plumLight, fontWeight: 600, marginTop: 2 }}>
+                  {f.blurb}
+                </div>
+              </div>
+              {on && <div style={{ color: theme.coral, fontSize: 18, fontWeight: 900 }}>✓</div>}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

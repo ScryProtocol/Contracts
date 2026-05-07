@@ -43,6 +43,7 @@ export const DEFAULT_STATE = {
   memories: [],
   settings: {
     theme: 'coral', budget: 'relaxed', smallCadence: 'light',
+    dateFreq: 'big_bw2',
     aiEnabled: true,
     notifications: {
       today: true, prep: true, sunday: true,

@@ -15,6 +15,7 @@ import {
 } from '../lib/schedule.js';
 import { BUDGETS, DEFAULT_BUDGET } from '../lib/budget.js';
 import { SMALL_CADENCES, DEFAULT_CADENCE } from '../lib/cadence.js';
+import { DATE_FREQUENCIES, DEFAULT_DATE_FREQ } from '../lib/dateFreq.js';
 import { pronouns } from '../lib/pronouns.js';
 import { fmtDate } from '../lib/dates.js';
 import { Btn, BackBtn, inputStyle } from '../components/primitives.jsx';
@@ -164,6 +165,42 @@ export function Settings({ state, setState, go, regenerate, queueNextSeedPlan })
           </div>
           <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, lineHeight: 1.4, marginTop: 10 }}>
             💡 Takes effect when you replan. Ideas with unclear cost ("Varies", "Gift") are never filtered.
+          </div>
+        </div>
+      </div>
+
+      {/* Dates per month */}
+      <div style={{ padding: '14px 18px 0' }}>
+        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
+          <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 4 }}>
+            Dates per month
+          </div>
+          <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, lineHeight: 1.4, marginBottom: 10 }}>
+            Big date is always planned. Pick how many biweekly dates you want on top.
+          </div>
+          <div style={{ display: 'flex', gap: 6 }}>
+            {DATE_FREQUENCIES.map(f => {
+              const active = (state.settings?.dateFreq || DEFAULT_DATE_FREQ) === f.id;
+              return (
+                <div key={f.id} onClick={() => setState(prev => ({ ...prev, settings: { ...prev.settings, dateFreq: f.id } }))} style={{
+                  flex: 1, borderRadius: 14, padding: '10px 8px', cursor: 'pointer',
+                  textAlign: 'center',
+                  background: active ? `${theme.coral}14` : theme.cream,
+                  border: active ? `2px solid ${theme.coral}` : '2px solid transparent',
+                }}>
+                  <div style={{ fontSize: 20, marginBottom: 2 }}>{f.emoji}</div>
+                  <div style={{ fontFamily: 'Nunito', fontSize: 13, fontWeight: 800, color: theme.plum, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                    {f.label}{active && <span style={{ color: theme.coral }}>✓</span>}
+                  </div>
+                  <div style={{ fontFamily: 'Nunito', fontSize: 10, color: theme.plumLight, fontWeight: 600, marginTop: 2 }}>
+                    {f.blurb}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, lineHeight: 1.4, marginTop: 10 }}>
+            💡 Takes effect when you replan.
           </div>
         </div>
       </div>

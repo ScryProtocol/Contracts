@@ -15,6 +15,7 @@ import { LIKE_GESTURES, LIKE_DATES } from '../data/likeGestures.js';
 import { SPECIAL_IDEAS } from '../data/specialIdeas.js';
 import { rankIdeas } from './scoring.js';
 import { getCadence } from './cadence.js';
+import { getDateFreq } from './dateFreq.js';
 import { pronouns } from './pronouns.js';
 import { MS_DAY, dateKey, addDays, monthKey, startOfWeek, parseDate } from './dates.js';
 
@@ -72,7 +73,7 @@ export function getNextScheduleStartDate(schedule, from = new Date()) {
   return addDays(last, 1);
 }
 
-export function generateSchedule(profile, customIdeas, startDate = new Date(), blacklist = [], budget = 'unlimited', smallCadence = 'light', favorites = []) {
+export function generateSchedule(profile, customIdeas, startDate = new Date(), blacklist = [], budget = 'unlimited', smallCadence = 'light', favorites = [], dateFreq = 'big_bw2') {
   const base = ideasFor(profile?.partnerKind);
   const pool = {
     big:      [...base.big,      ...(customIdeas?.big || [])],
@@ -102,13 +103,14 @@ export function generateSchedule(profile, customIdeas, startDate = new Date(), b
     checklist: defaultChecklist(bigPick, profile),
   } : null;
 
-  // Biweekly: 2 Fridays (~1 week and ~3 weeks out)
+  // Biweekly: up to 2 Fridays (~1 week and ~3 weeks out), driven by dateFreq
   const biweekly = [];
+  const bwCount = getDateFreq(dateFreq).biweekly;
   const daysUntilFri = (5 - today.getDay() + 7) % 7 || 7;
   const fri1 = addDays(today, daysUntilFri);
   const fri2 = addDays(fri1, 14);
   const used = new Set([big?.ideaId].filter(Boolean));
-  for (const fri of [fri1, fri2]) {
+  for (const fri of [fri1, fri2].slice(0, bwCount)) {
     const pick = pickScoredRandom(ranked.biweekly, used);
     if (!pick) break;
     used.add(pick.id);
@@ -255,7 +257,7 @@ export function defaultChecklist(idea, profile = null) {
 // planner). Unlike generateSchedule, there's no ranking — the caller picked
 // the exact big/biweekly/small ideas and we just place them on the calendar
 // using the same anchoring rules.
-export function buildScheduleFromPicks({ bigIdea, biweeklyIdeas, smallIdeas, smallCadence = 'light', startDate = new Date(), profile = null }) {
+export function buildScheduleFromPicks({ bigIdea, biweeklyIdeas, smallIdeas, smallCadence = 'light', dateFreq = 'big_bw2', startDate = new Date(), profile = null }) {
   const mk = monthKey(startDate);
   const today = new Date(startDate); today.setHours(0, 0, 0, 0);
 
@@ -272,11 +274,12 @@ export function buildScheduleFromPicks({ bigIdea, biweeklyIdeas, smallIdeas, sma
   } : null;
 
   const biweekly = [];
+  const bwCount = getDateFreq(dateFreq).biweekly;
   const daysUntilFri = (5 - today.getDay() + 7) % 7 || 7;
   const fri1 = addDays(today, daysUntilFri);
   const fri2 = addDays(fri1, 14);
   const friDates = [fri1, fri2];
-  biweeklyIdeas.slice(0, 2).forEach((idea, i) => {
+  biweeklyIdeas.slice(0, bwCount).forEach((idea, i) => {
     if (!idea) return;
     biweekly.push({
       id: `bw_${friDates[i].getTime()}`,

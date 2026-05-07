@@ -18,6 +18,7 @@ import { getUpcomingSpecials, specialLabel, specialPrepChecklist } from '../lib/
 import { pronouns } from '../lib/pronouns.js';
 import { DEFAULT_BUDGET } from '../lib/budget.js';
 import { DEFAULT_CADENCE } from '../lib/cadence.js';
+import { DEFAULT_DATE_FREQ, getDateFreq } from '../lib/dateFreq.js';
 import { fmtDate, fmtDayShort } from '../lib/dates.js';
 import {
   Sparkle, Btn, BackBtn, pillStyle,
@@ -30,6 +31,8 @@ export function PlanAI({ state, setState, go, queueNext = false }) {
 
   const budget = state.settings?.budget || DEFAULT_BUDGET;
   const smallCadence = state.settings?.smallCadence || DEFAULT_CADENCE;
+  const dateFreq = state.settings?.dateFreq || DEFAULT_DATE_FREQ;
+  const bwCount = getDateFreq(dateFreq).biweekly;
   const city = (profile?.city || '').trim();
   const specials = getUpcomingSpecials(profile, planStartDate).filter(e => e.daysUntil >= 0 && e.daysUntil <= 30);
 
@@ -79,8 +82,9 @@ export function PlanAI({ state, setState, go, queueNext = false }) {
   const p = pronouns(profile);
   const partnerName = profile?.partnerName || p.obj;
 
-  // Required picks: big + 2 biweekly slots + one per special
-  const requiredKeys = ['big', 'biweekly0', 'biweekly1', ...specials.map(s => `special_${s.id}`)];
+  // Required picks: big + bwCount biweekly slots + one per special
+  const biweeklyKeys = ['biweekly0', 'biweekly1'].slice(0, bwCount);
+  const requiredKeys = ['big', ...biweeklyKeys, ...specials.map(s => `special_${s.id}`)];
   const isPickComplete = (pick) => {
     if (!pick?.idea) return false;
     const spots = Array.isArray(pick.idea.spots) ? pick.idea.spots : [];
@@ -113,7 +117,7 @@ export function PlanAI({ state, setState, go, queueNext = false }) {
     setStatus('saving');
 
     const bigIdea = ideaWithSpot(picks.big);
-    const biweeklyIdeas = [ideaWithSpot(picks.biweekly0), ideaWithSpot(picks.biweekly1)];
+    const biweeklyIdeas = biweeklyKeys.map(k => ideaWithSpot(picks[k])).filter(Boolean);
     const smallIdeas = plan.small;
 
     // Persist chosen + small ideas as customs, then rebuild the schedule
@@ -124,7 +128,7 @@ export function PlanAI({ state, setState, go, queueNext = false }) {
       const customSm = [...(prev.customIdeas?.small || []), ...smallIdeas];
 
       const schedule = buildScheduleFromPicks({
-        bigIdea, biweeklyIdeas, smallIdeas, smallCadence,
+        bigIdea, biweeklyIdeas, smallIdeas, smallCadence, dateFreq,
         startDate: planStartDate,
         profile,
       });
@@ -203,15 +207,19 @@ export function PlanAI({ state, setState, go, queueNext = false }) {
             onSelectIdea={(idea) => selectIdea('big', idea)}
             onSelectSpot={(spot) => selectSpot('big', spot)}/>
 
-          <SlotPicker theme={theme} label="First biweekly · ~1 week out" emoji="💖"
-            options={plan.biweekly} pick={picks.biweekly0} city={city}
-            onSelectIdea={(idea) => selectIdea('biweekly0', idea)}
-            onSelectSpot={(spot) => selectSpot('biweekly0', spot)}/>
+          {bwCount >= 1 && (
+            <SlotPicker theme={theme} label="First biweekly · ~1 week out" emoji="💖"
+              options={plan.biweekly} pick={picks.biweekly0} city={city}
+              onSelectIdea={(idea) => selectIdea('biweekly0', idea)}
+              onSelectSpot={(spot) => selectSpot('biweekly0', spot)}/>
+          )}
 
-          <SlotPicker theme={theme} label="Second biweekly · ~3 weeks out" emoji="💫"
-            options={plan.biweekly} pick={picks.biweekly1} city={city}
-            onSelectIdea={(idea) => selectIdea('biweekly1', idea)}
-            onSelectSpot={(spot) => selectSpot('biweekly1', spot)}/>
+          {bwCount >= 2 && (
+            <SlotPicker theme={theme} label="Second biweekly · ~3 weeks out" emoji="💫"
+              options={plan.biweekly} pick={picks.biweekly1} city={city}
+              onSelectIdea={(idea) => selectIdea('biweekly1', idea)}
+              onSelectSpot={(spot) => selectSpot('biweekly1', spot)}/>
+          )}
 
           {specials.map(s => {
             const opts = plan.specials?.[s.id] || [];
