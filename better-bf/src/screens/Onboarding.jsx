@@ -71,7 +71,7 @@ export function Onboarding({ onDone, initial, setTheme, currentTheme, setBudget,
     setStep(s => Math.min(s + 1, steps.length - 1));
   };
   const nextLabel =
-    stepName === 'ready' ? (aiOn ? 'Generate plan ✨' : "Let's go 💘") :
+    stepName === 'ready' ? (initial?.partnerName ? 'Generate plan ✨' : "Let's go 💘") :
     stepName === 'welcome' ? 'Start' : 'Continue';
 
   return (

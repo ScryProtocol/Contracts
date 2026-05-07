@@ -37,7 +37,7 @@ export function scoreIdea(idea, profile, favorites = []) {
   score += matchCount(idea.tags, loves) * 3;
   score += matchCount(idea.tags, likes) * 1;
   score -= matchCount(idea.tags, dislikes) * 5;
-  score += matchCount(idea.tags, ll) * 2;
+  //score += matchCount(idea.tags, ll) * 2;
   if (favorites.includes(idea.id)) score += 20;
   return score;
 }

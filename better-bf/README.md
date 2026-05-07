@@ -75,6 +75,25 @@ VITE_API_BASE_URL="https://your-api.example.com" npm run mobile:sync
 
 Keep `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` server-side only. Set `CORS_ORIGIN` on the deployed server to allow the native origins, for example `capacitor://localhost,https://localhost`.
 
+## React Native app
+
+A React Native/Expo version lives in `native/`. It shares the existing planner, scoring, theme, idea, budget, cadence, and streak logic from `src/`, with its own native UI and AsyncStorage persistence.
+
+```bash
+npm run native:start      # Expo dev tools
+npm run native:web        # run the Expo web target
+npm run native:android    # build/run on Android
+npm run native:ios        # build/run on iOS
+npm run native:export:web # compile-check/export the web target
+```
+
+Install native dependencies from the native app folder if needed:
+
+```bash
+cd native
+npm install
+```
+
 ## Running with the backend proxy
 
 This repo now includes a simple backend proxy at `server.js`.

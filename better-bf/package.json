@@ -16,7 +16,12 @@
     "android:debug": "npm run build && cap sync android && cd android && ./gradlew assembleDebug",
     "android:release": "npm run build && cap sync android && cd android && ./gradlew bundleRelease",
     "ios": "npm run build && cap sync ios && cap open ios",
-    "ios:build": "npm run build && cap sync ios && xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release -destination generic/platform=iOS build"
+    "ios:build": "npm run build && cap sync ios && xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release -destination generic/platform=iOS build",
+    "native:start": "npm --prefix native start",
+    "native:android": "npm --prefix native run android",
+    "native:ios": "npm --prefix native run ios",
+    "native:web": "npm --prefix native run web",
+    "native:export:web": "npm --prefix native run export:web"
   },
   "dependencies": {
     "@ai-sdk/openai": "^3.0.58",
