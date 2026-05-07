@@ -153,12 +153,12 @@ function mergeGeneratedCategories(current, generated = {}) {
   return merged;
 }
 
-function mergeLoveLanguages(existing, generated = []) {
-  const next = new Set(existing || []);
-  for (const raw of generated || []) {
-    if (next.size >= 2) break;
-    const item = String(raw || '').trim();
-    if (item) next.add(item);
+  function mergeLoveLanguages(existing, generated = []) {
+    const next = new Set(existing || []);
+    for (const raw of generated || []) {
+      if (next.size >= 2) break;
+      const item = String(raw || '').trim();
+      if (item) next.add(item);
   }
   return next;
 }
