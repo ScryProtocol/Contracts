@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { useTheme } from '../theme.js';
 import { dateKey, addDays, fmtDate, fmtDayShort, parseDate } from '../lib/dates.js';
 import { generateAIIdeas } from '../lib/ai.js';
+import { spotMapsUrl } from '../lib/spots.js';
 import { DEFAULT_BUDGET } from '../lib/budget.js';
 import {
   Btn, BackBtn, Field, inputStyle, pillStyle,
@@ -31,6 +32,10 @@ export function PlanDate({ state, setState, go, plannedId }) {
   const [aiError, setAiError] = useState(null);
   const [aiOptions, setAiOptions] = useState([]);
   const [aiPickedId, setAiPickedId] = useState(null);
+  const [aiPickedSpot, setAiPickedSpot] = useState(null);
+  const [wish, setWish] = useState('');
+
+  const city = (state.profile?.city || '').trim();
 
   const aiSuggest = async () => {
     setAiLoading(true);
@@ -40,12 +45,14 @@ export function PlanDate({ state, setState, go, plannedId }) {
       profile: state.profile,
       scope: 'biweekly',
       budget: state.settings?.budget || DEFAULT_BUDGET,
+      wish: wish.trim(),
     });
     setAiLoading(false);
     if (error) { setAiError(error); return; }
     if (!ideas || ideas.length === 0) { setAiError('No ideas came back — try again.'); return; }
     setAiOptions(ideas);
     setAiPickedId(null);
+    setAiPickedSpot(null);
   };
 
   const pickAiOption = (idea) => {
@@ -53,6 +60,22 @@ export function PlanDate({ state, setState, go, plannedId }) {
     setTitle(idea.title);
     setIcon(idea.icon || '✨');
     setNotes(idea.blurb || '');
+    const firstSpot = Array.isArray(idea.spots) && idea.spots[0] ? idea.spots[0] : null;
+    setAiPickedSpot(firstSpot);
+    if (firstSpot) {
+      const loc = [firstSpot.name, firstSpot.neighborhood].filter(Boolean).join(' · ');
+      setPlace(loc);
+    }
+  };
+
+  const pickAiSpot = (idea, spot) => {
+    setAiPickedId(idea.id);
+    setAiPickedSpot(spot);
+    setTitle(idea.title);
+    setIcon(idea.icon || '✨');
+    setNotes(idea.blurb || '');
+    const loc = [spot.name, spot.neighborhood].filter(Boolean).join(' · ');
+    setPlace(loc);
   };
 
   const done = existing ? !!state.completions[existing.id]?.done : false;
@@ -144,26 +167,42 @@ export function PlanDate({ state, setState, go, plannedId }) {
 
       {aiEnabled && !isEdit && (
         <div style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
-          <div onClick={aiLoading ? undefined : aiSuggest} style={{
+          <div style={{
             background: `linear-gradient(135deg, ${theme.lavender || theme.rose}, ${theme.rose})`,
-            borderRadius: 16, padding: '11px 13px', cursor: aiLoading ? 'default' : 'pointer',
-            display: 'flex', alignItems: 'center', gap: 10, color: theme.plum,
-            boxShadow: `0 3px 0 ${theme.peach}`, opacity: aiLoading ? 0.75 : 1,
+            borderRadius: 16, padding: '11px 13px',
+            color: theme.plum, boxShadow: `0 3px 0 ${theme.peach}`,
           }}>
-            <div style={{ fontSize: 20 }}>{aiLoading ? '⏳' : '🪄'}</div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 15, color: theme.plum, lineHeight: 1.15 }}>
-                {aiLoading
-                  ? 'Dreaming up 3 dates…'
-                  : aiOptions.length > 0 ? 'Shuffle 3 fresh ideas' : 'Suggest a date with AI'}
+            <div onClick={aiLoading ? undefined : aiSuggest} style={{
+              cursor: aiLoading ? 'default' : 'pointer',
+              display: 'flex', alignItems: 'center', gap: 10, opacity: aiLoading ? 0.75 : 1,
+            }}>
+              <div style={{ fontSize: 20 }}>{aiLoading ? '⏳' : '🪄'}</div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 15, color: theme.plum, lineHeight: 1.15 }}>
+                  {aiLoading
+                    ? 'Dreaming up 3 dates…'
+                    : aiOptions.length > 0 ? 'Shuffle 3 fresh ideas' : 'Suggest a date with AI'}
+                </div>
+                <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 600, marginTop: 2 }}>
+                  {aiOptions.length > 0
+                    ? 'Pick one below — spot auto-fills the place'
+                    : city
+                      ? `3 ideas in ${city} tuned to ${state.profile?.partnerName || 'your partner'}`
+                      : `3 ideas tuned to ${state.profile?.partnerName || 'your partner'} — set a city in Settings for real venues`}
+                </div>
               </div>
-              <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 600, marginTop: 2 }}>
-                {aiOptions.length > 0
-                  ? 'Pick one below — you can still edit before saving'
-                  : `3 ideas tuned to ${state.profile?.partnerName || 'your partner'} — pick one`}
-              </div>
+              {!aiLoading && <div style={{ color: theme.coralDeep, fontFamily: 'Nunito', fontWeight: 900, fontSize: 16 }}>{aiOptions.length > 0 ? '↻' : '→'}</div>}
             </div>
-            {!aiLoading && <div style={{ color: theme.coralDeep, fontFamily: 'Nunito', fontWeight: 900, fontSize: 16 }}>{aiOptions.length > 0 ? '↻' : '→'}</div>}
+            <input
+              value={wish}
+              onChange={e => setWish(e.target.value)}
+              placeholder="What do you want? (optional — e.g. cozy bookshop, sushi, hike)"
+              style={{
+                ...inputStyle, marginTop: 10, fontSize: 13,
+                background: 'rgba(255,255,255,0.75)', padding: '10px 12px',
+              }}
+              onKeyDown={(e) => { if (e.key === 'Enter' && !aiLoading) { e.preventDefault(); aiSuggest(); } }}
+            />
           </div>
           {aiError && (
             <div style={{
@@ -176,6 +215,7 @@ export function PlanDate({ state, setState, go, plannedId }) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
               {aiOptions.map(idea => {
                 const active = idea.id === aiPickedId;
+                const spots = Array.isArray(idea.spots) ? idea.spots : [];
                 return (
                   <div key={idea.id} onClick={() => pickAiOption(idea)} style={{
                     background: active ? `linear-gradient(135deg, ${theme.peach}, ${theme.rose}55)` : theme.card,
@@ -205,6 +245,64 @@ export function PlanDate({ state, setState, go, plannedId }) {
                           <div key={t} style={{ ...pillStyle, background: theme.cream, color: theme.coralDeep }}>#{t}</div>
                         ))}
                       </div>
+                      {active && spots.length > 0 && (
+                        <div style={{ marginTop: 10 }} onClick={e => e.stopPropagation()}>
+                          <div style={{ fontFamily: 'Nunito', fontSize: 10, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 6 }}>
+                            📍 Pick a spot · {spots.length}
+                          </div>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                            {spots.map((s, i) => {
+                              const on = aiPickedSpot?.name === s.name;
+                              const mapsUrl = spotMapsUrl(s, city);
+                              return (
+                                <div key={`${s.name}_${i}`} onClick={() => pickAiSpot(idea, s)} style={{
+                                  background: on ? theme.coral : 'rgba(255,255,255,0.65)',
+                                  color: on ? '#fff' : theme.plum,
+                                  borderRadius: 12, padding: '8px 10px', cursor: 'pointer',
+                                  border: on ? `2px solid ${theme.coralDeep}` : '2px solid transparent',
+                                  display: 'flex', gap: 8, alignItems: 'flex-start',
+                                }}>
+                                  <div style={{ fontSize: 14, lineHeight: 1.1, marginTop: 1 }}>{on ? '📌' : '📍'}</div>
+                                  <div style={{ flex: 1, minWidth: 0 }}>
+                                    <div style={{ fontFamily: 'Nunito', fontSize: 12.5, fontWeight: 800, lineHeight: 1.2 }}>
+                                      {s.name}
+                                      {s.neighborhood && (
+                                        <span style={{ fontWeight: 600, opacity: on ? 0.85 : 0.7 }}> · {s.neighborhood}</span>
+                                      )}
+                                    </div>
+                                    {s.why && (
+                                      <div style={{ fontFamily: 'Nunito', fontSize: 11, fontWeight: 600, lineHeight: 1.35, marginTop: 2, opacity: on ? 0.92 : 0.78 }}>
+                                        {s.why}
+                                      </div>
+                                    )}
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 4 }}>
+                                      {s.url && (
+                                        <a href={s.url} target="_blank" rel="noopener noreferrer"
+                                          onClick={e => e.stopPropagation()}
+                                          style={{
+                                            fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800,
+                                            color: on ? '#fff' : theme.coralDeep,
+                                            textDecoration: 'underline', textUnderlineOffset: 2,
+                                          }}>Open site ↗</a>
+                                      )}
+                                      {mapsUrl && (
+                                        <a href={mapsUrl} target="_blank" rel="noopener noreferrer"
+                                          onClick={e => e.stopPropagation()}
+                                          style={{
+                                            fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800,
+                                            color: on ? '#fff' : theme.coralDeep,
+                                            textDecoration: 'underline', textUnderlineOffset: 2,
+                                          }}>Open in Maps ↗</a>
+                                      )}
+                                    </div>
+                                  </div>
+                                  {on && <div style={{ fontSize: 12, fontWeight: 900 }}>✓</div>}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
                     </div>
                     {active && <div style={{ fontSize: 14, color: theme.coralDeep, fontWeight: 900 }}>✓</div>}
                   </div>

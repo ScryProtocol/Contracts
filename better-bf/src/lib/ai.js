@@ -318,7 +318,7 @@ async function requestAIText({ prompt, maxTokens, provider, model, webSearch, st
 }
 
 // Build the prompt. We keep it tight and ask for JSON-only output.
-function buildPrompt({ bio, profile, scope, budget }) {
+function buildPrompt({ bio, profile, scope, budget, wish, city }) {
   const { loves, likes, dislikes } = flattenProfile(profile);
   const ll = profile?.loveLanguages || [];
   const p = pronouns(profile);
@@ -327,6 +327,14 @@ function buildPrompt({ bio, profile, scope, budget }) {
   const scopeHint = scope === 'big'      ? 'big date — monthly highlight, 3-5 hours'
                   : scope === 'biweekly' ? 'biweekly date — ~2-3 hours'
                   :                        'small gesture — 5-30 minutes';
+
+  const wishLine = wish && wish.trim()
+    ? `User's wish for THIS date (lean hard into it): ${wish.trim()}`
+    : '';
+
+  const spotsRule = city
+    ? `- spots: USE THE web_search TOOL to find 3 REAL, currently-operating venues in ${city} that genuinely fit this idea AND match ${p.poss} taste. Search queries should combine the idea + ${city} + a relevant detail. Each spot: { "name": "Exact business name from search", "neighborhood": "specific neighborhood in ${city}", "url": "the venue's actual website or a high-quality listing URL (Yelp, Eater, official site) from web_search results — never invent", "why": "1 short sentence why this real place fits THIS idea + ${p.poss} taste" }. Vary vibe across the 3. If the idea is stay-at-home or roaming-everywhere, return "spots": []. DO NOT fabricate venue names or URLs.`
+    : `- spots: ONLY when the idea naturally happens at an outside venue, return up to 3 venue archetypes — name a TYPE of place (e.g. "natural-wine bar with patio"). Each spot: { "name": "Type of place", "neighborhood": "vibe/area cue", "url": "", "why": "1 short sentence why it fits" }. Otherwise "spots": [].`;
 
   return `You are helping someone plan thoughtful dates and gestures for their ${p.partner}, ${partnerName}. Based on this bio and profile, suggest 3 fresh, specific ${scopeHint} ideas. Ground each one in details from the bio, likes, dislikes — avoid generic suggestions.
 
@@ -339,33 +347,63 @@ ${p.subjCap} dislikes: ${dislikes.join(', ') || '(none listed)'}
 Love languages: ${ll.join(', ') || '(none listed)'}
 
 Scope: ${scopeHint}
+City: ${city || '(not set — suggest venue archetypes instead of named places)'}
 Budget: ${budget} (tight ≈ frugal, moderate ≈ normal spending, relaxed ≈ comfortable, unlimited ≈ no cap)
+${wishLine}
 
-Return ONLY valid JSON in this exact shape, no markdown, no backticks, no preamble for all ideas even gestures:
+Return ONLY valid JSON in this exact shape, no markdown, no backticks, no preamble:
 [
-  {"title": "short title", "icon": "🌹", "blurb": "1-2 sentence description with a specific detail from the bio", "duration": "e.g. 3h", "cost": "e.g. $60-80", "tags": ["lowercase", "matching", "keywords"]},
+  {"title": "short title", "icon": "🌹", "blurb": "1-2 sentence description with a specific detail from the bio", "duration": "e.g. 3h", "cost": "e.g. $60-80", "tags": ["lowercase", "matching", "keywords"], "spots": [{"name": "...", "neighborhood": "...", "url": "https://...", "why": "..."}]},
   ...
 ]
 
 Rules:
-- 3-5 ideas, always
+- 3 ideas, always
 - Each idea must reference something specific from the bio or likes if possible
+${wish && wish.trim() ? `- Honor the user's wish above first; the bio shapes HOW, not WHAT` : ''}
 - Tags should match ${p.poss} stated loves/likes where possible, plus 1-2 from the bio
 - Cost format: "$40", "$40-80", or "Free"
 - Icon: single emoji, fits the idea
-- Avoid anything in ${p.poss} dislikes list`;
+- Avoid anything in ${p.poss} dislikes list
+${spotsRule}
+- After any web_search calls, your FINAL message must be the JSON array only — no commentary, no markdown fences.`;
+}
+
+// Extract the outermost [...] JSON array, tolerating preamble/code-fence noise
+// the way extractJsonObject does for plan responses.
+function extractJsonArray(raw) {
+  if (!raw) return '';
+  const stripped = raw.replace(/```json\s*/gi, '').replace(/```/g, '');
+  const start = stripped.indexOf('[');
+  if (start < 0) return '';
+  let depth = 0;
+  let inString = false;
+  let escape = false;
+  for (let i = start; i < stripped.length; i++) {
+    const ch = stripped[i];
+    if (escape) { escape = false; continue; }
+    if (ch === '\\') { escape = true; continue; }
+    if (ch === '"') { inString = !inString; continue; }
+    if (inString) continue;
+    if (ch === '[') depth++;
+    else if (ch === ']') {
+      depth--;
+      if (depth === 0) return stripped.slice(start, i + 1);
+    }
+  }
+  return '';
 }
 
 // Strip potential ```json fences and whitespace, then JSON.parse. Returns null on failure.
 function safeParseIdeas(raw) {
   if (!raw) return null;
-  const cleaned = raw
+  const candidate = extractJsonArray(raw) || raw
     .replace(/^```json\s*/i, '')
     .replace(/^```\s*/i, '')
     .replace(/```$/i, '')
     .trim();
   try {
-    const parsed = JSON.parse(cleaned);
+    const parsed = JSON.parse(candidate);
     if (!Array.isArray(parsed)) return null;
     return parsed.filter(x => x && typeof x.title === 'string');
   } catch {
@@ -374,16 +412,24 @@ function safeParseIdeas(raw) {
 }
 
 // Main entry point. Returns { ideas: [...] } or { error: '...' }.
-export async function generateAIIdeas({ bio, profile, scope, budget, provider, model, fetchFn }) {
+export async function generateAIIdeas({ bio, profile, scope, budget, wish, provider, model, fetchFn }) {
   try {
     const selectedProvider = normalizeAIProvider(provider || getDefaultAIProvider());
+    const city = String(profile?.city || '').trim();
+    const useWebSearch = !!city;
+    const webSearch = useWebSearch
+      ? (selectedProvider === 'openai'
+          ? { maxUses: 3, searchContextSize: 'low' }
+          : { maxUses: 4 })
+      : undefined;
     const { text, error } = await requestAIText({
-      prompt: buildPrompt({ bio, profile, scope, budget }),
-      maxTokens: 1000,
+      prompt: buildPrompt({ bio, profile, scope, budget, wish, city }),
+      maxTokens: useWebSearch ? 6000 : 1500,
       provider: selectedProvider,
       model,
+      webSearch,
       stream: selectedProvider === 'openai',
-      jsonOutput: selectedProvider === 'openai' ? 'ideas' : false,
+      jsonOutput: selectedProvider === 'openai' && !useWebSearch ? 'ideas' : false,
       fetchFn,
     });
     if (error) {
@@ -396,17 +442,33 @@ export async function generateAIIdeas({ bio, profile, scope, budget, provider, m
     }
 
     // Stamp each idea with an id, custom flag, and an aiGenerated marker.
-    const stamped = ideas.map((i, idx) => ({
-      id: `ai_${scope}_${Date.now()}_${idx}`,
-      title: i.title,
-      icon: i.icon || '✨',
-      blurb: i.blurb || '',
-      duration: i.duration || (scope === 'big' ? '3h' : scope === 'biweekly' ? '2h' : '15 min'),
-      cost: i.cost || 'Varies',
-      tags: Array.isArray(i.tags) ? i.tags.map(t => String(t).toLowerCase()) : [],
-      custom: true,
-      aiGenerated: true,
-    }));
+    const stamped = ideas.map((i, idx) => {
+      const spots = Array.isArray(i.spots)
+        ? i.spots
+            .map(s => s && typeof s === 'object'
+              ? {
+                  name: String(s.name || '').trim(),
+                  neighborhood: String(s.neighborhood || '').trim(),
+                  url: sanitizeSpotUrl(s.url),
+                  why: String(s.why || '').trim(),
+                }
+              : null)
+            .filter(s => s && s.name)
+            .slice(0, 3)
+        : [];
+      return {
+        id: `ai_${scope}_${Date.now()}_${idx}`,
+        title: i.title,
+        icon: i.icon || '✨',
+        blurb: i.blurb || '',
+        duration: i.duration || (scope === 'big' ? '3h' : scope === 'biweekly' ? '2h' : '15 min'),
+        cost: i.cost || 'Varies',
+        tags: Array.isArray(i.tags) ? i.tags.map(t => String(t).toLowerCase()) : [],
+        ...(spots.length > 0 ? { spots } : {}),
+        custom: true,
+        aiGenerated: true,
+      };
+    });
 
     return { ideas: stamped };
   } catch (err) {
