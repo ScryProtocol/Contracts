@@ -13,16 +13,15 @@ export const THEMES = {
   plum:   { primary: '#8B5AA8', primaryDeep: '#6E4088', rose: '#E6CFE9', peach: '#EFE0F0', cream: '#F8F3F8', butter: '#FFCF91', sand: '#E8DDEC' },
   sunset: { primary: '#FF6B6B', primaryDeep: '#E04B4B', rose: '#FFC08A', peach: '#FFDDB0', cream: '#FFF5E8', butter: '#FFD66A', sand: '#F8E4D0' },
   dark: {
-    // Fucky neon: hot magenta + electric cyan + acid lime over inky violet.
-    primary: '#FF2E97', primaryDeep: '#C71585',
-    rose: '#00F5FF', peach: '#1A0B2E', cream: '#08070F', butter: '#D4FF00', sand: '#2B0F3D',
+    primary: '#5e9cc5', primaryDeep: '#4f8aa5',
+    rose: '#00767a', peach: '#272a2b', cream: '#0d0d10', butter: '#74a0c9', sand: '#26232A',
     // BASE overrides for dark mode
-    plum: '#F8E8FF', plumLight: '#9D7BB8', ink: '#FFFFFF',
-    card: '#160B22', cardElevated: '#1F0F33',
-    blush: '#FF2E97', sage: '#00F5FF', mint: '#7CFC00', lavender: '#B026FF',
+    plum: '#F0ECE8', plumLight: '#8A8580', ink: '#000000',
+    card: '#1a1a20', cardElevated: '#1C1B22',
+    blush: '#5e81a8', sage: '#00afa7', mint: '#4A6B52', lavender: '#00afa7',
     // Surface used for "dark hero" cards (Streaks hero, primary quick action).
     // plum is the text color in dark mode, so can't double as a dark bg.
-    plumBg: '#1F0F33', inkBg: '#08070F',
+    plumBg: '#1C1B22', inkBg: '#000000',
   },
 blue:   { primary: '#4A90E2', primaryDeep: '#357ABD', rose: '#A3C0F7', peach: '#D0E4FA', cream: '#EBF5FD', butter: '#B8D4F0', sand: '#E1EBF6',
   plum: '#2b2b2b', plumLight: '#4f596b', ink: '#2A1F2A', plumBg: '#A3C0F7', inkBg: '#2A1F2A',
