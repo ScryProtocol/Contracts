@@ -39,6 +39,10 @@ body {
 }
 ::-webkit-scrollbar-thumb:hover { background: rgba(61, 43, 61, 0.32); }
 
+/* Dark mode scrollbar — light thumb on dark bg, gated by .bf-dark on root. */
+.bf-dark ::-webkit-scrollbar-thumb { background: rgba(200, 215, 235, 0.14); }
+.bf-dark ::-webkit-scrollbar-thumb:hover { background: rgba(200, 215, 235, 0.28); }
+
 /* Hide horizontal scrollbar on chip strips */
 .bf-chip-strip::-webkit-scrollbar { display: none; }
 .bf-chip-strip { scrollbar-width: none; }

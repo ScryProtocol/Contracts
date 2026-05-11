@@ -13,13 +13,16 @@ export const glass = {
 };
 
 export const glassDark = {
-  background: 'rgba(20,20,28,0.55)',
-  backdropFilter: 'blur(18px) saturate(140%)',
-  WebkitBackdropFilter: 'blur(18px) saturate(140%)',
-  border: '1px solid rgba(255,255,255,0.08)',
+  // Slight cool tint + higher alpha so cards lift off the near-black bg instead
+  // of disappearing into it. The brighter inner highlight + visible top border
+  // gives the frosted-glass look something to read against.
+  background: 'rgba(38,44,68,0.58)',
+  backdropFilter: 'blur(22px) saturate(150%)',
+  WebkitBackdropFilter: 'blur(22px) saturate(150%)',
+  border: '1px solid rgba(255,255,255,0.10)',
   borderRadius: 24,
   boxShadow:
-    '0 8px 32px -10px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05)',
+    '0 12px 40px -12px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.10)',
 };
 
 export function getGlass(theme) {
@@ -56,7 +59,7 @@ export function AuroraBackdrop({ theme }) {
   const c2 = theme.butter;
   const c3 = theme.lavender || theme.rose;
   const c4 = theme.mint || theme.sage;
-  const opacity = dark ? 0.32 : 1;
+  const opacity = dark ? 0.42 : 1;
 
   return (
     <div
