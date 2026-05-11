@@ -12,9 +12,11 @@ import {
   Btn, BackBtn, Chip, inputStyle,
 } from '../components/primitives.jsx';
 import { EmptyScreen } from '../components/EmptyScreen.jsx';
+import { getGlass, kicker, tileGradient } from '../lib/aurora.jsx';
 
 export function ItemDetail({ state, setState, go, itemId, kind }) {
   const theme = useTheme();
+  const glass = getGlass(theme);
   const list = kind === 'biweekly' ? state.schedule?.biweekly : state.schedule?.small;
   const item = list?.find(x => x.id === itemId);
   if (!item) return <EmptyScreen go={go} msg="Item not found."/>;
@@ -105,21 +107,25 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
         <BackBtn onClick={() => go('home')}/>
       </div>
 
-      <div style={{ padding: '18px 18px 0', position: 'relative', zIndex: 2, textAlign: 'center' }}>
+      <div className="bf-rise" style={{ padding: '18px 18px 0', position: 'relative', zIndex: 2, textAlign: 'center' }}>
         <div style={{
-          width: 100, height: 100, borderRadius: 30, margin: '0 auto',
-          background: `linear-gradient(135deg, ${theme.peach}, ${theme.rose})`,
-          display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 50,
-          boxShadow: `0 4px 0 ${theme.coral}`,
+          width: 110, height: 110, borderRadius: 32, margin: '0 auto',
+          background: tileGradient(theme, kind === 'biweekly' ? 'biweekly' : 'small'),
+          display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 54,
+          boxShadow: `0 18px 38px -14px ${theme.coral}aa, inset 0 1px 0 rgba(255,255,255,0.5)`,
         }}>{idea.icon}</div>
-        <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.coral, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 1, marginTop: 14 }}>
+        <div style={{ ...kicker(theme, theme.coralDeep), marginTop: 14 }}>
           {kind === 'biweekly' ? 'Biweekly date' : 'Small gesture'} · {fmtDayShort[d.getDay()]} {fmtDate(d)}
         </div>
         <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 26, color: theme.plum, margin: '4px 16px 10px', lineHeight: 1.15 }}>
-          {idea.title}
+          <span style={{
+            fontStyle: 'italic',
+            backgroundImage: `linear-gradient(110deg, ${theme.coral}, ${theme.coralDeep})`,
+            WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+          }}>{idea.title}</span>
         </h1>
         {idea.blurb && (
-          <p style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plumLight, margin: '0 16px 12px', lineHeight: 1.5 }}>
+          <p style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plumLight, margin: '0 16px 12px', lineHeight: 1.5, fontWeight: 600 }}>
             {idea.blurb}
           </p>
         )}
@@ -134,16 +140,21 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center', marginTop: 12 }}>
           <span style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, fontWeight: 700 }}>Move to</span>
           <input type="date" value={item.date} onChange={e => moveDate(e.target.value)}
-            style={{ ...inputStyle, width: 'auto', padding: '7px 12px', fontSize: 13 }}/>
+            style={{
+              ...inputStyle, width: 'auto', padding: '7px 12px', fontSize: 13,
+              background: 'rgba(255,255,255,0.6)',
+              backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
+              border: '1px solid rgba(255,255,255,0.7)',
+            }}/>
         </div>
       </div>
 
       {idea.spot && (
-        <div style={{ padding: '18px 18px 0', position: 'relative', zIndex: 2 }}>
-          <div style={{ background: theme.card, borderRadius: 18, padding: 12, boxShadow: `0 3px 0 ${theme.peach}`, display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+        <div className="bf-rise-1" style={{ padding: '18px 18px 0', position: 'relative', zIndex: 2 }}>
+          <div style={{ ...glass, padding: 12, display: 'flex', gap: 10, alignItems: 'flex-start' }}>
             <div style={{ fontSize: 20, lineHeight: 1 }}>📍</div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontFamily: 'Nunito', fontSize: 10, color: theme.coral, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7 }}>
+              <div style={kicker(theme, theme.coralDeep)}>
                 Where to go
               </div>
               <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 16, color: theme.plum, lineHeight: 1.15, marginTop: 2 }}>
@@ -165,11 +176,12 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
                 if (!mapsUrl && !siteUrl) return null;
                 const linkStyle = {
                   display: 'inline-block', marginTop: 7, marginRight: 6,
-                  padding: '4px 9px', borderRadius: 999,
-                  background: theme.coral, color: '#fff',
+                  padding: '5px 11px', borderRadius: 999,
+                  background: `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`,
+                  color: '#fff',
                   fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800,
                   textDecoration: 'none',
-                  boxShadow: `0 2px 0 ${theme.coralDeep}`,
+                  boxShadow: `0 6px 14px -6px ${theme.coral}aa`,
                 };
                 return (
                   <>
@@ -180,7 +192,7 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
                     )}
                     {mapsUrl && (
                       <a href={mapsUrl} target="_blank" rel="noopener noreferrer"
-                        style={{ ...linkStyle, background: siteUrl ? theme.plum : theme.coral, boxShadow: `0 2px 0 ${siteUrl ? theme.plumLight : theme.coralDeep}` }}>
+                        style={{ ...linkStyle, background: siteUrl ? `linear-gradient(135deg, ${theme.plum}, ${theme.plumLight})` : linkStyle.background }}>
                         Open in Maps ↗
                       </a>
                     )}
@@ -193,10 +205,10 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
       )}
 
       {why && (
-        <div style={{ padding: '18px 18px 0', position: 'relative', zIndex: 2 }}>
-          <div style={{ background: theme.sand, borderRadius: 16, padding: 12, display: 'flex', gap: 9, alignItems: 'flex-start' }}>
+        <div className="bf-rise-2" style={{ padding: '18px 18px 0', position: 'relative', zIndex: 2 }}>
+          <div style={{ ...glass, padding: 12, display: 'flex', gap: 9, alignItems: 'flex-start' }}>
             <span style={{ fontSize: 16 }}>💡</span>
-            <div style={{ fontFamily: 'Nunito', fontSize: 13, color: theme.plum, lineHeight: 1.4 }}>
+            <div style={{ fontFamily: 'Nunito', fontSize: 13, color: theme.plum, lineHeight: 1.4, fontWeight: 600 }}>
               <b>Why:</b> matches <b>{why}</b>
             </div>
           </div>
@@ -204,26 +216,27 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
       )}
 
       {showChecklist && checks.length > 0 && (
-        <div style={{ padding: '18px 18px 0', position: 'relative', zIndex: 2 }}>
+        <div className="bf-rise-3" style={{ padding: '18px 18px 0', position: 'relative', zIndex: 2 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-            <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum, margin: 0 }}>Prep checklist</h3>
+            <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 19, color: theme.plum, margin: 0 }}>Prep checklist</h3>
             <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 700 }}>
               {checks.filter(c => c.done).length}/{checks.length}
             </div>
           </div>
-          <div style={{ background: theme.card, borderRadius: 18, padding: 4 }}>
+          <div style={{ ...glass, padding: 4 }}>
             {checks.map((c, i) => (
               <div key={i} onClick={() => updateCheck(i)} style={{
                 display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', cursor: 'pointer',
-                borderBottom: i < checks.length - 1 ? `1px solid ${theme.peach}` : 'none',
+                borderBottom: i < checks.length - 1 ? '1px solid rgba(255,255,255,0.5)' : 'none',
               }}>
                 <div style={{
-                  width: 20, height: 20, borderRadius: 10,
-                  background: c.done ? theme.coral : 'transparent',
-                  border: `2px solid ${c.done ? theme.coral : theme.plumLight}`,
+                  width: 22, height: 22, borderRadius: 11,
+                  background: c.done ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})` : 'rgba(255,255,255,0.4)',
+                  border: c.done ? 'none' : `1.5px solid ${theme.plumLight}`,
                   display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+                  boxShadow: c.done ? `0 4px 10px -4px ${theme.coral}aa` : 'none',
                 }}>
-                  {c.done && <svg width="10" height="8" viewBox="0 0 12 9"><path d="M1 4 L4 7 L11 1" stroke="#fff" strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+                  {c.done && <svg width="11" height="9" viewBox="0 0 12 9"><path d="M1 4 L4 7 L11 1" stroke="#fff" strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/></svg>}
                 </div>
                 <div style={{
                   flex: 1, fontFamily: 'Nunito', fontSize: 13.5, color: theme.plum, fontWeight: 600,
@@ -235,8 +248,8 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
         </div>
       )}
 
-      <div style={{ padding: '18px 18px 0', position: 'relative', zIndex: 2 }}>
-        <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 }}>
+      <div className="bf-rise-4" style={{ padding: '18px 18px 0', position: 'relative', zIndex: 2 }}>
+        <div style={{ ...kicker(theme), marginBottom: 6 }}>
           A note for the journal (optional)
         </div>
         <textarea value={note} onChange={e => {
@@ -252,7 +265,12 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
           });
         }}
           placeholder={`How'd it go? "${idea.icon} …"`}
-          style={{ ...inputStyle, minHeight: 70, resize: 'none' }}/>
+          style={{
+            ...inputStyle, minHeight: 70, resize: 'none',
+            background: 'rgba(255,255,255,0.55)',
+            backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
+            border: '1px solid rgba(255,255,255,0.7)',
+          }}/>
       </div>
 
       <div style={{ padding: '18px 18px calc(120px + var(--bf-safe-bottom, 0px))', display: 'flex', gap: 10, position: 'relative', zIndex: 2 }}>

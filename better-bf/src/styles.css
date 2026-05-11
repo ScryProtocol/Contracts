@@ -103,6 +103,49 @@ body {
   -webkit-backdrop-filter: blur(18px) saturate(1.2);
 }
 
+/* Aurora token — used inline by screens. The shared token lives in
+   src/lib/aurora.js as `glass`; this class is a CSS twin for cases where we
+   prefer markup over inline styles. */
+.bf-aurora-glass {
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 24px;
+  box-shadow:
+    0 8px 32px -10px rgba(60, 30, 80, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+/* Slow drift animation for the aurora background blobs. CSS-only and uses
+   transform so it stays on the compositor. Frozen for reduced motion. */
+@keyframes bf-aurora-drift-1 {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50%      { transform: translate3d(20px, 14px, 0); }
+}
+@keyframes bf-aurora-drift-2 {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50%      { transform: translate3d(-22px, 16px, 0); }
+}
+@keyframes bf-aurora-drift-3 {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50%      { transform: translate3d(18px, -14px, 0); }
+}
+@keyframes bf-aurora-drift-4 {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50%      { transform: translate3d(-16px, -18px, 0); }
+}
+.bf-aurora-blob   { animation: bf-aurora-drift-1 32s var(--bf-ease-soft) infinite; will-change: transform; }
+.bf-aurora-blob-2 { animation: bf-aurora-drift-2 38s var(--bf-ease-soft) infinite; }
+.bf-aurora-blob-3 { animation: bf-aurora-drift-3 44s var(--bf-ease-soft) infinite; }
+.bf-aurora-blob-4 { animation: bf-aurora-drift-4 50s var(--bf-ease-soft) infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bf-aurora-blob, .bf-aurora-blob-2, .bf-aurora-blob-3, .bf-aurora-blob-4 {
+    animation: none;
+  }
+}
+
 /* Subtle gradient sweep used on hero cards */
 @keyframes bf-sweep {
   0%   { background-position: 0% 50%; }

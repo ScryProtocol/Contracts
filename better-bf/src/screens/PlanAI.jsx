@@ -23,6 +23,7 @@ import { fmtDate, fmtDayShort } from '../lib/dates.js';
 import {
   Sparkle, Btn, BackBtn, pillStyle,
 } from '../components/primitives.jsx';
+import { getGlass, kicker, tileGradient } from '../lib/aurora.jsx';
 
 export function PlanAI({ state, setState, go, queueNext = false }) {
   const theme = useTheme();
@@ -158,16 +159,21 @@ export function PlanAI({ state, setState, go, queueNext = false }) {
     go('home');
   };
 
+  const glass = getGlass(theme);
   return (
     <div style={{ height: '100%', overflowY: 'auto', position: 'relative' }}>
-      <div style={{ padding: '28px 18px 0', display: 'flex', alignItems: 'center', gap: 10, position: 'relative', zIndex: 2 }}>
+      <div className="bf-rise" style={{ padding: '28px 18px 0', display: 'flex', alignItems: 'center', gap: 10, position: 'relative', zIndex: 2 }}>
         <BackBtn onClick={() => go('home')}/>
         <div style={{ flex: 1 }}>
-          <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.coral, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8 }}>
+          <div style={kicker(theme)}>
             ✨ AI plan · {queueNext ? 'queued next' : 'next 4 weeks'}
           </div>
-          <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 24, color: theme.plum, margin: 0, lineHeight: 1.1 }}>
-            Plan with <span style={{ fontStyle: 'italic', color: theme.coral }}>{partnerName}</span> in mind
+          <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 24, color: theme.plum, margin: '4px 0 0', lineHeight: 1.1 }}>
+            Plan with <span style={{
+              fontStyle: 'italic',
+              backgroundImage: `linear-gradient(110deg, ${theme.coral}, ${theme.coralDeep})`,
+              WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+            }}>{partnerName}</span> in mind
           </h1>
         </div>
       </div>
@@ -176,13 +182,19 @@ export function PlanAI({ state, setState, go, queueNext = false }) {
       {status === 'error' && <ErrorBlock theme={theme} error={error} onRetry={() => setRequestAttempt(n => n + 1)}/>}
 
       {status === 'picking' && plan && (
-        <div style={{ padding: '16px 18px 0', position: 'relative', zIndex: 2 }}>
+        <div className="bf-rise-1" style={{ padding: '16px 18px 0', position: 'relative', zIndex: 2 }}>
           <div style={{
-            background: `linear-gradient(135deg, ${theme.lavender || theme.rose}, ${theme.rose})`,
-            borderRadius: 16, padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 9,
+            ...glass,
+            padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 9,
             color: theme.plum, marginBottom: 14,
           }}>
-            <div style={{ fontSize: 20 }}>🧠</div>
+            <div style={{
+              width: 36, height: 36, borderRadius: 12, flexShrink: 0,
+              background: tileGradient(theme, 'special'),
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontSize: 18, color: '#fff',
+              boxShadow: `0 8px 18px -8px ${theme.coral}aa`,
+            }}>🧠</div>
             <div style={{ flex: 1, fontFamily: 'Nunito', fontSize: 12, lineHeight: 1.3, fontWeight: 700 }}>
               Pick one per slot — small gestures fill in automatically{queueNext ? ', without changing the active plan' : ''}.
             </div>
@@ -190,8 +202,9 @@ export function PlanAI({ state, setState, go, queueNext = false }) {
 
           {!city && (
             <div onClick={() => go('settings')} style={{
-              background: '#FFF1E6', border: `1.5px dashed ${theme.coral}`,
-              borderRadius: 14, padding: '9px 11px', display: 'flex', alignItems: 'center', gap: 8,
+              ...glass,
+              border: `1.5px dashed ${theme.coral}`,
+              padding: '9px 11px', display: 'flex', alignItems: 'center', gap: 8,
               color: theme.plum, marginBottom: 14, cursor: 'pointer',
             }}>
               <div style={{ fontSize: 16 }}>📍</div>
@@ -235,21 +248,20 @@ export function PlanAI({ state, setState, go, queueNext = false }) {
             );
           })}
 
-          <div style={{
-            background: theme.card, borderRadius: 18, padding: 12,
-            boxShadow: `0 3px 0 ${theme.peach}`, marginBottom: 18,
-          }}>
-            <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 6 }}>
-              Small gestures · auto
-            </div>
-            <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plum, fontWeight: 600, lineHeight: 1.4 }}>
+          <div style={{ ...glass, padding: 12, marginBottom: 18 }}>
+            <div style={kicker(theme)}>Small gestures · auto</div>
+            <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plum, fontWeight: 600, lineHeight: 1.4, marginTop: 6 }}>
               {plan.small.length} custom gestures will land across the next 4 weeks.{' '}
               <span style={{ color: theme.plumLight }}>Sample:</span>{' '}
               {plan.small.slice(0, 3).map(i => `${i.icon} ${i.title}`).join(' · ')}{plan.small.length > 3 ? ' …' : ''}
             </div>
           </div>
 
-          <div style={{ position: 'sticky', bottom: 0, padding: '12px 0 24px', background: `linear-gradient(to top, ${theme.cream} 70%, transparent)` }}>
+          <div style={{
+            position: 'sticky', bottom: 0, padding: '12px 0 24px',
+            background: 'linear-gradient(to top, rgba(255,255,255,0.4) 60%, transparent)',
+            backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)',
+          }}>
             <Btn style={{ width: '100%' }} onClick={confirm} disabled={!allPicked}>
               {allPicked ? (queueNext ? 'Queue next plan ✨' : 'Lock in this plan ✨') : `Pick ${requiredKeys.filter(k => !isPickComplete(picks[k])).length} more…`}
             </Btn>
@@ -258,7 +270,7 @@ export function PlanAI({ state, setState, go, queueNext = false }) {
       )}
 
       {status === 'saving' && (
-        <div style={{ padding: '40px 18px', textAlign: 'center' }}>
+        <div style={{ padding: '40px 18px', textAlign: 'center', position: 'relative', zIndex: 2 }}>
           <div style={{ fontSize: 36, marginBottom: 8 }}>💘</div>
           <div style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plum, fontWeight: 700 }}>
             {queueNext ? 'Queueing your next month…' : 'Locking in your month…'}
@@ -294,11 +306,14 @@ function LoadingBlock({ theme, partnerName, p }) {
 }
 
 function ErrorBlock({ theme, error, onRetry }) {
+  const glass = getGlass(theme);
   return (
     <div style={{ padding: '32px 18px', position: 'relative', zIndex: 2 }}>
       <div style={{
-        background: '#FCE2DA', color: '#A33',
-        borderRadius: 18, padding: 16,
+        ...glass,
+        border: '1.5px dashed #C55',
+        color: '#A33',
+        padding: 16,
         fontFamily: 'Nunito', fontSize: 13, fontWeight: 600, lineHeight: 1.4,
       }}>
         <div style={{ fontSize: 26, marginBottom: 6 }}>😔</div>
@@ -314,6 +329,7 @@ function ErrorBlock({ theme, error, onRetry }) {
 function SlotPicker({ theme, label, emoji, options, pick, onSelectIdea, onSelectSpot, city }) {
   const selectedId = pick?.idea?.id;
   const selectedSpotName = pick?.spot?.name;
+  const glass = getGlass(theme);
   return (
     <div style={{ marginBottom: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
@@ -321,7 +337,15 @@ function SlotPicker({ theme, label, emoji, options, pick, onSelectIdea, onSelect
         <div style={{ fontFamily: 'Nunito', fontSize: 11.5, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7 }}>
           {label}
         </div>
-        {selectedId && <span style={{ marginLeft: 'auto', fontFamily: 'Nunito', fontSize: 10.5, color: theme.coralDeep, fontWeight: 800 }}>picked ✓</span>}
+        {selectedId && (
+          <span style={{
+            marginLeft: 'auto',
+            background: `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`,
+            color: '#fff', borderRadius: 999, padding: '2px 9px',
+            fontFamily: 'Nunito', fontSize: 10, fontWeight: 800,
+            boxShadow: `0 4px 10px -4px ${theme.coral}aa`,
+          }}>picked ✓</span>
+        )}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {options.map(idea => {
@@ -330,22 +354,26 @@ function SlotPicker({ theme, label, emoji, options, pick, onSelectIdea, onSelect
           const spots = Array.isArray(idea.spots) ? idea.spots : [];
           return (
             <div key={idea.id} onClick={() => onSelectIdea(idea)} style={{
-              background: active ? `linear-gradient(135deg, ${theme.peach}, ${theme.rose}55)` : theme.card,
-              borderRadius: 18, padding: 12, cursor: 'pointer',
-              boxShadow: active ? `0 3px 0 ${theme.coralDeep}` : `0 2px 0 ${theme.peach}`,
-              border: active ? `2px solid ${theme.coral}` : '2px solid transparent',
+              ...glass,
+              padding: 12, cursor: 'pointer',
+              border: active ? `1.5px solid ${theme.coral}` : '1px solid rgba(255,255,255,0.6)',
+              boxShadow: active
+                ? `0 18px 38px -16px ${theme.coral}88, inset 0 1px 0 rgba(255,255,255,0.7)`
+                : '0 8px 24px -12px rgba(60,40,90,0.18), inset 0 1px 0 rgba(255,255,255,0.65)',
               display: 'flex', gap: 10, alignItems: 'flex-start',
             }}>
               <div style={{
                 width: 44, height: 44, flexShrink: 0,
-                background: theme.cream, borderRadius: 13,
+                background: tileGradient(theme, 'biweekly'), borderRadius: 13,
                 display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22,
+                color: '#fff',
+                boxShadow: `0 10px 22px -10px ${theme.coral}88`,
               }}>{idea.icon}</div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 15.5, color: theme.plum, lineHeight: 1.2 }}>
                   {idea.title}
                 </div>
-                <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, lineHeight: 1.4, margin: '3px 0 6px' }}>
+                <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, lineHeight: 1.4, margin: '3px 0 6px', fontWeight: 600 }}>
                   {idea.blurb}
                 </div>
                 <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
@@ -358,7 +386,9 @@ function SlotPicker({ theme, label, emoji, options, pick, onSelectIdea, onSelect
                 {checklist.length > 0 && (
                   <div style={{
                     marginTop: 8, padding: '8px 10px',
-                    background: active ? 'rgba(255,255,255,0.6)' : theme.cream,
+                    background: 'rgba(255,255,255,0.55)',
+                    backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
+                    border: '1px solid rgba(255,255,255,0.65)',
                     borderRadius: 12,
                   }}>
                     <div style={{ fontFamily: 'Nunito', fontSize: 10, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 4 }}>
@@ -401,10 +431,15 @@ function SpotList({ theme, spots, selectedSpotName, onSelectSpot, city }) {
           const mapsUrl = spotMapsUrl(s, city);
           return (
             <div key={`${s.name}_${i}`} onClick={() => onSelectSpot(s)} style={{
-              background: on ? theme.coral : 'rgba(255,255,255,0.65)',
+              background: on
+                ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`
+                : 'rgba(255,255,255,0.55)',
+              backdropFilter: on ? 'none' : 'blur(8px)',
+              WebkitBackdropFilter: on ? 'none' : 'blur(8px)',
               color: on ? '#fff' : theme.plum,
               borderRadius: 12, padding: '8px 10px', cursor: 'pointer',
-              border: on ? `2px solid ${theme.coralDeep}` : '2px solid transparent',
+              border: on ? 'none' : '1px solid rgba(255,255,255,0.6)',
+              boxShadow: on ? `0 8px 18px -8px ${theme.coral}aa` : 'none',
               display: 'flex', gap: 8, alignItems: 'flex-start',
             }}>
               <div style={{ fontSize: 14, lineHeight: 1.1, marginTop: 1 }}>{on ? '📌' : '📍'}</div>
@@ -458,7 +493,10 @@ function Pill({ children, accent }) {
   const theme = useTheme();
   return (
     <div style={{
-      background: accent ? theme.cream : theme.card,
+      background: accent ? `${theme.coral}22` : 'rgba(255,255,255,0.6)',
+      backdropFilter: accent ? 'none' : 'blur(8px)',
+      WebkitBackdropFilter: accent ? 'none' : 'blur(8px)',
+      border: accent ? 'none' : '1px solid rgba(255,255,255,0.65)',
       color: accent ? theme.coralDeep : theme.plumLight,
       borderRadius: 999, padding: '2px 8px',
       fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 700,

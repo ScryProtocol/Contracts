@@ -9,13 +9,12 @@
 
 import { isAndroidShell, useFillsViewport } from '../lib/platform.js';
 import { useTheme } from '../theme.js';
+import { AuroraBackdrop } from '../lib/aurora.jsx';
 
 function AmbientLayers({ theme, dark }) {
-  // Painted gradient mesh that drifts slowly behind everything. Replaces the
-  // flat decorative blobs each screen used to spawn — more cohesive, more
-  // atmospheric, and reacts to the live theme palette.
   return (
     <>
+      <AuroraBackdrop theme={theme}/>
       <div className={dark ? 'bf-grain bf-grain-dark' : 'bf-grain'}/>
     </>
   );

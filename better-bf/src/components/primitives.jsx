@@ -145,7 +145,7 @@ export function PartnerAvatar({ size = 60, name = '', style = {} }) {
   return (
     <div style={{
       width: size, height: size, borderRadius: '50%',
-      background: `linear-gradient(135deg, ${theme.rose} 0%, ${theme.blush} 50%, ${theme.butter} 100%)`,
+      background: theme.coral,
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       position: 'relative', overflow: 'hidden',
       boxShadow: `0 2px 0 ${theme.coralDeep}`, ...style,

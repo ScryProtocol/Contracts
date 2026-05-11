@@ -503,7 +503,7 @@ export default function App() {
         height: fillsViewport ? '100dvh' : undefined,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         padding: fillsViewport ? 0 : '24px 12px',
-        background: fillsViewport ? t.cream : stageBg,
+        background: t.cream,
         overflow: fillsViewport ? 'hidden' : undefined,
         fontFamily: 'Nunito, system-ui, sans-serif',
       }}>

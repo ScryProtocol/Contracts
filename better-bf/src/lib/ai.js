@@ -353,12 +353,14 @@ ${wishLine}
 
 Return ONLY valid JSON in this exact shape, no markdown, no backticks, no preamble:
 [
-  {"title": "short title", "icon": "🌹", "blurb": "1-2 sentence description with a specific detail from the bio", "duration": "e.g. 3h", "cost": "e.g. $60-80", "tags": ["lowercase", "matching", "keywords"], "spots": [{"name": "...", "neighborhood": "...", "url": "https://...", "why": "..."}]},
+  {"title": "short title", "icon": "🌹", "blurb": "1-2 sentence description with a specific detail from the bio", "duration": "e.g. 3h", "cost": "e.g. $60-80", "tags": ["lowercase", "matching", "keywords"], "spots": [{"name": "...", "neighborhood": "...", "url": "https://...", "why": "..."}]}, "checklist": ["Book X", "Pick up Y", "Set the mood"],,
   ...
 ]
 
 Rules:
 - 3 ideas, always
+- IMPORTANT: Be super creative with the ideas, supercreative modes on! Ideas do not need to be directly related to the stated loves/likes but should still feel personalized and thoughtful based on the profile. Avoid generic, widely-known date ideas — aim for super unique, memorable ones that would surprise and delight.
+- Checklist (big/biweekly/special only): 4-6 short, concrete prep items specific to THIS idea — booking, shopping, timing, atmosphere, gifts. No filler like "confirm with ${p.obj}". Specials get 5-6 items (more prep), biweekly gets 3-4.
 - Each idea must reference something specific from the bio or likes if possible
 ${wish && wish.trim() ? `- Honor the user's wish above first; the bio shapes HOW, not WHAT` : ''}
 - Tags should match ${p.poss} stated loves/likes where possible, plus 1-2 from the bio
@@ -366,6 +368,7 @@ ${wish && wish.trim() ? `- Honor the user's wish above first; the bio shapes HOW
 - Icon: single emoji, fits the idea
 - Avoid anything in ${p.poss} dislikes list
 ${spotsRule}
+- Dont use '—' in the text
 - After any web_search calls, your FINAL message must be the JSON array only — no commentary, no markdown fences.`;
 }
 
@@ -524,10 +527,7 @@ Return ONLY valid JSON in this exact shape — no markdown, no backticks, no pre
   "specials": { ${specials.map(s => `"${s.id}": [{...3 options matched to the ${s.kind}, with checklist + spots}]`).join(', ') || ''} }
 }
 - IMPORTANT: Be super creative with the ideas, supercreative modes on! Ideas do not need to be directly related to the stated loves/likes but should still feel personalized and thoughtful based on the profile. Avoid generic, widely-known date ideas — aim for super unique, memorable ones that would surprise and delight.
-
-Rules:
-- big: 3-5h date-night options, monthly-highlight scope
-- biweekly: ~2-3h options, every-other-week date energy
+- IMPORTANT: Make the ideas feel distinct from each other — not just variations on the same theme. Be creative, and make the date focus on one specific idea or like, not combinations of multiple ideas that end up feeling muddled. For example, if the profile mentions a love of cooking and a love of jazz, don't just suggest "dinner and a jazz show" for every idea — instead, lean into the cooking love for one idea, lean into the jazz love for another
 - small: 1-10 min gestures (note, coffee, flower, playlist, foot rub) — vary the modes
 - specials: tailor to ${partnerName}'s ${specials.map(s => s.kind).join(' / ') || 'special'} — bigger gestures, longer prep
 - Checklist (big/biweekly/special only): 4-6 short, concrete prep items specific to THIS idea — booking, shopping, timing, atmosphere, gifts. No filler like "confirm with ${p.obj}". Specials get 5-6 items (more prep), biweekly gets 3-4.

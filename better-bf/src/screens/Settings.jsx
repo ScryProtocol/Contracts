@@ -19,9 +19,11 @@ import { DATE_FREQUENCIES, DEFAULT_DATE_FREQ } from '../lib/dateFreq.js';
 import { pronouns } from '../lib/pronouns.js';
 import { fmtDate } from '../lib/dates.js';
 import { Btn, BackBtn, inputStyle } from '../components/primitives.jsx';
+import { getGlass, kicker } from '../lib/aurora.jsx';
 
 export function Settings({ state, setState, go, regenerate, queueNextSeedPlan }) {
   const theme = useTheme();
+  const glass = getGlass(theme);
   const [confirmReset, setConfirmReset] = useState(false);
   const p = pronouns(state.profile);
   const aiEnabled = state.settings?.aiEnabled !== false;
@@ -45,18 +47,24 @@ export function Settings({ state, setState, go, regenerate, queueNextSeedPlan })
 
   return (
     <div style={{ height: '100%', overflowY: 'auto', position: 'relative' }}>
-      <div style={{ padding: '28px 18px 0', position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', gap: 10 }}>
+      <div className="bf-rise" style={{ padding: '28px 18px 0', position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', gap: 10 }}>
         <BackBtn onClick={() => go('home')}/>
-        <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 26, color: theme.plum, margin: 0, lineHeight: 1.1 }}>Settings</h1>
+        <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 26, color: theme.plum, margin: 0, lineHeight: 1.1 }}>
+          <span style={{
+            fontStyle: 'italic',
+            backgroundImage: `linear-gradient(110deg, ${theme.coral}, ${theme.coralDeep})`,
+            WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+          }}>Settings</span>
+        </h1>
       </div>
 
       {/* Partner kind toggle */}
-      <div style={{ padding: '18px 18px 0' }}>
-        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
-          <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 4 }}>
+      <div className="bf-rise-1" style={{ padding: '18px 18px 0', position: 'relative', zIndex: 2 }}>
+        <div style={{ ...glass, padding: 14 }}>
+          <div style={kicker(theme)}>
             You're dating
           </div>
-          <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, lineHeight: 1.4, marginBottom: 10 }}>
+          <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, lineHeight: 1.4, margin: '4px 0 10px', fontWeight: 600 }}>
             Tunes pronouns, copy, and which idea pool gets surfaced.
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
@@ -67,64 +75,77 @@ export function Settings({ state, setState, go, regenerate, queueNextSeedPlan })
               const active = (state.profile?.partnerKind || 'girlfriend') === o.id;
               return (
                 <div key={o.id} onClick={() => setState(prev => ({ ...prev, profile: { ...prev.profile, partnerKind: o.id } }))} style={{
-                  flex: 1, borderRadius: 14, padding: '10px 12px', cursor: 'pointer',
+                  flex: 1, borderRadius: 16, padding: '10px 12px', cursor: 'pointer',
                   textAlign: 'center',
-                  background: active ? `${theme.coral}14` : theme.cream,
-                  border: active ? `2px solid ${theme.coral}` : '2px solid transparent',
+                  background: active
+                    ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`
+                    : 'rgba(255,255,255,0.55)',
+                  backdropFilter: active ? 'none' : 'blur(8px)',
+                  WebkitBackdropFilter: active ? 'none' : 'blur(8px)',
+                  border: active ? 'none' : '1px solid rgba(255,255,255,0.6)',
+                  boxShadow: active ? `0 6px 14px -6px ${theme.coral}aa` : 'none',
+                  color: active ? '#fff' : theme.plum,
                 }}>
                   <div style={{ fontSize: 22, marginBottom: 2 }}>{o.emoji}</div>
-                  <div style={{ fontFamily: 'Nunito', fontSize: 13, fontWeight: 800, color: theme.plum, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
-                    {o.label}{active && <span style={{ color: theme.coral }}>✓</span>}
+                  <div style={{ fontFamily: 'Nunito', fontSize: 13, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                    {o.label}{active && <span>✓</span>}
                   </div>
                 </div>
               );
             })}
           </div>
-          <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, lineHeight: 1.4, marginTop: 10 }}>
+          <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, lineHeight: 1.4, marginTop: 10, fontWeight: 600 }}>
             💡 Replan after switching to refresh the suggestions.
           </div>
         </div>
       </div>
 
       {/* City — used by AI plan to suggest local date spots */}
-      <div style={{ padding: '14px 18px 0' }}>
-        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
-          <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 4 }}>
-            Your city
-          </div>
-          <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, lineHeight: 1.4, marginBottom: 10 }}>
+      <div className="bf-rise-2" style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
+        <div style={{ ...glass, padding: 14 }}>
+          <div style={kicker(theme)}>Your city</div>
+          <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, lineHeight: 1.4, margin: '4px 0 10px', fontWeight: 600 }}>
             AI plan uses this to suggest 3 specific date spots near you per idea.
           </div>
           <input
             value={state.profile?.city || ''}
             onChange={e => setState(prev => ({ ...prev, profile: { ...prev.profile, city: e.target.value } }))}
             placeholder="e.g. Brooklyn, NY"
-            style={{ ...inputStyle, width: '100%', boxSizing: 'border-box', background: theme.cream, color: theme.plum}}
+            style={{
+              ...inputStyle, width: '100%', boxSizing: 'border-box',
+              background: 'rgba(255,255,255,0.55)',
+              backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
+              border: '1px solid rgba(255,255,255,0.7)',
+              color: theme.plum,
+            }}
           />
         </div>
       </div>
 
-      <div style={{ padding: '14px 18px 0' }}>
-        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
-          <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 8 }}>
-            Color theme
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+      <div className="bf-rise-3" style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
+        <div style={{ ...glass, padding: 14 }}>
+          <div style={kicker(theme)}>Color theme</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginTop: 8 }}>
             {themes.map(name => {
               const t = THEMES[name];
               const active = state.settings.theme === name;
               return (
                 <div key={name} onClick={() => setState(prev => ({ ...prev, settings: { ...prev.settings, theme: name } }))} style={{
                   borderRadius: 14, padding: 8, cursor: 'pointer',
-                  background: active ? t.cream : theme.sand,
-                  border: active ? `2.5px solid ${t.primary}` : '2.5px solid transparent',
+                  background: active
+                    ? `linear-gradient(135deg, ${t.coral || t.primary}, ${t.coralDeep || t.primary})`
+                    : 'rgba(255,255,255,0.55)',
+                  backdropFilter: active ? 'none' : 'blur(8px)',
+                  WebkitBackdropFilter: active ? 'none' : 'blur(8px)',
+                  border: active ? 'none' : '1px solid rgba(255,255,255,0.6)',
+                  boxShadow: active ? `0 6px 14px -6px ${t.primary}aa` : 'none',
                 }}>
                   <div style={{ display: 'flex', gap: 3, marginBottom: 6 }}>
                     <div style={{ flex: 1, height: 22, borderRadius: 6, background: t.primary }}/>
                     <div style={{ flex: 1, height: 22, borderRadius: 6, background: t.rose }}/>
                     <div style={{ flex: 1, height: 22, borderRadius: 6, background: t.butter }}/>
                   </div>
-                  <div style={{ fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800, color: theme.plum, textTransform: 'capitalize', textAlign: 'center' }}>{name}</div>
+                  <div style={{ fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800, color: active ? '#fff' : theme.plum, textTransform: 'capitalize', textAlign: 'center' }}>{name}</div>
                 </div>
               );
             })}
@@ -133,28 +154,32 @@ export function Settings({ state, setState, go, regenerate, queueNextSeedPlan })
       </div>
 
       {/* Budget picker */}
-      <div style={{ padding: '14px 18px 0' }}>
-        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
-          <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 8 }}>
-            Budget
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+      <div className="bf-rise-4" style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
+        <div style={{ ...glass, padding: 14 }}>
+          <div style={kicker(theme)}>Budget</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 8 }}>
             {BUDGETS.map(b => {
               const active = (state.settings?.budget || DEFAULT_BUDGET) === b.id;
               return (
                 <div key={b.id} onClick={() => setState(prev => ({ ...prev, settings: { ...prev.settings, budget: b.id } }))} style={{
                   borderRadius: 14, padding: '10px 12px', cursor: 'pointer',
-                  background: active ? `${theme.coral}14` : theme.cream,
-                  border: active ? `2px solid ${theme.coral}` : '2px solid transparent',
+                  background: active
+                    ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`
+                    : 'rgba(255,255,255,0.55)',
+                  backdropFilter: active ? 'none' : 'blur(8px)',
+                  WebkitBackdropFilter: active ? 'none' : 'blur(8px)',
+                  border: active ? 'none' : '1px solid rgba(255,255,255,0.6)',
+                  boxShadow: active ? `0 6px 14px -6px ${theme.coral}aa` : 'none',
+                  color: active ? '#fff' : theme.plum,
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                       <span style={{ fontSize: 16 }}>{b.emoji}</span>
-                      <span style={{ fontFamily: 'Nunito', fontSize: 13, fontWeight: 800, color: theme.plum }}>{b.label}</span>
+                      <span style={{ fontFamily: 'Nunito', fontSize: 13, fontWeight: 800 }}>{b.label}</span>
                     </div>
-                    {active && <span style={{ color: theme.coral, fontWeight: 900 }}>✓</span>}
+                    {active && <span style={{ fontWeight: 900 }}>✓</span>}
                   </div>
-                  <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 600, marginTop: 4, lineHeight: 1.3 }}>
+                  <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: active ? 'rgba(255,255,255,0.9)' : theme.plumLight, fontWeight: 600, marginTop: 4, lineHeight: 1.3 }}>
                     {b.caps
                       ? `small ≤$${b.caps.small} · bi ≤$${b.caps.biweekly} · big ≤$${b.caps.big}`
                       : 'no caps — suggest anything'}
@@ -163,19 +188,17 @@ export function Settings({ state, setState, go, regenerate, queueNextSeedPlan })
               );
             })}
           </div>
-          <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, lineHeight: 1.4, marginTop: 10 }}>
+          <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, lineHeight: 1.4, marginTop: 10, fontWeight: 600 }}>
             💡 Takes effect when you replan. Ideas with unclear cost ("Varies", "Gift") are never filtered.
           </div>
         </div>
       </div>
 
       {/* Dates per month */}
-      <div style={{ padding: '14px 18px 0' }}>
-        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
-          <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 4 }}>
-            Dates per month
-          </div>
-          <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, lineHeight: 1.4, marginBottom: 10 }}>
+      <div className="bf-rise-5" style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
+        <div style={{ ...glass, padding: 14 }}>
+          <div style={kicker(theme)}>Dates per month</div>
+          <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, lineHeight: 1.4, margin: '4px 0 10px', fontWeight: 600 }}>
             Big date is always planned. Pick how many biweekly dates you want on top.
           </div>
           <div style={{ display: 'flex', gap: 6 }}>
@@ -185,33 +208,37 @@ export function Settings({ state, setState, go, regenerate, queueNextSeedPlan })
                 <div key={f.id} onClick={() => setState(prev => ({ ...prev, settings: { ...prev.settings, dateFreq: f.id } }))} style={{
                   flex: 1, borderRadius: 14, padding: '10px 8px', cursor: 'pointer',
                   textAlign: 'center',
-                  background: active ? `${theme.coral}14` : theme.cream,
-                  border: active ? `2px solid ${theme.coral}` : '2px solid transparent',
+                  background: active
+                    ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`
+                    : 'rgba(255,255,255,0.55)',
+                  backdropFilter: active ? 'none' : 'blur(8px)',
+                  WebkitBackdropFilter: active ? 'none' : 'blur(8px)',
+                  border: active ? 'none' : '1px solid rgba(255,255,255,0.6)',
+                  boxShadow: active ? `0 6px 14px -6px ${theme.coral}aa` : 'none',
+                  color: active ? '#fff' : theme.plum,
                 }}>
                   <div style={{ fontSize: 20, marginBottom: 2 }}>{f.emoji}</div>
-                  <div style={{ fontFamily: 'Nunito', fontSize: 13, fontWeight: 800, color: theme.plum, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
-                    {f.label}{active && <span style={{ color: theme.coral }}>✓</span>}
+                  <div style={{ fontFamily: 'Nunito', fontSize: 13, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                    {f.label}{active && <span>✓</span>}
                   </div>
-                  <div style={{ fontFamily: 'Nunito', fontSize: 10, color: theme.plumLight, fontWeight: 600, marginTop: 2 }}>
+                  <div style={{ fontFamily: 'Nunito', fontSize: 10, color: active ? 'rgba(255,255,255,0.9)' : theme.plumLight, fontWeight: 600, marginTop: 2 }}>
                     {f.blurb}
                   </div>
                 </div>
               );
             })}
           </div>
-          <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, lineHeight: 1.4, marginTop: 10 }}>
+          <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, lineHeight: 1.4, marginTop: 10, fontWeight: 600 }}>
             💡 Takes effect when you replan.
           </div>
         </div>
       </div>
 
       {/* Small-gesture cadence */}
-      <div style={{ padding: '14px 18px 0' }}>
-        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
-          <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 4 }}>
-            Daily rhythm
-          </div>
-          <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, lineHeight: 1.4, marginBottom: 10 }}>
+      <div style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
+        <div style={{ ...glass, padding: 14 }}>
+          <div style={kicker(theme)}>Daily rhythm</div>
+          <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, lineHeight: 1.4, margin: '4px 0 10px', fontWeight: 600 }}>
             How often you want small gestures planned — a note, {p.poss} favorite coffee, a compliment.
           </div>
           <div style={{ display: 'flex', gap: 6 }}>
@@ -221,17 +248,23 @@ export function Settings({ state, setState, go, regenerate, queueNextSeedPlan })
                 <div key={c.id} onClick={() => setState(prev => ({ ...prev, settings: { ...prev.settings, smallCadence: c.id } }))} style={{
                   flex: 1, borderRadius: 14, padding: '10px 8px', cursor: 'pointer',
                   textAlign: 'center',
-                  background: active ? `${theme.coral}14` : theme.cream,
-                  border: active ? `2px solid ${theme.coral}` : '2px solid transparent',
+                  background: active
+                    ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`
+                    : 'rgba(255,255,255,0.55)',
+                  backdropFilter: active ? 'none' : 'blur(8px)',
+                  WebkitBackdropFilter: active ? 'none' : 'blur(8px)',
+                  border: active ? 'none' : '1px solid rgba(255,255,255,0.6)',
+                  boxShadow: active ? `0 6px 14px -6px ${theme.coral}aa` : 'none',
+                  color: active ? '#fff' : theme.plum,
                 }}>
                   <div style={{ fontSize: 20, marginBottom: 2 }}>{c.emoji}</div>
-                  <div style={{ fontFamily: 'Nunito', fontSize: 13, fontWeight: 800, color: theme.plum, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
-                    {c.label}{active && <span style={{ color: theme.coral }}>✓</span>}
+                  <div style={{ fontFamily: 'Nunito', fontSize: 13, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                    {c.label}{active && <span>✓</span>}
                   </div>
-                  <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 600, marginTop: 2 }}>
+                  <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: active ? 'rgba(255,255,255,0.9)' : theme.plumLight, fontWeight: 600, marginTop: 2 }}>
                     {c.perWeek}×/week
                   </div>
-                  <div style={{ fontFamily: 'Nunito', fontSize: 10, color: theme.plumLight, fontWeight: 600, marginTop: 1 }}>
+                  <div style={{ fontFamily: 'Nunito', fontSize: 10, color: active ? 'rgba(255,255,255,0.9)' : theme.plumLight, fontWeight: 600, marginTop: 1 }}>
                     {c.blurb}
                   </div>
                 </div>
@@ -242,12 +275,10 @@ export function Settings({ state, setState, go, regenerate, queueNextSeedPlan })
       </div>
 
       {/* Notifications */}
-      <div style={{ padding: '14px 18px 0' }}>
-        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
-          <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 4 }}>
-            Notifications
-          </div>
-          <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, lineHeight: 1.4, marginBottom: 10 }}>
+      <div style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
+        <div style={{ ...glass, padding: 14 }}>
+          <div style={kicker(theme)}>Notifications</div>
+          <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, lineHeight: 1.4, margin: '4px 0 10px', fontWeight: 600 }}>
             Pick which gentle nudges you want.
           </div>
           {[
@@ -271,8 +302,9 @@ export function Settings({ state, setState, go, regenerate, queueNextSeedPlan })
             return (
               <div key={key} style={{
                 padding: '10px 12px', borderRadius: 14,
-                background: on ? `${theme.coral}10` : theme.cream,
-                border: on ? `2px solid ${theme.coral}` : '2px solid transparent',
+                background: 'rgba(255,255,255,0.55)',
+                backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
+                border: on ? `1.5px solid ${theme.coral}80` : '1px solid rgba(255,255,255,0.6)',
                 marginBottom: 6,
               }}>
                 <div onClick={() => setNotif({ [key]: !on })} style={{
@@ -288,8 +320,10 @@ export function Settings({ state, setState, go, regenerate, queueNextSeedPlan })
                   </div>
                   <div style={{
                     width: 38, height: 22, borderRadius: 999,
-                    background: on ? theme.coral : theme.sand,
+                    background: on ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})` : 'rgba(255,255,255,0.7)',
+                    border: on ? 'none' : '1px solid rgba(0,0,0,0.06)',
                     position: 'relative', flexShrink: 0,
+                    boxShadow: on ? `0 4px 10px -4px ${theme.coral}aa` : 'none',
                     transition: 'background 0.18s ease',
                   }}>
                     <div style={{
@@ -303,7 +337,7 @@ export function Settings({ state, setState, go, regenerate, queueNextSeedPlan })
                 {on && (
                   <div style={{
                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                    marginTop: 8, paddingTop: 8, borderTop: `1px dashed ${theme.peach}`,
+                    marginTop: 8, paddingTop: 8, borderTop: `1px dashed ${theme.coral}60`,
                   }}>
                     <label htmlFor={`notif-time-${key}`} style={{
                       fontFamily: 'Nunito', fontSize: 11.5, fontWeight: 700, color: theme.plumLight,
@@ -320,8 +354,10 @@ export function Settings({ state, setState, go, regenerate, queueNextSeedPlan })
                         if (Number.isFinite(h)) setNotif({ [hourKey]: h });
                       }}
                       style={{
-                        background: theme.card, color: theme.plum,
-                        border: `1.5px solid ${theme.peach}`, borderRadius: 10,
+                        background: 'rgba(255,255,255,0.7)',
+                        backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
+                        color: theme.plum,
+                        border: '1px solid rgba(255,255,255,0.7)', borderRadius: 10,
                         padding: '6px 10px', fontFamily: 'Nunito', fontSize: 13, fontWeight: 700,
                       }}
                     />
@@ -333,18 +369,22 @@ export function Settings({ state, setState, go, regenerate, queueNextSeedPlan })
         </div>
       </div>
 
-      <div style={{ padding: '14px 18px 0' }}>
-        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
+      <div style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
+        <div style={{ ...glass, padding: 14 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
             <div style={{ flex: 1 }}>
               <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum, marginBottom: 2 }}>AI assistance</div>
-              <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, lineHeight: 1.4 }}>
+              <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, lineHeight: 1.4, fontWeight: 600 }}>
                 Use AI to author custom ideas from {p.poss} bio. Off = built-in library only.
               </div>
             </div>
             <div onClick={() => setAiEnabled(!aiEnabled)} style={{
               width: 50, height: 28, borderRadius: 14, cursor: 'pointer',
-              background: aiEnabled ? theme.coral : theme.sand,
+              background: aiEnabled
+                ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`
+                : 'rgba(255,255,255,0.7)',
+              border: aiEnabled ? 'none' : '1px solid rgba(0,0,0,0.06)',
+              boxShadow: aiEnabled ? `0 4px 10px -4px ${theme.coral}aa` : 'none',
               position: 'relative', flexShrink: 0,
               transition: 'background 0.2s',
             }}>
@@ -359,10 +399,16 @@ export function Settings({ state, setState, go, regenerate, queueNextSeedPlan })
         </div>
       </div>
 
-      <div style={{ padding: '14px 18px 0' }}>
-        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
-          <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum, marginBottom: 4 }}>Next plan</div>
-          <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, marginBottom: 10, lineHeight: 1.4 }}>
+      <div style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
+        <div style={{ ...glass, padding: 14 }}>
+          <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum, marginBottom: 4 }}>
+            Next <span style={{
+              fontStyle: 'italic',
+              backgroundImage: `linear-gradient(110deg, ${theme.coral}, ${theme.coralDeep})`,
+              WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+            }}>plan</span>
+          </div>
+          <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, marginBottom: 10, lineHeight: 1.4, fontWeight: 600 }}>
             {state.nextSchedule
               ? `Queued for ${queuedStart ? fmtDate(queuedStart) : 'the next cycle'}${queuedEnd ? ` through ${fmtDate(queuedEnd)}` : ''}. Current plan stays active${currentPlanEnd ? ` through ${fmtDate(currentPlanEnd)}` : ''}.`
               : !hasActiveSchedule
@@ -388,10 +434,16 @@ export function Settings({ state, setState, go, regenerate, queueNextSeedPlan })
         </div>
       </div>
 
-      <div style={{ padding: '14px 18px 0' }}>
-        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
-          <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum, marginBottom: 4 }}>Replace current plan</div>
-          <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, marginBottom: 10, lineHeight: 1.4 }}>
+      <div style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
+        <div style={{ ...glass, padding: 14 }}>
+          <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum, marginBottom: 4 }}>
+            Replace <span style={{
+              fontStyle: 'italic',
+              backgroundImage: `linear-gradient(110deg, ${theme.coral}, ${theme.coralDeep})`,
+              WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+            }}>current plan</span>
+          </div>
+          <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, marginBottom: 10, lineHeight: 1.4, fontWeight: 600 }}>
             Replans the active 4 weeks now. Completed items and memories are kept, but current suggestions are replaced.
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -407,10 +459,10 @@ export function Settings({ state, setState, go, regenerate, queueNextSeedPlan })
         </div>
       </div>
 
-      <div style={{ padding: '14px 18px 0' }}>
-        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
+      <div style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
+        <div style={{ ...glass, padding: 14 }}>
           <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum, marginBottom: 4 }}>Edit {p.poss} profile</div>
-          <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, marginBottom: 10, lineHeight: 1.4 }}>
+          <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, marginBottom: 10, lineHeight: 1.4, fontWeight: 600 }}>
             Update {p.poss} name, dates, or redo the likes walkthrough.
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
@@ -421,15 +473,15 @@ export function Settings({ state, setState, go, regenerate, queueNextSeedPlan })
       </div>
 
       {/* Blacklist management */}
-      <div style={{ padding: '14px 18px 0' }}>
-        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
+      <div style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
+        <div style={{ ...glass, padding: 14 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
             <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum }}>Never suggest 🚫</div>
             <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 700 }}>
               {(state.blacklist || []).length} hidden
             </div>
           </div>
-          <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, marginBottom: 10, lineHeight: 1.4 }}>
+          <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, marginBottom: 10, lineHeight: 1.4, fontWeight: 600 }}>
             Ideas you marked to never see again. Tap to restore.
           </div>
           {(state.blacklist || []).length === 0 ? (
@@ -444,7 +496,10 @@ export function Settings({ state, setState, go, regenerate, queueNextSeedPlan })
                 return (
                   <div key={id} style={{
                     display: 'flex', alignItems: 'center', gap: 10,
-                    background: theme.cream, borderRadius: 12, padding: '8px 12px',
+                    background: 'rgba(255,255,255,0.55)',
+                    backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
+                    border: '1px solid rgba(255,255,255,0.6)',
+                    borderRadius: 12, padding: '8px 12px',
                   }}>
                     <div style={{ fontSize: 18 }}>{idea.icon}</div>
                     <div style={{ flex: 1, fontFamily: 'Nunito', fontSize: 13, color: theme.plum, fontWeight: 700, lineHeight: 1.2 }}>
@@ -453,8 +508,10 @@ export function Settings({ state, setState, go, regenerate, queueNextSeedPlan })
                     <div onClick={() => {
                       setState(prev => ({ ...prev, blacklist: (prev.blacklist || []).filter(x => x !== id) }));
                     }} style={{
-                      background: theme.card, borderRadius: 999, padding: '5px 10px', cursor: 'pointer',
-                      fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800, color: theme.coralDeep,
+                      background: `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`,
+                      boxShadow: `0 4px 10px -4px ${theme.coral}aa`,
+                      borderRadius: 999, padding: '5px 12px', cursor: 'pointer',
+                      fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800, color: '#fff',
                     }}>
                       Restore
                     </div>
@@ -466,10 +523,10 @@ export function Settings({ state, setState, go, regenerate, queueNextSeedPlan })
         </div>
       </div>
 
-      <div style={{ padding: '14px 18px calc(120px + var(--bf-safe-bottom, 0px))' }}>
-        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}`, border: `1.5px solid ${theme.peach}` }}>
+      <div style={{ padding: '14px 18px calc(120px + var(--bf-safe-bottom, 0px))', position: 'relative', zIndex: 2 }}>
+        <div style={{ ...glass, padding: 14, border: `1.5px dashed ${theme.coral}80` }}>
           <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum, marginBottom: 4 }}>Reset everything</div>
-          <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, marginBottom: 10, lineHeight: 1.4 }}>
+          <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, marginBottom: 10, lineHeight: 1.4, fontWeight: 600 }}>
             Wipes all data and starts over. This can't be undone.
           </div>
           {!confirmReset ? (

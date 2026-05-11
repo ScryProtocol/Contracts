@@ -18,9 +18,11 @@ import {
 import {
   Sparkle, Btn, BackBtn, pillStyle,
 } from '../components/primitives.jsx';
+import { getGlass, kicker, tileGradient } from '../lib/aurora.jsx';
 
 export function SpecialEventScreen({ state, setState, go, eventId, kind }) {
   const theme = useTheme();
+  const glass = getGlass(theme);
   const { profile, specialPlans = {} } = state;
   const p = pronouns(profile);
 
@@ -41,15 +43,15 @@ export function SpecialEventScreen({ state, setState, go, eventId, kind }) {
 
   if (!evt) {
     return (
-      <div style={{ height: '100%', overflowY: 'auto', background: theme.cream, position: 'relative', padding: '28px 18px' }}>
+      <div style={{ height: '100%', overflowY: 'auto', position: 'relative', padding: '28px 18px' }}>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 16 }}>
           <BackBtn onClick={() => go('home')}/>
           <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 22, color: theme.plum, margin: 0 }}>Special event</h1>
         </div>
-        <div style={{ background: theme.card, borderRadius: 18, padding: 18, textAlign: 'center' }}>
+        <div style={{ ...glass, padding: 18, textAlign: 'center' }}>
           <div style={{ fontSize: 32, marginBottom: 8 }}>🗓️</div>
           <div style={{ fontFamily: 'Nunito', color: theme.plum, fontSize: 14.5, fontWeight: 700, marginBottom: 4 }}>No date set yet</div>
-          <div style={{ fontFamily: 'Nunito', color: theme.plumLight, fontSize: 12.5, marginBottom: 14, lineHeight: 1.4 }}>
+          <div style={{ fontFamily: 'Nunito', color: theme.plumLight, fontSize: 12.5, marginBottom: 14, lineHeight: 1.4, fontWeight: 600 }}>
             Add {p.poss} birthday or your anniversary in {p.poss} profile to get countdowns and special planning.
           </div>
           <Btn size="sm" onClick={() => go('profile')}>Edit {p.poss} profile →</Btn>
@@ -118,25 +120,28 @@ export function SpecialEventScreen({ state, setState, go, eventId, kind }) {
   const icon = kind === 'birthday' ? '🎂' : kind === 'valentines' ? '🌹' : '💝';
   const headerLabel = specialLabel(evt, profile.partnerName, profile);
 
-  // Header
   const header = (
     <div style={{ position: 'relative', overflow: 'hidden' }}>
-      <div style={{ padding: '28px 18px 0', position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', gap: 10 }}>
+      <div className="bf-rise" style={{ padding: '28px 18px 0', position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', gap: 10 }}>
         <BackBtn onClick={() => go('home')}/>
         <div style={{ flex: 1 }}>
-          <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 1 }}>
+          <div style={kicker(theme, theme.coralDeep)}>
             {kind === 'birthday' ? `${p.possCap} birthday` : kind === 'valentines' ? "Valentine's Day" : 'Anniversary'} · {fmtDayShort[evt.date.getDay()]} {fmtDate(evt.date)}
           </div>
           <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 24, color: theme.plum, margin: '2px 0 0', lineHeight: 1.1 }}>
-            {headerLabel}
+            <span style={{
+              fontStyle: 'italic',
+              backgroundImage: `linear-gradient(110deg, ${theme.coral}, ${theme.coralDeep})`,
+              WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+            }}>{headerLabel}</span>
           </div>
         </div>
       </div>
-      <div style={{ padding: '14px 18px 6px', position: 'relative', zIndex: 2, textAlign: 'center' }}>
+      <div className="bf-rise-1" style={{ padding: '14px 18px 6px', position: 'relative', zIndex: 2, textAlign: 'center' }}>
         <div style={{
+          ...glass,
           display: 'inline-flex', alignItems: 'center', gap: 10,
-          background: theme.card, borderRadius: 999, padding: '10px 18px',
-          boxShadow: `0 4px 0 ${accent}66`,
+          borderRadius: 999, padding: '10px 18px',
         }}>
           <div style={{ fontSize: 28 }}>{icon}</div>
           <div style={{ textAlign: 'left' }}>
@@ -154,17 +159,17 @@ export function SpecialEventScreen({ state, setState, go, eventId, kind }) {
 
   if (mode === 'pick' || !pickedIdea) {
     return (
-      <div style={{ height: '100%', overflowY: 'auto', background: theme.cream, position: 'relative', paddingBottom: 'calc(40px + var(--bf-safe-bottom, 0px))' }}>
+      <div style={{ height: '100%', overflowY: 'auto', position: 'relative', paddingBottom: 'calc(40px + var(--bf-safe-bottom, 0px))' }}>
         {header}
-        <div style={{ padding: '14px 18px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum, margin: 0 }}>
+        <div className="bf-rise-2" style={{ padding: '14px 18px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 20, color: theme.plum, margin: 0 }}>
             Matched to <span style={{ fontStyle: 'italic', color: theme.coral }}>{profile.partnerName || p.obj}</span>
           </h3>
           <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 700 }}>
             {ranked.length} ideas
           </div>
         </div>
-        <div style={{ padding: '10px 18px 0', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div className="bf-rise-3" style={{ padding: '10px 18px 0', display: 'flex', flexDirection: 'column', gap: 10 }}>
           {ranked.map((idea, i) => (
             <SpecialIdeaCard key={idea.id} idea={idea} featured={i === 0} profile={profile} onPick={() => pickIdea(idea)} daysUntil={evt.daysUntil}/>
           ))}
@@ -178,41 +183,48 @@ export function SpecialEventScreen({ state, setState, go, eventId, kind }) {
   const totalCount = (plan?.checklist || []).length;
 const idea = ideaById(plan.ideaId, state.customIdeas);
   return (
-    <div style={{ height: '100%', overflowY: 'auto', background: theme.cream, position: 'relative', paddingBottom: 'calc(40px + var(--bf-safe-bottom, 0px))' }}>
+    <div style={{ height: '100%', overflowY: 'auto', position: 'relative', paddingBottom: 'calc(40px + var(--bf-safe-bottom, 0px))' }}>
       {header}
 
-      {/* Picked idea card */}
-      <div style={{ padding: '14px 18px 0' }}>
+      {/* Picked idea — solid showstopper card */}
+      <div className="bf-rise-2" style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
         <div style={{
-          background: `linear-gradient(135deg, ${accent} 0%, ${theme.coralDeep} 100%)`,
-          borderRadius: 22, padding: 16, color: '#fff',
-          boxShadow: `0 4px 0 ${theme.coralDeep}`,
+          background: `linear-gradient(140deg, ${accent}, ${theme.coralDeep})`,
+          borderRadius: 28, padding: 18, color: '#fff',
+          boxShadow: `0 20px 50px -16px ${accent}cc`,
           position: 'relative', overflow: 'hidden',
         }}>
-          <Sparkle size={18} color="rgba(255,255,255,0.4)" style={{ position: 'absolute', top: 14, right: 18 }}/>
-          <div style={{ fontFamily: 'Nunito', fontSize: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 1, opacity: 0.9 }}>
-            Locked in · {pickedIdea.icon}
-          </div>
-          <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 22, lineHeight: 1.1, margin: '4px 0 6px' }}>
-            {pickedIdea.title}
-          </div>
-          <div style={{ fontFamily: 'Nunito', fontSize: 12.5, opacity: 0.95, lineHeight: 1.4, marginBottom: 10 }}>
-            {pickedIdea.blurb}
-          </div>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            <div style={pillStyle}>⏱ {pickedIdea.duration}</div>
-            <div style={pillStyle}>💰 {pickedIdea.cost}</div>
-            {pickedIdea.prepDays && <div style={pillStyle}>📅 ~{pickedIdea.prepDays}d prep</div>}
-            {done && <div style={pillStyle}>✓ done</div>}
+          <div style={{
+            position: 'absolute', top: -60, right: -50, width: 180, height: 180, borderRadius: '50%',
+            background: 'rgba(255,255,255,0.18)', filter: 'blur(36px)',
+          }}/>
+          <Sparkle className="bf-shimmer" size={18} color="rgba(255,216,138,0.6)" style={{ position: 'absolute', top: 14, right: 18 }}/>
+          <Sparkle className="bf-shimmer" size={12} color="rgba(255,216,138,0.45)" style={{ position: 'absolute', top: 36, right: 44, animationDelay: '1s' }}/>
+          <div style={{ position: 'relative' }}>
+            <div style={{ fontFamily: 'Nunito', fontSize: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 1, opacity: 0.92 }}>
+              Locked in · {pickedIdea.icon}
+            </div>
+            <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 22, lineHeight: 1.1, margin: '4px 0 6px' }}>
+              {pickedIdea.title}
+            </div>
+            <div style={{ fontFamily: 'Nunito', fontSize: 12.5, opacity: 0.95, lineHeight: 1.4, marginBottom: 10, fontWeight: 600 }}>
+              {pickedIdea.blurb}
+            </div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              <div style={pillStyle}>⏱ {pickedIdea.duration}</div>
+              <div style={pillStyle}>💰 {pickedIdea.cost}</div>
+              {pickedIdea.prepDays && <div style={pillStyle}>📅 ~{pickedIdea.prepDays}d prep</div>}
+              {done && <div style={pillStyle}>✓ done</div>}
+            </div>
           </div>
         </div>
       </div>
 
       {/* Prep checklist */}
-      <div style={{ padding: '14px 18px 0' }}>
-        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
+      <div className="bf-rise-3" style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
+        <div style={{ ...glass, padding: 14 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-            <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum }}>Prep checklist</div>
+            <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 19, color: theme.plum }}>Prep checklist</div>
             <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 700 }}>
               {doneCount}/{totalCount}
             </div>
@@ -224,11 +236,12 @@ const idea = ideaById(plan.ideaId, state.customIdeas);
                 padding: '6px 2px',
               }}>
                 <div style={{
-                  width: 22, height: 22, borderRadius: 7,
-                  background: c.done ? theme.coral : 'transparent',
-                  border: c.done ? `2px solid ${theme.coral}` : `2px solid ${theme.plumLight}55`,
+                  width: 22, height: 22, borderRadius: 8,
+                  background: c.done ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})` : 'rgba(255,255,255,0.4)',
+                  border: c.done ? 'none' : `1.5px solid ${theme.plumLight}`,
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   flexShrink: 0,
+                  boxShadow: c.done ? `0 4px 10px -4px ${theme.coral}aa` : 'none',
                 }}>
                   {c.done && <svg width="12" height="9" viewBox="0 0 14 10"><path d="M1 5 L5 9 L13 1" stroke="#fff" strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/></svg>}
                 </div>
@@ -246,11 +259,11 @@ const idea = ideaById(plan.ideaId, state.customIdeas);
         </div>
       </div>
       {idea.spot && (
-        <div style={{ padding: '14px 18px 0' }}>
-          <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}`, display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+        <div className="bf-rise-4" style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
+          <div style={{ ...glass, padding: 14, display: 'flex', gap: 12, alignItems: 'flex-start' }}>
             <div style={{ fontSize: 24, lineHeight: 1 }}>📍</div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.coral, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7 }}>
+              <div style={kicker(theme, theme.coralDeep)}>
                 Where to go
               </div>
               <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum, lineHeight: 1.15, marginTop: 2 }}>
@@ -272,11 +285,12 @@ const idea = ideaById(plan.ideaId, state.customIdeas);
                 if (!mapsUrl && !siteUrl) return null;
                 const linkStyle = {
                   display: 'inline-block', marginTop: 8, marginRight: 6,
-                  padding: '5px 10px', borderRadius: 999,
-                  background: theme.coral, color: '#fff',
+                  padding: '5px 12px', borderRadius: 999,
+                  background: `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`,
+                  color: '#fff',
                   fontFamily: 'Nunito', fontSize: 11, fontWeight: 800,
                   textDecoration: 'none',
-                  boxShadow: `0 2px 0 ${theme.coralDeep}`,
+                  boxShadow: `0 6px 14px -6px ${theme.coral}aa`,
                 };
                 return (
                   <>
@@ -287,7 +301,7 @@ const idea = ideaById(plan.ideaId, state.customIdeas);
                     )}
                     {mapsUrl && (
                       <a href={mapsUrl} target="_blank" rel="noopener noreferrer"
-                        style={{ ...linkStyle, background: siteUrl ? theme.plum : theme.coral, boxShadow: `0 2px 0 ${siteUrl ? theme.plumLight : theme.coralDeep}` }}>
+                        style={{ ...linkStyle, background: siteUrl ? `linear-gradient(135deg, ${theme.plum}, ${theme.plumLight})` : linkStyle.background }}>
                         Open in Maps ↗
                       </a>
                     )}
@@ -300,12 +314,15 @@ const idea = ideaById(plan.ideaId, state.customIdeas);
       )}
 
       {/* Notes */}
-      <div style={{ padding: '14px 18px 0' }}>
-        <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
-          <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum, marginBottom: 8 }}>Notes</div>
+      <div className="bf-rise-5" style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
+        <div style={{ ...glass, padding: 14 }}>
+          <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 19, color: theme.plum, marginBottom: 8 }}>Notes</div>
           <textarea value={plan?.notes || ''} onChange={e => updateNotes(e.target.value)} placeholder="Reservations, addresses, times, gift ideas..." style={{
-            width: '100%', minHeight: 90, border: 'none', outline: 'none', resize: 'vertical',
-            background: theme.cream, borderRadius: 12, padding: 12,
+            width: '100%', minHeight: 90, outline: 'none', resize: 'vertical',
+            background: 'rgba(255,255,255,0.55)',
+            backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
+            border: '1px solid rgba(255,255,255,0.7)',
+            borderRadius: 14, padding: 12,
             fontFamily: 'Nunito', fontSize: 13.5, color: theme.plum, fontWeight: 600,
             boxSizing: 'border-box',
           }}/>
@@ -313,7 +330,7 @@ const idea = ideaById(plan.ideaId, state.customIdeas);
       </div>
 
       {/* Actions */}
-      <div style={{ padding: '18px 18px 0', display: 'flex', gap: 10 }}>
+      <div style={{ padding: '18px 18px 0', display: 'flex', gap: 10, position: 'relative', zIndex: 2 }}>
         <Btn variant="secondary" style={{ flex: 1 }} onClick={() => setMode('pick')}>Change idea</Btn>
         <Btn style={{ flex: 1 }} onClick={markDone}>{done ? '↺ Undo done' : 'Mark special done ✓'}</Btn>
       </div>
@@ -323,6 +340,7 @@ const idea = ideaById(plan.ideaId, state.customIdeas);
 
 function SpecialIdeaCard({ idea, featured, profile, onPick, daysUntil }) {
   const theme = useTheme();
+  const glass = getGlass(theme);
   const why = (() => {
     const { loves, likes } = flattenProfile(profile);
     const ll = profile.loveLanguages || [];
@@ -343,33 +361,45 @@ function SpecialIdeaCard({ idea, featured, profile, onPick, daysUntil }) {
 
   return (
     <div onClick={onPick} style={{
-      background: featured ? `linear-gradient(135deg, ${theme.peach} 0%, ${theme.rose}55 100%)` : theme.card,
-      borderRadius: 20, padding: 14, cursor: 'pointer',
-      boxShadow: `0 3px 0 ${theme.peach}`,
-      border: featured ? `2px solid ${theme.coral}` : '2px solid transparent',
+      ...glass,
+      padding: 14, cursor: 'pointer',
+      border: featured ? `1.5px solid ${theme.coral}` : glass.border,
+      boxShadow: featured
+        ? `0 14px 36px -14px ${theme.coral}aa, inset 0 1px 0 rgba(255,255,255,0.7)`
+        : glass.boxShadow,
       display: 'flex', gap: 12, alignItems: 'flex-start',
     }}>
       <div style={{
-        width: 54, height: 54, flexShrink: 0,
-        background: theme.cream, borderRadius: 16,
+        width: 56, height: 56, flexShrink: 0,
+        background: tileGradient(theme, featured ? 'big' : 'special'),
+        borderRadius: 16,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         fontSize: 28,
+        boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.45)',
       }}>{idea.icon}</div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 2 }}>
           <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum, lineHeight: 1.15 }}>
             {idea.title}
           </div>
-          {featured && <div style={{ background: theme.coral, color: '#fff', fontFamily: 'Nunito', fontSize: 9.5, fontWeight: 900, padding: '2px 7px', borderRadius: 10, textTransform: 'uppercase', letterSpacing: 0.5 }}>Top match</div>}
+          {featured && <div style={{
+            background: `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`,
+            color: '#fff',
+            fontFamily: 'Nunito', fontSize: 9.5, fontWeight: 900, padding: '2px 8px', borderRadius: 10,
+            textTransform: 'uppercase', letterSpacing: 0.5,
+            boxShadow: `0 4px 10px -4px ${theme.coral}aa`,
+          }}>Top match</div>}
         </div>
-        <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, lineHeight: 1.4, marginBottom: 8 }}>
+        <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, lineHeight: 1.4, marginBottom: 8, fontWeight: 600 }}>
           {idea.blurb}
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: why.length ? 8 : 0 }}>
-          <div style={{ background: theme.card, borderRadius: 999, padding: '3px 9px', fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 700, color: theme.plumLight }}>⏱ {idea.duration}</div>
-          <div style={{ background: theme.card, borderRadius: 999, padding: '3px 9px', fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 700, color: theme.plumLight }}>💰 {idea.cost}</div>
+          <div style={{ background: 'rgba(255,255,255,0.55)', borderRadius: 999, padding: '3px 9px', fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 700, color: theme.plumLight, border: '1px solid rgba(255,255,255,0.6)' }}>⏱ {idea.duration}</div>
+          <div style={{ background: 'rgba(255,255,255,0.55)', borderRadius: 999, padding: '3px 9px', fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 700, color: theme.plumLight, border: '1px solid rgba(255,255,255,0.6)' }}>💰 {idea.cost}</div>
           {idea.prepDays && <div style={{
-            background: tight ? '#FCE2DA' : theme.card, borderRadius: 999, padding: '3px 9px',
+            background: tight ? 'rgba(252,226,218,0.7)' : 'rgba(255,255,255,0.55)',
+            border: '1px solid rgba(255,255,255,0.6)',
+            borderRadius: 999, padding: '3px 9px',
             fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 700,
             color: tight ? theme.coralDeep : theme.plumLight,
           }}>
@@ -379,7 +409,7 @@ function SpecialIdeaCard({ idea, featured, profile, onPick, daysUntil }) {
         {why.length > 0 && (
           <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
             {why.map(w => (
-              <div key={w} style={{ background: theme.cream, color: theme.coralDeep, borderRadius: 999, padding: '3px 9px', fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 700 }}>
+              <div key={w} style={{ background: 'rgba(255,255,255,0.55)', color: theme.coralDeep, borderRadius: 999, padding: '3px 9px', fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 700, border: '1px solid rgba(255,255,255,0.6)' }}>
                 ✓ {w}
               </div>
             ))}

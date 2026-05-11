@@ -12,9 +12,11 @@ import { pronouns } from '../lib/pronouns.js';
 import {
   Btn, Chip, PartnerAvatar, Heart, MiniBtn, inputStyle,
 } from '../components/primitives.jsx';
+import { getGlass, kicker } from '../lib/aurora.jsx';
 
 export function Profile({ state, setState, go }) {
   const theme = useTheme();
+  const glass = getGlass(theme);
   const p = pronouns(state.profile);
   const [active, setActive] = useState('Food');
   const [editing, setEditing] = useState(false);
@@ -75,26 +77,29 @@ export function Profile({ state, setState, go }) {
 
   return (
     <div style={{ height: '100%', overflowY: 'auto', position: 'relative' }}>
-      <div style={{ padding: '30px 18px 0', position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', gap: 14 }}>
+      <div style={{ padding: '30px 20px 0', position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', gap: 14 }}>
         <PartnerAvatar size={72} name={state.profile.partnerName}/>
         <div style={{ flex: 1 }}>
-          <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8 }}>{p.possCap} profile</div>
-          <h1 style={{ fontFamily: 'serif',fontWeight: 800, fontSize: 28, color: theme.plum, margin: '2px 0 3px', lineHeight: 1 }}>{state.profile.partnerName || '—'}</h1>
+          <div style={kicker(theme, theme.coralDeep)}>{p.possCap} profile</div>
+          <h1 style={{
+            fontFamily: '"DM Serif Display", serif', fontStyle: 'italic',
+            fontSize: 28, color: theme.plum, margin: '4px 0 4px', lineHeight: 1,
+            backgroundImage: `linear-gradient(110deg, ${theme.plum}, ${theme.coralDeep})`,
+            WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+          }}>{state.profile.partnerName || '—'}</h1>
           <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, fontWeight: 600 }}>
             🎂 {birthdayStr} · 💞 {anniversaryStr}
           </div>
         </div>
         <div onClick={() => go('settings')} style={{
-          width: 34, height: 34, borderRadius: 17, background: theme.card,
+          ...glass, width: 38, height: 38, borderRadius: 19, padding: 0,
           display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
-          boxShadow: `0 2px 0 ${theme.peach}`,
         }}>
           ⚙️
         </div>
         <div onClick={() => go('onboarding_edit')} style={{
-          width: 34, height: 34, borderRadius: 17, background: theme.card,
+          ...glass, width: 38, height: 38, borderRadius: 19, padding: 0,
           display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
-          boxShadow: `0 2px 0 ${theme.peach}`,
         }}>
           <svg width="14" height="14" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.9959.9959 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" fill={theme.plum}/></svg>
         </div>
@@ -104,13 +109,13 @@ export function Profile({ state, setState, go }) {
       <BioEditor state={state} setState={setState}/>
 
       {state.profile.loveLanguages?.length > 0 && (
-        <div style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
-          <div style={{ background: theme.card, borderRadius: 18, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
-            <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 6 }}>Love languages</div>
+        <div style={{ padding: '14px 20px 0', position: 'relative', zIndex: 2 }}>
+          <div style={{ ...glass, padding: 16 }}>
+            <div style={{ ...kicker(theme), marginBottom: 8 }}>Love languages</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {state.profile.loveLanguages.map(l => {
                 const spec = LOVE_LANGUAGES.find(x => x.id === l);
-                return <Chip key={l} color={theme.rose} textColor={theme.plum}>{spec?.emoji} {l}</Chip>;
+                return <Chip key={l} color={`${theme.rose}cc`} textColor={theme.plum}>{spec?.emoji} {l}</Chip>;
               })}
             </div>
           </div>
@@ -121,9 +126,9 @@ export function Profile({ state, setState, go }) {
         const upcoming = getUpcomingSpecials(state.profile);
         if (upcoming.length === 0) return null;
         return (
-          <div style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
-            <div style={{ background: theme.card, borderRadius: 18, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
-              <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 8 }}>Special events</div>
+          <div style={{ padding: '14px 20px 0', position: 'relative', zIndex: 2 }}>
+            <div style={{ ...glass, padding: 16 }}>
+              <div style={{ ...kicker(theme), marginBottom: 10 }}>Special events</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {upcoming.map(evt => {
                   const plan = state.specialPlans?.[evt.id];
@@ -134,15 +139,18 @@ export function Profile({ state, setState, go }) {
                     <div key={evt.id} onClick={() => go('specialEvent', { eventId: evt.id, kind: evt.kind })} style={{
                       display: 'flex', alignItems: 'center', gap: 10,
                       padding: '10px 12px', borderRadius: 14,
-                      background: soon ? `${theme.peach}80` : theme.cream,
+                      background: soon
+                        ? `linear-gradient(135deg, ${theme.butter}80, ${theme.rose}66)`
+                        : 'rgba(255,255,255,0.4)',
+                      border: '1px solid rgba(255,255,255,0.5)',
                       cursor: 'pointer',
                     }}>
                       <div style={{ fontSize: 22 }}>{evt.kind === 'birthday' ? '🎂' : evt.kind === 'valentines' ? '🌹' : '💝'}</div>
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontFamily: 'Nunito', fontSize: 13.5, fontWeight: 800, color: theme.plum, lineHeight: 1.2 }}>
+                        <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 16, color: theme.plum, lineHeight: 1.15 }}>
                           {specialLabel(evt, state.profile.partnerName, state.profile)}
                         </div>
-                        <div style={{ fontFamily: 'Nunito', fontSize: 11.5, color: theme.plumLight, fontWeight: 600, marginTop: 1 }}>
+                        <div style={{ fontFamily: 'Nunito', fontSize: 11.5, color: theme.plumLight, fontWeight: 600, marginTop: 2 }}>
                           {fmtDate(evt.date)} · {evt.daysUntil === 0 ? 'today' : evt.daysUntil === 1 ? '1 day' : `${evt.daysUntil} days`}
                           {locked && ' · ✓ plan locked'}
                           {done && ' · ✓ done'}
@@ -151,7 +159,7 @@ export function Profile({ state, setState, go }) {
                       <div style={{
                         fontFamily: 'Nunito', fontSize: 11, fontWeight: 800,
                         color: theme.coralDeep,
-                        background: theme.card, borderRadius: 999, padding: '5px 10px',
+                        background: 'rgba(255,255,255,0.85)', borderRadius: 999, padding: '5px 10px',
                       }}>
                         {done ? '✓ done' : locked ? 'Open' : 'Plan →'}
                       </div>
@@ -164,33 +172,37 @@ export function Profile({ state, setState, go }) {
         );
       })()}
 
-      <div style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
-        <div style={{ display: 'flex', gap: 5, overflowX: 'auto' }}>
-          {Object.entries(PRESETS).map(([id, p]) => (
+      <div style={{ padding: '14px 20px 0', position: 'relative', zIndex: 2 }}>
+        <div style={{ display: 'flex', gap: 6, overflowX: 'auto' }} className="bf-chip-strip">
+          {Object.entries(PRESETS).map(([id, pr]) => (
             <div key={id} onClick={() => setActive(id)} style={{
               padding: '9px 14px', borderRadius: 999,
-              background: active === id ? theme.coral : theme.card,
+              background: active === id
+                ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`
+                : 'rgba(255,255,255,0.6)',
+              backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)',
+              border: '1px solid rgba(255,255,255,0.6)',
               color: active === id ? '#fff' : theme.plum,
               fontFamily: 'Nunito', fontWeight: 800, fontSize: 13,
               cursor: 'pointer', flexShrink: 0, whiteSpace: 'nowrap',
-              boxShadow: active === id ? `0 2px 0 ${theme.coralDeep}` : `0 2px 0 ${theme.peach}`,
-            }}>{p.emoji} {id}</div>
+              boxShadow: active === id ? `0 6px 18px -8px ${theme.coral}aa` : 'none',
+            }}>{pr.emoji} {id}</div>
           ))}
         </div>
       </div>
 
 
-      <div style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
-        <div style={{ background: theme.card, borderRadius: 18, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
-          <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 6 }}>Summary — {active}</div>
+      <div style={{ padding: '14px 20px 0', position: 'relative', zIndex: 2 }}>
+        <div style={{ ...glass, padding: 16 }}>
+          <div style={{ ...kicker(theme), marginBottom: 8 }}>Summary — {active}</div>
           <LikesGroup title="Loves" items={cur.loves} emoji="💘" color={theme.coral} onRemove={(i) => removeItem(i, 'loves')}/>
           <LikesGroup title="Likes" items={cur.likes} emoji="👍" color={theme.sage} onRemove={(i) => removeItem(i, 'likes')}/>
           <LikesGroup title="Dislikes" items={cur.dislikes} emoji="🚫" color={theme.plumLight} onRemove={(i) => removeItem(i, 'dislikes')}/>
         </div>
       </div>
 
-      <div style={{ padding: '8px 18px 0', position: 'relative', zIndex: 2 }}>
-        <div style={{ background: theme.card, borderRadius: 18, padding: 14, border: `2px dashed ${theme.coral}` }}>
+      <div style={{ padding: '8px 20px 0', position: 'relative', zIndex: 2 }}>
+        <div style={{ ...glass, padding: 14, border: `1.5px dashed ${theme.coral}` }}>
           <div style={{ fontFamily: 'Nunito', fontSize: 12, fontWeight: 800, color: theme.plumLight, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 8 }}>Add to {p.poss} {active}</div>
           <input value={newItem} onChange={e => setNewItem(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && addItem()}
@@ -239,14 +251,16 @@ function LikesGroup({ title, items, emoji, color, onRemove }) {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
         {items.map(i => (
           <div key={i} style={{
-            background: theme.card, borderRadius: 999, padding: '6px 6px 6px 12px',
+            background: 'rgba(255,255,255,0.6)',
+            backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)',
+            borderRadius: 999, padding: '6px 6px 6px 12px',
             fontFamily: 'Nunito', fontSize: 12.5, fontWeight: 700, color: theme.plum,
-            border: `1.5px solid ${color}`, opacity: title === 'Dislikes' ? 0.7 : 1,
+            border: `1.5px solid ${color}`, opacity: title === 'Dislikes' ? 0.75 : 1,
             display: 'flex', alignItems: 'center', gap: 4,
           }}>
             {i}
             <div onClick={() => onRemove(i)} style={{
-              width: 18, height: 18, borderRadius: 9, background: 'rgba(0,0,0,0.05)', cursor: 'pointer',
+              width: 18, height: 18, borderRadius: 9, background: 'rgba(0,0,0,0.06)', cursor: 'pointer',
               display: 'flex', alignItems: 'center', justifyContent: 'center', color: theme.plumLight, fontSize: 13,
             }}>×</div>
           </div>
@@ -279,9 +293,11 @@ function PresetGroup({ group, current, toggle, theme, isCustomGroup, onRemove })
           return (
             <div key={opt} style={{
               display: 'flex', alignItems: 'center',
-              background: theme.card, borderRadius: 999,
+              background: 'rgba(255,255,255,0.6)',
+              backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)',
+              borderRadius: 999,
               padding: '3px 4px 3px 12px',
-              border: `2px solid ${borderColor}`,
+              border: `2px solid ${borderColor === 'transparent' ? 'rgba(255,255,255,0.55)' : borderColor}`,
             }}>
               <span style={{ fontFamily: 'Nunito', fontWeight: 700, fontSize: 12.5, color: theme.plum, marginRight: 6 }}>
                 {opt}
@@ -314,6 +330,7 @@ function PresetGroup({ group, current, toggle, theme, isCustomGroup, onRemove })
 // expanded. Saves on blur (no explicit save button — fewer taps).
 function BioEditor({ state, setState }) {
   const theme = useTheme();
+  const glass = getGlass(theme);
   const p = pronouns(state.profile);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(state.profile.bio || '');
@@ -326,14 +343,14 @@ function BioEditor({ state, setState }) {
   };
 
   return (
-    <div style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
-      <div style={{ background: theme.card, borderRadius: 18, padding: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
+    <div style={{ padding: '14px 20px 0', position: 'relative', zIndex: 2 }}>
+      <div style={{ ...glass, padding: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-          <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8 }}>
-            {p.possCap} bio <span style={{ color: theme.coral }}>· powers AI suggestions</span>
+          <div style={kicker(theme)}>
+            {p.possCap} bio <span style={{ color: theme.coralDeep }}>· powers AI</span>
           </div>
           <div onClick={() => setOpen(o => !o)} style={{
-            fontFamily: 'Nunito', fontSize: 11, fontWeight: 800, color: theme.coral, cursor: 'pointer',
+            fontFamily: 'Nunito', fontSize: 11, fontWeight: 800, color: theme.coralDeep, cursor: 'pointer',
           }}>
             {open ? 'Close' : bio ? 'Edit' : 'Add'}
           </div>
@@ -354,18 +371,20 @@ function BioEditor({ state, setState }) {
               placeholder={`How you met, ${p.poss} personality, inside jokes, anything that makes the relationship yours…`}
               style={{
                 width: '100%', minHeight: 140, resize: 'vertical',
-                background: theme.cream, border: 'none', borderRadius: 12,
+                background: 'rgba(255,255,255,0.6)', border: '1px solid rgba(255,255,255,0.7)', borderRadius: 14,
                 padding: 12, outline: 'none', boxSizing: 'border-box',
                 fontFamily: 'Nunito, system-ui', fontSize: 13.5, color: theme.plum, fontWeight: 500,
-                lineHeight: 1.5, marginTop: 4,
+                lineHeight: 1.5, marginTop: 6,
               }}/>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 }}>
               <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: draft.length > 1800 ? '#C55' : theme.plumLight, fontWeight: 600 }}>
                 {draft.length}/2000 · auto-saves on blur
               </div>
               <div onClick={() => { save(); setOpen(false); }} style={{
-                fontFamily: 'Nunito', fontSize: 11, fontWeight: 800, color: theme.coralDeep, cursor: 'pointer',
-                padding: '4px 10px', background: theme.peach, borderRadius: 999,
+                fontFamily: 'Nunito', fontSize: 11, fontWeight: 800, color: '#fff', cursor: 'pointer',
+                padding: '4px 12px',
+                background: `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`,
+                borderRadius: 999,
               }}>Done</div>
             </div>
           </>

@@ -1,18 +1,18 @@
-// Streaks + points + levels. Hero card shows current weekly streak, level
-// tier with progress bar to next, this-week progress ring, and badge grid
-// (badges unlock based on completion counts).
+// Streaks + points + levels — Aurora Glass variant. Hero is the only solid
+// card on the screen (matches the big-date hero rule); everything else is
+// glass.
 
 import { useTheme } from '../theme.js';
 import { addDays, startOfWeek, parseDate } from '../lib/dates.js';
 import {
   computeStreakWeeks, computePoints, getLevel,
 } from '../lib/streaks.js';
-import {
-  Sparkle, ProgressRing, MiniStat,
-} from '../components/primitives.jsx';
+import { Sparkle, ProgressRing } from '../components/primitives.jsx';
+import { getGlass, kicker } from '../lib/aurora.jsx';
 
 export function Streaks({ state, go }) {
   const theme = useTheme();
+  const glass = getGlass(theme);
   const weeks = computeStreakWeeks(state);
   const pts = computePoints(state);
   const { lvl, next, pct } = getLevel(pts);
@@ -38,107 +38,116 @@ export function Streaks({ state, go }) {
     { id: 'b6', name: '5 dates', emoji: '🌹', earned: bwDone >= 5, desc: 'Complete 5 biweekly dates' },
     { id: 'b7', name: '3 big nights', emoji: '👑', earned: bigDone >= 3, desc: 'Complete 3 big dates' },
     { id: 'b8', name: '25 gestures', emoji: '🌻', earned: smallDone >= 25, desc: 'Do 25 small gestures' },
-    
   ];
 
   return (
     <div style={{ height: '100%', overflowY: 'auto', position: 'relative' }}>
-      <div className="bf-rise" style={{ padding: '32px 18px 0', position: 'relative', zIndex: 2 }}>
-        <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 28, color: theme.plum, margin: 0, lineHeight: 1.05 }}>
-          Your <span style={{ fontStyle: 'italic', color: theme.coral }}>streak</span>
+      <div className="bf-rise" style={{ padding: '32px 20px 0', position: 'relative', zIndex: 2 }}>
+        <div style={kicker(theme, theme.coralDeep)}>Your rhythm</div>
+        <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 28, color: theme.plum, margin: '4px 0 0', lineHeight: 1.05 }}>
+          The <span style={{
+            fontStyle: 'italic',
+            backgroundImage: `linear-gradient(110deg, ${theme.coral}, ${theme.coralDeep})`,
+            WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+          }}>streak</span>
         </h1>
-        <p style={{ fontFamily: 'Nunito', fontSize: 13, color: theme.plumLight, margin: '3px 0 0' }}>
+        <p style={{ fontFamily: 'Nunito', fontSize: 13, color: theme.plumLight, margin: '4px 0 0', fontWeight: 600 }}>
           Consistency is the real love language.
         </p>
       </div>
 
-      <div className="bf-rise-1" style={{ padding: '16px 18px 0', position: 'relative', zIndex: 2 }}>
+      {/* Solid hero — only non-glass card on the screen, by spec */}
+      <div className="bf-rise-1" style={{ padding: '18px 20px 0', position: 'relative', zIndex: 2 }}>
         <div style={{
-          background: theme.primary,
-          borderRadius: 26, padding: 20, color: '#fff', position: 'relative', overflow: 'hidden',
-          boxShadow:
-            `0 6px 0 ${theme.inkBg}, ` +
-            `0 24px 50px -16px rgba(0,0,0,0.4), ` +
-            `inset 0 1px 0 rgba(255,255,255,0.08)`,
+          position: 'relative', borderRadius: 28, padding: 22, overflow: 'hidden',
+          background: `linear-gradient(140deg, ${theme.coral}, ${theme.coralDeep})`,
+          boxShadow: `0 20px 50px -16px ${theme.coral}cc`,
+          color: '#fff',
         }}>
-          <Sparkle className="bf-shimmer" size={18} color="rgba(255,216,138,0.55)" style={{ position: 'absolute', top: 18, right: 30 }}/>
-          <Sparkle className="bf-shimmer" size={12} color="rgba(255,216,138,0.4)" style={{ position: 'absolute', top: 38, right: 56, animationDelay: '1s' }}/>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-            <div style={{
-              fontSize: 46,
-              filter: 'drop-shadow(0 4px 12px rgba(255,122,92,0.5))',
-            }}>🔥</div>
+          <div style={{
+            position: 'absolute', top: -60, right: -60, width: 200, height: 200, borderRadius: '50%',
+            background: 'rgba(255,255,255,0.18)', filter: 'blur(30px)',
+          }}/>
+          <Sparkle className="bf-shimmer" size={18} color="rgba(255,216,138,0.6)" style={{ position: 'absolute', top: 18, right: 30 }}/>
+          <Sparkle className="bf-shimmer" size={12} color="rgba(255,216,138,0.45)" style={{ position: 'absolute', top: 38, right: 56, animationDelay: '1s' }}/>
+          <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 14 }}>
+            <div style={{ fontSize: 46, filter: 'drop-shadow(0 4px 12px rgba(0,0,0,0.25))' }}>🔥</div>
             <div>
               <div style={{
-                fontFamily: '"DM Serif Display", serif', fontSize: 44, lineHeight: 1,
-                color: theme.cream,
+                fontFamily: '"DM Serif Display", serif', fontSize: 48, lineHeight: 1, color: '#fff',
                 textShadow: '0 2px 14px rgba(255,216,138,0.35)',
               }}>{weeks}</div>
               <div style={{
-                fontFamily: 'Nunito', fontSize: 11, opacity: 0.78, fontWeight: 800,
-                textTransform: 'uppercase', letterSpacing: 1, marginTop: 2,
+                fontFamily: 'Nunito', fontSize: 11, opacity: 0.92, fontWeight: 800,
+                textTransform: 'uppercase', letterSpacing: 1.2, marginTop: 2,
               }}>
                 {weeks === 1 ? 'week of small gestures' : 'weeks of small gestures'}
               </div>
             </div>
           </div>
-          <div style={{ marginTop: 16, display: 'flex', gap: 8 }}>
+          <div style={{ position: 'relative', marginTop: 18, display: 'flex', gap: 8 }}>
             <MiniStat n={bwDone} label="biweekly dates"/>
             <MiniStat n={bigDone} label="big nights"/>
           </div>
         </div>
       </div>
 
-      <div className="bf-rise-2" style={{ padding: '16px 18px 0', position: 'relative', zIndex: 2 }}>
-        <div className="bf-card-glow" style={{
-          background: theme.card, borderRadius: 22, padding: 16,
-          boxShadow:
-            `0 3px 0 ${theme.peach}, ` +
-            `0 14px 28px -12px rgba(20,14,22,0.12)`,
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+      {/* Level glass card */}
+      <div className="bf-rise-2" style={{ padding: '16px 20px 0', position: 'relative', zIndex: 2 }}>
+        <div style={{ ...glass, padding: 16 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
             <div>
-              <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8 }}>Level</div>
-              <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 22, color: theme.plum, lineHeight: 1 }}>{lvl.name}</div>
+              <div style={kicker(theme)}>Level</div>
+              <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 22, color: theme.plum, lineHeight: 1.05, marginTop: 2 }}>{lvl.name}</div>
             </div>
             <div style={{
-              width: 48, height: 48, borderRadius: 14,
+              width: 52, height: 52, borderRadius: 16,
               background: `linear-gradient(135deg, ${theme.butter}, ${theme.coral})`,
-              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24,
-              boxShadow: `0 3px 0 ${theme.coralDeep}`,
+              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26,
+              boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.45), 0 8px 18px -8px rgba(60,30,80,0.25)',
             }}>{lvl.emoji}</div>
           </div>
-          <div style={{ height: 11, background: theme.peach, borderRadius: 5.5, overflow: 'hidden' }}>
+          <div style={{
+            height: 11, background: 'rgba(61,43,61,0.08)', borderRadius: 999, overflow: 'hidden',
+            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.4)',
+          }}>
             <div style={{
               width: `${Math.round(pct * 100)}%`, height: '100%',
               background: `linear-gradient(90deg, ${theme.coral}, ${theme.rose})`,
-              borderRadius: 5.5, transition: 'width 0.5s',
+              borderRadius: 999, transition: 'width 0.5s',
             }}/>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6, fontFamily: 'Nunito', fontSize: 11.5, fontWeight: 700 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, fontFamily: 'Nunito', fontSize: 12, fontWeight: 700 }}>
             <span style={{ color: theme.plum }}><b>{pts}</b> pts</span>
             <span style={{ color: theme.plumLight }}>
-              {next.pts > lvl.pts ? <>{next.pts - pts} to <b style={{ color: theme.coral }}>{next.name}</b></> : <>Max level ✨</>}
+              {next.pts > lvl.pts ? <>{next.pts - pts} to <b style={{ color: theme.coralDeep }}>{next.name}</b></> : <>Max level ✨</>}
             </span>
           </div>
         </div>
       </div>
 
-      <div className="bf-rise-3" style={{ padding: '16px 18px 0', position: 'relative', zIndex: 2 }}>
-        <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum, margin: '0 0 8px' }}>This week</h3>
-        <div style={{ background: theme.card, borderRadius: 20, padding: 16, display: 'flex', alignItems: 'center', gap: 14, boxShadow: `0 3px 0 ${theme.peach}` }}>
-          <ProgressRing value={thisWeekSmallDone} total={Math.max(thisWeekSmall.length, 1)} size={62} stroke={7} color={theme.coral} bg={theme.peach}>
-            <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum }}>
+      {/* This week */}
+      <div className="bf-rise-3" style={{ padding: '18px 20px 0', position: 'relative', zIndex: 2 }}>
+        <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 22, color: theme.plum, margin: '0 0 10px' }}>This week</h3>
+        <div style={{ ...glass, padding: 16, display: 'flex', alignItems: 'center', gap: 14 }}>
+          <ProgressRing
+            value={thisWeekSmallDone}
+            total={Math.max(thisWeekSmall.length, 1)}
+            size={64} stroke={7}
+            color={theme.coral}
+            bg="rgba(61,43,61,0.10)"
+          >
+            <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum, lineHeight: 1 }}>
               {thisWeekSmallDone}/{thisWeekSmall.length}
             </div>
           </ProgressRing>
           <div style={{ flex: 1 }}>
-            <div style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plum, fontWeight: 800, lineHeight: 1.2 }}>
+            <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum, lineHeight: 1.15 }}>
               {thisWeekSmallDone >= thisWeekSmall.length && thisWeekSmall.length > 0
                 ? 'Week banked 💘'
                 : 'Keep the streak alive'}
             </div>
-            <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, marginTop: 2, lineHeight: 1.35 }}>
+            <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, marginTop: 3, lineHeight: 1.4, fontWeight: 600 }}>
               {thisWeekSmall.length === 0
                 ? 'No small gestures scheduled — plan some.'
                 : thisWeekSmallDone >= thisWeekSmall.length
@@ -149,22 +158,39 @@ export function Streaks({ state, go }) {
         </div>
       </div>
 
-      <div className="bf-rise-4" style={{ padding: '18px 18px calc(120px + var(--bf-safe-bottom, 0px))', position: 'relative', zIndex: 2 }}>
-        <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum, margin: '0 0 8px' }}>Badges</h3>
+      {/* Badges */}
+      <div className="bf-rise-4" style={{ padding: '20px 20px calc(120px + var(--bf-safe-bottom, 0px))', position: 'relative', zIndex: 2 }}>
+        <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 22, color: theme.plum, margin: '0 0 10px' }}>Badges</h3>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 8 }}>
           {badges.map(b => (
             <div key={b.id} title={b.desc} style={{
-              background: b.earned ? '#fff' : 'rgba(255,255,255,0.5)',
-              borderRadius: 16, padding: '11px 5px', textAlign: 'center',
-              boxShadow: b.earned ? `0 2px 0 ${theme.peach}` : 'none',
-              opacity: b.earned ? 1 : 0.45,
+              ...glass,
+              borderRadius: 18,
+              padding: '12px 5px', textAlign: 'center',
+              opacity: b.earned ? 1 : 0.5,
             }}>
               <div style={{ fontSize: 26, filter: b.earned ? 'none' : 'grayscale(1)' }}>{b.emoji}</div>
-              <div style={{ fontFamily: 'Nunito', fontSize: 9.5, fontWeight: 800, color: theme.plum, marginTop: 2, lineHeight: 1.1 }}>{b.name}</div>
+              <div style={{ fontFamily: 'Nunito', fontSize: 9.5, fontWeight: 800, color: theme.plum, marginTop: 4, lineHeight: 1.15 }}>{b.name}</div>
             </div>
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+function MiniStat({ n, label }) {
+  return (
+    <div style={{
+      flex: 1,
+      background: 'rgba(255,255,255,0.18)',
+      backdropFilter: 'blur(8px)',
+      WebkitBackdropFilter: 'blur(8px)',
+      border: '1px solid rgba(255,255,255,0.25)',
+      borderRadius: 14, padding: '10px 12px',
+    }}>
+      <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 22, lineHeight: 1, color: '#fff' }}>{n}</div>
+      <div style={{ fontFamily: 'Nunito', fontSize: 10.5, opacity: 0.85, fontWeight: 800, marginTop: 3, textTransform: 'uppercase', letterSpacing: 0.6 }}>{label}</div>
     </div>
   );
 }

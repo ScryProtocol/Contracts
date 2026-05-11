@@ -1,7 +1,5 @@
-// Detail + planning view for the monthly big date. Shows hero card, idea
-// blurb, "why your partner'll love it" matched tags, prep checklist (stored
-// in bigChecklist so swapping preserves the current idea's state), plus the
-// done/undo + swap-idea buttons at the bottom.
+// Detail + planning view for the monthly big date — Aurora Glass variant.
+// Solid coral hero (showstopper card), glass surfaces below.
 
 import { useTheme } from '../theme.js';
 import { ideaById, defaultChecklist } from '../lib/schedule.js';
@@ -10,13 +8,15 @@ import { spotMapsUrl } from '../lib/spots.js';
 import { fmtDate, fmtDayShort, parseDate } from '../lib/dates.js';
 import { pronouns } from '../lib/pronouns.js';
 import {
-  Blob, Sparkle, Heart, Btn, BackBtn, Chip, pillStyle, inputStyle,
+  Sparkle, Heart, Btn, BackBtn, Chip, inputStyle,
 } from '../components/primitives.jsx';
 import { EmptyScreen } from '../components/EmptyScreen.jsx';
+import { getGlass, kicker } from '../lib/aurora.jsx';
 import { useState } from 'react';
 
 export function BigDateScreen({ state, setState, go }) {
   const theme = useTheme();
+  const glass = getGlass(theme);
   const p = pronouns(state.profile);
   const s = state.schedule?.big;
   if (!s) return <EmptyScreen go={go} msg="No big date planned yet."/>;
@@ -61,7 +61,6 @@ export function BigDateScreen({ state, setState, go }) {
   const swap = () => go('swapPicker', { scope: 'big', currentIdeaId: s.ideaId, bigId: s.id });
   const markDone = () => {
     if (done) {
-      // undo
       setState(prev => {
         const c = { ...prev.completions };
         delete c[s.id];
@@ -89,30 +88,51 @@ export function BigDateScreen({ state, setState, go }) {
   };
 
   return (
-    <div style={{ height: '100%', overflowY: 'auto', background: theme.cream }}>
-      <div style={{
-        height: 240, background: `linear-gradient(135deg, ${theme.coral} 0%, ${theme.rose} 100%)`,
-        position: 'relative', overflow: 'hidden',
-      }}>
-        <Blob color="rgba(255,255,255,0.15)" size={220} style={{ position: 'absolute', top: -60, right: -60 }}/>
-        <Blob color="rgba(255,255,255,0.1)" size={160} style={{ position: 'absolute', bottom: -40, left: -40 }}/>
-        <div style={{ position: 'absolute', top: 26, left: 16, zIndex: 3 }}>
-          <BackBtn onClick={() => go('home')}/>
-        </div>
-        <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div style={{ fontSize: 100, filter: 'drop-shadow(0 4px 12px rgba(0,0,0,0.2))' }}>{idea.icon}</div>
+    <div style={{ height: '100%', overflowY: 'auto', position: 'relative' }}>
+      {/* Solid coral hero — showstopper card per spec */}
+      <div className="bf-rise" style={{ position: 'relative', zIndex: 2 }}>
+        <div style={{
+          height: 260, position: 'relative', overflow: 'hidden',
+          background: `linear-gradient(140deg, ${theme.coral}, ${theme.coralDeep})`,
+          color: '#fff',
+        }}>
+          <div style={{
+            position: 'absolute', top: -80, right: -60, width: 260, height: 260, borderRadius: '50%',
+            background: 'rgba(255,255,255,0.18)', filter: 'blur(40px)',
+          }}/>
+          <div style={{
+            position: 'absolute', bottom: -60, left: -50, width: 200, height: 200, borderRadius: '50%',
+            background: 'rgba(255,216,138,0.25)', filter: 'blur(36px)',
+          }}/>
+          <Sparkle className="bf-shimmer" size={20} color="rgba(255,216,138,0.7)" style={{ position: 'absolute', top: 60, right: 40 }}/>
+          <Sparkle className="bf-shimmer" size={14} color="rgba(255,216,138,0.5)" style={{ position: 'absolute', top: 100, right: 76, animationDelay: '1.2s' }}/>
+          <Sparkle className="bf-shimmer" size={12} color="rgba(255,255,255,0.6)" style={{ position: 'absolute', top: 150, left: 50, animationDelay: '0.6s' }}/>
+          <div style={{ position: 'absolute', top: 26, left: 16, zIndex: 3 }}>
+            <BackBtn onClick={() => go('home')}/>
+          </div>
+          <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ fontSize: 110, filter: 'drop-shadow(0 6px 18px rgba(0,0,0,0.28))' }}>{idea.icon}</div>
+          </div>
         </div>
       </div>
 
-      <div style={{ padding: '0 18px', marginTop: -36, position: 'relative', zIndex: 2 }}>
-        <div style={{ background: theme.card, borderRadius: 26, padding: 20, boxShadow: `0 4px 0 ${theme.peach}` }}>
-          <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.coral, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 1 }}>
+      {/* Idea card — glass overlap */}
+      <div className="bf-rise-1" style={{ padding: '0 18px', marginTop: -40, position: 'relative', zIndex: 3 }}>
+        <div style={{ ...glass, padding: 20 }}>
+          <div style={kicker(theme, theme.coralDeep)}>
             Monthly big date · {fmtDayShort[d.getDay()]} {fmtDate(d)}
           </div>
-          <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 28, color: theme.plum, margin: '4px 0 8px', lineHeight: 1.1 }}>
-            {idea.title}
+          <h1 style={{
+            fontFamily: '"DM Serif Display", serif', fontSize: 28, color: theme.plum,
+            margin: '4px 0 8px', lineHeight: 1.1,
+          }}>
+            <span style={{
+              fontStyle: 'italic',
+              backgroundImage: `linear-gradient(110deg, ${theme.coral}, ${theme.coralDeep})`,
+              WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+            }}>{idea.title}</span>
           </h1>
-          <p style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plumLight, lineHeight: 1.5, margin: 0 }}>
+          <p style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plumLight, lineHeight: 1.5, margin: 0, fontWeight: 600 }}>
             {idea.blurb}
           </p>
           <div style={{ display: 'flex', gap: 5, marginTop: 12, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' }}>
@@ -127,19 +147,22 @@ export function BigDateScreen({ state, setState, go }) {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12 }}>
             <span style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, fontWeight: 700 }}>Move to</span>
             <input type="date" value={s.date} onChange={e => moveDate(e.target.value)}
-              style={{ ...inputStyle, width: 'auto', padding: '7px 12px', fontSize: 13, background: theme.sand }}/>
+              style={{
+                ...inputStyle, width: 'auto', padding: '7px 12px', fontSize: 13,
+                background: 'rgba(255,255,255,0.6)',
+                backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
+                border: '1px solid rgba(255,255,255,0.7)',
+              }}/>
           </div>
         </div>
       </div>
 
       {idea.spot && (
-        <div style={{ padding: '14px 18px 0' }}>
-          <div style={{ background: theme.card, borderRadius: 20, padding: 14, boxShadow: `0 3px 0 ${theme.peach}`, display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+        <div className="bf-rise-2" style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
+          <div style={{ ...glass, padding: 14, display: 'flex', gap: 12, alignItems: 'flex-start' }}>
             <div style={{ fontSize: 24, lineHeight: 1 }}>📍</div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.coral, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7 }}>
-                Where to go
-              </div>
+              <div style={kicker(theme, theme.coralDeep)}>Where to go</div>
               <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum, lineHeight: 1.15, marginTop: 2 }}>
                 {idea.spot.name}
               </div>
@@ -159,11 +182,12 @@ export function BigDateScreen({ state, setState, go }) {
                 if (!mapsUrl && !siteUrl) return null;
                 const linkStyle = {
                   display: 'inline-block', marginTop: 8, marginRight: 6,
-                  padding: '5px 10px', borderRadius: 999,
-                  background: theme.coral, color: '#fff',
+                  padding: '5px 12px', borderRadius: 999,
+                  background: `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`,
+                  color: '#fff',
                   fontFamily: 'Nunito', fontSize: 11, fontWeight: 800,
                   textDecoration: 'none',
-                  boxShadow: `0 2px 0 ${theme.coralDeep}`,
+                  boxShadow: `0 6px 14px -6px ${theme.coral}aa`,
                 };
                 return (
                   <>
@@ -174,7 +198,7 @@ export function BigDateScreen({ state, setState, go }) {
                     )}
                     {mapsUrl && (
                       <a href={mapsUrl} target="_blank" rel="noopener noreferrer"
-                        style={{ ...linkStyle, background: siteUrl ? theme.plum : theme.coral, boxShadow: `0 2px 0 ${siteUrl ? theme.plumLight : theme.coralDeep}` }}>
+                        style={{ ...linkStyle, background: siteUrl ? `linear-gradient(135deg, ${theme.plum}, ${theme.plumLight})` : linkStyle.background }}>
                         Open in Maps ↗
                       </a>
                     )}
@@ -186,11 +210,11 @@ export function BigDateScreen({ state, setState, go }) {
         </div>
       )}
 
-      <div style={{ padding: '18px 18px 0' }}>
-        <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum, margin: '0 0 8px' }}>
+      <div className="bf-rise-3" style={{ padding: '18px 18px 0', position: 'relative', zIndex: 2 }}>
+        <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 20, color: theme.plum, margin: '0 0 8px' }}>
           Why {state.profile.partnerName || p.subj}'ll love it
         </h3>
-        <div style={{ background: theme.sand, borderRadius: 18, padding: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div style={{ ...glass, padding: 14, display: 'flex', flexDirection: 'column', gap: 7 }}>
           {whyList.map((w, i) => (
             <div key={i} style={{ display: 'flex', gap: 9, alignItems: 'flex-start' }}>
               <Heart size={12} color={theme.coral} style={{ marginTop: 3 }}/>
@@ -200,21 +224,22 @@ export function BigDateScreen({ state, setState, go }) {
         </div>
       </div>
 
-      <div style={{ padding: '18px 18px 0' }}>
-        <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum, margin: '0 0 8px' }}>Prep checklist</h3>
-        <div style={{ background: theme.card, borderRadius: 20, padding: 4 }}>
+      <div className="bf-rise-4" style={{ padding: '18px 18px 0', position: 'relative', zIndex: 2 }}>
+        <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 20, color: theme.plum, margin: '0 0 8px' }}>Prep checklist</h3>
+        <div style={{ ...glass, padding: 4 }}>
           {checks.map((c, i) => (
             <div key={i} onClick={() => updateCheck(i)} style={{
               display: 'flex', alignItems: 'center', gap: 11, padding: '11px 13px', cursor: 'pointer',
-              borderBottom: i < checks.length - 1 ? `1px solid ${theme.peach}` : 'none',
+              borderBottom: i < checks.length - 1 ? '1px solid rgba(255,255,255,0.5)' : 'none',
             }}>
               <div style={{
-                width: 20, height: 20, borderRadius: 10,
-                background: c.done ? theme.coral : 'transparent',
-                border: `2px solid ${c.done ? theme.coral : theme.plumLight}`,
+                width: 22, height: 22, borderRadius: 11,
+                background: c.done ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})` : 'rgba(255,255,255,0.4)',
+                border: c.done ? 'none' : `1.5px solid ${theme.plumLight}`,
                 display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+                boxShadow: c.done ? `0 4px 10px -4px ${theme.coral}aa` : 'none',
               }}>
-                {c.done && <svg width="10" height="8" viewBox="0 0 12 9"><path d="M1 4 L4 7 L11 1" stroke="#fff" strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+                {c.done && <svg width="11" height="9" viewBox="0 0 12 9"><path d="M1 4 L4 7 L11 1" stroke="#fff" strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/></svg>}
               </div>
               <div style={{
                 flex: 1, fontFamily: 'Nunito', fontSize: 14, color: theme.plum, fontWeight: 600,
@@ -225,8 +250,8 @@ export function BigDateScreen({ state, setState, go }) {
         </div>
       </div>
 
-      <div style={{ padding: '18px 18px 0', position: 'relative', zIndex: 2 }}>
-        <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 }}>
+      <div className="bf-rise-5" style={{ padding: '18px 18px 0', position: 'relative', zIndex: 2 }}>
+        <div style={{ ...kicker(theme), marginBottom: 6 }}>
           A note for the journal (optional)
         </div>
         <textarea value={note} onChange={e => {
@@ -242,9 +267,14 @@ export function BigDateScreen({ state, setState, go }) {
           });
         }}
           placeholder={`How'd it go? "${idea.icon} …"`}
-          style={{ ...inputStyle, minHeight: 70, resize: 'none' }}/>
+          style={{
+            ...inputStyle, minHeight: 70, resize: 'none',
+            background: 'rgba(255,255,255,0.55)',
+            backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
+            border: '1px solid rgba(255,255,255,0.7)',
+          }}/>
       </div>
-      <div style={{ padding: '18px 18px calc(40px + var(--bf-safe-bottom, 0px))', display: 'flex', gap: 10 }}>
+      <div style={{ padding: '18px 18px calc(40px + var(--bf-safe-bottom, 0px))', display: 'flex', gap: 10, position: 'relative', zIndex: 2 }}>
         <Btn variant="secondary" style={{ flex: 1 }} onClick={swap}>Swap idea</Btn>
         <Btn style={{ flex: 1.5 }} onClick={markDone}>{done ? '↺ Undo' : 'Mark done ✓'}</Btn>
       </div>

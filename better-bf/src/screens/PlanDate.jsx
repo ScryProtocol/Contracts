@@ -12,6 +12,7 @@ import { DEFAULT_BUDGET } from '../lib/budget.js';
 import {
   Btn, BackBtn, Field, inputStyle, pillStyle,
 } from '../components/primitives.jsx';
+import { getGlass, kicker, tileGradient } from '../lib/aurora.jsx';
 
 const EMOJI_PALETTE = ['💘','💐','🌹','🍷','🍽️','🎬','🎶','🚗','🏞️','🌅','🍰','☕','🎁','🛌','🌙','✨'];
 
@@ -33,6 +34,15 @@ const linksFromSpot = (spot, city) => {
 
 export function PlanDate({ state, setState, go, plannedId }) {
   const theme = useTheme();
+  const glass = getGlass(theme);
+  const fieldStyle = {
+    ...inputStyle,
+    background: 'rgba(255,255,255,0.55)',
+    backdropFilter: 'blur(8px)',
+    WebkitBackdropFilter: 'blur(8px)',
+    border: '1px solid rgba(255,255,255,0.7)',
+    color: theme.plum,
+  };
   const existing = plannedId ? (state.plannedDates || []).find(p => p.id === plannedId) : null;
   const isEdit = !!existing;
   const aiEnabled = state.settings?.aiEnabled !== false;
@@ -192,36 +202,46 @@ export function PlanDate({ state, setState, go, plannedId }) {
 
   return (
     <div style={{ height: '100%', overflowY: 'auto', position: 'relative' }}>
-      <div style={{ padding: '28px 18px 0', display: 'flex', alignItems: 'center', gap: 10, position: 'relative', zIndex: 2 }}>
+      <div className="bf-rise" style={{ padding: '28px 18px 0', display: 'flex', alignItems: 'center', gap: 10, position: 'relative', zIndex: 2 }}>
         <BackBtn onClick={() => go('home')}/>
         <div style={{ flex: 1 }}>
-          <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.coral, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8 }}>
+          <div style={kicker(theme)}>
             {isEdit ? `${relativeLabel}${time ? ` · ${time}` : ''}` : `New · ${relativeLabel}`}
           </div>
-          <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 24, color: theme.plum, margin: 0, lineHeight: 1.1 }}>
+          <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 24, color: theme.plum, margin: '4px 0 0', lineHeight: 1.1 }}>
             {isEdit ? 'Your ' : 'Plan a '}
-            <span style={{ fontStyle: 'italic', color: theme.coral }}>date</span>
+            <span style={{
+              fontStyle: 'italic',
+              backgroundImage: `linear-gradient(110deg, ${theme.coral}, ${theme.coralDeep})`,
+              WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+            }}>date</span>
           </h1>
         </div>
       </div>
 
       {aiEnabled && !isEdit && (
-        <div style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
-          <div style={{
-            background: `linear-gradient(135deg, ${theme.lavender || theme.rose}, ${theme.rose})`,
-            borderRadius: 16, padding: '11px 13px',
-            color: theme.plum, boxShadow: `0 3px 0 ${theme.peach}`,
-          }}>
+        <div className="bf-rise-1" style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
+          <div style={{ ...glass, padding: '12px 14px', border: `1.5px dashed ${theme.coral}80` }}>
             <div onClick={aiLoading ? undefined : aiSuggest} style={{
               cursor: aiLoading ? 'default' : 'pointer',
               display: 'flex', alignItems: 'center', gap: 10, opacity: aiLoading ? 0.75 : 1,
             }}>
-              <div style={{ fontSize: 20 }}>{aiLoading ? '⏳' : '🪄'}</div>
+              <div style={{
+                width: 38, height: 38, borderRadius: 12, flexShrink: 0,
+                background: tileGradient(theme, 'special'),
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontSize: 20, color: '#fff',
+                boxShadow: `0 8px 18px -8px ${theme.coral}aa`,
+              }}>{aiLoading ? '⏳' : '🪄'}</div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 15, color: theme.plum, lineHeight: 1.15 }}>
                   {aiLoading
                     ? 'Dreaming up 3 dates…'
-                    : aiOptions.length > 0 ? 'Shuffle 3 fresh ideas' : 'Suggest a date with AI'}
+                    : aiOptions.length > 0 ? 'Shuffle 3 fresh ideas' : <>Suggest a <span style={{
+                        fontStyle: 'italic',
+                        backgroundImage: `linear-gradient(110deg, ${theme.coral}, ${theme.coralDeep})`,
+                        WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+                      }}>date</span> with AI</>}
                 </div>
                 <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 600, marginTop: 2 }}>
                   {aiOptions.length > 0
@@ -237,17 +257,16 @@ export function PlanDate({ state, setState, go, plannedId }) {
               value={wish}
               onChange={e => setWish(e.target.value)}
               placeholder="What do you want? (optional — e.g. cozy bookshop, sushi, hike)"
-              style={{
-                ...inputStyle, marginTop: 10, fontSize: 13,
-                background: 'rgba(255,255,255,0.75)', padding: '10px 12px',
-              }}
+              style={{ ...fieldStyle, marginTop: 10, fontSize: 13, padding: '10px 12px' }}
               onKeyDown={(e) => { if (e.key === 'Enter' && !aiLoading) { e.preventDefault(); aiSuggest(); } }}
             />
           </div>
           {aiError && (
             <div style={{
               marginTop: 8, padding: '8px 12px', borderRadius: 12,
-              background: '#FCE2DA', color: '#C55',
+              background: 'rgba(252, 226, 218, 0.85)',
+              backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
+              color: '#C55',
               fontFamily: 'Nunito', fontSize: 12, fontWeight: 600, lineHeight: 1.4,
             }}>{aiError}</div>
           )}
@@ -258,48 +277,57 @@ export function PlanDate({ state, setState, go, plannedId }) {
                 const spots = Array.isArray(idea.spots) ? idea.spots : [];
                 return (
                   <div key={idea.id} onClick={() => pickAiOption(idea)} style={{
-                    background: active ? `linear-gradient(135deg, ${theme.peach}, ${theme.rose}55)` : theme.card,
-                    borderRadius: 18, padding: 12, cursor: 'pointer',
-                    boxShadow: active ? `0 3px 0 ${theme.coralDeep}` : `0 2px 0 ${theme.peach}`,
-                    border: active ? `2px solid ${theme.coral}` : '2px solid transparent',
+                    ...glass,
+                    padding: 12, cursor: 'pointer',
+                    border: active ? `1.5px solid ${theme.coral}` : '1px solid rgba(255,255,255,0.6)',
+                    boxShadow: active
+                      ? `0 18px 38px -16px ${theme.coral}88, inset 0 1px 0 rgba(255,255,255,0.7)`
+                      : '0 8px 24px -12px rgba(60,40,90,0.18), inset 0 1px 0 rgba(255,255,255,0.65)',
                     display: 'flex', gap: 10, alignItems: 'flex-start',
                   }}>
                     <div style={{
                       width: 44, height: 44, flexShrink: 0,
-                      background: theme.cream, borderRadius: 13,
+                      background: tileGradient(theme, 'biweekly'), borderRadius: 13,
                       display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22,
+                      color: '#fff',
+                      boxShadow: `0 10px 22px -10px ${theme.coral}88`,
                     }}>{idea.icon || '✨'}</div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 15.5, color: theme.plum, lineHeight: 1.2 }}>
                         {idea.title}
                       </div>
                       {idea.blurb && (
-                        <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, lineHeight: 1.4, margin: '3px 0 6px' }}>
+                        <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, lineHeight: 1.4, margin: '3px 0 6px', fontWeight: 600 }}>
                           {idea.blurb}
                         </div>
                       )}
                       <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
-                        <div style={{ ...pillStyle, background: theme.card, color: theme.plumLight }}>⏱ {idea.duration}</div>
-                        <div style={{ ...pillStyle, background: theme.card, color: theme.plumLight }}>💰 {idea.cost}</div>
+                        <div style={{ ...pillStyle, background: 'rgba(255,255,255,0.65)', backdropFilter: 'blur(8px)', color: theme.plumLight, border: '1px solid rgba(255,255,255,0.7)' }}>⏱ {idea.duration}</div>
+                        <div style={{ ...pillStyle, background: 'rgba(255,255,255,0.65)', backdropFilter: 'blur(8px)', color: theme.plumLight, border: '1px solid rgba(255,255,255,0.7)' }}>💰 {idea.cost}</div>
                         {idea.tags?.slice(0, 2).map(t => (
-                          <div key={t} style={{ ...pillStyle, background: theme.cream, color: theme.coralDeep }}>#{t}</div>
+                          <div key={t} style={{ ...pillStyle, background: `${theme.coral}22`, color: theme.coralDeep }}>#{t}</div>
                         ))}
                       </div>
                       {active && spots.length > 0 && (
                         <div style={{ marginTop: 10 }} onClick={e => e.stopPropagation()}>
-                          <div style={{ fontFamily: 'Nunito', fontSize: 10, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 6 }}>
+                          <div style={kicker(theme)}>
                             📍 Pick a spot · {spots.length}
                           </div>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 6 }}>
                             {spots.map((s, i) => {
                               const on = aiPickedSpot?.name === s.name;
                               const mapsUrl = spotMapsUrl(s, city);
                               return (
                                 <div key={`${s.name}_${i}`} onClick={() => pickAiSpot(idea, s)} style={{
-                                  background: on ? theme.coral : 'rgba(255,255,255,0.65)',
+                                  background: on
+                                    ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`
+                                    : 'rgba(255,255,255,0.55)',
+                                  backdropFilter: on ? 'none' : 'blur(8px)',
+                                  WebkitBackdropFilter: on ? 'none' : 'blur(8px)',
                                   color: on ? '#fff' : theme.plum,
                                   borderRadius: 12, padding: '8px 10px', cursor: 'pointer',
-                                  border: on ? `2px solid ${theme.coralDeep}` : '2px solid transparent',
+                                  border: on ? 'none' : '1px solid rgba(255,255,255,0.6)',
+                                  boxShadow: on ? `0 8px 18px -8px ${theme.coral}aa` : 'none',
                                   display: 'flex', gap: 8, alignItems: 'flex-start',
                                 }}>
                                   <div style={{ fontSize: 14, lineHeight: 1.1, marginTop: 1 }}>{on ? '📌' : '📍'}</div>
@@ -353,45 +381,53 @@ export function PlanDate({ state, setState, go, plannedId }) {
         </div>
       )}
 
-      <div style={{ padding: '18px 18px 0', position: 'relative', zIndex: 2 }}>
-        <div style={{ background: theme.card, borderRadius: 22, padding: 16, boxShadow: `0 3px 0 ${theme.peach}` }}>
+      <div className="bf-rise-2" style={{ padding: '18px 18px 0', position: 'relative', zIndex: 2 }}>
+        <div style={{ ...glass, padding: 16 }}>
           <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
             <input
               value={icon}
               onChange={e => setIcon(e.target.value.slice(0, 2))}
-              style={{ ...inputStyle, width: 64, flex: 'none', textAlign: 'center', fontSize: 22 }}
+              style={{ ...fieldStyle, width: 64, flex: 'none', textAlign: 'center', fontSize: 22 }}
             />
             <input
               value={title}
               onChange={e => setTitle(e.target.value)}
               placeholder="What are you planning?"
-              style={inputStyle}
+              style={fieldStyle}
               autoFocus={!isEdit}
             />
           </div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
-            {EMOJI_PALETTE.map(e => (
-              <div key={e} onClick={() => setIcon(e)} style={{
-                width: 32, height: 32, borderRadius: 10, cursor: 'pointer',
-                background: icon === e ? theme.coral : theme.cream,
-                display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18,
-                border: icon === e ? `2px solid ${theme.coralDeep}` : '2px solid transparent',
-              }}>{e}</div>
-            ))}
+            {EMOJI_PALETTE.map(e => {
+              const on = icon === e;
+              return (
+                <div key={e} onClick={() => setIcon(e)} style={{
+                  width: 32, height: 32, borderRadius: 10, cursor: 'pointer',
+                  background: on
+                    ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`
+                    : 'rgba(255,255,255,0.55)',
+                  backdropFilter: on ? 'none' : 'blur(8px)',
+                  WebkitBackdropFilter: on ? 'none' : 'blur(8px)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18,
+                  border: on ? 'none' : '1px solid rgba(255,255,255,0.6)',
+                  boxShadow: on ? `0 6px 14px -6px ${theme.coral}aa` : 'none',
+                }}>{e}</div>
+              );
+            })}
           </div>
 
           <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
             <Field label="Date" flex>
-              <input type="date" value={date} onChange={e => setDate(e.target.value)} style={inputStyle}/>
+              <input type="date" value={date} onChange={e => setDate(e.target.value)} style={fieldStyle}/>
             </Field>
             <Field label="Time">
-              <input type="time" value={time} onChange={e => setTime(e.target.value)} style={{ ...inputStyle, width: 130 }}/>
+              <input type="time" value={time} onChange={e => setTime(e.target.value)} style={{ ...fieldStyle, width: 130 }}/>
             </Field>
           </div>
 
           <div style={{ marginBottom: 12 }}>
             <Field label="Place">
-              <input value={place} onChange={e => setPlace(e.target.value)} placeholder="Where?" style={inputStyle}/>
+              <input value={place} onChange={e => setPlace(e.target.value)} placeholder="Where?" style={fieldStyle}/>
             </Field>
           </div>
 
@@ -400,31 +436,45 @@ export function PlanDate({ state, setState, go, plannedId }) {
               value={notes}
               onChange={e => setNotes(e.target.value)}
               placeholder="Reservation details, outfit idea, what to bring…"
-              style={{ ...inputStyle, minHeight: 80, resize: 'none' }}
+              style={{ ...fieldStyle, minHeight: 80, resize: 'none' }}
             />
           </Field>
         </div>
       </div>
 
-      <div style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
-        <div style={{ background: theme.card, borderRadius: 22, padding: 16, boxShadow: `0 3px 0 ${theme.peach}` }}>
+      <div className="bf-rise-3" style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
+        <div style={{ ...glass, padding: 16 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-            <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum }}>Prep checklist</div>
+            <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum }}>
+              Prep <span style={{
+                fontStyle: 'italic',
+                backgroundImage: `linear-gradient(110deg, ${theme.coral}, ${theme.coralDeep})`,
+                WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+              }}>checklist</span>
+            </div>
             <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800 }}>
               {checklist.filter(c => c.done).length}/{checklist.length}
             </div>
           </div>
           {checklist.length > 0 && (
-            <div style={{ background: theme.cream, borderRadius: 14, padding: 4, marginBottom: 10 }}>
+            <div style={{
+              background: 'rgba(255,255,255,0.45)',
+              backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
+              border: '1px solid rgba(255,255,255,0.55)',
+              borderRadius: 14, padding: 4, marginBottom: 10,
+            }}>
               {checklist.map((c, i) => (
                 <div key={i} style={{
                   display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px',
-                  borderBottom: i < checklist.length - 1 ? `1px solid ${theme.peach}` : 'none',
+                  borderBottom: i < checklist.length - 1 ? `1px dashed ${theme.coral}40` : 'none',
                 }}>
                   <div onClick={() => toggleCheck(i)} style={{
-                    width: 20, height: 20, borderRadius: 10, cursor: 'pointer', flexShrink: 0,
-                    background: c.done ? theme.coral : 'transparent',
-                    border: `2px solid ${c.done ? theme.coral : theme.plumLight}`,
+                    width: 20, height: 20, borderRadius: 8, cursor: 'pointer', flexShrink: 0,
+                    background: c.done
+                      ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`
+                      : 'rgba(255,255,255,0.6)',
+                    border: c.done ? 'none' : `1.5px solid ${theme.plumLight}80`,
+                    boxShadow: c.done ? `0 4px 10px -4px ${theme.coral}aa` : 'none',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                   }}>
                     {c.done && <svg width="10" height="8" viewBox="0 0 12 9"><path d="M1 4 L4 7 L11 1" stroke="#fff" strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/></svg>}
@@ -451,21 +501,24 @@ export function PlanDate({ state, setState, go, plannedId }) {
               onChange={e => setNewCheck(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addCheck(); } }}
               placeholder="Add a prep step…"
-              style={{ ...inputStyle, fontSize: 13 }}
+              style={{ ...fieldStyle, fontSize: 13 }}
             />
             <Btn size="sm" variant="secondary" onClick={addCheck} disabled={!newCheck.trim()}>+ Add</Btn>
           </div>
         </div>
       </div>
 
-      <div style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
-        <div style={{ background: theme.card, borderRadius: 22, padding: 16, boxShadow: `0 3px 0 ${theme.peach}` }}>
+      <div className="bf-rise-4" style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
+        <div style={{ ...glass, padding: 16 }}>
           <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum, marginBottom: 8 }}>Links</div>
           {links.length > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 10 }}>
               {links.map((l, i) => (
                 <div key={i} style={{
-                  background: theme.cream, borderRadius: 12, padding: '8px 10px',
+                  background: 'rgba(255,255,255,0.55)',
+                  backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
+                  border: '1px solid rgba(255,255,255,0.6)',
+                  borderRadius: 12, padding: '8px 10px',
                   display: 'flex', gap: 8, alignItems: 'center',
                 }}>
                   <div style={{ fontSize: 14 }}>🔗</div>
@@ -486,14 +539,14 @@ export function PlanDate({ state, setState, go, plannedId }) {
               value={newLinkLabel}
               onChange={e => setNewLinkLabel(e.target.value)}
               placeholder="Label (optional)"
-              style={{ ...inputStyle, flex: 1, minWidth: 100, fontSize: 13 }}
+              style={{ ...fieldStyle, flex: 1, minWidth: 100, fontSize: 13 }}
             />
             <input
               value={newLinkUrl}
               onChange={e => setNewLinkUrl(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addLink(); } }}
               placeholder="https://…"
-              style={{ ...inputStyle, flex: 2, minWidth: 140, fontSize: 13 }}
+              style={{ ...fieldStyle, flex: 2, minWidth: 140, fontSize: 13 }}
             />
             <Btn size="sm" variant="secondary" onClick={addLink} disabled={!newLinkUrl.trim()}>+ Add</Btn>
           </div>
@@ -503,8 +556,7 @@ export function PlanDate({ state, setState, go, plannedId }) {
       {isEdit && (
         <div style={{ padding: '12px 18px 0', position: 'relative', zIndex: 2 }}>
           <div style={{
-            background: theme.card, borderRadius: 18, padding: '10px 12px',
-            boxShadow: `0 2px 0 ${theme.peach}`,
+            ...glass, padding: '10px 12px',
             display: 'flex', gap: 10, alignItems: 'center',
           }}>
             <div style={{ fontSize: 24 }}>{done ? '✓' : '💭'}</div>
