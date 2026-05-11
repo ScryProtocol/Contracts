@@ -30,7 +30,7 @@ export function PhoneFrame({ children }) {
 
   if (fillsViewport) {
     return (
-      <div className={dark ? 'bf-dark' : ''} style={{
+      <div style={{
         width: '100%',
         maxWidth: '100vw',
         height: '100dvh',
@@ -67,7 +67,7 @@ export function PhoneFrame({ children }) {
   }
 
   return (
-    <div className={dark ? 'bf-dark' : ''} style={{
+    <div style={{
       width: 390, maxWidth: 'calc(100vw - 24px)', height: 'min(844px, calc(100vh - 48px))',
       background: 'linear-gradient(150deg, #1a1a1f 0%, #000 60%, #0a0a0d 100%)',
       borderRadius: 50, padding: 10,
