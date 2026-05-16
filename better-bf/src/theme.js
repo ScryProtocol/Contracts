@@ -13,18 +13,15 @@ export const THEMES = {
   plum:   { primary: '#8B5AA8', primaryDeep: '#6E4088', rose: '#E6CFE9', peach: '#EFE0F0', cream: '#F8F3F8', butter: '#FFCF91', sand: '#E8DDEC' },
   sunset: { primary: '#FF6B6B', primaryDeep: '#E04B4B', rose: '#FFC08A', peach: '#FFDDB0', cream: '#FFF5E8', butter: '#FFD66A', sand: '#F8E4D0' },
   dark: {
-    // Cool blue accents with warm rose/butter highlights.
-    primary: '#7BA8E0', primaryDeep: '#5A88C5',
-    rose: '#C77BA8', peach: '#B8896A', cream: '#0a0c14', butter: '#D4B66E', sand: '#2A2E3F',
+    primary: '#5e9cc5', primaryDeep: '#4f8aa5',
+    rose: '#00767a', peach: '#272a2b', cream: '#0d0d10', butter: '#74a0c9', sand: '#26232A',
     // BASE overrides for dark mode
-    plum: '#EDEAF2', plumLight: '#8E97B5', ink: '#05070E',
-    // Three-tier surface hierarchy: cream (bg) < card < cardElevated.
-    // Cool indigo-tinted greys give glass cards something to refract through.
-    card: '#161A2A', cardElevated: '#222640',
-    blush: '#8FAED6', sage: '#6FB8A3', mint: '#9BD0BE', lavender: '#9885CC',
+    plum: '#F0ECE8', plumLight: '#8A8580', ink: '#000000',
+    card: '#1a1a20', cardElevated: '#1C1B22',
+    blush: '#5e81a8', sage: '#00afa7', mint: '#4A6B52', lavender: '#00afa7',
     // Surface used for "dark hero" cards (Streaks hero, primary quick action).
     // plum is the text color in dark mode, so can't double as a dark bg.
-    plumBg: '#222640', inkBg: '#05070E',
+    plumBg: '#1C1B22', inkBg: '#000000',
   },
 blue:   { primary: '#4A90E2', primaryDeep: '#357ABD', rose: '#A3C0F7', peach: '#D0E4FA', cream: '#EBF5FD', butter: '#B8D4F0', sand: '#E1EBF6',
   plum: '#2b2b2b', plumLight: '#4f596b', ink: '#2A1F2A', plumBg: '#A3C0F7', inkBg: '#2A1F2A',
