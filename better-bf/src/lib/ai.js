@@ -10,12 +10,16 @@
 import { flattenProfile } from './scoring.js';
 import { getCadence } from './cadence.js';
 import { pronouns } from './pronouns.js';
+import { CapacitorHttp } from '@capacitor/core';
 
-const DEFAULT_ANTHROPIC_MODEL = 'claude-opus-4-7';
-const DEFAULT_OPENAI_MODEL = 'gpt-5.4';
+const DEFAULT_ANTHROPIC_MODEL = 'claude-opus-4-1-20250805';
+const DEFAULT_OPENAI_MODEL = 'gpt-5.4-mini';
 const DEFAULT_PROVIDER = 'openai';
+const DEFAULT_API_BASE_URL = 'https://statechannel.org/api';
 const DEFAULT_OPENAI_IDEA_TIMEOUT_MS = 60000;
 const DEFAULT_OPENAI_PLAN_TIMEOUT_MS = 180000;
+const DEFAULT_ANTHROPIC_OUTPUT_TOKEN_LIMIT = 32000;
+const HIGH_OUTPUT_ANTHROPIC_OUTPUT_TOKEN_LIMIT = 64000;
 const PROVIDER_ALIASES = {
   claude: 'anthropic',
   anthropic: 'anthropic',
@@ -28,10 +32,59 @@ function envValue(name) {
   return viteEnv?.[name] || globalThis.process?.env?.[name];
 }
 
+function isNativeRuntime() {
+  if (typeof window === 'undefined') return false;
+  const capacitor = window.Capacitor;
+  if (capacitor?.isNativePlatform?.()) return true;
+  return window.location?.protocol === 'capacitor:';
+}
+
 function apiUrl(path) {
-  const base = envValue('VITE_API_BASE_URL') || envValue('API_BASE_URL') || '';
-  if (!base) return path;
-  return `${String(base).replace(/\/+$/, '')}${path.startsWith('/') ? path : `/${path}`}`;
+  const base = envValue('VITE_API_BASE_URL') || envValue('API_BASE_URL') || DEFAULT_API_BASE_URL;
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  if (!base) return normalizedPath;
+  const cleanBase = String(base).replace(/\/+$/, '');
+  if (cleanBase.endsWith('/api') && normalizedPath.startsWith('/api/')) {
+    return `${cleanBase}${normalizedPath.slice(4)}`;
+  }
+  return `${cleanBase}${normalizedPath}`;
+}
+
+function shouldUseNativeHttp(url, fetchFn) {
+  if (!isNativeRuntime()) return false;
+  if (fetchFn !== globalThis.fetch) return false;
+  if (!/^https?:\/\//i.test(String(url || ''))) return false;
+  return typeof CapacitorHttp?.post === 'function';
+}
+
+function nativeHeaderValue(headers, name) {
+  const target = String(name || '').toLowerCase();
+  const found = Object.entries(headers || {}).find(([key]) => key.toLowerCase() === target);
+  return found ? String(found[1]) : '';
+}
+
+async function postJsonNative({ url, body, readTimeoutMs }) {
+  const response = await CapacitorHttp.post({
+    url,
+    headers: { 'Content-Type': 'application/json' },
+    data: body,
+    connectTimeout: 15000,
+    readTimeout: readTimeoutMs,
+    responseType: 'text',
+  });
+  const status = Number(response.status || 0);
+  const data = typeof response.data === 'string'
+    ? response.data
+    : JSON.stringify(response.data ?? {});
+
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    headers: {
+      get: name => nativeHeaderValue(response.headers, name),
+    },
+    text: async () => data,
+  };
 }
 
 export function normalizeAIProvider(provider) {
@@ -47,6 +100,14 @@ export function getDefaultAIProvider() {
   return normalizeAIProvider(envValue('VITE_AI_PROVIDER') || envValue('AI_PROVIDER') || DEFAULT_PROVIDER);
 }
 
+function getAnthropicOutputTokenLimit(model) {
+  const id = String(model || '').toLowerCase();
+  if (id.includes('claude-sonnet-4') || id.includes('claude-3-7-sonnet')) {
+    return HIGH_OUTPUT_ANTHROPIC_OUTPUT_TOKEN_LIMIT;
+  }
+  return DEFAULT_ANTHROPIC_OUTPUT_TOKEN_LIMIT;
+}
+
 function resolveAIConfig({ provider, model, maxTokens }) {
   const selectedProvider = normalizeAIProvider(provider || getDefaultAIProvider());
   const providerModelEnv = selectedProvider === 'openai'
@@ -60,9 +121,12 @@ function resolveAIConfig({ provider, model, maxTokens }) {
   const providerDefaultMaxTokens = selectedProvider === 'openai' && maxTokens > 12000
     ? 12000
     : maxTokens;
-  const resolvedMaxTokens = Number.isFinite(requestedMaxTokens) && requestedMaxTokens > 0
+  const uncappedMaxTokens = Number.isFinite(requestedMaxTokens) && requestedMaxTokens > 0
     ? requestedMaxTokens
     : providerDefaultMaxTokens;
+  const resolvedMaxTokens = selectedProvider === 'anthropic'
+    ? Math.min(uncappedMaxTokens, getAnthropicOutputTokenLimit(selectedModel))
+    : uncappedMaxTokens;
   const timeoutOverride = selectedProvider === 'openai'
     ? (envValue('VITE_OPENAI_GENERATE_TIMEOUT_MS') || envValue('OPENAI_GENERATE_TIMEOUT_MS'))
     : undefined;
@@ -118,7 +182,7 @@ function createAIRequest({ prompt, maxTokens, provider, model, webSearch, stream
   } else {
     config.body.messages[0].content = prompt;
     if (webSearch) {
-      const tool = { type: 'web_search_20260209', name: 'web_search' };
+      const tool = { type: 'web_search_20260209', name: 'web_search', allowed_callers: ['direct'] };
       if (webSearch.maxUses) tool.max_uses = webSearch.maxUses;
       if (webSearch.userLocation) tool.user_location = webSearch.userLocation;
       config.body.tools = [tool];
@@ -252,7 +316,7 @@ async function requestAIText({ prompt, maxTokens, provider, model, webSearch, st
   }
 
   const selectedProvider = normalizeAIProvider(provider || getDefaultAIProvider());
-  const useStream = !!stream && (selectedProvider === 'anthropic' || selectedProvider === 'openai');
+  let useStream = !!stream && (selectedProvider === 'anthropic' || selectedProvider === 'openai');
   const request = createAIRequest({
     prompt,
     maxTokens,
@@ -263,11 +327,23 @@ async function requestAIText({ prompt, maxTokens, provider, model, webSearch, st
     jsonOutput: selectedProvider === 'openai' ? jsonOutput : false,
     specialIds,
   });
-  const res = await fetchFn(request.url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(request.body),
-  });
+  const useNativeHttp = shouldUseNativeHttp(request.url, fetchFn);
+  if (useNativeHttp) {
+    useStream = false;
+    delete request.body.stream;
+  }
+  const res = useNativeHttp
+    ? await postJsonNative({
+        url: request.url,
+        body: request.body,
+        readTimeoutMs: Number(request.body.timeoutMs || request.body.timeout_ms)
+          || (maxTokens > 12000 ? DEFAULT_OPENAI_PLAN_TIMEOUT_MS : DEFAULT_OPENAI_IDEA_TIMEOUT_MS),
+      })
+    : await fetchFn(request.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(request.body),
+      });
 
   if (!res.ok) {
     const data = await readResponseJson(res);
@@ -353,8 +429,16 @@ ${wishLine}
 
 Return ONLY valid JSON in this exact shape, no markdown, no backticks, no preamble:
 [
-  {"title": "short title", "icon": "🌹", "blurb": "1-2 sentence description with a specific detail from the bio", "duration": "e.g. 3h", "cost": "e.g. $60-80", "tags": ["lowercase", "matching", "keywords"], "spots": [{"name": "...", "neighborhood": "...", "url": "https://...", "why": "..."}]}, "checklist": ["Book X", "Pick up Y", "Set the mood"],,
-  ...
+  {
+    "title": "short title",
+    "icon": "🌹",
+    "blurb": "1-2 sentence description with a specific detail from the bio",
+    "duration": "e.g. 3h",
+    "cost": "e.g. $60-80",
+    "tags": ["lowercase", "matching", "keywords"],
+    "checklist": ["Book X", "Pick up Y", "Set the mood"],
+    "spots": [{"name": "...", "neighborhood": "...", "url": "https://...", "why": "..."}]
+  }
 ]
 
 Rules:
@@ -521,10 +605,10 @@ ${specialBlock}
 
 Return ONLY valid JSON in this exact shape — no markdown, no backticks, no preamble:
 {
-  "big": [{"title": "...", "icon": "🌹", "blurb": "...", "duration": "3h", "cost": "$120", "tags": ["lowercase"], "checklist": ["Book X", "Pick up Y", "Set the mood"], "spots": [{"name": "...", "neighborhood": "...", "url": "https://...", "why": "..."}, {...}, {...}] /* OR [] if stay-at-home */}, ... 3 total],
-  "biweekly": [{...5 options, same shape with checklist + spots}],
-  "small": [{...${smallCount} small gestures — NO checklist or spots, they're quick}] - {"title": "descriptive title", "icon": "🌹", "blurb": "1-2 sentence description with a specific detail from the bio", "duration": "e.g. 3h", "cost": "e.g. $60-80", "tags": ["lowercase", "matching", "keywords"], "why": "..."},
-  "specials": { ${specials.map(s => `"${s.id}": [{...3 options matched to the ${s.kind}, with checklist + spots}]`).join(', ') || ''} }
+  "big": [{"title": "...", "icon": "🌹", "blurb": "...", "duration": "3h", "cost": "$120", "tags": ["lowercase"], "checklist": ["Book X", "Pick up Y", "Set the mood"], "spots": [{"name": "...", "neighborhood": "...", "url": "https://...", "why": "..."}]}],
+  "biweekly": [{"title": "...", "icon": "💖", "blurb": "...", "duration": "2h", "cost": "$60-80", "tags": ["lowercase"], "checklist": ["Book X"], "spots": []}],
+  "small": [{"title": "descriptive title", "icon": "🌹", "blurb": "1-2 sentence description with a specific detail from the bio", "duration": "10 min", "cost": "Free", "tags": ["lowercase", "matching", "keywords"]}],
+  "specials": { ${specials.map(s => `"${s.id}": [{"title": "...", "icon": "💝", "blurb": "...", "duration": "3h", "cost": "$80-120", "tags": ["lowercase"], "checklist": ["Book X"], "spots": []}]`).join(', ') || ''} }
 }
 - IMPORTANT: Be super creative with the ideas, supercreative modes on! Ideas do not need to be directly related to the stated loves/likes but should still feel personalized and thoughtful based on the profile. Avoid generic, widely-known date ideas — aim for super unique, memorable ones that would surprise and delight.
 - IMPORTANT: Make the ideas feel distinct from each other — not just variations on the same theme. Be creative, and make the date focus on one specific idea or like, not combinations of multiple ideas that end up feeling muddled. For example, if the profile mentions a love of cooking and a love of jazz, don't just suggest "dinner and a jazz show" for every idea — instead, lean into the cooking love for one idea, lean into the jazz love for another

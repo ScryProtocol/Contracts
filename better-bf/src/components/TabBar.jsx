@@ -26,6 +26,7 @@ export function TabBar({ active, go, profile }) {
     <div style={{
       position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 30,
       padding: '8px 12px calc(12px + var(--bf-safe-bottom, 0px))',
+      marginBottom: 25,
       pointerEvents: 'none',
     }}>
       <div style={{

@@ -24,6 +24,22 @@ function iconSvg({ background = true, foreground = '#FFFFFF', showHeart = true }
 </svg>`;
 }
 
+function adaptiveBackgroundSvg() {
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FF7A5C"/>
+      <stop offset="0.52" stop-color="#FF8FA3"/>
+      <stop offset="1" stop-color="#F8C76A"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <circle cx="208" cy="180" r="132" fill="#FFFFFF" opacity="0.16"/>
+  <circle cx="822" cy="796" r="180" fill="#6E2A4F" opacity="0.10"/>
+</svg>`;
+}
+
 function splashSvg({ dark = false } = {}) {
   const bg = dark ? '#3F1D38' : '#FFF6EC';
   const square = dark ? '#FF8FA3' : '#FF7A5C';
@@ -49,7 +65,7 @@ async function writePng(name, svg, size) {
 
 await writePng('icon-only.png', iconSvg(), 1024);
 await writePng('icon-foreground.png', iconSvg({ background: false }), 1024);
-await writePng('icon-background.png', iconSvg({ showHeart: false }), 1024);
+await writePng('icon-background.png', adaptiveBackgroundSvg(), 1024);
 await writePng('splash.png', splashSvg(), 2732);
 await writePng('splash-dark.png', splashSvg({ dark: true }), 2732);
 
@@ -123,7 +139,7 @@ async function generateAndroidAssets() {
   const adaptiveIcon = `<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background>
-        <inset android:drawable="@mipmap/ic_launcher_background" android:inset="16.7%" />
+        <item android:drawable="@mipmap/ic_launcher_background" />
     </background>
     <foreground>
         <inset android:drawable="@mipmap/ic_launcher_foreground" android:inset="16.7%" />
@@ -164,6 +180,20 @@ async function generateAndroidAssets() {
   }
 
   console.log('Generated Android launcher and splash assets.');
+}
+
+async function generateExpoAssets() {
+  const expoAssetsDir = path.resolve('native/assets');
+  if (!(await exists(path.resolve('native')))) {
+    console.warn('Native Expo project not found; skipping Expo assets.');
+    return;
+  }
+
+  await resizeToFile(source.icon, path.join(expoAssetsDir, 'icon.png'), 1024);
+  await resizeToFile(source.iconBackground, path.join(expoAssetsDir, 'adaptive-icon.png'), 1024);
+  await resizeToFile(source.splash, path.join(expoAssetsDir, 'splash.png'), 2732);
+
+  console.log('Generated Expo source assets.');
 }
 
 async function generateIosAssets() {
@@ -222,5 +252,6 @@ async function generateIosAssets() {
 }
 
 console.log('Generated mobile source assets in assets/.');
+await generateExpoAssets();
 await generateAndroidAssets();
 await generateIosAssets();

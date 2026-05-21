@@ -17,7 +17,7 @@ import {
   getNextScheduleStartDate,
   isScheduleExpired,
 } from './lib/schedule.js';
-import { isAndroidShell, isNativeShell, useFillsViewport } from './lib/platform.js';
+import { isNativeShell, useFillsViewport } from './lib/platform.js';
 import { syncNotifications } from './lib/notifications.js';
 import { PhoneFrame } from './components/PhoneFrame.jsx';
 import { TabBar } from './components/TabBar.jsx';
@@ -265,7 +265,6 @@ export default function App() {
   setThemeValue(state.settings.theme || 'coral');
   const t = useTheme();
   const fillsViewport = useFillsViewport();
-  const androidShell = isAndroidShell();
 
   const setState = (updater) => setStateRaw(prev => (
     typeof updater === 'function' ? updater(prev) : updater
@@ -440,6 +439,7 @@ export default function App() {
     : `radial-gradient(ellipse at 20% 10%, ${t.peach} 0%, transparent 55%), radial-gradient(ellipse at 80% 80%, ${t.rose}80 0%, transparent 55%), ${t.cream}`;
   const inputBg = isDarkTheme ? t.cardElevated : 'rgba(255,255,255,0.85)';
   const inputBorder = isDarkTheme ? `1px solid ${t.sand}` : 'none';
+  const shellBackground = t.cream;
 
   return (
     <>
@@ -449,15 +449,15 @@ export default function App() {
           --bf-input-bg: ${inputBg};
           --bf-input-border: ${inputBorder};
           --bf-input-color: ${t.plum};
-          --bf-safe-top: ${androidShell ? '0px' : 'env(safe-area-inset-top, 0px)'};
-          --bf-safe-bottom: ${androidShell ? '0px' : 'env(safe-area-inset-bottom, 0px)'};
-          --bf-safe-left: ${androidShell ? '0px' : 'env(safe-area-inset-left, 0px)'};
-          --bf-safe-right: ${androidShell ? '0px' : 'env(safe-area-inset-right, 0px)'};
+          --bf-safe-top: env(safe-area-inset-top, 0px);
+          --bf-safe-bottom: env(safe-area-inset-bottom, 0px);
+          --bf-safe-left: env(safe-area-inset-left, 0px);
+          --bf-safe-right: env(safe-area-inset-right, 0px);
         }
         html, body, #root {
           min-height: 100%;
           margin: 0;
-          background: ${t.cream};
+          background: ${shellBackground};
           overscroll-behavior: none;
           /* Prevent horizontal scroll from any stray absolute children */
           overflow-x: hidden;
@@ -503,7 +503,7 @@ export default function App() {
         height: fillsViewport ? '100dvh' : undefined,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         padding: fillsViewport ? 0 : '24px 12px',
-        background: t.cream,
+        background: shellBackground,
         overflow: fillsViewport ? 'hidden' : undefined,
         fontFamily: 'Nunito, system-ui, sans-serif',
       }}>

@@ -30,3 +30,10 @@ scripts/plan_*.json
 .env.development.local
 .env.test.local
 .env.production.local
+
+# mobile signing artifacts
+*.jks
+*.keystore
+*.p12
+*.pem
+native/.expo/

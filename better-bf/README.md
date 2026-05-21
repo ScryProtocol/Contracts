@@ -70,7 +70,7 @@ Before store submission, update `appId` in `capacitor.config.json` to your final
 For mobile AI generation, deploy `server.js` behind HTTPS and build the native app with:
 
 ```bash
-VITE_API_BASE_URL="https://your-api.example.com" npm run mobile:sync
+VITE_API_BASE_URL="https://statechannel.org/api" npm run mobile:sync
 ```
 
 Keep `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` server-side only. Set `CORS_ORIGIN` on the deployed server to allow the native origins, for example `capacitor://localhost,https://localhost`.
@@ -182,27 +182,21 @@ The app has a 🪄 "Generate ideas from her bio" button on every Ideas screen. I
 
 **In the Claude.ai artifact runtime** this works out of the box — Anthropic's environment authenticates the request automatically.
 
-**In this standalone Vite deployment**, the app defaults to OpenAI through a server-side AI SDK route, so the browser never receives your API key. Run it with:
+**In this standalone Vite deployment**, the app defaults to OpenAI through the `https://statechannel.org/api` server proxy, so the browser never receives your API key. Run it with:
 
 ```bash
 export OPENAI_API_KEY="sk-..."
 export VITE_OPENAI_MODEL="gpt-5.4"         # optional; defaults to gpt-5.4
 export OPENAI_GENERATE_TIMEOUT_MS="180000" # optional; long plan calls stream keepalive chunks
-npm start
-```
-
-To use Anthropic instead, set:
-
-```bash
-export VITE_AI_PROVIDER="anthropic"
-export ANTHROPIC_API_KEY="sk-..."
 npm run build
 npm start
 ```
 
+To use Anthropic instead, set `VITE_AI_PROVIDER="anthropic"` and `ANTHROPIC_API_KEY` on the proxy server.
+
 For local Vite dev, the proxy also reads `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` from `.env`. Anthropic uses Vite's upstream proxy; OpenAI uses a Vite middleware backed by the AI SDK. Long OpenAI plan calls request a streamed newline-delimited JSON response so Codespaces and other gateways see keepalive chunks instead of timing out while the model is still working. The frontend reads `VITE_AI_PROVIDER`, `VITE_AI_MODEL`, `VITE_ANTHROPIC_MODEL`, `VITE_OPENAI_MODEL`, and optional OpenAI caps like `VITE_OPENAI_MAX_OUTPUT_TOKENS` and `VITE_OPENAI_GENERATE_TIMEOUT_MS`. The simulator also accepts unprefixed `AI_PROVIDER`, `AI_MODEL`, `ANTHROPIC_MODEL`, `OPENAI_MODEL`, `OPENAI_MAX_OUTPUT_TOKENS`, and `OPENAI_GENERATE_TIMEOUT_MS`.
 
-For packaged Android/iOS builds, also set `VITE_API_BASE_URL` to the HTTPS origin where the backend proxy is deployed. Relative `/api/...` URLs only work for same-origin web deployments.
+`VITE_API_BASE_URL` defaults to `https://statechannel.org/api`. Override it only when pointing at another backend proxy. The URL builder accepts either an origin or an `/api` base and avoids duplicating `/api`.
 
 ### AI simulator
 
@@ -211,7 +205,7 @@ Run the real `src/lib/ai.js` generation path from Node with:
 ```bash
 npm run sim:ai -- --provider openai --model gpt-5.4 --mode ideas
 npm run sim:ai -- --provider openai --models gpt-5.4,gpt-5.4-mini --mode both
-npm run sim:ai -- --provider anthropic --model claude-opus-4-7 --dry-run
+npm run sim:ai -- --provider anthropic --model claude-opus-4-1-20250805 --dry-run
 ```
 
 Use `--dry-run` to print the provider request payload and validate parsing without spending API calls.

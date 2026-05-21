@@ -20,6 +20,80 @@ function AmbientLayers({ theme, dark }) {
   );
 }
 
+function AndroidStatusBar({ dark }) {
+  const color = dark ? 'rgba(245,245,245,0.9)' : 'rgba(45,38,45,0.86)';
+
+  return (
+    <div aria-hidden="true" style={{
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      height: 34,
+      zIndex: 50,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      padding: '7px 20px 0',
+      color,
+      fontFamily: 'Nunito, system-ui, sans-serif',
+      fontSize: 11,
+      fontWeight: 900,
+      pointerEvents: 'none',
+    }}>
+      <span>9:41</span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+        <span style={{ width: 14, height: 9, border: `1.6px solid ${color}`, borderRadius: 2, position: 'relative', display: 'inline-block' }}>
+          <span style={{ position: 'absolute', top: 1, left: 1, width: 9, height: 5, borderRadius: 1, background: color }}/>
+          <span style={{ position: 'absolute', top: 2, right: -4, width: 2, height: 5, borderRadius: 1, background: color }}/>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function AndroidNavigationBar({ dark }) {
+  const color = dark ? 'rgba(245,245,245,0.88)' : 'rgba(45,38,45,0.82)';
+
+  return (
+    <div aria-hidden="true" style={{
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: 0,
+      marginBottom: 20,
+      height: 40,
+      zIndex: 50,
+      display: 'grid',
+      gridTemplateColumns: 'repeat(3, 1fr)',
+      alignItems: 'center',
+      justifyItems: 'center',
+      color,
+      pointerEvents: 'none',
+    }}>
+      <span style={{
+        width: 0,
+        height: 0,
+        borderTop: '6px solid transparent',
+        borderBottom: '6px solid transparent',
+        borderRight: `10px solid ${color}`,
+      }}/>
+      <span style={{
+        width: 12,
+        height: 12,
+        border: `2px solid ${color}`,
+        borderRadius: '50%',
+      }}/>
+      <span style={{
+        width: 12,
+        height: 12,
+        border: `2px solid ${color}`,
+        borderRadius: 3,
+      }}/>
+    </div>
+  );
+}
+
 export function PhoneFrame({ children }) {
   const fillsViewport = useFillsViewport();
   const androidShell = isAndroidShell();
@@ -27,6 +101,7 @@ export function PhoneFrame({ children }) {
   // Dark themes ship a near-black cream — sniff that without threading the
   // theme name through. Works for all current palettes.
   const dark = /^#0/.test((theme.cream || '').toLowerCase());
+  const shellBackground = theme.cream;
 
   if (fillsViewport) {
     return (
@@ -35,26 +110,20 @@ export function PhoneFrame({ children }) {
         maxWidth: '100vw',
         height: '100dvh',
         minHeight: '100dvh',
-        background: theme.cream,
+        background: shellBackground,
         boxSizing: 'border-box',
         overflow: 'hidden',
         position: 'relative',
-        // Android native mode hides the system bars, so don't reserve empty
-        // status/navigation strips. Mobile web still respects browser insets.
-        '--bf-safe-top': androidShell ? '0px' : 'env(safe-area-inset-top, 0px)',
-        '--bf-safe-bottom': androidShell ? '0px' : 'env(safe-area-inset-bottom, 0px)',
-        '--bf-safe-left': androidShell ? '0px' : 'env(safe-area-inset-left, 0px)',
-        '--bf-safe-right': androidShell ? '0px' : 'env(safe-area-inset-right, 0px)',
-        paddingTop: 'var(--bf-safe-top)',
-        paddingRight: 'var(--bf-safe-right)',
-        paddingBottom: 'var(--bf-safe-bottom)',
-        paddingLeft: 'var(--bf-safe-left)',
+        '--bf-safe-top': 'env(safe-area-inset-top, 0px)',
+        '--bf-safe-bottom': androidShell ? '20px' : 'env(safe-area-inset-bottom, 0px)',
+        '--bf-safe-left': 'env(safe-area-inset-left, 0px)',
+        '--bf-safe-right': 'env(safe-area-inset-right, 0px)',
       }}>
         <div style={{
           width: '100%',
           height: '100%',
           overflow: 'hidden',
-          background: theme.cream,
+          background: shellBackground,
           position: 'relative',
         }}>
           <AmbientLayers theme={theme} dark={dark}/>
@@ -76,9 +145,10 @@ export function PhoneFrame({ children }) {
         '0 0 0 2px #1a1a1f inset, ' +
         '0 1px 0 rgba(255,255,255,0.12) inset',
       position: 'relative',
-      // No safe-area on desktop — zero the variables so shared children don't misbehave.
-      '--bf-safe-top': '0px',
-      '--bf-safe-bottom': '0px',
+      // Desktop simulator mirrors Android system chrome so shared children keep
+      // clear of the transparent status and navigation bars.
+      '--bf-safe-top': '34px',
+      '--bf-safe-bottom': '40px',
       '--bf-safe-left': '0px',
       '--bf-safe-right': '0px',
     }}>
@@ -87,12 +157,8 @@ export function PhoneFrame({ children }) {
         background: theme.cream, position: 'relative',
         boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,0.12)',
       }}>
-        {/* dynamic island */}
-        <div style={{
-          position: 'absolute', top: 10, left: '50%', transform: 'translateX(-50%)',
-          width: 120, height: 28, background: '#000', borderRadius: 14, zIndex: 50,
-          boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.06), 0 1px 3px rgba(0,0,0,0.4)',
-        }}/>
+        <AndroidStatusBar dark={dark}/>
+        <AndroidNavigationBar dark={dark}/>
         <AmbientLayers theme={theme} dark={dark}/>
         <div style={{ position: 'relative', zIndex: 2, height: '100%' }}>
           {children}

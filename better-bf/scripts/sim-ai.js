@@ -133,7 +133,7 @@ Options:
 Examples:
   npm run sim:ai -- --provider openai --model gpt-5.2 --mode ideas
   npm run sim:ai -- --provider openai --models gpt-5.2,gpt-4.1 --mode both
-  npm run sim:ai -- --provider anthropic --model claude-opus-4-7 --dry-run`;
+  npm run sim:ai -- --provider anthropic --model claude-opus-4-1-20250805 --dry-run`;
 
 function readArgValue(argv, index, key) {
   const current = argv[index];
@@ -225,12 +225,18 @@ function joinUrl(base, pathname) {
 
 function upstreamPath(provider, url) {
   const textUrl = String(url);
+  let pathname = textUrl;
+  try {
+    pathname = new URL(textUrl).pathname;
+  } catch {
+    pathname = textUrl;
+  }
   if (provider === 'openai') {
-    if (textUrl.endsWith('/api/openai/generate-text')) return '/api/openai/generate-text';
+    if (pathname.endsWith('/api/openai/generate-text')) return '/api/openai/generate-text';
     throw new Error(`OpenAI sim cannot route ${textUrl}`);
   }
-  if (!textUrl.startsWith('/api/anthropic')) throw new Error(`Anthropic sim cannot route ${textUrl}`);
-  return textUrl.replace(/^\/api\/anthropic/, '');
+  if (!pathname.startsWith('/api/anthropic')) throw new Error(`Anthropic sim cannot route ${textUrl}`);
+  return pathname.replace(/^\/api\/anthropic/, '');
 }
 
 function providerHeaders(provider, existingHeaders = {}) {

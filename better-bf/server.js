@@ -44,7 +44,16 @@ app.use((req, res, next) => {
 
 app.use(express.json({ limit: '2mb' }));
 
-const HOP_BY_HOP = new Set(['content-length', 'connection', 'transfer-encoding', 'keep-alive']);
+const HOP_BY_HOP = new Set([
+  'content-length',
+  'connection',
+  'transfer-encoding',
+  'keep-alive',
+  // Node fetch decodes compressed upstream bodies before we pipe them. Keeping
+  // these headers makes native HTTP clients try to decompress JSON bytes again.
+  'content-encoding',
+  'content-range',
+]);
 
 function startJsonLineStream(res) {
   res.status(200);

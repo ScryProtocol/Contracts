@@ -1,0 +1,81 @@
+better-bf make  better, make Tags broad ("coffee", "walk", "cooking together") so fuzzy matching hits more profiles without needing "peonies" or "bourbon" like
+. export const PRESETS = {
+  Food: {
+    label: 'Food & drink',
+    emoji: '🍜',
+    groups: {
+      Cuisines: {
+        emoji: '🌎',
+        options: [
+          'Thai', 'Vietnamese', 'Japanese', 'Sushi', 'Ramen', 'Korean', 'Chinese', 'Cantonese', 'Sichuan', 'Dim sum',
+          'Taiwanese', 'Hong Kong', 'Filipino', 'Malaysian', 'Indonesian', 'Singaporean',
+          'Indian', 'Pakistani', 'Bangladeshi', 'Sri Lankan', 'Nepalese',
+          'Middle Eastern', 'Lebanese', 'Israeli', 'Turkish', 'Persian', 'Afghan',
+          'Greek', 'Mediterranean', 'Italian', 'Pizza', 'Pasta', 'French', 'Spanish', 'Tapas', 'Portuguese',
+          'German', 'Austrian', 'Swiss', 'Polish', 'Russian', 'Ukrainian', 'Georgian',
+          'Scandinavian', 'Nordic',
+          'Mexican', 'Peruvian', 'Brazilian', 'Argentinian', 'Colombian', 'Caribbean', 'Cuban',
+          'Ethiopian', 'Moroccan', 'Egyptian', 'West African', 'East African',
+          'American', 'Southern', 'Cajun', 'BBQ', 'Burgers', 'Steakhouse', 'Seafood', 'Diner',
+          'British', 'Irish', 'Australian',
+          'Vegetarian', 'Vegan', 'Plant-based', 'Fusion'
+        ],
+      },
+      'Sweets & bakery': {
+        emoji: '🍰',
+        options: [
+          'Chocolate', 'Dark chocolate', 'Milk chocolate', 'White chocolate', 'Bean-to-bar',
+          'Ice cream', 'Gelato', 'Sorbet', 'Frozen yogurt',
+          'Pastries', 'Croissants', 'Pain au chocolat', 'Danish', 'Cinnamon rolls', 'Sticky buns',
+          'Donuts', 'Beignets', 'Churros',
+          'Cakes', 'Cheesecake', 'Tiramisu', 'Tres leches', 'Carrot cake', 'Red velvet',
+          'Cookies', 'Brownies', 'Blondies',
+          'Pies', 'Tarts', 'Fruit tart', 'Lemon tart', 'Pecan pie', 'Apple pie',
+          'Mochi', 'Daifuku', 'Macarons', 'Madeleines', 'Eclairs', 'Profiteroles',
+          'Baklava', 'Kunafa', 'Halva',
+          'Crêpes', 'Pancakes', 'Waffles', 'French toast',
+          'Pudding', 'Panna cotta', 'Mousse',
+          'Fresh fruit', 'Berries', 'Stone fruit', 'Tropical fruit'
+        ],
+      },
+      Drinks: {
+        emoji: '☕',
+        options: [
+          'Coffee', 'Espresso', 'Americano', 'Long black', 'Latte', 'Cappuccino', 'Flat white', 'Cortado', 'Macchiato',
+          'Cold brew', 'Iced coffee', 'Pour over', 'French press', 'Aeropress', 'Moka pot',
+          'Tea', 'Black tea', 'Green tea', 'White tea', 'Oolong', 'Herbal tea', 'Chai', 'Matcha', 'Hojicha', 'Genmaicha',
+          'Boba', 'Thai iced tea', 'Bubble tea',
+          'Hot chocolate', 'Golden milk',
+          'Smoothie', 'Protein shake', 'Juice', 'Fresh pressed', 'Lemonade',
+          'Kombucha', 'Kefir', 'Sparkling water', 'Mineral water',
+          'Wine', 'Red', 'White', 'Rosé', 'Orange wine', 'Sparkling', 'Champagne', 'Prosecco', 'Cava',
+          'Beer', 'Lager', 'Pilsner', 'IPA', 'Hazy IPA', 'Stout', 'Porter', 'Sour', 'Wheat', 'Non-alcoholic beer',
+          'Cider', 'Mead',
+          'Cocktails', 'Spritz', 'Negroni', 'Old fashioned', 'Martini', 'Margarita', 'Mojito', 'Whiskey sour',
+          'Mocktails', 'Zero-proof'
+        ],
+      },
+      Cooking: {
+        emoji: '👩‍🍳',
+        options: [
+          'Cooking at home', 'Baking', 'Bread baking', 'Sourdough', 'Pizza making', 'Pasta making',
+          'Grilling', 'Smoking', 'BBQ', 'Wok cooking', 'Fermenting', 'Pickling',
+          'Meal prep', 'Trying new recipes', 'Cooking together', 'Dinner parties', 'Brunch hosting'
+        ],
+      },
+      Preferences: {
+        emoji: '🥗',
+        options: [
+          'Vegetarian', 'Vegan', 'Pescatarian', 'Flexitarian',
+          'Gluten-free', 'Dairy-free', 'Lactose-free', 'Halal', 'Kosher',
+          'Low sodium', 'Low sugar', 'Keto', 'Paleo', 'Whole food',
+          'Nut allergy', 'Shellfish allergy', 'Soy-free', 'Egg-free',
+          'No pork', 'No beef', 'No red meat',
+          'Loves spicy', 'Prefers mild', 'Loves umami', 'Loves sour',
+          'Sober', 'Sober-curious', 'No alcohol', 'Caffeine-free'
+        ],
+      },
+    },
+  },
+  ...
+}; dont ask qs'
