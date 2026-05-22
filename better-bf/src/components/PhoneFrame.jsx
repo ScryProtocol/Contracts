@@ -9,12 +9,10 @@
 
 import { isAndroidShell, useFillsViewport } from '../lib/platform.js';
 import { useTheme } from '../theme.js';
-import { AuroraBackdrop } from '../lib/aurora.jsx';
 
-function AmbientLayers({ theme, dark }) {
+function AmbientLayers({ dark }) {
   return (
     <>
-      <AuroraBackdrop theme={theme}/>
       <div className={dark ? 'bf-grain bf-grain-dark' : 'bf-grain'}/>
     </>
   );
@@ -126,7 +124,7 @@ export function PhoneFrame({ children }) {
           background: shellBackground,
           position: 'relative',
         }}>
-          <AmbientLayers theme={theme} dark={dark}/>
+          <AmbientLayers dark={dark}/>
           <div style={{ position: 'relative', zIndex: 2, height: '100%' }}>
             {children}
           </div>
@@ -159,7 +157,7 @@ export function PhoneFrame({ children }) {
       }}>
         <AndroidStatusBar dark={dark}/>
         <AndroidNavigationBar dark={dark}/>
-        <AmbientLayers theme={theme} dark={dark}/>
+        <AmbientLayers dark={dark}/>
         <div style={{ position: 'relative', zIndex: 2, height: '100%' }}>
           {children}
         </div>

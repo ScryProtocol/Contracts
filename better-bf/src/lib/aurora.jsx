@@ -1,6 +1,5 @@
-// Shared Aurora-Glass design primitives. All cards in the app extend `glass`,
-// and every screen layers atop the AuroraBackdrop blobs rendered globally
-// inside PhoneFrame. See STYLE_HomeAurora.md for the full spec.
+// Shared Aurora-Glass design primitives. All cards in the app extend `glass`.
+// See STYLE_HomeAurora.md for the full spec.
 
 export const glass = {
   background: 'rgba(255,255,255,0.55)',
@@ -52,58 +51,6 @@ export const serifTitle = (theme, size = 22) => ({
   lineHeight: 1.05,
   margin: 0,
 });
-
-export function AuroraBackdrop({ theme }) {
-  const dark = /^#0/.test((theme.cream || '').toLowerCase());
-  const c1 = theme.coral;
-  const c2 = theme.butter;
-  const c3 = theme.lavender || theme.rose;
-  const c4 = theme.mint || theme.sage;
-  const opacity = dark ? 0.42 : 1;
-
-  return (
-    <div
-      aria-hidden="true"
-      style={{
-        position: 'absolute',
-        inset: 0,
-        overflow: 'hidden',
-        pointerEvents: 'none',
-        zIndex: 0,
-        opacity,
-      }}
-    >
-      <div
-        className="bf-aurora-blob"
-        style={{
-          position: 'absolute', top: -80, left: -60, width: 360, height: 360,
-          borderRadius: '50%', background: c1, filter: 'blur(80px)', opacity: 0.25,
-        }}
-      />
-      <div
-        className="bf-aurora-blob bf-aurora-blob-2"
-        style={{
-          position: 'absolute', top: 200, right: -90, width: 320, height: 320,
-          borderRadius: '50%', background: c2, filter: 'blur(80px)', opacity: 0.25,
-        }}
-      />
-      <div
-        className="bf-aurora-blob bf-aurora-blob-3"
-        style={{
-          position: 'absolute', top: 540, left: -40, width: 300, height: 300,
-          borderRadius: '50%', background: c3, filter: 'blur(70px)', opacity: 0.25,
-        }}
-      />
-      <div
-        className="bf-aurora-blob bf-aurora-blob-4"
-        style={{
-          position: 'absolute', top: 900, right: -50, width: 320, height: 320,
-          borderRadius: '50%', background: c4, filter: 'blur(80px)', opacity: 0.25,
-        }}
-      />
-    </div>
-  );
-}
 
 // Tile gradients used by list rows / icons.
 export function tileGradient(theme, kind) {
