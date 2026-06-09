@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Header, Tile, Sheet } from '../ui.jsx';
 import { parseDate, dateKey, fmtMonth } from '../lib/dates.js';
 import { fmtNice } from '../ui.jsx';
+import { computePoints, computeStreakWeeks } from '../lib/streaks.js';
 
 export function Memories({ ctx }) {
   const { state, set, go, p } = ctx;
@@ -28,6 +29,21 @@ export function Memories({ ctx }) {
     <div className="scr noTab rise">
       <Header kicker="the two of you" title="Memory jar 🫙" onBack={go.back}
         right={<button className="iconbtn" style={{ fontSize: 20 }} onClick={() => setAdding(true)}>＋</button>} />
+
+      {mems.length > 0 && (
+        <div className="row" style={{ gap: 8 }}>
+          {[
+            [mems.length, mems.length === 1 ? 'moment' : 'moments'],
+            [computePoints(state), 'points'],
+            [computeStreakWeeks(state), 'week streak'],
+          ].map(([n, label]) => (
+            <div key={label} className="card center" style={{ flex: 1, padding: '12px 8px' }}>
+              <div className="display" style={{ fontSize: 20 }}>{n}</div>
+              <span className="tiny" style={{ textTransform: 'uppercase', letterSpacing: .6 }}>{label}</span>
+            </div>
+          ))}
+        </div>
+      )}
 
       {mems.length === 0 && (
         <div className="card glow center" style={{ padding: 34 }}>
