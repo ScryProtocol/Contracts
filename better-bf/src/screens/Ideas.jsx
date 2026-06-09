@@ -13,9 +13,9 @@ import { BUDGETS, DEFAULT_BUDGET, fitsBudget } from '../lib/budget.js';
 import { generateAIIdeas } from '../lib/ai.js';
 import { pronouns } from '../lib/pronouns.js';
 import {
-  Sparkle, Btn, Chip, BackBtn, Field, inputStyle,
+  Btn, Chip, BackBtn, inputStyle,
 } from '../components/primitives.jsx';
-import { getGlass, kicker, tileGradient } from '../lib/aurora.jsx';
+import { getGlass, kicker, tileGradient, scribble } from '../lib/aurora.jsx';
 
 export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
   const theme = useTheme();
@@ -162,12 +162,8 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
         <BackBtn onClick={() => go('home')}/>
         <div style={{ flex: 1 }}>
           <div style={kicker(theme, theme.coralDeep)}>{sub}</div>
-          <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 24, color: theme.plum, margin: 0, lineHeight: 1.1 }}>
-            Pick a <span style={{
-              fontStyle: 'italic',
-              backgroundImage: `linear-gradient(110deg, ${theme.coral}, ${theme.coralDeep})`,
-              WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
-            }}>{title.toLowerCase()}</span>
+          <h1 style={{ fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 24, color: theme.plum, margin: 0, lineHeight: 1.1 }}>
+            Pick a <span style={scribble(theme, 24)}>{title.toLowerCase()}</span>
           </h1>
         </div>
         <div onClick={() => { setEditingId(null); setShowAdd(true); }}
@@ -179,24 +175,24 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             cursor: 'pointer',
             boxShadow: `0 8px 18px -8px ${theme.coral}aa, inset 0 1px 0 rgba(255,255,255,0.45)`,
-            fontFamily: 'Nunito', fontWeight: 900, fontSize: 20, lineHeight: 1,
+            fontFamily: 'Quicksand', fontWeight: 900, fontSize: 20, lineHeight: 1,
           }}>+</div>
       </div>
 
       <div className="bf-rise-1" style={{ padding: '16px 18px 0', position: 'relative', zIndex: 2 }}>
         <div style={{ ...glass, borderRadius: 999, padding: 4, display: 'flex' }}>
-          <div onClick={() => setMode('ai')} style={{
+          <div className="bf-press" onClick={() => setMode('ai')} style={{
             flex: 1, padding: '9px 14px', borderRadius: 999, textAlign: 'center', cursor: 'pointer',
             background: mode === 'ai' ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})` : 'transparent',
             color: mode === 'ai' ? '#fff' : theme.plum,
-            fontFamily: 'Nunito', fontWeight: 800, fontSize: 13.5,
+            fontFamily: 'Quicksand', fontWeight: 800, fontSize: 13.5,
             boxShadow: mode === 'ai' ? `0 6px 18px -8px ${theme.coral}aa` : 'none',
           }}>✨ Matched to {p.obj}</div>
-          <div onClick={() => setMode('browse')} style={{
+          <div className="bf-press" onClick={() => setMode('browse')} style={{
             flex: 1, padding: '9px 14px', borderRadius: 999, textAlign: 'center', cursor: 'pointer',
             background: mode === 'browse' ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})` : 'transparent',
             color: mode === 'browse' ? '#fff' : theme.plum,
-            fontFamily: 'Nunito', fontWeight: 800, fontSize: 13.5,
+            fontFamily: 'Quicksand', fontWeight: 800, fontSize: 13.5,
             boxShadow: mode === 'browse' ? `0 6px 18px -8px ${theme.coral}aa` : 'none',
           }}>📚 Browse all</div>
         </div>
@@ -210,7 +206,7 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
             borderRadius: 18,
           }}>
             <div style={{ fontSize: 20 }}>🧠</div>
-            <div style={{ flex: 1, fontFamily: 'Nunito', fontSize: 12, lineHeight: 1.3, fontWeight: 600 }}>
+            <div style={{ flex: 1, fontFamily: 'Quicksand', fontSize: 12, lineHeight: 1.3, fontWeight: 700 }}>
               {loves.length + likes.length > 0
                 ? <>Tuned to: {loves.slice(0, 3).map(l => <b key={l}>{l.toLowerCase()}</b>).reduce((a, b) => [a, ', ', b])}
                   {loves.length > 3 && '…'}</>
@@ -226,9 +222,9 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
             placeholder="Search ideas…"
             style={{
               ...inputStyle,
-              background: 'rgba(255,255,255,0.55)',
+              background: 'var(--bf-fill, rgba(255,255,255,0.55))',
               backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
-              border: '1px solid rgba(255,255,255,0.7)',
+              border: '1px solid var(--bf-edge-strong, rgba(255,255,255,0.7))',
             }}/>
         </div>
       )}
@@ -244,13 +240,13 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
                 padding: '6px 12px', borderRadius: 999, cursor: 'pointer',
                 background: active
                   ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`
-                  : 'rgba(255,255,255,0.55)',
+                  : 'var(--bf-fill, rgba(255,255,255,0.55))',
                 backdropFilter: active ? 'none' : 'blur(8px)',
                 WebkitBackdropFilter: active ? 'none' : 'blur(8px)',
                 color: active ? '#fff' : theme.plum,
-                fontFamily: 'Nunito', fontSize: 11.5, fontWeight: 800,
+                fontFamily: 'Quicksand', fontSize: 11.5, fontWeight: 800,
                 boxShadow: active ? `0 6px 14px -6px ${theme.coral}aa` : 'inset 0 1px 0 rgba(255,255,255,0.7)',
-                border: active ? 'none' : '1px solid rgba(255,255,255,0.6)',
+                border: active ? 'none' : '1px solid var(--bf-edge, rgba(255,255,255,0.6))',
                 whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 4,
               }}>
                 <span>{b.emoji}</span>{b.label}
@@ -263,7 +259,7 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
       {/* AI generator — surfaces bio-informed suggestions from Claude. */}
       {aiEnabled && (
       <div className="bf-rise-4" style={{ padding: '12px 18px 0', position: 'relative', zIndex: 2 }}>
-        <div onClick={runAIGenerate} style={{
+        <div className="bf-press" onClick={runAIGenerate} style={{
           ...glass,
           padding: '12px 14px', cursor: state.profile.bio && !aiLoading ? 'pointer' : 'default',
           display: 'flex', alignItems: 'center', gap: 10,
@@ -277,28 +273,28 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
             boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.45)',
           }}>{aiLoading ? '⏳' : '🪄'}</div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 15, color: theme.plum, lineHeight: 1.15 }}>
+            <div style={{ fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 15, color: theme.plum, lineHeight: 1.15 }}>
               {aiLoading ? 'Thinking…' : state.profile.bio ? `Generate ideas from ${p.poss} bio` : `Add ${p.poss} bio to unlock AI suggestions`}
             </div>
-            <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 600, marginTop: 2 }}>
+            <div style={{ fontFamily: 'Quicksand', fontSize: 11, color: theme.plumLight, fontWeight: 700, marginTop: 2 }}>
               {state.profile.bio
                 ? `3 fresh ${title.toLowerCase()} picks tuned to your bio + budget`
                 : <>Edit {p.poss} bio in <span onClick={(e) => { e.stopPropagation(); go('profile'); }} style={{ textDecoration: 'underline', cursor: 'pointer' }}>{p.poss} profile</span></>}
             </div>
           </div>
           {state.profile.bio && !aiLoading && (
-            <div style={{ color: theme.coralDeep, fontFamily: 'Nunito', fontWeight: 900, fontSize: 16 }}>→</div>
+            <div style={{ color: theme.coralDeep, fontFamily: 'Quicksand', fontWeight: 900, fontSize: 16 }}>→</div>
           )}
         </div>
 
         {aiError && (
           <div style={{
             marginTop: 8, padding: '8px 12px', borderRadius: 14,
-            background: 'rgba(252,226,218,0.85)',
+            background: theme.dangerSoft,
             backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
-            border: '1px solid rgba(255,255,255,0.6)',
-            color: '#C55',
-            fontFamily: 'Nunito', fontSize: 12, fontWeight: 600, lineHeight: 1.4,
+            border: '1px solid var(--bf-edge, rgba(255,255,255,0.6))',
+            color: theme.danger,
+            fontFamily: 'Quicksand', fontSize: 12, fontWeight: 700, lineHeight: 1.4,
           }}>
             {aiError}
           </div>
@@ -323,40 +319,21 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
                     boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.45)',
                   }}>{idea.icon}</div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 16, color: theme.plum, lineHeight: 1.2 }}>{idea.title}</div>
-                    <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, lineHeight: 1.4, margin: '4px 0 6px', fontWeight: 600 }}>{idea.blurb}</div>
+                    <div style={{ fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 16, color: theme.plum, lineHeight: 1.2 }}>{idea.title}</div>
+                    <div style={{ fontFamily: 'Quicksand', fontSize: 12, color: theme.plumLight, lineHeight: 1.4, margin: '4px 0 6px', fontWeight: 700 }}>{idea.blurb}</div>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                      <div style={{ background: 'rgba(255,255,255,0.55)', borderRadius: 999, padding: '2px 8px', fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 700, color: theme.plumLight, border: '1px solid rgba(255,255,255,0.6)' }}>⏱ {idea.duration}</div>
-                      <div style={{ background: 'rgba(255,255,255,0.55)', borderRadius: 999, padding: '2px 8px', fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 700, color: theme.plumLight, border: '1px solid rgba(255,255,255,0.6)' }}>💰 {idea.cost}</div>
+                      <div style={{ background: 'var(--bf-fill, rgba(255,255,255,0.55))', borderRadius: 999, padding: '2px 8px', fontFamily: 'Quicksand', fontSize: 10.5, fontWeight: 700, color: theme.plumLight, border: '1px solid var(--bf-edge, rgba(255,255,255,0.6))' }}>⏱ {idea.duration}</div>
+                      <div style={{ background: 'var(--bf-fill, rgba(255,255,255,0.55))', borderRadius: 999, padding: '2px 8px', fontFamily: 'Quicksand', fontSize: 10.5, fontWeight: 700, color: theme.plumLight, border: '1px solid var(--bf-edge, rgba(255,255,255,0.6))' }}>💰 {idea.cost}</div>
                       {idea.tags?.slice(0, 2).map(t => (
-                        <div key={t} style={{ background: 'rgba(255,255,255,0.55)', borderRadius: 999, padding: '2px 8px', fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 700, color: theme.coralDeep, border: '1px solid rgba(255,255,255,0.6)' }}>#{t}</div>
+                        <div key={t} style={{ background: 'var(--bf-fill, rgba(255,255,255,0.55))', borderRadius: 999, padding: '2px 8px', fontFamily: 'Quicksand', fontSize: 10.5, fontWeight: 700, color: theme.coralDeep, border: '1px solid var(--bf-edge, rgba(255,255,255,0.6))' }}>#{t}</div>
                       ))}
                     </div>
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
-                  <div onClick={() => pick(idea)} style={{
-                    flex: 1, textAlign: 'center', padding: '8px 0', borderRadius: 12,
-                    background: `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`,
-                    color: '#fff', cursor: 'pointer',
-                    fontFamily: 'Nunito', fontSize: 12, fontWeight: 800,
-                    boxShadow: `0 6px 14px -6px ${theme.coral}aa`,
-                  }}>Pick this 💘</div>
-                  <div onClick={() => saveAIIdea(idea)} style={{
-                    padding: '8px 12px', borderRadius: 12, cursor: 'pointer',
-                    background: 'rgba(255,255,255,0.55)',
-                    backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
-                    border: '1px solid rgba(255,255,255,0.6)',
-                    color: theme.plum,
-                    fontFamily: 'Nunito', fontSize: 12, fontWeight: 800,
-                  }}>Save</div>
-                  <div onClick={() => setAiIdeas(ps => ps.filter(x => x.id !== idea.id))} style={{
-                    padding: '8px 10px', borderRadius: 12, cursor: 'pointer',
-                    background: 'rgba(255,255,255,0.4)',
-                    border: '1px solid rgba(255,255,255,0.5)',
-                    color: theme.plumLight,
-                    fontFamily: 'Nunito', fontSize: 12, fontWeight: 800,
-                  }}>✕</div>
+                  <Btn size="sm" style={{ flex: 1 }} onClick={() => pick(idea)}>Pick this 💘</Btn>
+                  <Btn size="sm" variant="secondary" onClick={() => saveAIIdea(idea)}>Save</Btn>
+                  <Btn size="sm" variant="secondary" onClick={() => setAiIdeas(ps => ps.filter(x => x.id !== idea.id))}>✕</Btn>
                 </div>
               </div>
             ))}
@@ -369,13 +346,13 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
       {customsForScope.length > 0 && !showAdd && (
         <div className="bf-rise-5" style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-            <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum, margin: 0 }}>
+            <h3 style={{ fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 18, color: theme.plum, margin: 0 }}>
               Your {title.toLowerCase()} ideas <span style={{ color: theme.plumLight, fontSize: 13 }}>· {customsForScope.length}</span>
             </h3>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {customsForScope.map(idea => (
-              <div key={idea.id} style={{
+              <div className="bf-press" key={idea.id} style={{
                 ...glass,
                 padding: '10px 12px',
                 border: `1.5px dashed ${theme.coral}`,
@@ -383,36 +360,20 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
               }}>
                 <div style={{ fontSize: 22 }}>{idea.icon}</div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontFamily: 'Nunito', fontSize: 13.5, color: theme.plum, fontWeight: 800, lineHeight: 1.2 }}>
+                  <div style={{ fontFamily: 'Quicksand', fontSize: 13.5, color: theme.plum, fontWeight: 800, lineHeight: 1.2 }}>
                     {idea.title}
                   </div>
                   {idea.tags?.length > 0 && (
-                    <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 600, marginTop: 2 }}>
+                    <div style={{ fontFamily: 'Quicksand', fontSize: 10.5, color: theme.plumLight, fontWeight: 700, marginTop: 2 }}>
                       {idea.tags.slice(0, 4).join(' · ')}
                     </div>
                   )}
                 </div>
-                <div onClick={() => pick(idea)} style={{
-                  padding: '7px 12px', borderRadius: 12, cursor: 'pointer',
-                  background: `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`,
-                  color: '#fff',
-                  fontFamily: 'Nunito', fontSize: 11, fontWeight: 800,
-                  boxShadow: `0 6px 14px -6px ${theme.coral}aa`,
-                }}>{swapId || scope === 'big' ? 'Use this' : 'Pick'} 💘</div>
-                <div onClick={() => { setEditingId(idea.id); setShowAdd(true); }} style={{
-                  padding: '7px 9px', borderRadius: 12, cursor: 'pointer',
-                  background: 'rgba(255,255,255,0.55)',
-                  border: '1px solid rgba(255,255,255,0.6)',
-                  fontFamily: 'Nunito', fontSize: 11, fontWeight: 800, color: theme.plum,
-                }}>✏️</div>
-                <div onClick={() => {
+                <Btn size="sm" onClick={() => pick(idea)}>{swapId || scope === 'big' ? 'Use this' : 'Pick'} 💘</Btn>
+                <Btn size="sm" variant="secondary" onClick={() => { setEditingId(idea.id); setShowAdd(true); }}>✏️</Btn>
+                <Btn size="sm" variant="secondary" style={{ color: theme.danger, borderColor: theme.dangerSoft }} onClick={() => {
                   if (confirm(`Delete "${idea.title}"?`)) deleteCustom(idea.id);
-                }} style={{
-                  padding: '7px 9px', borderRadius: 12, cursor: 'pointer',
-                  background: 'rgba(252,226,218,0.7)',
-                  border: '1px solid rgba(255,255,255,0.5)',
-                  fontFamily: 'Nunito', fontSize: 11, fontWeight: 800, color: '#C55',
-                }}>🗑</div>
+                }}>🗑</Btn>
               </div>
             ))}
           </div>
@@ -444,7 +405,7 @@ export function IdeasScreen({ state, setState, go, scope, aiMode, swapId }) {
         {filtered.length === 0 && (
           <div style={{ textAlign: 'center', padding: 30 }}>
             <div style={{ fontSize: 32, marginBottom: 8 }}>🔍</div>
-            <div style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plumLight }}>No ideas match that search.</div>
+            <div style={{ fontFamily: 'Quicksand', fontSize: 14, color: theme.plumLight }}>No ideas match that search.</div>
           </div>
         )}
       </div>
@@ -478,30 +439,30 @@ function IdeaCard({ idea, featured, profile, budget, scope, onPick }) {
           background: `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`,
           color: '#fff',
           padding: '3px 10px', borderRadius: 999,
-          fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.5,
+          fontFamily: 'Quicksand', fontSize: 10.5, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.5,
           boxShadow: `0 6px 14px -6px ${theme.coral}aa`,
         }}>Top pick ✨</div>
       )}
       {idea.custom && !featured && !idea.aiGenerated && (
         <div style={{
           position: 'absolute', top: -10, right: 12,
-          background: 'rgba(255,255,255,0.7)',
+          background: 'var(--bf-fill-strong, rgba(255,255,255,0.7))',
           backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
-          border: '1px solid rgba(255,255,255,0.7)',
+          border: '1px solid var(--bf-edge-strong, rgba(255,255,255,0.7))',
           color: theme.plum,
           padding: '3px 10px', borderRadius: 999,
-          fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.5,
+          fontFamily: 'Quicksand', fontSize: 10.5, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.5,
         }}>✏️ yours</div>
       )}
       {idea.custom && !featured && idea.aiGenerated && (
         <div style={{
           position: 'absolute', top: -10, right: 12,
-          background: 'rgba(255,255,255,0.7)',
+          background: 'var(--bf-fill-strong, rgba(255,255,255,0.7))',
           backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
-          border: '1px solid rgba(255,255,255,0.7)',
+          border: '1px solid var(--bf-edge-strong, rgba(255,255,255,0.7))',
           color: theme.coralDeep,
           padding: '3px 10px', borderRadius: 999,
-          fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.5,
+          fontFamily: 'Quicksand', fontSize: 10.5, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.5,
         }}>⚡ AI generated</div>
       )}
       <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
@@ -512,12 +473,12 @@ function IdeaCard({ idea, featured, profile, budget, scope, onPick }) {
           boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.45)',
         }}>{idea.icon}</div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum, lineHeight: 1.2, margin: '0 0 4px' }}>{idea.title}</div>
-          <div style={{ display: 'flex', gap: 8, fontFamily: 'Nunito', fontSize: 11.5, fontWeight: 700, alignItems: 'center' }}>
+          <div style={{ fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 17, color: theme.plum, lineHeight: 1.2, margin: '0 0 4px' }}>{idea.title}</div>
+          <div style={{ display: 'flex', gap: 8, fontFamily: 'Quicksand', fontSize: 11.5, fontWeight: 700, alignItems: 'center' }}>
             <span style={{ color: theme.plumLight }}>⏱ {idea.duration}</span>
             <span style={{ color: theme.plumLight }}>·</span>
             <span style={{
-              color: overBudget ? '#C55' : theme.plumLight,
+              color: overBudget ? theme.danger : theme.plumLight,
               fontWeight: overBudget ? 900 : 700,
             }}>💰 {idea.cost}{overBudget ? ' ⚠' : ''}</span>
           </div>
@@ -526,21 +487,21 @@ function IdeaCard({ idea, featured, profile, budget, scope, onPick }) {
       {whyMatch && (
         <div style={{
           marginTop: 10, padding: '9px 12px',
-          background: 'rgba(255,255,255,0.5)',
+          background: 'var(--bf-fill-soft, rgba(255,255,255,0.5))',
           backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)',
-          border: '1px solid rgba(255,255,255,0.6)',
+          border: '1px solid var(--bf-edge, rgba(255,255,255,0.6))',
           borderRadius: 14,
-          fontFamily: 'Nunito', fontSize: 12, color: theme.plum, lineHeight: 1.4, fontWeight: 600,
+          fontFamily: 'Quicksand', fontSize: 12, color: theme.plum, lineHeight: 1.4, fontWeight: 700,
         }}>💡 Matches {p.poss} <b>{whyMatch}</b></div>
       )}
       {overBudget && (
         <div style={{
           marginTop: 8, padding: '7px 11px',
-          background: 'rgba(252,226,218,0.7)',
+          background: theme.dangerSoft,
           backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)',
-          border: '1px solid rgba(255,255,255,0.5)',
+          border: '1px solid var(--bf-edge-soft, rgba(255,255,255,0.5))',
           borderRadius: 14,
-          fontFamily: 'Nunito', fontSize: 11.5, color: '#C55', fontWeight: 700, lineHeight: 1.4,
+          fontFamily: 'Quicksand', fontSize: 11.5, color: theme.danger, fontWeight: 700, lineHeight: 1.4,
         }}>Over your {scope === 'big' ? 'big-date' : scope === 'biweekly' ? 'biweekly' : 'small-gesture'} budget — still pickable if you want it.</div>
       )}
       <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
@@ -575,13 +536,13 @@ function AddIdeaForm({ scope, initial, onAdd, onCancel }) {
 
   const fieldStyle = {
     ...inputStyle,
-    background: 'rgba(255,255,255,0.55)',
+    background: 'var(--bf-fill, rgba(255,255,255,0.55))',
     backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
-    border: '1px solid rgba(255,255,255,0.7)',
+    border: '1px solid var(--bf-edge-strong, rgba(255,255,255,0.7))',
   };
   return (
     <div style={{ ...glass, padding: 16, border: `1.5px dashed ${theme.coral}` }}>
-      <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum, marginBottom: 10 }}>
+      <div style={{ fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 18, color: theme.plum, marginBottom: 10 }}>
         {isEdit ? 'Edit your idea' : 'Your idea'}
       </div>
       <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
@@ -596,7 +557,7 @@ function AddIdeaForm({ scope, initial, onAdd, onCancel }) {
       </div>
       <input value={tags} onChange={e => setTags(e.target.value)}
         placeholder="Tags for matching (comma sep): cook, cozy, pasta" style={{ ...fieldStyle, marginBottom: 6 }}/>
-      <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, lineHeight: 1.4, marginBottom: 12, fontWeight: 600 }}>
+      <div style={{ fontFamily: 'Quicksand', fontSize: 10.5, color: theme.plumLight, lineHeight: 1.4, marginBottom: 12, fontWeight: 700 }}>
         💡 Tags get matched against your partner's loves/likes. Use words like <i>cozy, thai, flowers, romantic</i> so the idea surfaces when it fits.
       </div>
       <div style={{ display: 'flex', gap: 8 }}>

@@ -1,13 +1,14 @@
 // Aurora-Glass Home — frosted glass cards floating over the aurora backdrop.
 // See better-bf/STYLE_HomeAurora.md for the full design spec.
 
+import { useEffect, useRef, useState } from 'react';
 import { useTheme } from '../theme.js';
 import { ideaById } from '../lib/schedule.js';
 import { dateKey, addDays, fmtDate, fmtDayShort, fmtDay3, parseDate } from '../lib/dates.js';
-import { computeStreakWeeks } from '../lib/streaks.js';
+import { computeStreakWeeks, computePoints } from '../lib/streaks.js';
 import { getUpcomingSpecials, specialCompletionId, specialLabel } from '../lib/specials.js';
 import { pronouns } from '../lib/pronouns.js';
-import { getGlass, tileGradient } from '../lib/aurora.jsx';
+import { getGlass, tileGradient, scribble } from '../lib/aurora.jsx';
 import { Sparkle, UserAvatar } from '../components/primitives.jsx';
 
 export function Home({ state, go, toggleDone }) {
@@ -25,7 +26,7 @@ export function Home({ state, go, toggleDone }) {
   const tomorrowKey = dateKey(tomorrow);
   const weekStart = now;
   const weekEnd = addDays(weekStart, 6);
-
+const sevenDayStart = weekStart;
   // ─── Build the rolling 7-day window of items ────────────────
   const allWeekItems = [];
   if (schedule) {
@@ -86,13 +87,28 @@ export function Home({ state, go, toggleDone }) {
   }
 
   // Specials
-  const upcomingSpecials = getUpcomingSpecials(profile).filter(e => e.daysUntil <= 90 && e.daysUntil >= 0);
+  const upcomingSpecials = getUpcomingSpecials(profile).filter(e => e.daysUntil <= 20 && e.daysUntil >= 0);
   const todaySpecials = upcomingSpecials.filter(e => e.daysUntil === 0);
   const tomorrowSpecials = upcomingSpecials.filter(e => e.daysUntil === 1);
   const weekSpecials = upcomingSpecials.filter(e => e.date >= weekStart && e.date <= weekEnd);
   const nextSpecial = upcomingSpecials.find(e => e.daysUntil > 0) || null;
 
   const streakCount = computeStreakWeeks(state);
+  const points = computePoints(state);
+  const prevPointsRef = useRef(points);
+  const [pointsBump, setPointsBump] = useState(false);
+  const bumpTimerRef = useRef(null);
+  useEffect(() => {
+    if (prevPointsRef.current !== points) {
+      if (points > prevPointsRef.current) {
+        setPointsBump(true);
+        if (bumpTimerRef.current) clearTimeout(bumpTimerRef.current);
+        bumpTimerRef.current = setTimeout(() => setPointsBump(false), 900);
+      }
+      prevPointsRef.current = points;
+    }
+    return () => { if (bumpTimerRef.current) clearTimeout(bumpTimerRef.current); };
+  }, [points]);
 
   const greet = (() => {
     const h = new Date().getHours();
@@ -105,13 +121,72 @@ export function Home({ state, go, toggleDone }) {
 
   // ─── Style tokens ───────────────────────────────────────────
   const KICKER = {
-    fontFamily: 'Nunito', fontSize: 11, fontWeight: 800,
+    fontFamily: 'Quicksand', fontSize: 11, fontWeight: 800,
     textTransform: 'uppercase', letterSpacing: 1.6,
     color: theme.plumLight,
   };
 
   const partnerName = profile.partnerName || p.obj || 'them';
-
+// ─── Week strip ──────────────────────────────────────────────
+function WeekStrip({ theme, glass, now, weekStart, weekItems, weekSpecials, todayKey, onTap }) {
+  const sevenDayStart = weekStart;
+  return (
+        <div style={{ display: 'flex', gap: 6, marginBottom: 4, cursor: 'pointer'}} onClick={() => go('calendar')}>
+          {[0,1,2,3,4,5,6].map(i => {
+            const d = addDays(sevenDayStart, i);
+            const dk = dateKey(d);
+            const items = weekItems.filter(w => dateKey(w.date) === dk);
+            const special = weekSpecials.find(s => dateKey(s.date) === dk);
+            const isToday = dk === todayKey;
+            const isPast = d < now;
+            const allDone = items.length > 0 && items.every(x => x.status === 'done');
+            const hasItem = items.length > 0;
+            const baseBg =
+              isToday  ? `linear-gradient(160deg, ${theme.coral}, ${theme.coralDeep})`
+              : allDone ? `linear-gradient(160deg, ${theme.sage}, ${theme.mint})`
+              : hasItem ? `linear-gradient(160deg, ${theme.peach}, ${theme.rose}88)`
+              : special ? `linear-gradient(160deg, ${theme.butter}, ${theme.peach})`
+              : theme.card;
+            const shadow = isToday
+              ? `0 4px 0 ${theme.coralDeep}, 0 10px 22px -8px ${theme.coral}aa, inset 0 1px 0 rgba(255,255,255,0.32)`
+              : allDone
+                ? `0 3px 0 ${theme.peach}, inset 0 1px 0 rgba(255,255,255,0.45)`
+                : `0 2px 0 ${theme.peach}, inset 0 1px 0 rgba(255,255,255,0.45)`;
+            return (
+              <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+                <div style={{
+                  fontFamily: 'Quicksand', fontSize: 9, fontWeight: 800,
+                  color: isToday ? theme.coralDeep : theme.plumLight,
+                  textTransform: 'uppercase', letterSpacing: 0.6,
+                }}>{fmtDay3[d.getDay()]}</div>
+                <div style={{
+                  position: 'relative',
+                  width: '100%', height: 42, borderRadius: 50,
+                  background: isToday ? theme.coral : allDone ? theme.sage : special ? theme.coral : items.filter(i => i.kind === 'big'||i.kind === 'biweekly').length > 0 ? theme.rose+'aa' : theme.card,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  color: isToday || allDone ? '#fff' : theme.plum,
+                  fontFamily: 'Quicksand', fontSize: 21, fontWeight: 800,
+                  border: isToday ? `2px solid ${theme.coralDeep}` : special && !hasItem ? `2px solid ${theme.rose}` : 'none',
+                  opacity: isPast && !allDone && hasItem ? 0.6 : 1,}}>
+                  {allDone ? '✓' : hasItem ? items[0].idea?.icon || '·' : special ? specialIcon(special.kind) : (
+                    <span style={{ fontSize: 10, color: theme.plumLight, fontWeight: 700 }}>{d.getDate()}</span>
+                  )}
+                  {special && hasItem && (
+                    <div style={{
+                      position: 'absolute', top: -5, right: -5, width: 16, height: 16, borderRadius: 8,
+                      background: `linear-gradient(160deg, ${theme.butter}, ${theme.rose})`,
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      fontSize: 9.5,
+                      boxShadow: `0 0 0 2px ${theme.cream}, 0 2px 4px rgba(0,0,0,0.15)`,
+                    }}>{specialIcon(special.kind)}</div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+  );
+}
   return (
     <div style={{
       height: '100%', overflowY: 'auto', position: 'relative',
@@ -130,27 +205,29 @@ export function Home({ state, go, toggleDone }) {
             {greet}{profile.userName ? ` · ${profile.userName}` : ''}
           </div>
           <div style={{
-            fontFamily: '"DM Serif Display", serif', fontSize: 26,
-            color: theme.plum, lineHeight: 1.05, marginTop: 3,
+            fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 25,
+            color: theme.plum, lineHeight: 1.05, marginTop: 2,
+            display: 'flex', alignItems: 'baseline', gap: 6,
           }}>
-            with{' '}
-            <span style={{
-              fontStyle: 'italic',
-              backgroundImage: `linear-gradient(110deg, ${theme.coral}, ${theme.coralDeep})`,
-              WebkitBackgroundClip: 'text', backgroundClip: 'text',
-              color: 'transparent',
-            }}>{partnerName}</span>
+            with
+            <span style={{ ...scribble(theme, 28), lineHeight: 0.9 }}>{partnerName}</span>
           </div>
         </div>
-        <div onClick={() => go('streaks')} className="bf-press" style={{
-          ...glass, borderRadius: 999, padding: '8px 14px 8px 12px',
-          display: 'flex', alignItems: 'center', gap: 7, cursor: 'pointer',
-        }}>
-          <span style={{ fontSize: 16 }}>🔥</span>
-          <span style={{
-            fontFamily: '"DM Serif Display", serif',
-            fontSize: 17, color: theme.plum, lineHeight: 1,
-          }}>{streakCount}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div onClick={() => go('streaks')} className="bf-press" style={{
+            ...glass, borderRadius: 999, padding: '8px 14px 8px 12px',
+            display: 'flex', alignItems: 'center', gap: 7, cursor: 'pointer',
+            background: pointsBump ? theme.coral : glass.background, color: pointsBump ? theme.card : '',
+            boxShadow: pointsBump ? `0 0 10px ${theme.coral}` : 'none',
+            color: pointsBump ? '#fff' : theme.plum,
+            transition: 'background 0.3s ease, box-shadow 0.3s ease, color 0.3s ease',
+          }}>
+            <span style={{ fontSize: 16 }}>❤️</span>
+            <span style={{
+              fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600,
+              fontSize: 17, lineHeight: 1,
+            }}>{points}</span>
+          </div>
         </div>
       </div>
 
@@ -188,7 +265,7 @@ export function Home({ state, go, toggleDone }) {
       {/* ─── Week Strip ─────────────────────────────────────── */}
       <div className="bf-rise-2" style={{ padding: '20px 20px 0', position: 'relative', zIndex: 2 }}>
         <SectionHeader theme={theme} title="This week" trailing={
-          <span style={{ fontFamily: 'Nunito', fontSize: 11.5, fontWeight: 800,
+          <span style={{ fontFamily: 'Quicksand', fontSize: 11.5, fontWeight: 800,
             color: theme.plumLight, letterSpacing: 0.4 }}>
             {doneCount}/{weekItems.length} done
           </span>
@@ -290,7 +367,7 @@ export function Home({ state, go, toggleDone }) {
           <div style={{ padding: '0 20px' }}>
             <SectionHeader theme={theme} title="Lately" trailing={
               <span onClick={() => go('journal')} style={{
-                fontFamily: 'Nunito', fontSize: 12.5, fontWeight: 800,
+                fontFamily: 'Quicksand', fontSize: 12.5, fontWeight: 800,
                 color: theme.coralDeep, cursor: 'pointer',
               }}>See all →</span>
             }/>
@@ -315,8 +392,9 @@ function TodayHero({
   theme, glass, now, todayItems, todaySpecials, bigIsToday, bigDate,
   partnerName, profile, completions, specialPlans, aiEnabled, go, toggleDone,
 }) {
-  const totalCount = todayItems.length + todaySpecials.length + (bigIsToday ? 1 : 0);
-  const doneToday = todayItems.filter(w => w.status === 'done').length
+  const todayDetailItems = todayItems.filter(i => i.kind !== 'big');
+  const totalCount = todayDetailItems.length + todaySpecials.length + (bigIsToday ? 1 : 0);
+  const doneToday = todayDetailItems.filter(w => w.status === 'done').length
     + todaySpecials.filter(e => completions[specialCompletionId(e.id)]?.done).length
     + (bigIsToday && bigDate?.done ? 1 : 0);
   const empty = totalCount === 0;
@@ -327,8 +405,8 @@ function TodayHero({
       ? `It's the day with ${partnerName}.`
       : todaySpecials.length > 0
         ? specialLabel(todaySpecials[0], partnerName, profile)
-        : todayItems.length === 1
-          ? todayItems[0].idea?.title || 'A small gesture today.'
+        : todayDetailItems.length === 1
+          ? todayDetailItems[0].idea?.title || 'A small gesture today.'
           : `${totalCount} moments queued for today.`;
 
   const sub = empty
@@ -342,8 +420,8 @@ function TodayHero({
     }}>
       <div style={{ position: 'relative', zIndex: 1 }}>
         <div style={{
-          fontFamily: '"DM Serif Display", serif', fontSize: 24,
-          justifyContent: 'left',
+          fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 24,
+          justifyContent: 'center',
           color: theme.coralDeep,
         }}>
           Today · {fmtDayShort[now.getDay()]} {fmtDate(now)}
@@ -363,7 +441,7 @@ function TodayHero({
             {bigIsToday && bigDate?.idea && (
               <TodayBigRow bigDate={bigDate} glass={glass} theme={theme} onOpen={() => go('bigdate')}/>
             )}
-            {todayItems.filter(i => i.kind!=='big').map(w => w.idea && (
+            {todayDetailItems.map(w => w.idea && (
               <TodayItemRow key={w.id} item={w} theme={theme} glass={glass}
                 onOpen={() => openItem(go, w)} onToggle={() => toggleDone(w.id)}/>
             ))}
@@ -379,7 +457,8 @@ function TomorrowHero({
   theme, glass, tomorrow, tomorrowItems, tomorrowSpecials,
   bigIsTomorrow, bigDate, partnerName, profile, go,
 }) {
-  const totalCount = tomorrowItems.length + tomorrowSpecials.length + (bigIsTomorrow ? 1 : 0);
+  const tomorrowDetailItems = tomorrowItems.filter(i => i.kind !== 'big');
+  const totalCount = tomorrowDetailItems.length + tomorrowSpecials.length + (bigIsTomorrow ? 1 : 0);
   const empty = totalCount === 0;
 
   const headline = empty
@@ -388,8 +467,8 @@ function TomorrowHero({
       ? `The day with ${partnerName} — almost here.`
       : tomorrowSpecials.length > 0
         ? specialLabel(tomorrowSpecials[0], partnerName, profile)
-        : tomorrowItems.length === 1
-          ? tomorrowItems[0].idea?.title || 'A small gesture queued.'
+        : tomorrowDetailItems.length === 1
+          ? tomorrowDetailItems[0].idea?.title || 'A small gesture queued.'
           : `${totalCount} moments queued.`;
 
   return (
@@ -399,7 +478,7 @@ function TomorrowHero({
     }}>
       <div style={{ position: 'relative', zIndex: 1, width: '100%' }}>
         <div style={{
-          fontFamily: '"DM Serif Display", serif', fontSize: 20,
+          fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 24,
           color: theme.coralDeep, letterSpacing: '-0.012em',
         }}>
           Tomorrow · {fmtDayShort[tomorrow.getDay()]} {fmtDate(tomorrow)}
@@ -423,7 +502,7 @@ function TomorrowHero({
                 title={bigDate.idea.title}
                 onOpen={() => go('bigdate')}/>
             )}
-            {tomorrowItems.filter(i => i.kind !== 'big').map(w => w.idea && (
+            {tomorrowDetailItems.map(w => w.idea && (
               <TomorrowRow key={w.id} theme={theme} glass={glass}
                 icon={w.idea.icon} kind={w.kind === 'biweekly' ? 'biweekly' : 'small'}
                 kicker={`${kindLabel(w)}${w.idea.duration ? ` · ${w.idea.duration}` : ''}`}
@@ -439,21 +518,21 @@ function TomorrowHero({
 
 function TomorrowRow({ theme, glass, icon, kind, kicker, title, onOpen }) {
   const shown = (title || '').length > 28 ? `${title.slice(0, 28)}...` : title;
+  const accent = dateKindAccent(theme, kind);
   return (
     <div onClick={onOpen} className="bf-press" style={{
-      ...glass, padding: '10px 12px',
+      ...glass, ...dateRowSurface(theme, kind), padding: '10px 12px',
       display: 'flex', alignItems: 'center', gap: 11, cursor: 'pointer',
-      border: '1px solid rgba(255,255,255,0.42)', background: kind === 'big'||kind === 'biweekly' ? tileGradient(theme, kind) : theme.card,
-      color: kind === 'big'||kind === 'biweekly' ? theme.card : theme.plum,
+      color: theme.plum,
     }}>
       <div style={{ ...iconTile(theme, kind), opacity: 0.92 }}>{icon}</div>
-      <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
-        <div style={kickerStyle(kind==='big' || kind==='biweekly')}>{kicker}</div>
+      <div style={{ flex: 1, minWidth: 0, textAlign: 'center' }}>
+        <div style={kickerStyle(accent.ink)}>{kicker}</div>
         <div style={{
-          fontFamily: '"DM Serif Display", serif', fontSize: 15,
+          fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 15,
           color: theme.plum, lineHeight: 1.2, marginTop: 2,
           overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-          letterSpacing: '-0.012em',
+          letterSpacing: 0,
         }}>{shown}</div>
       </div>
       <div style={chevronStyle(theme)}>›</div>
@@ -464,11 +543,11 @@ function TomorrowRow({ theme, glass, icon, kind, kicker, title, onOpen }) {
 // ─── Today list rows (inside hero, no double-glass) ──────────
 function TodaySpecial({ evt, theme, done, partnerName, profile, onOpen, glass }) {
   return (
-    <div onClick={onOpen} className="bf-press" style={{...glass, padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 11, cursor: 'pointer', background: done ? theme.sage : tileGradient(theme, 'special'), color: done ? theme.plum : theme.card, border: '0px'}}>
-      <div style={iconTile(theme, 'special')}>{specialIcon(evt.kind)}</div>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={kickerStyle(theme.coralDeep)}>Special · today</div>
-        <div style={{color:theme.card}}>{specialLabel(evt, partnerName, profile)}</div>
+    <div onClick={onOpen} className="bf-press" style={{...glass, ...dateRowSurface(theme, 'special', { done }), padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 11, cursor: 'pointer', color: theme.plum, opacity: done ? 0.92 : 1}}>
+      <div style={iconTile(theme, done ? 'done' : 'special')}>{specialIcon(evt.kind)}</div>
+      <div style={{ flex: 1, minWidth: 0, textAlign: 'center' }}>
+        <div style={kickerStyle(dateKindAccent(theme, 'special').ink)}>Special · today</div>
+        <div style={{ ...titleStyle(theme, done), fontSize: 15 }}>{specialLabel(evt, partnerName, profile)}</div>
       </div>
       <div style={chevronStyle(theme)}>›</div>
     </div>
@@ -481,12 +560,12 @@ function TodayBigRow({ bigDate, theme, onOpen, glass }) {
       ...glass,display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer', 
       padding: '14px 16px',
       background: bigDate.done
-        ? 'rgba(255,255,255,0.45)'
+        ? dateRowSurface(theme, 'big', { done: true }).background
         : `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`,
       color: bigDate.done ? theme.plum : '#fff',
-      border: bigDate.done ? '1px solid rgba(255,255,255,0.6)' : '1px solid rgba(255,255,255,0.4)',
+      border: bigDate.done ? dateRowSurface(theme, 'big', { done: true }).border : '1px solid var(--bf-edge-soft)',
       boxShadow: bigDate.done
-        ? 'inset 0 1px 0 rgba(255,255,255,0.7)'
+        ? dateRowSurface(theme, 'big', { done: true }).boxShadow
         : `0 8px 24px -10px ${theme.coral}cc, inset 0 1px 0 rgba(255,255,255,0.3)`,
     }}>
       <div style={{
@@ -501,7 +580,7 @@ function TodayBigRow({ bigDate, theme, onOpen, glass }) {
           Big date · today ✨
         </div>
         <div style={{
-          fontFamily: '"DM Serif Display", serif', fontSize: 17,
+          fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 17,
           color: bigDate.done ? theme.plum : '#fff',
           textDecoration: bigDate.done ? 'line-through' : 'none',
           opacity: bigDate.done ? 0.65 : 1,
@@ -528,13 +607,14 @@ function TodayBigRow({ bigDate, theme, onOpen, glass }) {
 
 function TodayItemRow({ item, theme, onOpen, onToggle, glass }) {
   const done = item.status === 'done';
+  const accent = dateKindAccent(theme, done ? 'done' : item.kind);
   return (
-    <div className="bf-press" style={{...glass, padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 11, cursor: 'pointer', textOverflow: 'ellipsis', whiteSpace: 'nowrap', overflow: 'hidden',background: item.kind === 'biweekly' ? !done ? tileGradient(theme, 'biweekly') : theme.sage : done ? theme.sage : glass.background, color: item.kind === 'biweekly' ? theme.card : done ? theme.plum : theme.card,}}>
+    <div className="bf-press" style={{...glass, ...dateRowSurface(theme, item.kind, { done }), padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 11, cursor: 'pointer', textOverflow: 'ellipsis', whiteSpace: 'nowrap', overflow: 'hidden', color: theme.plum, opacity: done ? 0.92 : 1}}>
       <div style={iconTile(theme, done ? 'done' : item.kind === 'biweekly' ? 'biweekly' : 'small')}>
         {item.idea.icon}
       </div>
       <div onClick={onOpen} style={{ width: '100%', cursor: 'pointer' }}>
-        <div style={kickerStyle(theme.plumLight)}>
+        <div style={kickerStyle(done ? theme.plumLight : accent.ink)}>
           {kindLabel(item)}{item.idea.duration ? ` · ${item.idea.duration}` : ''}
         </div>
         <div style={{ ...titleStyle(theme, done), textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{item.idea.title.length > 25 ? `${item.idea.title.slice(0, 25)}...` : item.idea.title}</div>
@@ -551,7 +631,7 @@ function SpecialChip({ evt, theme, glass, partnerName, profile, onOpen }) {
 
   return (
     <div onClick={onOpen} className="bf-press" style={{
-      ...glass, padding: '14px 16px', cursor: 'pointer',
+      ...glass, padding: '14px 16px', cursor: 'pointer', border: '', boxShadow: '',
       display: 'flex', alignItems: 'center', gap: 14, background: `linear-gradient(135deg, ${theme.rose}, ${theme.coral})`,
     }}>
       <div style={{
@@ -563,19 +643,19 @@ function SpecialChip({ evt, theme, glass, partnerName, profile, onOpen }) {
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{...kickerStyle(theme.coralDeep, 1.4),color: theme.card}}>{label}</div>
         <div style={{
-          fontFamily: '"DM Serif Display", serif', fontSize: 18,
+          fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 18,
           color: theme.card, lineHeight: 1.15, marginTop: 2,
           letterSpacing: '-0.012em',
         }}>{specialLabel(evt, partnerName, profile)}</div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', minWidth: 56 }}>
         <span style={{
-          fontFamily: '"DM Serif Display", serif', fontStyle: 'italic',
+          fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontStyle: 'italic',
           fontSize: 32, color: theme.card, lineHeight: 1,
           letterSpacing: '-0.02em',
         }}>{days}</span>
         <span style={{
-          fontFamily: 'Nunito', fontSize: 10, fontWeight: 800,
+          fontFamily: 'Quicksand', fontSize: 10, fontWeight: 800,
           color: theme.card, textTransform: 'uppercase', letterSpacing: 1.2, marginTop: 2,
         }}>{days === 1 ? 'day' : 'days'}</span>
       </div>
@@ -591,19 +671,13 @@ function SectionHeader({ theme, title, italic, trailing }) {
       marginBottom: 10,
     }}>
       <h3 style={{
-        fontFamily: '"DM Serif Display", serif', fontSize: 22,
-        color: theme.plum, margin: 0, lineHeight: 1.05,
-        letterSpacing: '-0.012em',
-        display: 'flex', alignItems: 'baseline', gap: 8,
+        fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 700, fontSize: 22,
+        color: theme.plum, margin: 0, lineHeight: 1.05, letterSpacing: 0,
+        display: 'flex', alignItems: 'baseline', gap: 7,
       }}>
         {title}
         {italic && (
-          <span style={{
-            fontStyle: 'italic',
-            backgroundImage: `linear-gradient(110deg, ${theme.coral}, ${theme.coralDeep})`,
-            WebkitBackgroundClip: 'text', backgroundClip: 'text',
-            color: 'transparent',
-          }}>{italic}</span>
+          <span style={scribble(theme, 22)}>{italic}</span>
         )}
       </h3>
       {trailing}
@@ -611,113 +685,45 @@ function SectionHeader({ theme, title, italic, trailing }) {
   );
 }
 
-// ─── Week strip ──────────────────────────────────────────────
-function WeekStrip({ theme, glass, now, weekStart, weekItems, weekSpecials, todayKey, onTap }) {
-  return (
-    <div onClick={onTap} className="bf-press" style={{
-      ...glass, padding: '12px 10px', cursor: 'pointer',
-      display: 'flex', gap: 4,
-    }}>
-      {[0,1,2,3,4,5,6].map(i => {
-        const d = addDays(weekStart, i);
-        const dk = dateKey(d);
-        const items = weekItems.filter(w => dateKey(w.date) === dk);
-        const special = weekSpecials.find(s => dateKey(s.date) === dk);
-        const isToday = dk === todayKey;
-        const allDone = items.length > 0 && items.every(x => x.status === 'done');
-        const hasItem = items.length > 0;
 
-        const cellBg = isToday
-          ? `linear-gradient(160deg, ${theme.coral}, ${theme.coralDeep})`
-          : 'transparent';
-        const dotColor = allDone
-          ? theme.sage
-          : isToday && hasItem ? '#fff'
-          : hasItem ? theme.coral
-          : special ? theme.butter
-          : 'transparent';
-        const dotBorder = !hasItem && !special && !isToday ? `1px solid ${theme.plumLight}33` : 'none';
-
-        return (
-          <div key={i} style={{
-            flex: 1, position: 'relative',
-            display: 'flex', flexDirection: 'column', alignItems: 'center',
-            padding: '8px 0 10px',
-            borderRadius: 14,
-            background: cellBg,
-            color: isToday ? '#fff' : theme.plum,
-            boxShadow: isToday ? `0 6px 16px -8px ${theme.coral}aa, inset 0 1px 0 rgba(255,255,255,0.32)` : 'none',
-          }}>
-            <span style={{
-              fontFamily: 'Nunito', fontSize: 9, fontWeight: 800,
-              textTransform: 'uppercase', letterSpacing: 0.6,
-              color: isToday ? 'rgba(255,255,255,0.92)' : theme.plumLight,
-            }}>{fmtDay3[d.getDay()]}<span style={{
-              width: 6, height: 6, borderRadius: 3, marginTop: 6, marginLeft: 2,
-              background: dotColor, border: dotBorder, display: 'inline-block',
-            }}/>{special && (
-              <span aria-hidden="true" style={{
-                position: 'absolute', marginLeft: 2, marginTop: 6,   width: 6, height: 6,
-                borderRadius: 3, background: theme.rose, display: 'inline-block',
-                boxShadow: `0 0 0 2px ${isToday ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.6)'}`,
-              }}/>
-            )}</span>
-            <span style={{
-              fontFamily: '"DM Serif Display", serif', fontSize: 17,
-              lineHeight: 1.05, marginTop: 4,
-              letterSpacing: '-0.012em',
-            }}>{d.getDate()}</span>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
 
 // ─── Schedule list row (glass) ───────────────────────────────
 function ScheduleRow({ item, theme, glass, prepTotal, prepPct, onOpen, onToggle }) {
   const done = item.status === 'done';
   const isToday = item.status === 'today';
   const missed = item.status === 'missed';
+  const accent = dateKindAccent(theme, done ? 'done' : item.kind);
 
   return (
     <div onClick={onOpen} className="bf-press" style={{
-      ...glass, padding: '12px 14px', cursor: 'pointer',
+      ...glass, ...dateRowSurface(theme, item.kind, { done, active: isToday }), padding: '12px 14px', cursor: 'pointer',
       display: 'flex', alignItems: 'center', gap: 12,
-      opacity: missed ? 0.55 : 1,
-      background: item.kind === 'biweekly'
-        ? done ? theme.sage : tileGradient(theme, 'biweekly')
-        : item.kind === 'big'
-          ? done ? theme.sage : `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`
-          : done ? theme.sage : glass.background,
-      ...(isToday ? {
-        boxShadow: `0 8px 32px -10px ${theme.coral}66, inset 0 1px 0 rgba(255,255,255,0.7)`,
-      } : {}),
+      opacity: missed ? 0.5 : done ? 0.9 : 1,
     }}>
       <div style={{
         ...iconTile(theme, done ? 'done' : item.kind),
         width: 50, height: 50, borderRadius: 16,
       }}>{item.idea?.icon || '·'}</div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={kickerStyle(isToday ? theme.coralDeep : theme.plumLight)}>
+        <div style={kickerStyle(done ? theme.plumLight : accent.ink)}>
           {kindLabel(item)} · {fmtDayShort[item.date.getDay()]}
         </div>
         <div style={{
-          fontFamily: '"DM Serif Display", serif', fontSize: 17,
+          fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 17,
           color: theme.plum, lineHeight: 1.15, marginTop: 3,
           textDecoration: done ? 'line-through' : 'none',
           opacity: done ? 0.6 : 1,
-          letterSpacing: '-0.012em',
+          letterSpacing: 0,
           overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
         }}>{item.idea?.title || '(idea missing)'}</div>
         {prepTotal > 0 && (
           <div style={{
             marginTop: 7, height: 4,
-            background: 'rgba(60,30,80,0.10)', borderRadius: 3, overflow: 'hidden',
+            background: 'rgba(74,47,64,0.10)', borderRadius: 3, overflow: 'hidden',
           }}>
             <div style={{
               width: `${prepPct}%`, height: '100%',
-              background: done ? theme.sage : `${theme.card}50`,
+              background: done ? theme.sage : accent.to,
               transition: 'width 0.4s ease',
             }}/>
           </div>
@@ -730,32 +736,33 @@ function ScheduleRow({ item, theme, glass, prepTotal, prepPct, onOpen, onToggle 
 }
 
 function SpecialRow({ evt, theme, glass, done, partnerName, profile, prepTotal, prepPct, onOpen }) {
+  const accent = dateKindAccent(theme, done ? 'done' : 'special');
   return (
     <div onClick={onOpen} className="bf-press" style={{
-      ...glass, padding: '12px 14px', cursor: 'pointer',
+      ...glass, ...dateRowSurface(theme, 'special', { done }), padding: '12px 14px', cursor: 'pointer',
       display: 'flex', alignItems: 'center', gap: 12,
-      background: done ? theme.sage : tileGradient(theme, 'special'),
+      opacity: done ? 0.9 : 1,
     }}>
       <div style={{
-        ...iconTile(theme, 'special'),
+        ...iconTile(theme, done ? 'done' : 'special'),
         width: 50, height: 50, borderRadius: 16,
       }}>{specialIcon(evt.kind)}</div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={kickerStyle(theme.coralDeep)}>
+        <div style={{ ...kickerStyle(accent.ink) }}>
           Special · {fmtDayShort[evt.date.getDay()]} {fmtDate(evt.date)}
         </div>
         <div style={{
-          fontFamily: '"DM Serif Display", serif', fontSize: 17,
+          fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 17,
           color: theme.plum, lineHeight: 1.15, marginTop: 3,
           textDecoration: done ? 'line-through' : 'none',
           opacity: done ? 0.6 : 1,
-          letterSpacing: '-0.012em',
+          letterSpacing: 0,
           overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
         }}>{specialLabel(evt, partnerName, profile)}</div>
         {prepTotal > 0 && (
           <div style={{
             marginTop: 7, height: 4,
-            background: 'rgba(60,30,80,0.10)', borderRadius: 3, overflow: 'hidden',
+            background: 'rgba(74,47,64,0.10)', borderRadius: 3, overflow: 'hidden',
           }}>
             <div style={{
               width: `${prepPct}%`, height: '100%',
@@ -801,19 +808,19 @@ function BigDateHero({ bigDate, theme, now, checks, onOpen }) {
 
       <div style={{ position: 'relative', zIndex: 1 }}>
         <div style={{
-          fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800,
+          fontFamily: 'Quicksand', fontSize: 10.5, fontWeight: 800,
           textTransform: 'uppercase', letterSpacing: 1.6,
           color: 'rgba(255,255,255,0.92)',
         }}>
           Monthly big date{daysOut > 0 ? ` · in ${daysOut} day${daysOut === 1 ? '' : 's'}` : ''}
         </div>
         <div style={{
-          fontFamily: '"DM Serif Display", serif', fontSize: 28,
+          fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 28,
           lineHeight: 1.08, margin: '8px 0',
           letterSpacing: '-0.012em',
         }}>{bigDate.idea.title}</div>
         <div style={{
-          fontFamily: 'Nunito', fontSize: 13.5, fontWeight: 600,
+          fontFamily: 'Quicksand', fontSize: 13.5, fontWeight: 700,
           opacity: 0.95, lineHeight: 1.45,
         }}>{bigDate.idea.blurb}</div>
 
@@ -834,10 +841,10 @@ function BigDateHero({ bigDate, theme, now, checks, onOpen }) {
               display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6,
             }}>
               <span style={{
-                fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800,
+                fontFamily: 'Quicksand', fontSize: 10.5, fontWeight: 800,
                 textTransform: 'uppercase', letterSpacing: 1.2,
               }}>Prep checklist</span>
-              <span style={{ fontFamily: 'Nunito', fontSize: 12, fontWeight: 800 }}>
+              <span style={{ fontFamily: 'Quicksand', fontSize: 12, fontWeight: 800 }}>
                 {prepDone}/{prepTotal}{prepDone === prepTotal && ' 🎉'}
               </span>
             </div>
@@ -845,7 +852,7 @@ function BigDateHero({ bigDate, theme, now, checks, onOpen }) {
               <div style={{ width: `${prepPct}%`, height: '100%', background: '#fff', transition: 'width 0.4s ease' }}/>
             </div>
             {prepDone < prepTotal && (
-              <div style={{ fontFamily: 'Nunito', fontSize: 11.5, opacity: 0.92, marginTop: 6, lineHeight: 1.3 }}>
+              <div style={{ fontFamily: 'Quicksand', fontSize: 11.5, opacity: 0.92, marginTop: 6, lineHeight: 1.3 }}>
                 Next: {checks.find(c => !c.done)?.label}
               </div>
             )}
@@ -853,7 +860,7 @@ function BigDateHero({ bigDate, theme, now, checks, onOpen }) {
         )}
 
         <div style={{
-          marginTop: 12, fontFamily: 'Nunito', fontSize: 11.5,
+          marginTop: 12, fontFamily: 'Quicksand', fontSize: 11.5,
           opacity: 0.88, fontWeight: 700,
         }}>tap to plan →</div>
       </div>
@@ -866,7 +873,7 @@ function HeroPill({ children }) {
     <div style={{
       background: 'rgba(255,255,255,0.22)',
       borderRadius: 999, padding: '5px 11px',
-      fontFamily: 'Nunito', fontSize: 11.5, fontWeight: 700,
+      fontFamily: 'Quicksand', fontSize: 11.5, fontWeight: 700,
       backdropFilter: 'blur(6px)',
       WebkitBackdropFilter: 'blur(6px)',
     }}>{children}</div>
@@ -887,11 +894,11 @@ function SparkAction({ theme, glass, emoji, label, sub, onClick, primary }) {
       }}>
         <div style={{ fontSize: 26, marginBottom: 4 }}>{emoji}</div>
         <div style={{
-          fontFamily: '"DM Serif Display", serif', fontSize: 18,
+          fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 18,
           letterSpacing: '-0.012em', lineHeight: 1.1,
         }}>{label}</div>
         <div style={{
-          fontFamily: 'Nunito', fontSize: 11.5, fontWeight: 600,
+          fontFamily: 'Quicksand', fontSize: 11.5, fontWeight: 700,
           opacity: 0.9, marginTop: 4,
         }}>{sub}</div>
       </div>
@@ -903,11 +910,11 @@ function SparkAction({ theme, glass, emoji, label, sub, onClick, primary }) {
     }}>
       <div style={{ fontSize: 26, marginBottom: 4 }}>{emoji}</div>
       <div style={{
-        fontFamily: '"DM Serif Display", serif', fontSize: 18,
+        fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 18,
         color: theme.plum, letterSpacing: '-0.012em', lineHeight: 1.1,
       }}>{label}</div>
       <div style={{
-        fontFamily: 'Nunito', fontSize: 11.5, fontWeight: 600,
+        fontFamily: 'Quicksand', fontSize: 11.5, fontWeight: 700,
         color: theme.plumLight, marginTop: 4,
       }}>{sub}</div>
     </div>
@@ -928,11 +935,11 @@ function MemoryCard({ m, theme, glass, onTap }) {
         boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.45)',
       }}>{m.emoji}</div>
       <div style={{
-        fontFamily: 'Nunito', fontSize: 9.5, fontWeight: 800,
+        fontFamily: 'Quicksand', fontSize: 9.5, fontWeight: 800,
         color: theme.plumLight, textTransform: 'uppercase', letterSpacing: 1.2,
       }}>{m.date}</div>
       <div style={{
-        fontFamily: 'Nunito', fontSize: 12.5, fontWeight: 800,
+        fontFamily: 'Quicksand', fontSize: 12.5, fontWeight: 800,
         color: theme.plum, lineHeight: 1.2, marginTop: 3,
         overflow: 'hidden', textOverflow: 'ellipsis',
         display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
@@ -947,11 +954,11 @@ function EmptyCard({ theme, glass, emoji, title, sub, cta, onCta }) {
     <div style={{ ...glass, padding: '20px 18px', textAlign: 'center' }}>
       <div style={{ fontSize: 32, marginBottom: 6 }}>{emoji}</div>
       <div style={{
-        fontFamily: '"DM Serif Display", serif', fontSize: 18,
+        fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 18,
         color: theme.plum, lineHeight: 1.15, letterSpacing: '-0.012em',
       }}>{title}</div>
       <div style={{
-        fontFamily: 'Nunito', fontSize: 12.5, fontWeight: 600,
+        fontFamily: 'Quicksand', fontSize: 12.5, fontWeight: 700,
         color: theme.plumLight, marginTop: 4, lineHeight: 1.4,
       }}>{sub}</div>
       {cta && (
@@ -989,12 +996,56 @@ function CheckButton({ done, theme, onClick }) {
 
 // ─── Style helpers ───────────────────────────────────────────
 const todayRowStyle = (theme, done) => ({
-  background: done ? theme.sage + 'aa' : theme.card + 'aa', color: done ? theme.sage : theme.plum,
-  border: '1px solid rgba(255,255,255,0.55)',
+  background: done ? theme.sage + 'aa' : theme.card + 'aa', color: done ? theme.mintSoft : theme.plum,
+  border: '1px solid var(--bf-edge-soft)',
   borderRadius: 18, padding: '10px 12px',
   boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.7)',
   display: 'flex', alignItems: 'center', gap: 11,
 });
+
+const colorAlpha = (color, alpha) => (
+  /^#[0-9a-f]{6}$/i.test(color || '') ? `${color}${alpha}` : color
+);
+
+const isDarkPalette = (theme) => /^#0|^#1|^#2/.test(String(theme.card || theme.cream || '').toLowerCase());
+
+const dateKindAccent = (theme, kind) => {
+  switch (kind) {
+    case 'done':
+      return { from: theme.sage, to: theme.mint, ink: theme.sage };
+    case 'big':
+      return { from: theme.coral, to: theme.coral, ink: theme.coralDeep };
+    case 'biweekly':
+      return { from: theme.coral + '40', to: theme.coral + '40', ink: theme.grape };
+    case 'planned':
+      return { from: theme.skySoft, to: theme.sky, ink: theme.primaryDeep || theme.coralDeep };
+    case 'special':
+      return { from: theme.primary+'40', to: theme.primary+'40', ink: theme.coralDeep };
+    case 'small':
+      return { from: theme.card, to: theme.card, ink: theme.plumLight };
+    default:
+      return { from: theme.card, to: theme.card, ink: theme.plumLight };
+  }
+};
+
+const dateRowSurface = (theme, kind, opts = {}) => {
+  const { done = false, active = false } = opts;
+  const dark = isDarkPalette(theme);
+  const accent = dateKindAccent(theme, done ? 'done' : kind);
+  const base = dark ? (theme.cardElevated || theme.card) : theme.card;
+  const fromAlpha = done ? (dark ? '28' : '30') : active ? (dark ? '3c' : '54') : (dark ? '2a' : '38');
+  const toAlpha = done ? (dark ? '18' : '24') : active ? (dark ? '30' : '42') : (dark ? '1e' : '2a');
+  const borderAlpha = active ? 'aa' : dark ? '66' : '70';
+
+  return {
+    background: `linear-gradient(135deg, ${colorAlpha(accent.from, fromAlpha)} 0%, ${colorAlpha(accent.to, toAlpha)} 100%), ${base}`,
+    border: `${active ? 2 : 1.5}px solid ${colorAlpha(accent.border, borderAlpha)}`,
+    boxShadow:
+      `${active ? '0 15px 30px -15px' : '0 12px 26px -17px'} ${colorAlpha(accent.border, dark ? '88' : '99')}, ` +
+      `inset 0 2px 0 rgba(255,255,255,${dark ? 0.08 : 0.8}), ` +
+      `inset 0 -10px 18px -14px ${colorAlpha(accent.border, dark ? '32' : '24')}`,
+  };
+};
 
 const iconTile = (theme, kind) => ({
   width: 42, height: 42, borderRadius: 14, flexShrink: 0,
@@ -1005,13 +1056,13 @@ const iconTile = (theme, kind) => ({
 });
 
 const kickerStyle = (color, ls = 1.2) => ({
-  fontFamily: 'Nunito', fontSize: 9.5, fontWeight: 800,
+  fontFamily: 'Quicksand', fontSize: 9.5, fontWeight: 800,
   textTransform: 'uppercase', letterSpacing: ls,
   color,
 });
 
 const titleStyle = (theme, done) => ({
-  fontFamily: '"DM Serif Display", serif', fontSize: 16,
+  fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 16,
   color: theme.plum, lineHeight: 1.2, marginTop: 2,
   textDecoration: done ? 'line-through' : 'none',
   opacity: done ? 0.6 : 1,
@@ -1020,7 +1071,7 @@ const titleStyle = (theme, done) => ({
 });
 
 const chevronStyle = (theme) => ({
-  fontSize: 18, color: theme.plumLight, flexShrink: 0,
+  fontSize: 18, color: theme.plumLight, flexShrink: 0, width: 42
 });
 
 const primaryPill = (theme) => ({
@@ -1028,16 +1079,16 @@ const primaryPill = (theme) => ({
   color: '#fff',
   padding: '11px 18px', borderRadius: 999,
   border: 'none', cursor: 'pointer',
-  fontFamily: 'Nunito', fontSize: 13, fontWeight: 800,
+  fontFamily: 'Quicksand', fontSize: 13, fontWeight: 800,
   boxShadow: `0 8px 20px -6px ${theme.coral}cc, inset 0 1px 0 rgba(255,255,255,0.25)`,
 });
 
 const glassPill = (theme, glass) => ({
   ...glass, borderRadius: 999,
   padding: '10px 16px', color: theme.plum,
-  border: '1px solid rgba(255,255,255,0.6)',
+  border: '1px solid var(--bf-edge, rgba(255,255,255,0.6))',
   cursor: 'pointer',
-  fontFamily: 'Nunito', fontSize: 13, fontWeight: 800,
+  fontFamily: 'Quicksand', fontSize: 13, fontWeight: 800,
 });
 
 // ─── Pure helpers ────────────────────────────────────────────

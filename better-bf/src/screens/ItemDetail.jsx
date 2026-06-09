@@ -117,7 +117,7 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
         <div style={{ ...kicker(theme, theme.coralDeep), marginTop: 14 }}>
           {kind === 'biweekly' ? 'Biweekly date' : 'Small gesture'} · {fmtDayShort[d.getDay()]} {fmtDate(d)}
         </div>
-        <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 26, color: theme.plum, margin: '4px 16px 10px', lineHeight: 1.15 }}>
+        <h1 style={{ fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 26, color: theme.plum, margin: '4px 16px 10px', lineHeight: 1.15 }}>
           <span style={{
             fontStyle: 'italic',
             backgroundImage: `linear-gradient(110deg, ${theme.coral}, ${theme.coralDeep})`,
@@ -125,7 +125,7 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
           }}>{idea.title}</span>
         </h1>
         {idea.blurb && (
-          <p style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plumLight, margin: '0 16px 12px', lineHeight: 1.5, fontWeight: 600 }}>
+          <p style={{ fontFamily: 'Quicksand', fontSize: 14, color: theme.plumLight, margin: '0 16px 12px', lineHeight: 1.5, fontWeight: 700 }}>
             {idea.blurb}
           </p>
         )}
@@ -138,13 +138,13 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
           </Chip>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center', marginTop: 12 }}>
-          <span style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, fontWeight: 700 }}>Move to</span>
+          <span style={{ fontFamily: 'Quicksand', fontSize: 12, color: theme.plumLight, fontWeight: 700 }}>Move to</span>
           <input type="date" value={item.date} onChange={e => moveDate(e.target.value)}
             style={{
               ...inputStyle, width: 'auto', padding: '7px 12px', fontSize: 13,
-              background: 'rgba(255,255,255,0.6)',
+              background: 'var(--bf-fill, rgba(255,255,255,0.6))',
               backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
-              border: '1px solid rgba(255,255,255,0.7)',
+              border: '1px solid var(--bf-edge-strong, rgba(255,255,255,0.7))',
             }}/>
         </div>
       </div>
@@ -157,16 +157,16 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
               <div style={kicker(theme, theme.coralDeep)}>
                 Where to go
               </div>
-              <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 16, color: theme.plum, lineHeight: 1.15, marginTop: 2 }}>
+              <div style={{ fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 16, color: theme.plum, lineHeight: 1.15, marginTop: 2 }}>
                 {idea.spot.name}
               </div>
               {idea.spot.neighborhood && (
-                <div style={{ fontFamily: 'Nunito', fontSize: 11.5, color: theme.plumLight, fontWeight: 700, marginTop: 2 }}>
+                <div style={{ fontFamily: 'Quicksand', fontSize: 11.5, color: theme.plumLight, fontWeight: 700, marginTop: 2 }}>
                   {idea.spot.neighborhood}
                 </div>
               )}
               {idea.spot.why && (
-                <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plum, lineHeight: 1.4, marginTop: 5, fontWeight: 600 }}>
+                <div style={{ fontFamily: 'Quicksand', fontSize: 12, color: theme.plum, lineHeight: 1.4, marginTop: 5, fontWeight: 700 }}>
                   {idea.spot.why}
                 </div>
               )}
@@ -179,7 +179,7 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
                   padding: '5px 11px', borderRadius: 999,
                   background: `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`,
                   color: '#fff',
-                  fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800,
+                  fontFamily: 'Quicksand', fontSize: 10.5, fontWeight: 800,
                   textDecoration: 'none',
                   boxShadow: `0 6px 14px -6px ${theme.coral}aa`,
                 };
@@ -208,7 +208,7 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
         <div className="bf-rise-2" style={{ padding: '18px 18px 0', position: 'relative', zIndex: 2 }}>
           <div style={{ ...glass, padding: 12, display: 'flex', gap: 9, alignItems: 'flex-start' }}>
             <span style={{ fontSize: 16 }}>💡</span>
-            <div style={{ fontFamily: 'Nunito', fontSize: 13, color: theme.plum, lineHeight: 1.4, fontWeight: 600 }}>
+            <div style={{ fontFamily: 'Quicksand', fontSize: 13, color: theme.plum, lineHeight: 1.4, fontWeight: 700 }}>
               <b>Why:</b> matches <b>{why}</b>
             </div>
           </div>
@@ -218,8 +218,8 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
       {showChecklist && checks.length > 0 && (
         <div className="bf-rise-3" style={{ padding: '18px 18px 0', position: 'relative', zIndex: 2 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-            <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 19, color: theme.plum, margin: 0 }}>Prep checklist</h3>
-            <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 700 }}>
+            <h3 style={{ fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 19, color: theme.plum, margin: 0 }}>Prep checklist</h3>
+            <div style={{ fontFamily: 'Quicksand', fontSize: 11, color: theme.plumLight, fontWeight: 700 }}>
               {checks.filter(c => c.done).length}/{checks.length}
             </div>
           </div>
@@ -227,11 +227,11 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
             {checks.map((c, i) => (
               <div key={i} onClick={() => updateCheck(i)} style={{
                 display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', cursor: 'pointer',
-                borderBottom: i < checks.length - 1 ? '1px solid rgba(255,255,255,0.5)' : 'none',
+                borderBottom: i < checks.length - 1 ? '1px solid var(--bf-edge-soft, rgba(255,255,255,0.5))' : 'none',
               }}>
                 <div style={{
                   width: 22, height: 22, borderRadius: 11,
-                  background: c.done ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})` : 'rgba(255,255,255,0.4)',
+                  background: c.done ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})` : 'var(--bf-fill-soft)',
                   border: c.done ? 'none' : `1.5px solid ${theme.plumLight}`,
                   display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
                   boxShadow: c.done ? `0 4px 10px -4px ${theme.coral}aa` : 'none',
@@ -239,7 +239,7 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
                   {c.done && <svg width="11" height="9" viewBox="0 0 12 9"><path d="M1 4 L4 7 L11 1" stroke="#fff" strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/></svg>}
                 </div>
                 <div style={{
-                  flex: 1, fontFamily: 'Nunito', fontSize: 13.5, color: theme.plum, fontWeight: 600,
+                  flex: 1, fontFamily: 'Quicksand', fontSize: 13.5, color: theme.plum, fontWeight: 700,
                   textDecoration: c.done ? 'line-through' : 'none', opacity: c.done ? 0.55 : 1,
                 }}>{c.label}</div>
               </div>
@@ -267,9 +267,9 @@ export function ItemDetail({ state, setState, go, itemId, kind }) {
           placeholder={`How'd it go? "${idea.icon} …"`}
           style={{
             ...inputStyle, minHeight: 70, resize: 'none',
-            background: 'rgba(255,255,255,0.55)',
+            background: 'var(--bf-fill, rgba(255,255,255,0.55))',
             backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
-            border: '1px solid rgba(255,255,255,0.7)',
+            border: '1px solid var(--bf-edge-strong, rgba(255,255,255,0.7))',
           }}/>
       </div>
 

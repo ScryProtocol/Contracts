@@ -21,9 +21,9 @@ import { DEFAULT_CADENCE } from '../lib/cadence.js';
 import { DEFAULT_DATE_FREQ, getDateFreq } from '../lib/dateFreq.js';
 import { fmtDate, fmtDayShort } from '../lib/dates.js';
 import {
-  Sparkle, Btn, BackBtn, pillStyle,
+  Sparkle, Btn, BackBtn,
 } from '../components/primitives.jsx';
-import { getGlass, kicker, tileGradient } from '../lib/aurora.jsx';
+import { getGlass, kicker, tileGradient, scribble } from '../lib/aurora.jsx';
 
 export function PlanAI({ state, setState, go, queueNext = false }) {
   const theme = useTheme();
@@ -168,12 +168,8 @@ export function PlanAI({ state, setState, go, queueNext = false }) {
           <div style={kicker(theme)}>
             ✨ AI plan · {queueNext ? 'queued next' : 'next 4 weeks'}
           </div>
-          <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 24, color: theme.plum, margin: '4px 0 0', lineHeight: 1.1 }}>
-            Plan with <span style={{
-              fontStyle: 'italic',
-              backgroundImage: `linear-gradient(110deg, ${theme.coral}, ${theme.coralDeep})`,
-              WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
-            }}>{partnerName}</span> in mind
+          <h1 style={{ fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 24, color: theme.plum, margin: '4px 0 0', lineHeight: 1.1 }}>
+            Plan with <span style={scribble(theme, 24)}>{partnerName}</span> in mind
           </h1>
         </div>
       </div>
@@ -195,7 +191,7 @@ export function PlanAI({ state, setState, go, queueNext = false }) {
               fontSize: 18, color: '#fff',
               boxShadow: `0 8px 18px -8px ${theme.coral}aa`,
             }}>🧠</div>
-            <div style={{ flex: 1, fontFamily: 'Nunito', fontSize: 12, lineHeight: 1.3, fontWeight: 700 }}>
+            <div style={{ flex: 1, fontFamily: 'Quicksand', fontSize: 12, lineHeight: 1.3, fontWeight: 700 }}>
               Pick one per slot — small gestures fill in automatically{queueNext ? ', without changing the active plan' : ''}.
             </div>
           </div>
@@ -208,7 +204,7 @@ export function PlanAI({ state, setState, go, queueNext = false }) {
               color: theme.plum, marginBottom: 14, cursor: 'pointer',
             }}>
               <div style={{ fontSize: 16 }}>📍</div>
-              <div style={{ flex: 1, fontFamily: 'Nunito', fontSize: 11.5, lineHeight: 1.3, fontWeight: 700 }}>
+              <div style={{ flex: 1, fontFamily: 'Quicksand', fontSize: 11.5, lineHeight: 1.3, fontWeight: 700 }}>
                 Add your city in Settings to get real venue picks instead of generic types.
               </div>
               <div style={{ fontSize: 14, color: theme.coralDeep, fontWeight: 900 }}>›</div>
@@ -250,7 +246,7 @@ export function PlanAI({ state, setState, go, queueNext = false }) {
 
           <div style={{ ...glass, padding: 12, marginBottom: 18 }}>
             <div style={kicker(theme)}>Small gestures · auto</div>
-            <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plum, fontWeight: 600, lineHeight: 1.4, marginTop: 6 }}>
+            <div style={{ fontFamily: 'Quicksand', fontSize: 12.5, color: theme.plum, fontWeight: 700, lineHeight: 1.4, marginTop: 6 }}>
               {plan.small.length} custom gestures will land across the next 4 weeks.{' '}
               <span style={{ color: theme.plumLight }}>Sample:</span>{' '}
               {plan.small.slice(0, 3).map(i => `${i.icon} ${i.title}`).join(' · ')}{plan.small.length > 3 ? ' …' : ''}
@@ -259,7 +255,7 @@ export function PlanAI({ state, setState, go, queueNext = false }) {
 
           <div style={{
             position: 'sticky', bottom: 0, padding: '12px 0 24px',
-            background: 'linear-gradient(to top, rgba(255,255,255,0.4) 60%, transparent)',
+            background: `linear-gradient(to top, ${theme.cream} 55%, transparent)`,
             backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)',
           }}>
             <Btn style={{ width: '100%' }} onClick={confirm} disabled={!allPicked}>
@@ -272,7 +268,7 @@ export function PlanAI({ state, setState, go, queueNext = false }) {
       {status === 'saving' && (
         <div style={{ padding: '40px 18px', textAlign: 'center', position: 'relative', zIndex: 2 }}>
           <div style={{ fontSize: 36, marginBottom: 8 }}>💘</div>
-          <div style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plum, fontWeight: 700 }}>
+          <div style={{ fontFamily: 'Quicksand', fontSize: 14, color: theme.plum, fontWeight: 700 }}>
             {queueNext ? 'Queueing your next month…' : 'Locking in your month…'}
           </div>
         </div>
@@ -285,10 +281,12 @@ function LoadingBlock({ theme, partnerName, p }) {
   return (
     <div style={{ padding: '40px 18px 0', textAlign: 'center', position: 'relative', zIndex: 2 }}>
       <div style={{ fontSize: 48, marginBottom: 12 }}>🪄</div>
-      <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 22, color: theme.plum, lineHeight: 1.2, marginBottom: 6 }}>
+      <div style={{ fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 22, color: theme.plum, lineHeight: 1.2, marginBottom: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+        <Sparkle size={18} color={theme.coral} style={{ flexShrink: 0 }}/>
         Dreaming up 4 custom weeks for {partnerName}…
+        <Sparkle size={14} color={theme.coralDeep} style={{ flexShrink: 0 }}/>
       </div>
-      <div style={{ fontFamily: 'Nunito', fontSize: 13, color: theme.plumLight, lineHeight: 1.5, maxWidth: 280, margin: '0 auto' }}>
+      <div style={{ fontFamily: 'Quicksand', fontSize: 13, color: theme.plumLight, lineHeight: 1.5, maxWidth: 280, margin: '0 auto' }}>
         Reading {p.poss} bio, loves, and love languages. You'll get 3 options for each big moment.
       </div>
       <div style={{ marginTop: 22, display: 'flex', justifyContent: 'center', gap: 6 }}>
@@ -311,10 +309,10 @@ function ErrorBlock({ theme, error, onRetry }) {
     <div style={{ padding: '32px 18px', position: 'relative', zIndex: 2 }}>
       <div style={{
         ...glass,
-        border: '1.5px dashed #C55',
-        color: '#A33',
+        border: `1.5px dashed ${theme.danger}`,
+        color: theme.danger,
         padding: 16,
-        fontFamily: 'Nunito', fontSize: 13, fontWeight: 600, lineHeight: 1.4,
+        fontFamily: 'Quicksand', fontSize: 13, fontWeight: 700, lineHeight: 1.4,
       }}>
         <div style={{ fontSize: 26, marginBottom: 6 }}>😔</div>
         <div>{error}</div>
@@ -334,7 +332,7 @@ function SlotPicker({ theme, label, emoji, options, pick, onSelectIdea, onSelect
     <div style={{ marginBottom: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
         <span style={{ fontSize: 16 }}>{emoji}</span>
-        <div style={{ fontFamily: 'Nunito', fontSize: 11.5, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7 }}>
+        <div style={{ fontFamily: 'Quicksand', fontSize: 11.5, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7 }}>
           {label}
         </div>
         {selectedId && (
@@ -342,7 +340,7 @@ function SlotPicker({ theme, label, emoji, options, pick, onSelectIdea, onSelect
             marginLeft: 'auto',
             background: `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`,
             color: '#fff', borderRadius: 999, padding: '2px 9px',
-            fontFamily: 'Nunito', fontSize: 10, fontWeight: 800,
+            fontFamily: 'Quicksand', fontSize: 10, fontWeight: 800,
             boxShadow: `0 4px 10px -4px ${theme.coral}aa`,
           }}>picked ✓</span>
         )}
@@ -356,10 +354,8 @@ function SlotPicker({ theme, label, emoji, options, pick, onSelectIdea, onSelect
             <div key={idea.id} onClick={() => onSelectIdea(idea)} style={{
               ...glass,
               padding: 12, cursor: 'pointer',
-              border: active ? `1.5px solid ${theme.coral}` : '1px solid rgba(255,255,255,0.6)',
-              boxShadow: active
-                ? `0 18px 38px -16px ${theme.coral}88, inset 0 1px 0 rgba(255,255,255,0.7)`
-                : '0 8px 24px -12px rgba(60,40,90,0.18), inset 0 1px 0 rgba(255,255,255,0.65)',
+              border: active ? `1.5px solid ${theme.coral}` : '1px solid var(--bf-edge)',
+              ...(active ? { boxShadow: `0 18px 38px -16px ${theme.coral}88, inset 0 1px 0 rgba(255,255,255,0.7)` } : {}),
               display: 'flex', gap: 10, alignItems: 'flex-start',
             }}>
               <div style={{
@@ -370,10 +366,10 @@ function SlotPicker({ theme, label, emoji, options, pick, onSelectIdea, onSelect
                 boxShadow: `0 10px 22px -10px ${theme.coral}88`,
               }}>{idea.icon}</div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 15.5, color: theme.plum, lineHeight: 1.2 }}>
+                <div style={{ fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 15.5, color: theme.plum, lineHeight: 1.2 }}>
                   {idea.title}
                 </div>
-                <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, lineHeight: 1.4, margin: '3px 0 6px', fontWeight: 600 }}>
+                <div style={{ fontFamily: 'Quicksand', fontSize: 12, color: theme.plumLight, lineHeight: 1.4, margin: '3px 0 6px', fontWeight: 700 }}>
                   {idea.blurb}
                 </div>
                 <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
@@ -386,18 +382,18 @@ function SlotPicker({ theme, label, emoji, options, pick, onSelectIdea, onSelect
                 {checklist.length > 0 && (
                   <div style={{
                     marginTop: 8, padding: '8px 10px',
-                    background: 'rgba(255,255,255,0.55)',
+                    background: 'var(--bf-fill)',
                     backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
-                    border: '1px solid rgba(255,255,255,0.65)',
+                    border: '1px solid var(--bf-edge)',
                     borderRadius: 12,
                   }}>
-                    <div style={{ fontFamily: 'Nunito', fontSize: 10, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 4 }}>
+                    <div style={{ fontFamily: 'Quicksand', fontSize: 10, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 4 }}>
                       Prep checklist · {checklist.length}
                     </div>
                     <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 2 }}>
                       {checklist.map((c, i) => (
                         <li key={i} style={{
-                          fontFamily: 'Nunito', fontSize: 11.5, color: theme.plum, fontWeight: 600,
+                          fontFamily: 'Quicksand', fontSize: 11.5, color: theme.plum, fontWeight: 700,
                           lineHeight: 1.35, display: 'flex', gap: 6,
                         }}>
                           <span style={{ color: theme.coralDeep }}>◦</span>
@@ -422,7 +418,7 @@ function SlotPicker({ theme, label, emoji, options, pick, onSelectIdea, onSelect
 function SpotList({ theme, spots, selectedSpotName, onSelectSpot, city }) {
   return (
     <div style={{ marginTop: 10 }} onClick={e => e.stopPropagation()}>
-      <div style={{ fontFamily: 'Nunito', fontSize: 10, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 6 }}>
+      <div style={{ fontFamily: 'Quicksand', fontSize: 10, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 6 }}>
         📍 Pick a spot · 3 options
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -433,25 +429,25 @@ function SpotList({ theme, spots, selectedSpotName, onSelectSpot, city }) {
             <div key={`${s.name}_${i}`} onClick={() => onSelectSpot(s)} style={{
               background: on
                 ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`
-                : 'rgba(255,255,255,0.55)',
+                : 'var(--bf-fill)',
               backdropFilter: on ? 'none' : 'blur(8px)',
               WebkitBackdropFilter: on ? 'none' : 'blur(8px)',
               color: on ? '#fff' : theme.plum,
               borderRadius: 12, padding: '8px 10px', cursor: 'pointer',
-              border: on ? 'none' : '1px solid rgba(255,255,255,0.6)',
+              border: on ? 'none' : '1px solid var(--bf-edge)',
               boxShadow: on ? `0 8px 18px -8px ${theme.coral}aa` : 'none',
               display: 'flex', gap: 8, alignItems: 'flex-start',
             }}>
               <div style={{ fontSize: 14, lineHeight: 1.1, marginTop: 1 }}>{on ? '📌' : '📍'}</div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontFamily: 'Nunito', fontSize: 12.5, fontWeight: 800, lineHeight: 1.2 }}>
+                <div style={{ fontFamily: 'Quicksand', fontSize: 12.5, fontWeight: 800, lineHeight: 1.2 }}>
                   {s.name}
                   {s.neighborhood && (
-                    <span style={{ fontWeight: 600, opacity: on ? 0.85 : 0.7 }}> · {s.neighborhood}</span>
+                    <span style={{ fontWeight: 700, opacity: on ? 0.85 : 0.7 }}> · {s.neighborhood}</span>
                   )}
                 </div>
                 {s.why && (
-                  <div style={{ fontFamily: 'Nunito', fontSize: 11, fontWeight: 600, lineHeight: 1.35, marginTop: 2, opacity: on ? 0.92 : 0.78 }}>
+                  <div style={{ fontFamily: 'Quicksand', fontSize: 11, fontWeight: 700, lineHeight: 1.35, marginTop: 2, opacity: on ? 0.92 : 0.78 }}>
                     {s.why}
                   </div>
                 )}
@@ -460,7 +456,7 @@ function SpotList({ theme, spots, selectedSpotName, onSelectSpot, city }) {
                     <a href={s.url} target="_blank" rel="noopener noreferrer"
                       onClick={e => e.stopPropagation()}
                       style={{
-                        fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800,
+                        fontFamily: 'Quicksand', fontSize: 10.5, fontWeight: 800,
                         color: on ? '#fff' : theme.coralDeep,
                         textDecoration: 'underline', textUnderlineOffset: 2,
                       }}>
@@ -471,7 +467,7 @@ function SpotList({ theme, spots, selectedSpotName, onSelectSpot, city }) {
                     <a href={mapsUrl} target="_blank" rel="noopener noreferrer"
                       onClick={e => e.stopPropagation()}
                       style={{
-                        fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800,
+                        fontFamily: 'Quicksand', fontSize: 10.5, fontWeight: 800,
                         color: on ? '#fff' : theme.coralDeep,
                         textDecoration: 'underline', textUnderlineOffset: 2,
                       }}>
@@ -493,13 +489,13 @@ function Pill({ children, accent }) {
   const theme = useTheme();
   return (
     <div style={{
-      background: accent ? `${theme.coral}22` : 'rgba(255,255,255,0.6)',
+      background: accent ? `${theme.coral}22` : 'var(--bf-fill)',
       backdropFilter: accent ? 'none' : 'blur(8px)',
       WebkitBackdropFilter: accent ? 'none' : 'blur(8px)',
-      border: accent ? 'none' : '1px solid rgba(255,255,255,0.65)',
+      border: accent ? 'none' : '1px solid var(--bf-edge)',
       color: accent ? theme.coralDeep : theme.plumLight,
       borderRadius: 999, padding: '2px 8px',
-      fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 700,
+      fontFamily: 'Quicksand', fontSize: 10.5, fontWeight: 700,
     }}>{children}</div>
   );
 }

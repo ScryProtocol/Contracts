@@ -17,8 +17,8 @@ import {
 import { dateKey, addDays, startOfWeek, fmtDate, fmtDay3, parseDate } from '../lib/dates.js';
 import { getUpcomingSpecials } from '../lib/specials.js';
 import { pronouns } from '../lib/pronouns.js';
-import { BackBtn } from '../components/primitives.jsx';
-import { getGlass, kicker } from '../lib/aurora.jsx';
+import { BackBtn, Btn } from '../components/primitives.jsx';
+import { getGlass, kicker, scribble } from '../lib/aurora.jsx';
 
 export function Calendar({ state, go, toggleDone, queueNextSeedPlan }) {
   const theme = useTheme();
@@ -86,18 +86,14 @@ export function Calendar({ state, go, toggleDone, queueNextSeedPlan }) {
 
   return (
     <div style={{ height: '100%', overflowY: 'auto', position: 'relative' }}>
-      <div style={{ padding: '30px 20px 0', display: 'flex', alignItems: 'center', gap: 10, position: 'relative', zIndex: 2 }}>
+      <div className="bf-rise" style={{ padding: '30px 20px 0', display: 'flex', alignItems: 'center', gap: 10, position: 'relative', zIndex: 2 }}>
         <BackBtn onClick={() => go('home')}/>
         <div style={{ flex: 1 }}>
           <div style={kicker(theme, theme.coralDeep)}>
             {showingNextPlan ? 'Queued next plan' : 'Next 4 weeks'}
           </div>
-          <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 26, color: theme.plum, margin: '4px 0 0', lineHeight: 1.05 }}>
-            <span style={{
-              fontStyle: 'italic',
-              backgroundImage: `linear-gradient(110deg, ${theme.coral}, ${theme.coralDeep})`,
-              WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
-            }}>{monthLabel}</span>
+          <h1 style={{ fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 26, color: theme.plum, margin: '4px 0 0', lineHeight: 1.05 }}>
+            <span style={scribble(theme, 26)}>{monthLabel}</span>
           </h1>
         </div>
       </div>
@@ -118,17 +114,18 @@ export function Calendar({ state, go, toggleDone, queueNextSeedPlan }) {
             ].map(option => {
               const active = planView === option.id;
               return (
-                <button key={option.id} type="button" onClick={() => setPlanView(option.id)} style={{
+                <button key={option.id} type="button" onClick={() => setPlanView(option.id)} className="bf-press" style={{
                   border: 'none',
                   borderRadius: 12,
-                  padding: '8px 10px',
-                  background: active ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})` : 'transparent',
+                  padding: '9px 10px',
+                  background: active ? `linear-gradient(135deg, ${theme.warm}, ${theme.coral})` : 'transparent',
                   color: active ? '#fff' : theme.plum,
-                  fontFamily: 'Nunito',
-                  fontSize: 12,
-                  fontWeight: 800,
+                  fontFamily: "'Fredoka', system-ui, sans-serif",
+                  fontSize: 13,
+                  fontWeight: 600,
                   cursor: 'pointer',
-                  boxShadow: active ? `0 6px 14px -8px ${theme.coral}aa` : 'none',
+                  boxShadow: active ? `0 8px 16px -8px rgba(${theme.shadow || '238,61,127'},0.6), inset 0 1px 0 rgba(255,255,255,0.35)` : 'none',
+                  transition: 'background 0.2s, box-shadow 0.2s',
                 }}>
                   {option.label}
                 </button>
@@ -149,35 +146,23 @@ export function Calendar({ state, go, toggleDone, queueNextSeedPlan }) {
           }}>
             <div style={{ fontSize: 22 }}>🗓️</div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 16, color: theme.plum, lineHeight: 1.15 }}>
+              <div style={{ fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 16, color: theme.plum, lineHeight: 1.15 }}>
                 Next plan is available
               </div>
-              <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 600, lineHeight: 1.3, marginTop: 2 }}>
+              <div style={{ fontFamily: 'Quicksand', fontSize: 11, color: theme.plumLight, fontWeight: 700, lineHeight: 1.3, marginTop: 2 }}>
                 Your active plan has under 2 weeks left.
               </div>
             </div>
-            <button type="button" onClick={queueNextFromCalendar} style={{
-              border: 'none',
-              borderRadius: 999,
-              background: `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`,
-              color: '#fff',
-              padding: '9px 14px',
-              boxShadow: `0 8px 18px -8px ${theme.coral}aa`,
-              fontFamily: 'Nunito',
-              fontSize: 11.5,
-              fontWeight: 800,
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-            }}>
+            <Btn size="sm" onClick={queueNextFromCalendar} style={{ whiteSpace: 'nowrap' }}>
               Generate
-            </button>
+            </Btn>
           </div>
         </div>
       )}
 
       {/* Legend */}
-      <div style={{ padding: '14px 20px 0', position: 'relative', zIndex: 2 }}>
-        <div style={{ display: 'flex', gap: 12, fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 700 }}>
+      <div className="bf-rise-1" style={{ padding: '14px 20px 0', position: 'relative', zIndex: 2 }}>
+        <div style={{ display: 'flex', gap: 12, fontFamily: 'Quicksand', fontSize: 10.5, color: theme.plumLight, fontWeight: 700 }}>
           <LegendDot color={theme.coral} label="Big date"/>
           <LegendDot color={theme.rose} label="Biweekly"/>
           <LegendDot color={theme.plumLight} label="Small"/>
@@ -186,12 +171,12 @@ export function Calendar({ state, go, toggleDone, queueNextSeedPlan }) {
       </div>
 
       {/* Day-of-week header */}
-      <div style={{ padding: '14px 16px 0', position: 'relative', zIndex: 2 }}>
+      <div className="bf-rise-2" style={{ padding: '14px 16px 0', position: 'relative', zIndex: 2 }}>
         <div style={{ ...glass, padding: 10, borderRadius: 20 }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4, marginBottom: 6 }}>
           {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
             <div key={i} style={{
-              textAlign: 'center', fontFamily: 'Nunito', fontSize: 10, fontWeight: 800,
+              textAlign: 'center', fontFamily: 'Quicksand', fontSize: 10, fontWeight: 800,
               color: theme.plumLight, letterSpacing: 0.6,
             }}>{d}</div>
           ))}
@@ -222,20 +207,20 @@ export function Calendar({ state, go, toggleDone, queueNextSeedPlan }) {
                   ? `linear-gradient(160deg, ${theme.rose}55, ${theme.rose}25)`
                   : hasBi
                     ? `linear-gradient(160deg, ${theme.rose}40, ${theme.rose}18)`
-                    : 'rgba(255,255,255,0.45)';
+                    : 'var(--bf-fill-soft)';
             return (
               <div key={cell.key} onClick={() => setSelectedDay(isSelected ? null : cell.key)} style={{
                 aspectRatio: '1 / 1.15',
                 background: cellBg,
                 borderRadius: 12,
-                border: isToday ? `2px solid ${theme.coralDeep}` : '1px solid rgba(255,255,255,0.55)',
+                border: isToday ? `2px solid ${theme.coralDeep}` : '1px solid var(--bf-edge, rgba(255,255,255,0.55))',
                 padding: 4, cursor: 'pointer', position: 'relative',
                 display: 'flex', flexDirection: 'column',
-                boxShadow: isSelected ? `0 8px 18px -8px ${theme.coral}aa, inset 0 1px 0 rgba(255,255,255,0.4)` : 'inset 0 1px 0 rgba(255,255,255,0.5)',
+                boxShadow: isSelected ? `0 8px 18px -8px ${theme.coral}aa, inset 0 1px 0 rgba(255,255,255,0.4)` : 'inset 0 1px 0 var(--bf-inset-soft, rgba(255,255,255,0.5))',
                 opacity: allDone ? 0.55 : 1,
               }}>
                 <div style={{
-                  fontFamily: 'Nunito', fontSize: 11, fontWeight: 800,
+                  fontFamily: 'Quicksand', fontSize: 11, fontWeight: 800,
                   color: isSelected ? '#fff' : isToday ? theme.coralDeep : theme.plum,
                   lineHeight: 1,
                 }}>{cell.date.getDate()}</div>
@@ -260,7 +245,7 @@ export function Calendar({ state, go, toggleDone, queueNextSeedPlan }) {
                     </div>
                     {specials.length > 1 && (
                       <div style={{
-                        fontFamily: 'Nunito', fontSize: 8.5, fontWeight: 800,
+                        fontFamily: 'Quicksand', fontSize: 8.5, fontWeight: 800,
                         color: isSelected ? '#fff' : theme.coralDeep, lineHeight: 1,
                       }}>
                         {specials.length}
@@ -296,11 +281,11 @@ export function Calendar({ state, go, toggleDone, queueNextSeedPlan }) {
 
       {/* Selected day detail */}
       {selectedDay && (
-        <div style={{ padding: '18px 20px 0', position: 'relative', zIndex: 2 }}>
-          <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 20, color: theme.plum, margin: 0, lineHeight: 1.1 }}>
+        <div className="bf-rise" style={{ padding: '18px 20px 0', position: 'relative', zIndex: 2 }}>
+          <div style={{ fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 24, color: theme.plum, margin: 0, lineHeight: 1.1 }}>
             {fmtDay3[parseDate(selectedDay).getDay()]}, {fmtDate(parseDate(selectedDay))}
             {selectedDay === todayKey && (
-              <span style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.coralDeep, fontWeight: 800, marginLeft: 8, textTransform: 'uppercase', letterSpacing: 1 }}>· today</span>
+              <span style={{ fontFamily: 'Quicksand', fontSize: 11, color: theme.coralDeep, fontWeight: 800, marginLeft: 8, textTransform: 'uppercase', letterSpacing: 1 }}>· today</span>
             )}
           </div>
 
@@ -308,18 +293,18 @@ export function Calendar({ state, go, toggleDone, queueNextSeedPlan }) {
             <div key={evt.id} style={{
               marginTop: 12, padding: '12px 14px', borderRadius: 18,
               background: `linear-gradient(135deg, ${theme.butter}, ${theme.rose})`,
-              boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.5), 0 8px 22px -10px rgba(60,30,80,0.18)',
+              boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.5), 0 10px 22px -10px var(--bf-shadow-tint)',
               display: 'flex', alignItems: 'center', gap: 12,
             }}>
               <div style={{ fontSize: 26 }}>
                 {specialIcon(evt.kind)}
               </div>
               <div style={{ flex: 1 }}>
-                <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 16, color: theme.plum, lineHeight: 1.15 }}>
+                <div style={{ fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 16, color: theme.plum, lineHeight: 1.15 }}>
                   {specialTitle(evt, profile.partnerName, profile)}
                 </div>
                 <div onClick={() => go('specialEvent', { eventId: evt.id, kind: evt.kind })} style={{
-                  fontFamily: 'Nunito', fontSize: 11, color: theme.coralDeep, fontWeight: 800, marginTop: 3, cursor: 'pointer', letterSpacing: 0.4,
+                  fontFamily: 'Quicksand', fontSize: 11, color: theme.coralDeep, fontWeight: 800, marginTop: 3, cursor: 'pointer', letterSpacing: 0.4,
                 }}>Plan it →</div>
               </div>
             </div>
@@ -331,11 +316,11 @@ export function Calendar({ state, go, toggleDone, queueNextSeedPlan }) {
               marginTop: 12, padding: '16px',
               textAlign: 'center',
             }}>
-              <div style={{ fontFamily: 'Nunito', fontSize: 13, color: theme.plumLight, fontStyle: 'italic', fontWeight: 600 }}>
+              <div style={{ fontFamily: 'Quicksand', fontSize: 13, color: theme.plumLight, fontStyle: 'italic', fontWeight: 700 }}>
                 {selectedSpecials.length > 0 ? 'No dates or gestures planned this day.' : 'Nothing scheduled this day.'}
               </div>
               {selectedSpecials.length > 0 && (
-                <div style={{ fontFamily: 'Nunito', fontSize: 11.5, color: theme.plumLight, marginTop: 4 }}>
+                <div style={{ fontFamily: 'Quicksand', fontSize: 11.5, color: theme.plumLight, marginTop: 4 }}>
                   The special event above is the main thing on the calendar.
                 </div>
               )}
@@ -367,14 +352,14 @@ export function Calendar({ state, go, toggleDone, queueNextSeedPlan }) {
                       else go('smallDetail', { id: item.id });
                     }} style={{ flex: 1, minWidth: 0, cursor: queuedPreview ? 'default' : 'pointer' }}>
                       <div style={{
-                        fontFamily: 'Nunito', fontSize: 9.5, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 1, color: theme.plumLight,
+                        fontFamily: 'Quicksand', fontSize: 9.5, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 1, color: theme.plumLight,
                       }}>
                         {queuedPreview
                           ? (item.kind === 'big' ? 'Queued big date ✨' : item.kind === 'biweekly' ? 'Queued biweekly' : 'Queued small')
                           : (item.kind === 'big' ? 'Big date ✨' : item.kind === 'biweekly' ? 'Biweekly' : item.kind === 'planned' ? 'Your date 💘' : 'Small')}
                       </div>
                       <div style={{
-                        fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum,
+                        fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 17, color: theme.plum,
                         lineHeight: 1.15, marginTop: 2,
                         textDecoration: done ? 'line-through' : 'none',
                       }}>{idea.title}</div>
@@ -382,10 +367,10 @@ export function Calendar({ state, go, toggleDone, queueNextSeedPlan }) {
                     {queuedPreview ? (
                       <div style={{
                         borderRadius: 999,
-                        background: 'rgba(255,255,255,0.7)',
+                        background: 'var(--bf-fill-strong, rgba(255,255,255,0.7))',
                         color: theme.coralDeep,
                         padding: '6px 10px',
-                        fontFamily: 'Nunito',
+                        fontFamily: 'Quicksand',
                         fontSize: 10.5,
                         fontWeight: 800,
                         letterSpacing: 0.6, textTransform: 'uppercase',
@@ -393,8 +378,8 @@ export function Calendar({ state, go, toggleDone, queueNextSeedPlan }) {
                     ) : (
                       <div onClick={() => toggleDone(item.id)} style={{
                         width: 32, height: 32, borderRadius: 16,
-                        background: done ? theme.sage : 'rgba(255,255,255,0.6)',
-                        border: done ? 'none' : '1.5px solid rgba(0,0,0,0.08)',
+                        background: done ? theme.sage : 'var(--bf-fill, rgba(255,255,255,0.6))',
+                        border: done ? 'none' : '1.5px solid var(--bf-edge, rgba(0,0,0,0.08))',
                         color: done ? '#fff' : theme.plumLight,
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                         cursor: 'pointer', fontWeight: 900, fontSize: 14,

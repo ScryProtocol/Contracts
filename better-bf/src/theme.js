@@ -2,153 +2,158 @@
 // `_current` is mutated by App on every render so components can grab the
 // active theme via `useTheme()` without having to thread it through props.
 //
-// Each theme is built around four semantic tokens:
-//   bg     — page background (legacy alias: cream)
-//   card   — primary card surface
-//   txt    — body text color (legacy alias: plum)
-//   h1     — display / heading color, usually accentDeep
-//   accent / accentDeep — brand color ramp (legacy aliases: primary/coral)
-// Supporting tokens (rose, peach, butter, sand, blush, sage, mint, lavender)
-// are tuned per-theme so gradients/tiles feel like one palette, not warm
-// pastel sameness across themes.
+// ─── Candy "Sweet on her" system ────────────────────────────────────────────
+// Every palette is built by candy() so the whole app shares one structure:
+// a milk background, plum ink, white clay cards, and a cast of candy accents
+// (butter / mint / sky / lavender / grape). A theme only varies its primary
+// hue + the soft background tint. `shadow` is the "r,g,b" used for the puffy
+// clay drop shadow so cards glow in their own colour, not a generic grey.
+
+// Shared candy accents — the supporting cast every theme draws from.
+const ACCENTS = {
+  butter: '#FFD45E', butterSoft: '#FFE9A6',
+  mint:   '#5FD9B4', mintSoft:   '#A7ECD6',
+  sky:    '#76B6FF', skySoft:    '#BFDDFF',
+  lavender:'#ffaf9b', grape:     '#ffaf9b',
+  rose:   '#FFB3CF',
+  // Semantic danger — stable across the light palettes so "delete / reset /
+  // over-limit / error" surfaces read as caution, not as another candy accent.
+  danger: '#E5484D', dangerSoft: '#FCE3E4',
+};
+
+// Build a full light candy palette from a primary/warm pair.
+// `plum`/`plumLight`/`ink` default to the warm candy inks; cool "for guys"
+// palettes pass slate-navy inks instead. `accents` shallow-overrides the
+// shared candy accents so a theme can recast the supporting cast (e.g. swap
+// the pink rose + lavender for cool steel-blue + indigo) without buzzing.
+function candy({ primary, primaryDeep, warm, warmDeep, milk, cream, sand, shadow, sage,
+                 plum = '#4A2F40', plumLight = '#8A6779', ink = '#3A2230', accents }) {
+  return {
+    primary, primaryDeep,
+    warm, warmDeep,
+    // app background + soft surfaces
+    cream: milk,                 // page background (a milk tint)
+    peach: cream,                // soft surface (chips, gentle fills)
+    sand,                        // ledge / hairline border colour
+    // ink
+    plum, plumLight, ink,
+    plumBg: plum, inkBg: ink,
+    // cards
+    card: '#ffffff', cardElevated: '#ffffff',
+    // accents
+    ...ACCENTS,
+    ...(accents || {}),
+    sage: sage || '#46CBA3',     // "done" green (solid + gradient start)
+    blush: (accents && accents.skySoft) || ACCENTS.skySoft,
+    shadow,                      // r,g,b for the clay drop shadow
+  };
+}
 
 export const THEMES = {
-  // Warm peach — original BF identity
-  coral: {
-    bg: '#FFF6EC', card: '#FFFFFF', cardElevated: '#FFFFFF',
-    txt: '#3D2B3D', txtMute: '#6B4F6B', h1: '#E85A3D',
-    accent: '#FF7A5C', accentDeep: '#E85A3D',
-    rose: '#F8A5B8', peach: '#FFE4CC', butter: '#FFD88A', sand: '#F4E8D8',
-    blush: '#FFB8A8', sage: '#B8D4B8', mint: '#C9E4D3', lavender: '#D4C1E8',
-  },
+  // Default — bubblegum pink + warm coral. This is the candy identity.
+  coral:  candy({ primary:'#FF5C97', primaryDeep:'#EE3D7F', warm:'#FF8A66', warmDeep:'#FF6B45',
+                  milk:'#FFF4F4', cream:'#FFE7EF', sand:'#FFD9E6', shadow:'238,61,127' }),
+  // Deeper magenta berry.
+  berry:  candy({ primary:'#E8438F', primaryDeep:'#C72E76', warm:'#FF6FA3', warmDeep:'#F0478C',
+                  milk:'#FFF2F8', cream:'#FFE2EF', sand:'#FBD0E3', shadow:'199,46,118' }),
+  // Fresh mint green.
+  sage:   candy({ primary:'#2FB894', primaryDeep:'#1E9A7B', warm:'#5FD9B4', warmDeep:'#39C49C',
+                  milk:'#F0FBF6', cream:'#DEF5EC', sand:'#C9EEDF', shadow:'30,154,123',
+                  sage:'#2FB894' }),
+  // Soft sky blue.
+  ocean:  candy({ primary:'#4A9EE8', primaryDeep:'#2F7FC9', warm:'#76C0FF', warmDeep:'#4FA4F2',
+                  milk:'#EFF7FF', cream:'#DCEEFE', sand:'#C9E2FA', shadow:'47,127,201' }),
+  // Dreamy grape purple.
+  plum:   candy({ primary:'#9A6CFF', primaryDeep:'#7E4FE8', warm:'#B79BFF', warmDeep:'#9A6CFF',
+                  milk:'#F6F1FF', cream:'#EBE2FF', sand:'#DDD0FB', shadow:'126,79,232' }),
+  // Warm sunset coral.
+  sunset: candy({ primary:'#FF7A5C', primaryDeep:'#F0512F', warm:'#FFB05E', warmDeep:'#FF9436',
+                  milk:'#FFF6EE', cream:'#FFE7D6', sand:'#FBD8C2', shadow:'240,81,47' }),
+  // Light/airy sky variant (kept for the "light" experiments).
+  blue:   candy({ primary:'#5C9CFF', primaryDeep:'#3D7BE0', warm:'#8FE0FF', warmDeep:'#5CC8F0',
+                  milk:'#F2F8FF', cream:'#E2EEFE', sand:'#CFE2FA', shadow:'61,123,224' }),
+  light:  candy({ primary:'#FF5C97', primaryDeep:'#EE3D7F', warm:'#FF8A66', warmDeep:'#FF6B45',
+                  milk:'#FFFFFF', cream:'#FFEDF3', sand:'#FFE0EC', shadow:'238,61,127' }),
 
-  // Deep raspberry — wine + warm pinks, much richer text than coral
-  berry: {
-    bg: '#FBEFF3', card: '#FFFFFF', cardElevated: '#FFFFFF',
-    txt: '#3A1428', txtMute: '#6E3450', h1: '#9C1F4E',
-    accent: '#D94A79', accentDeep: '#9C1F4E',
-    rose: '#F08AAE', peach: '#FBCFDD', butter: '#FFB8A0', sand: '#EFD6DE',
-    blush: '#FF8FA8', sage: '#C8A0B5', mint: '#E2BFCC', lavender: '#C9A0CC',
-  },
+  // ── "For guys" cool blue (light) — a deliberate masculine sibling to the
+  // candy palettes: same puffy clay cards, but a confident pressed-steel
+  // daylight instead of sugar. Cobalt + steel-cyan duotone, brass spark,
+  // slate-navy ink, and the candy pink/lavender accents recast cool.
+  cobalt: candy({
+    primary:'#5e8bec', primaryDeep:'#4169cf',
+    warm:'#23B4D9', warmDeep:'#0E97BC',
+    milk:'#EEF3FB', cream:'#DCE7F7', sand:'#C6D6EE', shadow:'44,107,240',
+    plum:'#1B2A47', plumLight:'#5E6E8C', ink:'#0E1B33',
+    sage:'#2FB89A',
+    accents: {
+      rose:'#5E8FE0',                         // steel-blue (was candy pink)
+      butter:'#EEF3FB', butterSoft:'#EEF3FB', // brass spark — small gestures
+      mint:'#2FC0A6', mintSoft:'#BEEDE2',
+      sky:'#4F92E8', skySoft:'#CBDDF7',
+      lavender:'#6E7DEA', grape:'#4F5FD8',    // indigo — biweekly tiles
+    },
+  }),
 
-  // Bone + moss — natural, grounded, olive-leaning
-  sage: {
-    bg: '#F0EEE0', card: '#FBFAEE', cardElevated: '#FFFFFF',
-    txt: '#1F2A1A', txtMute: '#4A5A3F', h1: '#2E5A3A',
-    accent: '#5FA779', accentDeep: '#2E5A3A',
-    rose: '#D9C28E', peach: '#E6DCAA', butter: '#F0CE6A', sand: '#DAD3B8',
-    blush: '#C8C083', sage: '#A6C49A', mint: '#C6DCB6', lavender: '#C2BD8A',
-  },
-
-  // Coastal — icy blue page, deep navy text, no warmth in palette
-  ocean: {
-    bg: '#E5F0F7', card: '#FFFFFF', cardElevated: '#FFFFFF',
-    txt: '#0F2A45', txtMute: '#3F627F', h1: '#1B527A',
-    accent: '#4A8FB8', accentDeep: '#1B527A',
-    rose: '#9CC8DC', peach: '#C7DFEC', butter: '#7ED0C6', sand: '#CFE0EA',
-    blush: '#A8DCFF', sage: '#9EC6CC', mint: '#B8DDDC', lavender: '#B5C8DE',
-  },
-
-  // Royal plum — saturated lilac + violet, deep aubergine text
-  plum: {
-    bg: '#F2EAF5', card: '#FFFFFF', cardElevated: '#FFFFFF',
-    txt: '#27123A', txtMute: '#553A6E', h1: '#5A2A82',
-    accent: '#8B5AA8', accentDeep: '#5A2A82',
-    rose: '#CFA8DC', peach: '#E2CCEC', butter: '#EFA8D2', sand: '#DCCBE6',
-    blush: '#C098D6', sage: '#B0A8C8', mint: '#CABBDC', lavender: '#D4C1E8',
-  },
-
-  // Hot sunset — coral fading to deep rust, almost no cream
-  sunset: {
-    bg: '#FFEAD8', card: '#FFFFFF', cardElevated: '#FFFFFF',
-    txt: '#3A1414', txtMute: '#6B3030', h1: '#B82E2E',
-    accent: '#FF6B6B', accentDeep: '#B82E2E',
-    rose: '#FFAA82', peach: '#FFCCA0', butter: '#FFD66A', sand: '#F5D2B8',
-    blush: '#FF9876', sage: '#E0B89A', mint: '#F5D2A8', lavender: '#E0A8B5',
-  },
-
-  // Paper + ink — editorial monochrome, near-black headings
-  mono: {
-    bg: '#F6F4EE', card: '#FFFFFF', cardElevated: '#FFFFFF',
-    txt: '#171717', txtMute: '#4A4A4A', h1: '#000000',
-    accent: '#171717', accentDeep: '#000000',
-    rose: '#D6D3CC', peach: '#E5E2D9', butter: '#C6C2B8', sand: '#D9D6CD',
-    blush: '#C8C5BC', sage: '#B6B3AB', mint: '#CDCAC2', lavender: '#BEBAB1',
-  },
-
-  // Forest — pine green, mossy supporting palette
-  forest: {
-    bg: '#EBF1E5', card: '#FFFFFF', cardElevated: '#FFFFFF',
-    txt: '#152A18', txtMute: '#345A35', h1: '#1F4528',
-    accent: '#3A8A4A', accentDeep: '#1F4528',
-    rose: '#B5D0A0', peach: '#D2E2C0', butter: '#E2D080', sand: '#D4DCC4',
-    blush: '#B8D4A0', sage: '#A0C290', mint: '#BFDDB0', lavender: '#B6C8B0',
-  },
-
-  // Butter — soft golden cream + brown text, no rose anywhere
-  butter: {
-    bg: '#FFF4D6', card: '#FFFCEC', cardElevated: '#FFFFFF',
-    txt: '#3A2A12', txtMute: '#6B5430', h1: '#A66E1A',
-    accent: '#E8A630', accentDeep: '#A66E1A',
-    rose: '#F0CF8A', peach: '#FBE2A8', butter: '#FFD66A', sand: '#EDDDB8',
-    blush: '#F2C788', sage: '#C8B888', mint: '#E2D6A8', lavender: '#D8C898',
-  },
-
-  // True dark — kept from prior design; preserves dark-only surfaces.
+  // Candy dark — deep plum-black night, bubblegum still pops as the action hue.
   dark: {
-    bg: '#0D0D10', card: '#1A1A20', cardElevated: '#1C1B22',
-    txt: '#F0ECE8', txtMute: '#8A8580', h1: '#7BB5DC',
-    accent: '#5E9CC5', accentDeep: '#4F8AA5',
-    rose: '#00767A', peach: '#272A2B', butter: '#74A0C9', sand: '#26232A',
-    blush: '#5E81A8', sage: '#00AFA7', mint: '#4A6B52', lavender: '#00AFA7',
-    ink: '#000000', plumBg: '#1C1B22', inkBg: '#000000',
+    primary:'#FF6FA8', primaryDeep:'#EE4F8C',
+    warm:'#FF9D78', warmDeep:'#FF7E54',
+    // surfaces — distinct tiers so cards lift off the night background.
+    // (cream starts with #0 so the app-wide dark sniff /^#0/ catches it.)
+    cream:'#0E0C12', ink:'#000000', inkBg:'#000000',
+    card:'#221C2B', cardElevated:'#2B2436',
+    plumBg:'#322A3D', sand:'#3A3144', peach:'#3A2A38',
+    // text
+    plum:'#F4ECF4', plumLight:'#A99CAB',
+    // accents — slightly muted so they sit on dark without buzzing.
+    rose:'#E48FB0', butter:'#F0C86A', butterSoft:'#5A4A30',
+    mint:'#5FD0AC', mintSoft:'#2E5247', sage:'#4FC9A4',
+    sky:'#7FB4F2', skySoft:'#2C4060', lavender:'#A88FE0', grape:'#9A78F0',
+    blush:'#7F94B0',
+    danger:'#FF7A82', dangerSoft:'rgba(255,122,130,0.18)',
+    shadow:'0,0,0',
   },
 
-  // Classic blue + clean white
-  blue: {
-    bg: '#EBF5FD', card: '#FFFFFF', cardElevated: '#FFFFFF',
-    txt: '#1A2E45', txtMute: '#4F596B', h1: '#1F4D8C',
-    accent: '#4A90E2', accentDeep: '#1F4D8C',
-    rose: '#A3C0F7', peach: '#D0E4FA', butter: '#B8D4F0', sand: '#E1EBF6',
-    plumBg: '#A3C0F7', inkBg: '#2A1F2A',
-    blush: '#A8DCFF', sage: '#B8D1D4', mint: '#C9E4E3', lavender: '#D4C1E8',
-  },
-
-  // Aqua light — chilled cyan
-  light: {
-    bg: '#EFFAFF', card: '#F0FBFE', cardElevated: '#FFFFFF',
-    txt: '#15363D', txtMute: '#4A6B70', h1: '#1C6878',
-    accent: '#5CE7FF', accentDeep: '#1C6878',
-    rose: '#A5EEF8', peach: '#D0F7FA', butter: '#B8D4F0', sand: '#E1EBF6',
-    plumBg: '#A3C0F7', inkBg: '#2A1F2A',
-    blush: '#A8DCFF', sage: '#B8D1D4', mint: '#C9E4E3', lavender: '#D4C1E8',
+  // "For guys" dark — deep navy night, electric azure pops as the action hue,
+  // brass spark, steel cards. The dark counterpart to cobalt.
+  // (cream starts with #0 so the app-wide dark sniff /^#0/ catches it.)
+  midnight: {
+    primary:'#5C9BFF', primaryDeep:'#558ae6',
+    warm:'#37C6E8', warmDeep:'#1FA7CC',
+    // surfaces — navy tiers so cards lift off the night sky.
+    cream:'#080C16', ink:'#03060D', inkBg:'#03060D',
+    card:'#121A2B', cardElevated:'#1A2438',
+    plumBg:'#22304C', sand:'#2A3A59', peach:'#16203A',
+    // text
+    plum:'#EAF1FC', plumLight:'#8A99B8',
+    // accents — cooled + dimmed so they sit on navy without buzzing.
+    rose:'#6E91C8', butter:'#5ea9e6', butterSoft:'#473A22',
+    mint:'#4FCBAE', mintSoft:'#1E4A41', sage:'#46C6A2',
+    sky:'#6FA8F0', skySoft:'#24385A', lavender:'#8C95EC', grape:'#6E78E4',
+    blush:'#5E7194',
+    danger:'#FF7A82', dangerSoft:'rgba(255,122,130,0.18)',
+    shadow:'0,0,0',
   },
 };
 
-// BASE provides defaults for tokens a theme may omit. The new semantic tokens
-// (bg/card/txt/h1) are always present on each theme, so BASE only fills in
-// historical aliases used by older components.
 export const BASE = {
-  plum: '#3D2B3D', plumLight: '#6B4F6B', ink: '#2A1F2A',
-  plumBg: '#3D2B3D', inkBg: '#2A1F2A',
-  card: '#FFFFFF', cardElevated: '#FFFFFF',
-  blush: '#FFB8A8', sage: '#B8D4B8', mint: '#C9E4D3', lavender: '#D4C1E8',
+  plum: '#4A2F40', plumLight: '#8A6779', ink: '#3A2230',
+  plumBg: '#4A2F40', inkBg: '#3A2230',
+  card: '#ffffff', cardElevated: '#ffffff',
+  ...ACCENTS,
+  sage: '#46CBA3',
+  shadow: '238,61,127',
 };
 
 export const C = (theme) => {
-  const t = THEMES[theme] || THEMES.coral;
-  const merged = { ...BASE, ...t };
-  // Legacy aliases — older components read theme.cream / theme.plum / theme.coral.
-  // Map them onto the new semantic tokens so we don't have to touch 18 files.
+  const themeObj = THEMES[theme] || THEMES.coral;
   return {
-    ...merged,
-    cream: t.bg ?? merged.cream ?? '#FFF6EC',
-    plum: t.txt ?? merged.plum,
-    plumLight: t.txtMute ?? merged.plumLight,
-    primary: t.accent ?? merged.primary,
-    primaryDeep: t.accentDeep ?? merged.primaryDeep,
-    coral: t.accent ?? merged.primary,
-    coralDeep: t.accentDeep ?? merged.primaryDeep,
+    ...BASE, ...themeObj,
+    // Back-compat aliases: most screens still say `theme.coral` for the brand
+    // action colour. Keep that pointing at the primary (bubblegum) so the whole
+    // app recolours from one place.
+    coral: themeObj.primary,
+    coralDeep: themeObj.primaryDeep,
   };
 };
 
@@ -157,4 +162,10 @@ let _current = C('coral');
 export function setThemeValue(name) { _current = C(name); }
 export function useTheme() { return _current; }
 
-export function isDarkTheme(name) { return name === 'dark'; }
+// A theme is "dark" when its page background (cream) is a near-black tint.
+// Matches the app-wide sniff used by getGlass/PhoneFrame/TabBar so any dark
+// palette (dark, midnight, …) is recognised without a name allow-list.
+export function isDarkTheme(name) {
+  const t = THEMES[name];
+  return !!t && /^#0|^#1/.test(String(t.cream || '').toLowerCase());
+}

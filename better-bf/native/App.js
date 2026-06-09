@@ -231,11 +231,11 @@ function AppShell() {
     };
 
     if (Platform.OS === 'web') {
-      if (window.confirm('Reset betterBF native?')) perform();
+      if (window.confirm('Reset betterrr native?')) perform();
       return;
     }
 
-    Alert.alert('Reset betterBF?', 'This clears the native app data on this device.', [
+    Alert.alert('Reset betterrr?', 'This clears the native app data on this device.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Reset', style: 'destructive', onPress: perform },
     ]);
@@ -354,7 +354,7 @@ function AppShell() {
         <View style={styles.headerIdentity}>
           <Image source={require('./assets/icon.png')} style={styles.logo} />
           <View style={styles.headerTextWrap}>
-            <Text style={styles.headerTitle} numberOfLines={1}>betterBF</Text>
+            <Text style={styles.headerTitle} numberOfLines={1}>betterrr</Text>
             <Text style={styles.headerSub} numberOfLines={1}>{state.profile.partnerName || 'Your partner'}</Text>
           </View>
         </View>
@@ -458,7 +458,7 @@ function OnboardingScreen({ colors, styles, initial, onDone }) {
         <View style={styles.onboardingHero}>
           <Image source={require('./assets/icon.png')} style={styles.onboardingLogo} />
           <View style={styles.heroCopy}>
-            <Text style={styles.heroKicker}>betterBF native</Text>
+            <Text style={styles.heroKicker}>betterrr native</Text>
             <Text style={styles.heroTitle}>Relationship planning, on-device.</Text>
           </View>
         </View>

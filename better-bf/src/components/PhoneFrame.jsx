@@ -11,11 +11,7 @@ import { isAndroidShell, useFillsViewport } from '../lib/platform.js';
 import { useTheme } from '../theme.js';
 
 function AmbientLayers({ dark }) {
-  return (
-    <>
-      <div className={dark ? 'bf-grain bf-grain-dark' : 'bf-grain'}/>
-    </>
-  );
+  return <div className={dark ? 'bf-grain bf-grain-dark' : 'bf-grain'}/>;
 }
 
 function AndroidStatusBar({ dark }) {
@@ -34,7 +30,7 @@ function AndroidStatusBar({ dark }) {
       justifyContent: 'space-between',
       padding: '7px 20px 0',
       color,
-      fontFamily: 'Nunito, system-ui, sans-serif',
+      fontFamily: 'Quicksand, system-ui, sans-serif',
       fontSize: 11,
       fontWeight: 900,
       pointerEvents: 'none',
@@ -98,7 +94,7 @@ export function PhoneFrame({ children }) {
   const theme = useTheme();
   // Dark themes ship a near-black cream — sniff that without threading the
   // theme name through. Works for all current palettes.
-  const dark = /^#0/.test((theme.cream || '').toLowerCase());
+  const dark = /^#0|^#1/.test((theme.cream || '').toLowerCase());
   const shellBackground = theme.cream;
 
   if (fillsViewport) {

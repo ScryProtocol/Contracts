@@ -13,39 +13,46 @@ import { DATE_FREQUENCIES, DEFAULT_DATE_FREQ } from '../lib/dateFreq.js';
 import { pronouns } from '../lib/pronouns.js';
 import { generateAIProfile } from '../lib/ai.js';
 import {
-  Sparkle, Heart, Btn, Chip, PartnerAvatar,
+  Sparkle, Heart, Btn, Chip, PartnerAvatar, BackBtn,
   Field, inputStyle, MiniBtn,
 } from '../components/primitives.jsx';
-import { getGlass, kicker } from '../lib/aurora.jsx';
+import { getGlass } from '../lib/aurora.jsx';
 
-const auroraInput = {
+// Candy clay field — opaque white face + soft sand rim (the inputStyle token),
+// with a faint inner top shadow so it reads as gently moulded, not flat.
+const candyField = {
   ...inputStyle,
-  background: 'rgba(255,255,255,0.55)',
-  backdropFilter: 'blur(8px)',
-  WebkitBackdropFilter: 'blur(8px)',
-  border: '1px solid rgba(255,255,255,0.7)',
+  boxShadow: 'inset 0 2px 4px rgba(74,47,64,0.05)',
 };
 
-const italicGradient = (theme) => ({
+// Handwritten accent — Shantell Sans italic in the brand deep colour, sized to
+// the surrounding heading. The signature candy highlight for a key word.
+const scribbleAccent = (theme) => ({
+  fontFamily: "'Fraunces', Georgia, serif",
   fontStyle: 'italic',
-  backgroundImage: `linear-gradient(110deg, ${theme.coral}, ${theme.coralDeep})`,
-  WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+  fontWeight: 600,
+  color: theme.primaryDeep || theme.coralDeep,
 });
 
-const optionStyle = (theme, on) => ({
-  borderRadius: 18, padding: '14px 16px', cursor: 'pointer',
-  background: on
-    ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`
-    : 'rgba(255,255,255,0.55)',
-  backdropFilter: on ? 'none' : 'blur(18px) saturate(140%)',
-  WebkitBackdropFilter: on ? 'none' : 'blur(18px) saturate(140%)',
-  border: on ? 'none' : '1px solid rgba(255,255,255,0.6)',
-  boxShadow: on
-    ? `0 18px 38px -16px ${theme.coral}aa, inset 0 1px 0 rgba(255,255,255,0.4)`
-    : '0 8px 24px -12px rgba(60,40,90,0.18), inset 0 1px 0 rgba(255,255,255,0.65)',
-  display: 'flex', alignItems: 'center', gap: 14,
-  color: on ? '#fff' : undefined,
-});
+// Selectable option row. Resting = puffy white clay (getGlass, dark-mode aware);
+// selected = warm→coral gradient with a ledge glow.
+const optionStyle = (theme, on) => {
+  const s = theme.shadow || '238,61,127';
+  return {
+    cursor: 'pointer',
+    display: 'flex', alignItems: 'center', gap: 14,
+    transition: 'transform 0.16s var(--bf-boing), box-shadow 0.2s var(--bf-ease-soft)',
+    ...(on
+      ? {
+          background: `linear-gradient(135deg, ${theme.warm}, ${theme.coral})`,
+          color: '#fff',
+          border: '2px solid transparent',
+          boxShadow: `0 16px 34px -16px rgba(${s},0.7), 0 3px 0 ${theme.coralDeep}, inset 0 1px 0 rgba(255,255,255,0.4)`,
+        }
+      : getGlass(theme)),
+    borderRadius: 18, padding: '14px 16px',
+  };
+};
 
 export function Onboarding({ onDone, initial, setTheme, currentTheme, setBudget, currentBudget, setCadence, currentCadence, setDateFreq, currentDateFreq, setAiEnabled, currentAiEnabled }) {
   const theme = useTheme();
@@ -112,16 +119,13 @@ export function Onboarding({ onDone, initial, setTheme, currentTheme, setBudget,
       position: 'relative', overflow: 'hidden',
     }}>
       <div style={{ padding: '28px 24px 16px', display: 'flex', alignItems: 'center', gap: 12, position: 'relative', zIndex: 2 }}>
-        {step > 0 && (
-          <div onClick={() => setStep(s => s - 1)} style={{
-            width: 36, height: 36, borderRadius: 18, background: 'rgba(255,255,255,0.7)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
-          }}>
-            <svg width="10" height="16" viewBox="0 0 10 16"><path d="M8 2 L2 8 L8 14" stroke={theme.plum} strokeWidth="2" fill="none" strokeLinecap="round"/></svg>
-          </div>
-        )}
-        <div style={{ flex: 1, height: 8, background: 'rgba(255,255,255,0.6)', borderRadius: 4, overflow: 'hidden' }}>
-          <div style={{ width: `${((step+1)/steps.length)*100}%`, height: '100%', background: theme.coral, borderRadius: 4, transition: 'width 0.4s' }}/>
+        {step > 0 && <BackBtn onClick={() => setStep(s => s - 1)}/>}
+        <div style={{ flex: 1, height: 8, background: theme.sand, borderRadius: 4, overflow: 'hidden' }}>
+          <div style={{
+            width: `${((step+1)/steps.length)*100}%`, height: '100%',
+            background: `linear-gradient(90deg, ${theme.warm}, ${theme.coral})`,
+            borderRadius: 4, transition: 'width 0.4s var(--bf-ease-soft)',
+          }}/>
         </div>
       </div>
 
@@ -200,22 +204,22 @@ function PartnerKindStep({ partnerKind, setPartnerKind }) {
     { id: 'boyfriend',  emoji: '👨', label: 'Boyfriend',  sub: 'I want to be a betterrr girlfriend' },
   ];
   return (
-    <div style={{ padding: '8px 28px' }}>
-      <h2 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 30, color: theme.plum, margin: '4px 0 4px', lineHeight: 1.15 }}>
-        I want to be <span style={{ ...italicGradient(theme) }}>better</span> for my
+    <div className="bf-rise" style={{ padding: '8px 28px' }}>
+      <h2 style={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600, fontSize: 30, color: theme.plum, margin: '4px 0 4px', lineHeight: 1.15 }}>
+        I want to be <span style={scribbleAccent(theme)}>better</span> for my
       </h2>
-      <p style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plumLight, margin: '0 0 18px' }}>
+      <p style={{ fontFamily: "'Karla', system-ui, sans-serif", fontSize: 14, color: theme.plumLight, margin: '0 0 18px' }}>
         This helps us tailor date ideas and suggestions to your relationship. You can change this later in Settings.
       </p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {opts.map(o => {
           const on = partnerKind === o.id;
           return (
-            <div key={o.id} onClick={() => setPartnerKind(o.id)} style={optionStyle(theme, on)}>
+            <div key={o.id} onClick={() => setPartnerKind(o.id)} className="bf-press" style={optionStyle(theme, on)}>
               <div style={{ fontSize: 32 }}>{o.emoji}</div>
               <div style={{ flex: 1 }}>
-                <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 19, color: on ? '#fff' : theme.plum, lineHeight: 1.1 }}>{o.label}</div>
-                <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: on ? 'rgba(255,255,255,0.92)' : theme.plumLight, fontWeight: 600, marginTop: 3 }}>{o.sub}</div>
+                <div style={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600, fontSize: 19, color: on ? '#fff' : theme.plum, lineHeight: 1.1 }}>{o.label}</div>
+                <div style={{ fontFamily: "'Karla', system-ui, sans-serif", fontSize: 12.5, color: on ? 'rgba(255,255,255,0.92)' : theme.plumLight, fontWeight: 700, marginTop: 3 }}>{o.sub}</div>
               </div>
               {on && <div style={{ color: '#fff', fontSize: 18, fontWeight: 900 }}>✓</div>}
             </div>
@@ -233,22 +237,22 @@ function AIStep({ currentAiEnabled, setAiEnabled }) {
     { id: false, emoji: '📚', label: 'Skip AI',    sub: 'Just the built-in idea library — fully offline' },
   ];
   return (
-    <div style={{ padding: '8px 28px' }}>
-      <h2 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 30, color: theme.plum, margin: '4px 0 4px', lineHeight: 1.15 }}>
-        Want a <span style={{ ...italicGradient(theme) }}>personalized</span> experience with AI-generated date ideas?
+    <div className="bf-rise" style={{ padding: '8px 28px' }}>
+      <h2 style={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600, fontSize: 30, color: theme.plum, margin: '4px 0 4px', lineHeight: 1.15 }}>
+        Want a <span style={scribbleAccent(theme)}>personalized</span> experience with AI-generated date ideas?
       </h2>
-      <p style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plumLight, margin: '0 0 18px' }}>
+      <p style={{ fontFamily: "'Karla', system-ui, sans-serif", fontSize: 14, color: theme.plumLight, margin: '0 0 18px' }}>
 AI suggestions are generated based on your partner's profile and your relationship details, providing personalized date ideas. If you prefer a more traditional approach, you can skip AI and explore our built-in idea library, which is fully offline and doesn't require any data input.
       </p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {opts.map(o => {
           const on = currentAiEnabled === o.id;
           return (
-            <div key={String(o.id)} onClick={() => setAiEnabled && setAiEnabled(o.id)} style={optionStyle(theme, on)}>
+            <div key={String(o.id)} onClick={() => setAiEnabled && setAiEnabled(o.id)} className="bf-press" style={optionStyle(theme, on)}>
               <div style={{ fontSize: 32 }}>{o.emoji}</div>
               <div style={{ flex: 1 }}>
-                <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 19, color: on ? '#fff' : theme.plum, lineHeight: 1.1 }}>{o.label}</div>
-                <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: on ? 'rgba(255,255,255,0.92)' : theme.plumLight, fontWeight: 600, marginTop: 3 }}>{o.sub}</div>
+                <div style={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600, fontSize: 19, color: on ? '#fff' : theme.plum, lineHeight: 1.1 }}>{o.label}</div>
+                <div style={{ fontFamily: "'Karla', system-ui, sans-serif", fontSize: 12.5, color: on ? 'rgba(255,255,255,0.92)' : theme.plumLight, fontWeight: 700, marginTop: 3 }}>{o.sub}</div>
               </div>
               {on && <div style={{ color: '#fff', fontSize: 18, fontWeight: 900 }}>✓</div>}
             </div>
@@ -261,43 +265,41 @@ AI suggestions are generated based on your partner's profile and your relationsh
 
 function WelcomeStep({ p }) {
   const theme = useTheme();
+  const glass = getGlass(theme);
   return (
     <div className="bf-rise" style={{ padding: '8px 28px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
       <div style={{ position: 'relative', marginTop: 16 }}>
         <Sparkle className="bf-shimmer" size={20} color={theme.butter} style={{ position: 'absolute', top: -6, right: -28 }}/>
         <Sparkle className="bf-shimmer" size={14} color={theme.rose} style={{ position: 'absolute', top: 28, left: -28, animationDelay: '0.7s' }}/>
         <Sparkle className="bf-shimmer" size={16} color={theme.coral} style={{ position: 'absolute', bottom: 8, right: -14, animationDelay: '1.4s' }}/>
-        <div style={{
+        <div className="bf-bob" style={{
           position: 'relative', zIndex: 1, width: 132, height: 132,
           borderRadius: '50%',
-          background: `linear-gradient(135deg, ${theme.rose} 0%, ${theme.blush} 50%, ${theme.butter} 100%)`,
+          background: theme.coral,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
+          boxShadow: `0 22px 46px -18px ${theme.coral}cc, inset 0 2px 0 rgba(255,255,255,0.45)`,
         }}>
           <Heart size={70} color="#fff" style={{ filter: 'drop-shadow(0 2px 6px rgba(0,0,0,0.18))' }}/>
         </div>
       </div>
-      <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 40, fontWeight: 400, color: theme.plum, margin: '26px 0 8px', lineHeight: 1.02, letterSpacing: -0.6 }}>
-        Be a<br/><span style={{ ...italicGradient(theme) }}>betterrr <Brand></Brand></span>.
+      <h1 style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: 40, fontWeight: 700, color: theme.plum, margin: '26px 0 8px', lineHeight: 1.02, letterSpacing: -0.6 }}>
+        Be a<br/><span style={scribbleAccent(theme)}>betterrr <Brand></Brand></span>.
       </h1>
-      <p style={{ fontFamily: 'Nunito, system-ui', fontSize: 15.5, color: theme.plumLight, maxWidth: 300, lineHeight: 1.55, margin: '10px 0 0' }}>
+      <p style={{ fontFamily: "'Karla', system-ui, sans-serif", fontSize: 15.5, color: theme.plumLight, maxWidth: 300, lineHeight: 1.55, margin: '10px 0 0' }}>
         Helps you plan one big date a month, a date every other week, and small gestures every week — <em>tailored to {p.obj}</em>.
       </p>
       <div style={{ marginTop: 28, display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
         {[['🗓️', 'A full month planned for you'], ['✨', `Ideas matched to what ${p.subj} loves`], ['🔥', 'Streaks so you stay consistent']].map(([e, t], i) => (
           <div
             key={t}
-            className={`bf-rise-${i+1} bf-card-glow`}
+            className={`bf-rise-${i+1}`}
             style={{
+              ...glass, borderRadius: 16,
               display: 'flex', gap: 12, alignItems: 'center',
-              background: 'rgba(255,255,255,0.55)',
-              backdropFilter: 'blur(18px) saturate(140%)',
-              WebkitBackdropFilter: 'blur(18px) saturate(140%)',
-              border: '1px solid rgba(255,255,255,0.65)',
-              borderRadius: 16, padding: '11px 14px',
-              boxShadow: '0 8px 24px -12px rgba(60,40,90,0.18), inset 0 1px 0 rgba(255,255,255,0.65)',
+              padding: '12px 14px',
             }}>
             <div style={{ fontSize: 22 }}>{e}</div>
-            <div style={{ fontFamily: 'Nunito', fontSize: 14.5, color: theme.plum, fontWeight: 700 }}>{t}</div>
+            <div style={{ fontFamily: "'Karla', system-ui, sans-serif", fontSize: 14.5, color: theme.plum, fontWeight: 700, textAlign: 'left' }}>{t}</div>
           </div>
         ))}
       </div>
@@ -307,15 +309,17 @@ function WelcomeStep({ p }) {
 
 function ThemeStep({ currentTheme, setTheme }) {
   const theme = useTheme();
+  const glass = getGlass(theme);
   const themes = Object.keys(THEMES);
-  const labels = { coral: 'Coral', berry: 'Berry', sage: 'Sage', ocean: 'Ocean', plum: 'Plum', sunset: 'Sunset', mono: 'Mono', forest: 'Forest', butter: 'Butter', dark: 'Dark', blue: 'Blue', light: 'Light' };
+  const labels = { coral: 'Coral', berry: 'Berry', sage: 'Sage', ocean: 'Ocean', plum: 'Plum', sunset: 'Sunset', dark: 'Dark', blue: 'Blue', cobalt: 'Cobalt', midnight: 'Midnight' };
+  const labelFor = (name) => labels[name] || name.charAt(0).toUpperCase() + name.slice(1);
 
   return (
-    <div style={{ padding: '8px 28px' }}>
-      <h2 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 30, color: theme.plum, margin: '4px 0 4px', lineHeight: 1.15 }}>
-        Pick your <span style={{ ...italicGradient(theme) }}>vibe</span>.
+    <div className="bf-rise" style={{ padding: '8px 28px' }}>
+      <h2 style={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600, fontSize: 30, color: theme.plum, margin: '4px 0 4px', lineHeight: 1.15 }}>
+        Pick your <span style={scribbleAccent(theme)}>vibe</span>.
       </h2>
-      <p style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plumLight, margin: '0 0 20px' }}>
+      <p style={{ fontFamily: "'Karla', system-ui, sans-serif", fontSize: 14, color: theme.plumLight, margin: '0 0 20px' }}>
         Tap to preview. You can change this later in Settings.
       </p>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
@@ -323,18 +327,16 @@ function ThemeStep({ currentTheme, setTheme }) {
           const t = THEMES[name];
           const active = currentTheme === name;
           return (
-            <div key={name} onClick={() => setTheme && setTheme(name)} style={{
+            <div key={name} onClick={() => setTheme && setTheme(name)} className="bf-press" style={{
+              ...(active
+                ? {
+                    background: `linear-gradient(135deg, ${t.coral || t.primary}, ${t.coralDeep || t.primary})`,
+                    border: '2px solid transparent',
+                    boxShadow: `0 16px 34px -16px ${t.primary}aa, inset 0 1px 0 rgba(255,255,255,0.4)`,
+                  }
+                : glass),
               borderRadius: 18, padding: 12, cursor: 'pointer',
-              background: active
-                ? `linear-gradient(135deg, ${t.coral || t.primary}, ${t.coralDeep || t.primary})`
-                : 'rgba(255,255,255,0.55)',
-              backdropFilter: active ? 'none' : 'blur(18px) saturate(140%)',
-              WebkitBackdropFilter: active ? 'none' : 'blur(18px) saturate(140%)',
-              border: active ? 'none' : '1px solid rgba(255,255,255,0.6)',
-              boxShadow: active
-                ? `0 18px 38px -16px ${t.primary}aa, inset 0 1px 0 rgba(255,255,255,0.4)`
-                : '0 8px 24px -12px rgba(60,40,90,0.18), inset 0 1px 0 rgba(255,255,255,0.65)',
-              transition: 'all 0.2s',
+              transition: 'transform 0.16s var(--bf-boing), box-shadow 0.2s var(--bf-ease-soft)',
             }}>
               <div style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
                 <div style={{ flex: 2, height: 28, borderRadius: 8, background: t.primary }}/>
@@ -342,7 +344,7 @@ function ThemeStep({ currentTheme, setTheme }) {
                 <div style={{ flex: 1, height: 28, borderRadius: 8, background: t.butter }}/>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <div style={{ fontFamily: 'Nunito', fontSize: 14, fontWeight: 800, color: active ? '#fff' : theme.plum }}>{labels[name]}</div>
+                <div style={{ fontFamily: "'Karla', system-ui, sans-serif", fontSize: 14, fontWeight: 800, color: active ? '#fff' : theme.plum }}>{labelFor(name)}</div>
                 {active && <div style={{ fontSize: 14, color: '#fff', fontWeight: 900 }}>✓</div>}
               </div>
             </div>
@@ -358,22 +360,22 @@ function BasicsStep({ p, partnerName, setPartnerName, userName, setUserName, bir
   const examplePartner = p.kind === 'boyfriend' ? 'Alex' : 'Ashley';
   const exampleUser = p.kind === 'boyfriend' ? 'Sam' : 'Bob';
   return (
-    <div style={{ padding: '8px 28px' }}>
-      <h2 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 30, color: theme.plum, margin: '4px 0 4px', lineHeight: 1.15 }}>
-        Tell me about <span style={{ ...italicGradient(theme) }}>{p.obj}</span>.
+    <div className="bf-rise" style={{ padding: '8px 28px' }}>
+      <h2 style={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600, fontSize: 30, color: theme.plum, margin: '4px 0 4px', lineHeight: 1.15 }}>
+        Tell me about <span style={scribbleAccent(theme)}>{p.obj}</span>.
       </h2>
-      <p style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plumLight, margin: '0 0 20px' }}>
+      <p style={{ fontFamily: "'Karla', system-ui, sans-serif", fontSize: 14, color: theme.plumLight, margin: '0 0 20px' }}>
         Only used to tailor ideas. You'll choose whether AI can use it next.
       </p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <Field label={`${p.possCap} name`}><input value={partnerName} onChange={e => setPartnerName(e.target.value)} placeholder={`e.g. ${examplePartner}`} style={auroraInput}/></Field>
-        <Field label="Your name (for headers)"><input value={userName} onChange={e => setUserName(e.target.value)} placeholder={`e.g. ${exampleUser}`} style={auroraInput}/></Field>
-        <Field label="Your city (for date spots)"><input value={city} onChange={e => setCity(e.target.value)} placeholder="e.g. Brooklyn, NY" style={auroraInput}/></Field>
+        <Field label={`${p.possCap} name`}><input value={partnerName} onChange={e => setPartnerName(e.target.value)} placeholder={`e.g. ${examplePartner}`} style={candyField}/></Field>
+        <Field label="Your name (for headers)"><input value={userName} onChange={e => setUserName(e.target.value)} placeholder={`e.g. ${exampleUser}`} style={candyField}/></Field>
+        <Field label="Your city (for date spots)"><input value={city} onChange={e => setCity(e.target.value)} placeholder="e.g. Brooklyn, NY" style={candyField}/></Field>
         <div style={{ display: 'flex', gap: 10 }}>
-          <Field label={`${p.possCap} birthday`} flex><input type="date" value={birthday} onChange={e => setBirthday(e.target.value)} style={auroraInput}/></Field>
-          <Field label="Anniversary" flex><input type="date" value={anniversary} onChange={e => setAnniversary(e.target.value)} style={auroraInput}/></Field>
+          <Field label={`${p.possCap} birthday`} flex><input type="date" value={birthday} onChange={e => setBirthday(e.target.value)} style={candyField}/></Field>
+          <Field label="Anniversary" flex><input type="date" value={anniversary} onChange={e => setAnniversary(e.target.value)} style={candyField}/></Field>
         </div>
-        <div style={{ fontFamily: 'Nunito', fontSize: 11.5, color: theme.plumLight, lineHeight: 1.4, marginTop: -4 }}>
+        <div style={{ fontFamily: "'Karla', system-ui, sans-serif", fontSize: 11.5, color: theme.plumLight, lineHeight: 1.4, marginTop: -4 }}>
           💡 With these dates, we'll add countdowns + special planning for {p.poss} birthday and your anniversary.
         </div>
       </div>
@@ -388,11 +390,11 @@ function BioStep({ p, name, bio, setBio }) {
     ? `e.g. ${name} is an architect who collects vintage Leicas and drags me to every record store in town. We met at a basement show three years ago and still go to the same Sunday coffee spot — he always orders a black drip with whatever pastry looks saddest. Hates mornings but tolerates them if there's a croissant involved.`
     : `e.g. ${name} is an architect who collects vintage Pyrex and drags me to every indie bookstore in town. We met at a jazz show three years ago and still go to the same Sunday coffee spot — she always orders a cortado with a side of whatever pastry looks saddest. Hates mornings but tolerates them if there's a croissant involved.`;
   return (
-    <div style={{ padding: '8px 28px' }}>
-      <h2 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 28, color: theme.plum, margin: '4px 0 4px', lineHeight: 1.15 }}>
-        Tell me about <span style={{ ...italicGradient(theme) }}>{name}</span> & you.
+    <div className="bf-rise" style={{ padding: '8px 28px' }}>
+      <h2 style={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600, fontSize: 28, color: theme.plum, margin: '4px 0 4px', lineHeight: 1.15 }}>
+        Tell me about <span style={scribbleAccent(theme)}>{name}</span> & you.
       </h2>
-      <p style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plumLight, margin: '0 0 14px', lineHeight: 1.4 }}>
+      <p style={{ fontFamily: "'Karla', system-ui, sans-serif", fontSize: 14, color: theme.plumLight, margin: '0 0 14px', lineHeight: 1.4 }}>
         Freeform. How you met, {p.poss} personality, inside jokes, what makes the relationship <em>yours</em>. Optional · stays on your device.
       </p>
       <textarea
@@ -400,13 +402,13 @@ function BioStep({ p, name, bio, setBio }) {
         onChange={e => setBio(e.target.value.slice(0, 2000))}
         placeholder={examplePlaceholder}
         style={{
-          ...auroraInput,
+          ...candyField,
           minHeight: 200, resize: 'vertical',
           padding: '12px 14px',
-          fontSize: 14, fontWeight: 500, lineHeight: 1.5,
+          fontSize: 14, fontWeight: 700, lineHeight: 1.5,
         }}/>
       <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 6 }}>
-        <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: chars > 1800 ? '#C55' : theme.plumLight, fontWeight: 600 }}>
+        <div style={{ fontFamily: "'Karla', system-ui, sans-serif", fontSize: 10.5, color: chars > 1800 ? theme.danger : theme.plumLight, fontWeight: 700 }}>
           {chars}/2000
         </div>
       </div>
@@ -440,6 +442,7 @@ const CUSTOM_PLACEHOLDERS_MASC = {
 
 function LikesStep({ p, name, cats, setCats }) {
   const theme = useTheme();
+  const glass = getGlass(theme);
   const [activeCat, setActiveCat] = useState('Food');
   const [newItem, setNewItem] = useState('');
   const current = cats[activeCat] || { loves: [], likes: [], dislikes: [] };
@@ -489,15 +492,15 @@ function LikesStep({ p, name, cats, setCats }) {
     .filter(i => !allOptions.includes(i));
 
   return (
-    <div style={{ padding: '8px 22px' }}>
-      <h2 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 26, color: theme.plum, margin: '4px 0 4px', lineHeight: 1.15 }}>
-        What does <span style={{ ...italicGradient(theme) }}>{name}</span> love?
+    <div className="bf-rise" style={{ padding: '8px 22px' }}>
+      <h2 style={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600, fontSize: 26, color: theme.plum, margin: '4px 0 4px', lineHeight: 1.15 }}>
+        What does <span style={scribbleAccent(theme)}>{name}</span> love?
       </h2>
-      <p style={{ fontFamily: 'Nunito', fontSize: 13, color: theme.plumLight, margin: '0 0 14px' }}>
+      <p style={{ fontFamily: "'Karla', system-ui, sans-serif", fontSize: 13, color: theme.plumLight, margin: '0 0 14px' }}>
         Tap 💘 for <b>love</b>, 👍 for <b>like</b>, 🚫 for <b>dislike</b>. Add your own too.
       </p>
 
-      <div style={{ display: 'flex', gap: 6, marginBottom: 14, overflowX: 'auto', paddingBottom: 4 }}>
+      <div className="bf-chip-strip" style={{ display: 'flex', gap: 6, marginBottom: 14, overflowX: 'auto', paddingBottom: 4 }}>
         {Object.entries(PRESETS).map(([id, p]) => (
           <Chip key={id} onClick={() => setActiveCat(id)} active={activeCat === id}>
             {p.emoji} {id}
@@ -531,22 +534,18 @@ function LikesStep({ p, name, cats, setCats }) {
           value={newItem} onChange={e => setNewItem(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && addCustom()}
           placeholder={`Add your own — e.g. "${(p.kind === 'boyfriend' ? CUSTOM_PLACEHOLDERS_MASC : CUSTOM_PLACEHOLDERS_FEM)[activeCat] || `anything ${p.subj} loves`}"`}
-          style={{ ...auroraInput, padding: '11px 14px', fontSize: 14 }}
+          style={{ ...candyField, padding: '11px 14px', fontSize: 14 }}
         />
         <Btn size="sm" onClick={addCustom}>+ Add</Btn>
       </div>
 
       <div style={{
+        ...glass, borderRadius: 16,
         marginTop: 16,
-        background: 'rgba(255,255,255,0.55)',
-        backdropFilter: 'blur(18px) saturate(140%)',
-        WebkitBackdropFilter: 'blur(18px) saturate(140%)',
-        border: '1px solid rgba(255,255,255,0.6)',
-        boxShadow: '0 8px 24px -12px rgba(60,40,90,0.18), inset 0 1px 0 rgba(255,255,255,0.65)',
-        padding: 12, borderRadius: 14, display: 'flex', gap: 10, alignItems: 'center',
+        padding: 12, display: 'flex', gap: 10, alignItems: 'center',
       }}>
         <div style={{ fontSize: 20 }}>💡</div>
-        <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, lineHeight: 1.4, fontWeight: 600 }}>
+        <div style={{ fontFamily: "'Karla', system-ui, sans-serif", fontSize: 12.5, color: theme.plumLight, lineHeight: 1.4, fontWeight: 700 }}>
           The more you add, the better ideas match. You can edit this anytime from {p.poss} profile.
         </div>
       </div>
@@ -560,10 +559,10 @@ function GroupedOptions({ group, current, toggle, theme, isCustomGroup, onRemove
       {group.groupName && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, margin: '10px 0 8px' }}>
           <span style={{ fontSize: 14 }}>{group.emoji}</span>
-          <span style={{ fontFamily: 'Nunito', fontSize: 11, fontWeight: 800, color: theme.plumLight, textTransform: 'uppercase', letterSpacing: 0.7 }}>
+          <span style={{ fontFamily: "'Karla', system-ui, sans-serif", fontSize: 11, fontWeight: 800, color: theme.plumLight, textTransform: 'uppercase', letterSpacing: 0.7 }}>
             {group.groupName}
           </span>
-          <div style={{ flex: 1, height: 1, background: 'rgba(0,0,0,0.06)' }}/>
+          <div style={{ flex: 1, height: 2, background: theme.sand, borderRadius: 2 }}/>
         </div>
       )}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
@@ -575,16 +574,15 @@ function GroupedOptions({ group, current, toggle, theme, isCustomGroup, onRemove
           return (
             <div key={opt} style={{
               display: 'flex', alignItems: 'center',
-              background: 'rgba(255,255,255,0.55)',
-              backdropFilter: 'blur(8px)',
-              WebkitBackdropFilter: 'blur(8px)',
+              background: theme.card,
               borderRadius: 999,
               padding: '3px 4px 3px 12px',
               border: borderColor === 'transparent'
-                ? '1px solid rgba(255,255,255,0.6)'
+                ? `2px solid ${theme.sand}`
                 : `1.5px solid ${borderColor}`,
+              boxShadow: `0 4px 10px -6px rgba(${theme.shadow || '238,61,127'},0.25)`,
             }}>
-              <span style={{ fontFamily: 'Nunito', fontWeight: 700, fontSize: 12.5, color: theme.plum, marginRight: 6 }}>
+              <span style={{ fontFamily: "'Karla', system-ui, sans-serif", fontWeight: 700, fontSize: 12.5, color: theme.plum, marginRight: 6 }}>
                 {opt}
                 {isCustomGroup && <span style={{ color: theme.coral, marginLeft: 3 }}>*</span>}
               </span>
@@ -619,29 +617,30 @@ function LoveLangStep({ p, name, selected, setSelected }) {
     setSelected(next);
   };
   return (
-    <div style={{ padding: '8px 24px' }}>
-      <h2 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 28, color: theme.plum, margin: '4px 0 4px', lineHeight: 1.15 }}>
-        {p.possCap} <span style={{ ...italicGradient(theme) }}>love languages</span>?
+    <div className="bf-rise" style={{ padding: '8px 24px' }}>
+      <h2 style={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600, fontSize: 28, color: theme.plum, margin: '4px 0 4px', lineHeight: 1.15 }}>
+        {p.possCap} <span style={scribbleAccent(theme)}>love languages</span>?
       </h2>
-      <p style={{ fontFamily: 'Nunito', fontSize: 13, color: theme.plumLight, margin: '0 0 18px' }}>
+      <p style={{ fontFamily: "'Karla', system-ui, sans-serif", fontSize: 13, color: theme.plumLight, margin: '0 0 18px' }}>
         Pick up to two. Guess if you don't know — you can refine later.
       </p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
         {LOVE_LANGUAGES.map(l => {
           const isSel = selected.has(l.id);
           return (
-            <div key={l.id} onClick={() => toggle(l.id)} style={{
+            <div key={l.id} onClick={() => toggle(l.id)} className="bf-press" style={{
               ...optionStyle(theme, isSel),
               borderRadius: 20, padding: '12px 14px',
             }}>
               <div style={{ fontSize: 28 }}>{l.emoji}</div>
               <div style={{ flex: 1 }}>
-                <div style={{ fontFamily: 'Nunito', fontWeight: 800, fontSize: 15, color: isSel ? '#fff' : theme.plum }}>{l.id}</div>
-                <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: isSel ? 'rgba(255,255,255,0.92)' : theme.plumLight, marginTop: 1, fontWeight: 600 }}>{l.desc}</div>
+                <div style={{ fontFamily: "'Karla', system-ui, sans-serif", fontWeight: 800, fontSize: 15, color: isSel ? '#fff' : theme.plum }}>{l.id}</div>
+                <div style={{ fontFamily: "'Karla', system-ui, sans-serif", fontSize: 12.5, color: isSel ? 'rgba(255,255,255,0.92)' : theme.plumLight, marginTop: 1, fontWeight: 700 }}>{l.desc}</div>
               </div>
               <div style={{
                 width: 24, height: 24, borderRadius: 12,
-                background: isSel ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.05)',
+                background: isSel ? 'rgba(255,255,255,0.3)' : 'transparent',
+                border: isSel ? 'none' : `2px solid ${theme.sand}`,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
               }}>
                 {isSel && <svg width="12" height="9" viewBox="0 0 14 10"><path d="M1 5 L5 9 L13 1" stroke="#fff" strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/></svg>}
@@ -658,26 +657,25 @@ function BudgetStep({ currentBudget, setBudget }) {
   const theme = useTheme();
   const active = currentBudget || DEFAULT_BUDGET;
   return (
-    <div style={{ padding: '8px 28px' }}>
-      <h2 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 30, color: theme.plum, margin: '4px 0 4px', lineHeight: 1.15 }}>
-        What's your <span style={{ ...italicGradient(theme) }}>budget</span>?
+    <div className="bf-rise" style={{ padding: '8px 28px' }}>
+      <h2 style={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600, fontSize: 30, color: theme.plum, margin: '4px 0 4px', lineHeight: 1.15 }}>
+        What's your <span style={scribbleAccent(theme)}>budget</span>?
       </h2>
-      <p style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plumLight, margin: '0 0 16px' }}>
+      <p style={{ fontFamily: "'Karla', system-ui, sans-serif", fontSize: 14, color: theme.plumLight, margin: '0 0 16px' }}>
         Applies to the planner. You can change it any time in Settings, and over-budget ideas are still pickable.
       </p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {BUDGETS.map(b => {
           const on = active === b.id;
           return (
-            <div key={b.id} onClick={() => setBudget && setBudget(b.id)} style={{
+            <div key={b.id} onClick={() => setBudget && setBudget(b.id)} className="bf-press" style={{
               ...optionStyle(theme, on),
               borderRadius: 18, padding: '12px 14px',
-              transition: 'all 0.2s',
             }}>
               <div style={{ fontSize: 26 }}>{b.emoji}</div>
               <div style={{ flex: 1 }}>
-                <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: on ? '#fff' : theme.plum, lineHeight: 1.1 }}>{b.label}</div>
-                <div style={{ fontFamily: 'Nunito', fontSize: 11.5, color: on ? 'rgba(255,255,255,0.92)' : theme.plumLight, fontWeight: 600, marginTop: 2 }}>
+                <div style={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600, fontSize: 18, color: on ? '#fff' : theme.plum, lineHeight: 1.1 }}>{b.label}</div>
+                <div style={{ fontFamily: "'Karla', system-ui, sans-serif", fontSize: 11.5, color: on ? 'rgba(255,255,255,0.92)' : theme.plumLight, fontWeight: 700, marginTop: 2 }}>
                   {b.caps
                     ? `small ≤$${b.caps.small} · biweekly ≤$${b.caps.biweekly} · big ≤$${b.caps.big}`
                     : 'No caps — show everything'}
@@ -688,7 +686,7 @@ function BudgetStep({ currentBudget, setBudget }) {
           );
         })}
       </div>
-      <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, lineHeight: 1.4, marginTop: 12 }}>
+      <div style={{ fontFamily: "'Karla', system-ui, sans-serif", fontSize: 11, color: theme.plumLight, lineHeight: 1.4, marginTop: 12 }}>
         💡 Ideas with unclear cost ("Varies", "Gift") are never filtered — you'll always see those.
       </div>
     </div>
@@ -699,28 +697,27 @@ function DateFreqStep({ currentDateFreq, setDateFreq }) {
   const theme = useTheme();
   const active = currentDateFreq || DEFAULT_DATE_FREQ;
   return (
-    <div style={{ padding: '8px 28px' }}>
-      <h2 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 28, color: theme.plum, margin: '4px 0 4px', lineHeight: 1.15 }}>
-        How many <span style={{ ...italicGradient(theme) }}>dates per month</span>?
+    <div className="bf-rise" style={{ padding: '8px 28px' }}>
+      <h2 style={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600, fontSize: 28, color: theme.plum, margin: '4px 0 4px', lineHeight: 1.15 }}>
+        How many <span style={scribbleAccent(theme)}>dates per month</span>?
       </h2>
-      <p style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plumLight, margin: '0 0 16px', lineHeight: 1.4 }}>
+      <p style={{ fontFamily: "'Karla', system-ui, sans-serif", fontSize: 14, color: theme.plumLight, margin: '0 0 16px', lineHeight: 1.4 }}>
         Big date is always on. Pick how many biweekly dates you want layered in. You can change this later.
       </p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {DATE_FREQUENCIES.map(f => {
           const on = active === f.id;
           return (
-            <div key={f.id} onClick={() => setDateFreq && setDateFreq(f.id)} style={{
+            <div key={f.id} onClick={() => setDateFreq && setDateFreq(f.id)} className="bf-press" style={{
               ...optionStyle(theme, on),
               borderRadius: 18, padding: '12px 14px',
-              transition: 'all 0.2s',
             }}>
               <div style={{ fontSize: 26 }}>{f.emoji}</div>
               <div style={{ flex: 1 }}>
-                <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: on ? '#fff' : theme.plum, lineHeight: 1.1 }}>
+                <div style={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600, fontSize: 18, color: on ? '#fff' : theme.plum, lineHeight: 1.1 }}>
                   {f.label}
                 </div>
-                <div style={{ fontFamily: 'Nunito', fontSize: 11.5, color: on ? 'rgba(255,255,255,0.92)' : theme.plumLight, fontWeight: 600, marginTop: 2 }}>
+                <div style={{ fontFamily: "'Karla', system-ui, sans-serif", fontSize: 11.5, color: on ? 'rgba(255,255,255,0.92)' : theme.plumLight, fontWeight: 700, marginTop: 2 }}>
                   {f.blurb}
                 </div>
               </div>
@@ -737,28 +734,27 @@ function CadenceStep({ currentCadence, setCadence }) {
   const theme = useTheme();
   const active = currentCadence || DEFAULT_CADENCE;
   return (
-    <div style={{ padding: '8px 28px' }}>
-      <h2 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 28, color: theme.plum, margin: '4px 0 4px', lineHeight: 1.15 }}>
-        How often <span style={{ ...italicGradient(theme) }}>small gestures</span>?
+    <div className="bf-rise" style={{ padding: '8px 28px' }}>
+      <h2 style={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600, fontSize: 28, color: theme.plum, margin: '4px 0 4px', lineHeight: 1.15 }}>
+        How often <span style={scribbleAccent(theme)}>small gestures</span>?
       </h2>
-      <p style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plumLight, margin: '0 0 16px', lineHeight: 1.4 }}>
+      <p style={{ fontFamily: "'Karla', system-ui, sans-serif", fontSize: 14, color: theme.plumLight, margin: '0 0 16px', lineHeight: 1.4 }}>
         Tiny things — morning coffee, a hand-written note, a specific compliment. Pick a rhythm that feels sustainable; you can change it later.
       </p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {SMALL_CADENCES.map(c => {
           const on = active === c.id;
           return (
-            <div key={c.id} onClick={() => setCadence && setCadence(c.id)} style={{
+            <div key={c.id} onClick={() => setCadence && setCadence(c.id)} className="bf-press" style={{
               ...optionStyle(theme, on),
               borderRadius: 18, padding: '12px 14px',
-              transition: 'all 0.2s',
             }}>
               <div style={{ fontSize: 26 }}>{c.emoji}</div>
               <div style={{ flex: 1 }}>
-                <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: on ? '#fff' : theme.plum, lineHeight: 1.1 }}>
-                  {c.label} <span style={{ fontFamily: 'Nunito', fontSize: 12, color: on ? 'rgba(255,255,255,0.85)' : theme.plumLight, fontWeight: 700 }}>· {c.perWeek}×/week</span>
+                <div style={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600, fontSize: 18, color: on ? '#fff' : theme.plum, lineHeight: 1.1 }}>
+                  {c.label} <span style={{ fontFamily: "'Karla', system-ui, sans-serif", fontSize: 12, color: on ? 'rgba(255,255,255,0.85)' : theme.plumLight, fontWeight: 700 }}>· {c.perWeek}×/week</span>
                 </div>
-                <div style={{ fontFamily: 'Nunito', fontSize: 11.5, color: on ? 'rgba(255,255,255,0.92)' : theme.plumLight, fontWeight: 600, marginTop: 2 }}>
+                <div style={{ fontFamily: "'Karla', system-ui, sans-serif", fontSize: 11.5, color: on ? 'rgba(255,255,255,0.92)' : theme.plumLight, fontWeight: 700, marginTop: 2 }}>
                   {c.blurb}
                 </div>
               </div>
@@ -767,7 +763,7 @@ function CadenceStep({ currentCadence, setCadence }) {
           );
         })}
       </div>
-      <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, lineHeight: 1.4, marginTop: 12 }}>
+      <div style={{ fontFamily: "'Karla', system-ui, sans-serif", fontSize: 11, color: theme.plumLight, lineHeight: 1.4, marginTop: 12 }}>
         💡 Start with what feels doable — you can always go up.
       </div>
     </div>
@@ -777,17 +773,17 @@ function CadenceStep({ currentCadence, setCadence }) {
 function ReadyStep({ p, name, lovesCount }) {
   const theme = useTheme();
   return (
-    <div style={{ padding: '32px 28px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
+    <div className="bf-rise" style={{ padding: '32px 28px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
       <div style={{ position: 'relative', marginTop: 10 }}>
-        <Sparkle size={26} color={theme.butter} style={{ position: 'absolute', top: -8, right: -24 }}/>
-        <Sparkle size={18} color={theme.rose} style={{ position: 'absolute', top: 24, left: -24 }}/>
-        <Sparkle size={20} color={theme.coral} style={{ position: 'absolute', bottom: 4, right: -14 }}/>
+        <Sparkle className="bf-shimmer" size={26} color={theme.butter} style={{ position: 'absolute', top: -8, right: -24 }}/>
+        <Sparkle className="bf-shimmer" size={18} color={theme.rose} style={{ position: 'absolute', top: 24, left: -24, animationDelay: '0.6s' }}/>
+        <Sparkle className="bf-shimmer" size={20} color={theme.coral} style={{ position: 'absolute', bottom: 4, right: -14, animationDelay: '1.2s' }}/>
         <PartnerAvatar size={120} name={name}/>
       </div>
-      <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 30, color: theme.plum, margin: '22px 0 6px', lineHeight: 1.1 }}>
-        {name || p.objCap}'s profile is <span style={{ ...italicGradient(theme) }}>ready</span>.
+      <h1 style={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600, fontSize: 30, color: theme.plum, margin: '22px 0 6px', lineHeight: 1.1 }}>
+        {name || p.objCap}'s profile is <span style={scribbleAccent(theme)}>ready</span>.
       </h1>
-      <p style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plumLight, maxWidth: 280, lineHeight: 1.5 }}>
+      <p style={{ fontFamily: "'Karla', system-ui, sans-serif", fontSize: 14, color: theme.plumLight, maxWidth: 280, lineHeight: 1.5 }}>
         {lovesCount > 0
           ? `${lovesCount} things ${p.subj} loves logged. I'll plan the next 4 weeks based on ${p.poss} vibe.`
           : `I'll start with a general plan — you can add ${p.poss} loves anytime from ${p.poss} profile.`}
@@ -808,20 +804,20 @@ const Brand = () => {
   }, []);
 
   return (
-    <span style={{ 
-      display: 'inline-grid', 
-      position: 'relative', 
-      overflow: 'hidden', 
+    <span style={{
+      display: 'inline-grid',
+      position: 'relative',
+      overflow: 'hidden',
       verticalAlign: 'bottom',
-      color: theme.coral,
+      color: theme.primaryDeep || theme.coralDeep,
     }}>
       {roles.map((role, i) => {
         const isActive = i === index;
         const isPrev = i === (index - 1 + roles.length) % roles.length;
-        
+
         let transform = 'translateY(100%)';
         let opacity = 0;
-        
+
         if (isActive) {
           transform = 'translateY(0)';
           opacity = 1;

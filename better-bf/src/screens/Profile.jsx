@@ -12,7 +12,7 @@ import { pronouns } from '../lib/pronouns.js';
 import {
   Btn, Chip, PartnerAvatar, Heart, MiniBtn, inputStyle,
 } from '../components/primitives.jsx';
-import { getGlass, kicker } from '../lib/aurora.jsx';
+import { getGlass, kicker, scribble } from '../lib/aurora.jsx';
 
 export function Profile({ state, setState, go }) {
   const theme = useTheme();
@@ -77,27 +77,25 @@ export function Profile({ state, setState, go }) {
 
   return (
     <div style={{ height: '100%', overflowY: 'auto', position: 'relative' }}>
-      <div style={{ padding: '30px 20px 0', position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', gap: 14 }}>
+      <div className="bf-rise" style={{ padding: '30px 20px 0', position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', gap: 14 }}>
         <PartnerAvatar size={72} name={state.profile.partnerName}/>
         <div style={{ flex: 1 }}>
           <div style={kicker(theme, theme.coralDeep)}>{p.possCap} profile</div>
           <h1 style={{
-            fontFamily: '"DM Serif Display", serif', fontStyle: 'italic',
+            fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600,
             fontSize: 28, color: theme.plum, margin: '4px 0 4px', lineHeight: 1,
-            backgroundImage: `linear-gradient(110deg, ${theme.plum}, ${theme.coralDeep})`,
-            WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
-          }}>{state.profile.partnerName || '—'}</h1>
-          <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, fontWeight: 600 }}>
+          }}><span style={scribble(theme, 28)}>{state.profile.partnerName || '—'}</span></h1>
+          <div style={{ fontFamily: 'Quicksand', fontSize: 12.5, color: theme.plumLight, fontWeight: 700 }}>
             🎂 {birthdayStr} · 💞 {anniversaryStr}
           </div>
         </div>
-        <div onClick={() => go('settings')} style={{
+        <div onClick={() => go('settings')} className="bf-press" style={{
           ...glass, width: 38, height: 38, borderRadius: 19, padding: 0,
           display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
         }}>
           ⚙️
         </div>
-        <div onClick={() => go('onboarding_edit')} style={{
+        <div onClick={() => go('onboarding_edit')} className="bf-press" style={{
           ...glass, width: 38, height: 38, borderRadius: 19, padding: 0,
           display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
         }}>
@@ -106,10 +104,10 @@ export function Profile({ state, setState, go }) {
       </div>
 
       {/* Bio — the freeform "about partner" used for AI-generated ideas */}
-      <BioEditor state={state} setState={setState}/>
+      <div className="bf-rise-1"><BioEditor state={state} setState={setState}/></div>
 
       {state.profile.loveLanguages?.length > 0 && (
-        <div style={{ padding: '14px 20px 0', position: 'relative', zIndex: 2 }}>
+        <div className="bf-rise-2" style={{ padding: '14px 20px 0', position: 'relative', zIndex: 2 }}>
           <div style={{ ...glass, padding: 16 }}>
             <div style={{ ...kicker(theme), marginBottom: 8 }}>Love languages</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
@@ -126,7 +124,7 @@ export function Profile({ state, setState, go }) {
         const upcoming = getUpcomingSpecials(state.profile);
         if (upcoming.length === 0) return null;
         return (
-          <div style={{ padding: '14px 20px 0', position: 'relative', zIndex: 2 }}>
+          <div className="bf-rise-3" style={{ padding: '14px 20px 0', position: 'relative', zIndex: 2 }}>
             <div style={{ ...glass, padding: 16 }}>
               <div style={{ ...kicker(theme), marginBottom: 10 }}>Special events</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -136,30 +134,30 @@ export function Profile({ state, setState, go }) {
                   const done = !!state.completions?.[specialCompletionId(evt.id)]?.done;
                   const soon = evt.daysUntil <= 30;
                   return (
-                    <div key={evt.id} onClick={() => go('specialEvent', { eventId: evt.id, kind: evt.kind })} style={{
+                    <div key={evt.id} onClick={() => go('specialEvent', { eventId: evt.id, kind: evt.kind })} className="bf-press" style={{
                       display: 'flex', alignItems: 'center', gap: 10,
                       padding: '10px 12px', borderRadius: 14,
                       background: soon
-                        ? `linear-gradient(135deg, ${theme.butter}80, ${theme.rose}66)`
-                        : 'rgba(255,255,255,0.4)',
-                      border: '1px solid rgba(255,255,255,0.5)',
+                        ? theme.coral + 'bb'
+                        : theme.coral + '50',
+                      border: '1px solid var(--bf-edge-soft, rgba(255,255,255,0.5))',
                       cursor: 'pointer',
                     }}>
                       <div style={{ fontSize: 22 }}>{evt.kind === 'birthday' ? '🎂' : evt.kind === 'valentines' ? '🌹' : '💝'}</div>
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 16, color: theme.plum, lineHeight: 1.15 }}>
+                        <div style={{ fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 16, color: theme.plum, lineHeight: 1.15 }}>
                           {specialLabel(evt, state.profile.partnerName, state.profile)}
                         </div>
-                        <div style={{ fontFamily: 'Nunito', fontSize: 11.5, color: theme.plumLight, fontWeight: 600, marginTop: 2 }}>
+                        <div style={{ fontFamily: 'Quicksand', fontSize: 11.5, color: theme.plumLight, fontWeight: 700, marginTop: 2 }}>
                           {fmtDate(evt.date)} · {evt.daysUntil === 0 ? 'today' : evt.daysUntil === 1 ? '1 day' : `${evt.daysUntil} days`}
                           {locked && ' · ✓ plan locked'}
                           {done && ' · ✓ done'}
                         </div>
                       </div>
                       <div style={{
-                        fontFamily: 'Nunito', fontSize: 11, fontWeight: 800,
+                        fontFamily: 'Quicksand', fontSize: 11, fontWeight: 800,
                         color: theme.coralDeep,
-                        background: 'rgba(255,255,255,0.85)', borderRadius: 999, padding: '5px 10px',
+                        background: 'var(--bf-fill-strong)', borderRadius: 999, padding: '5px 10px',
                       }}>
                         {done ? '✓ done' : locked ? 'Open' : 'Plan →'}
                       </div>
@@ -172,18 +170,18 @@ export function Profile({ state, setState, go }) {
         );
       })()}
 
-      <div style={{ padding: '14px 20px 0', position: 'relative', zIndex: 2 }}>
+      <div className="bf-rise-4" style={{ padding: '14px 20px 0', position: 'relative', zIndex: 2 }}>
         <div style={{ display: 'flex', gap: 6, overflowX: 'auto' }} className="bf-chip-strip">
           {Object.entries(PRESETS).map(([id, pr]) => (
-            <div key={id} onClick={() => setActive(id)} style={{
+            <div key={id} onClick={() => setActive(id)} className="bf-press" style={{
               padding: '9px 14px', borderRadius: 999,
               background: active === id
                 ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`
-                : 'rgba(255,255,255,0.6)',
+                : 'var(--bf-fill, rgba(255,255,255,0.6))',
               backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)',
-              border: '1px solid rgba(255,255,255,0.6)',
+              border: '1px solid var(--bf-edge, rgba(255,255,255,0.6))',
               color: active === id ? '#fff' : theme.plum,
-              fontFamily: 'Nunito', fontWeight: 800, fontSize: 13,
+              fontFamily: 'Quicksand', fontWeight: 800, fontSize: 13,
               cursor: 'pointer', flexShrink: 0, whiteSpace: 'nowrap',
               boxShadow: active === id ? `0 6px 18px -8px ${theme.coral}aa` : 'none',
             }}>{pr.emoji} {id}</div>
@@ -192,7 +190,7 @@ export function Profile({ state, setState, go }) {
       </div>
 
 
-      <div style={{ padding: '14px 20px 0', position: 'relative', zIndex: 2 }}>
+      <div className="bf-rise-5" style={{ padding: '14px 20px 0', position: 'relative', zIndex: 2 }}>
         <div style={{ ...glass, padding: 16 }}>
           <div style={{ ...kicker(theme), marginBottom: 8 }}>Summary — {active}</div>
           <LikesGroup title="Loves" items={cur.loves} emoji="💘" color={theme.coral} onRemove={(i) => removeItem(i, 'loves')}/>
@@ -203,7 +201,7 @@ export function Profile({ state, setState, go }) {
 
       <div style={{ padding: '8px 20px 0', position: 'relative', zIndex: 2 }}>
         <div style={{ ...glass, padding: 14, border: `1.5px dashed ${theme.coral}` }}>
-          <div style={{ fontFamily: 'Nunito', fontSize: 12, fontWeight: 800, color: theme.plumLight, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 8 }}>Add to {p.poss} {active}</div>
+          <div style={{ fontFamily: 'Quicksand', fontSize: 12, fontWeight: 800, color: theme.plumLight, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 8 }}>Add to {p.poss} {active}</div>
           <input value={newItem} onChange={e => setNewItem(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && addItem()}
             placeholder="e.g. orchids, climbing gym…"
@@ -214,7 +212,7 @@ export function Profile({ state, setState, go }) {
                 flex: 1, padding: '7px 10px', borderRadius: 999, textAlign: 'center',
                 background: newKind === k ? theme.coral : theme.peach,
                 color: newKind === k ? '#fff' : theme.plum,
-                fontFamily: 'Nunito', fontSize: 12, fontWeight: 800, cursor: 'pointer', textTransform: 'capitalize',
+                fontFamily: 'Quicksand', fontSize: 12, fontWeight: 800, cursor: 'pointer', textTransform: 'capitalize',
               }}>{k}</div>
             ))}
           </div>
@@ -234,10 +232,10 @@ function LikesGroup({ title, items, emoji, color, onRemove }) {
       <div style={{ marginBottom: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
           <div style={{ fontSize: 14 }}>{emoji}</div>
-          <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7 }}>{title}</div>
-          <div style={{ flex: 1, height: 1, background: 'rgba(0,0,0,0.06)' }}/>
+          <div style={{ fontFamily: 'Quicksand', fontSize: 11, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7 }}>{title}</div>
+          <div style={{ flex: 1, height: 1, background: 'var(--bf-edge)' }}/>
         </div>
-        <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, fontStyle: 'italic', padding: '6px 0' }}>— none yet —</div>
+        <div style={{ fontFamily: 'Quicksand', fontSize: 12.5, color: theme.plumLight, fontStyle: 'italic', padding: '6px 0' }}>— none yet —</div>
       </div>
     );
   }
@@ -245,22 +243,22 @@ function LikesGroup({ title, items, emoji, color, onRemove }) {
     <div style={{ marginBottom: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
         <div style={{ fontSize: 14 }}>{emoji}</div>
-        <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7 }}>{title}</div>
-        <div style={{ flex: 1, height: 1, background: 'rgba(0,0,0,0.06)' }}/>
+        <div style={{ fontFamily: 'Quicksand', fontSize: 11, color: theme.plumLight, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.7 }}>{title}</div>
+        <div style={{ flex: 1, height: 1, background: 'var(--bf-edge)' }}/>
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
         {items.map(i => (
           <div key={i} style={{
-            background: 'rgba(255,255,255,0.6)',
+            background: 'var(--bf-fill, rgba(255,255,255,0.6))',
             backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)',
             borderRadius: 999, padding: '6px 6px 6px 12px',
-            fontFamily: 'Nunito', fontSize: 12.5, fontWeight: 700, color: theme.plum,
+            fontFamily: 'Quicksand', fontSize: 12.5, fontWeight: 700, color: theme.plum,
             border: `1.5px solid ${color}`, opacity: title === 'Dislikes' ? 0.75 : 1,
             display: 'flex', alignItems: 'center', gap: 4,
           }}>
             {i}
             <div onClick={() => onRemove(i)} style={{
-              width: 18, height: 18, borderRadius: 9, background: 'rgba(0,0,0,0.06)', cursor: 'pointer',
+              width: 18, height: 18, borderRadius: 9, background: 'var(--bf-edge)', cursor: 'pointer',
               display: 'flex', alignItems: 'center', justifyContent: 'center', color: theme.plumLight, fontSize: 13,
             }}>×</div>
           </div>
@@ -278,10 +276,10 @@ function PresetGroup({ group, current, toggle, theme, isCustomGroup, onRemove })
       {group.groupName && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, margin: '4px 0 8px' }}>
           <span style={{ fontSize: 14 }}>{group.emoji}</span>
-          <span style={{ fontFamily: 'Nunito', fontSize: 11, fontWeight: 800, color: theme.plumLight, textTransform: 'uppercase', letterSpacing: 0.7 }}>
+          <span style={{ fontFamily: 'Quicksand', fontSize: 11, fontWeight: 800, color: theme.plumLight, textTransform: 'uppercase', letterSpacing: 0.7 }}>
             {group.groupName}
           </span>
-          <div style={{ flex: 1, height: 1, background: 'rgba(0,0,0,0.06)' }}/>
+          <div style={{ flex: 1, height: 1, background: 'var(--bf-edge)' }}/>
         </div>
       )}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
@@ -293,13 +291,13 @@ function PresetGroup({ group, current, toggle, theme, isCustomGroup, onRemove })
           return (
             <div key={opt} style={{
               display: 'flex', alignItems: 'center',
-              background: 'rgba(255,255,255,0.6)',
+              background: 'var(--bf-fill, rgba(255,255,255,0.6))',
               backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)',
               borderRadius: 999,
               padding: '3px 4px 3px 12px',
-              border: `2px solid ${borderColor === 'transparent' ? 'rgba(255,255,255,0.55)' : borderColor}`,
+              border: `2px solid ${borderColor === 'transparent' ? 'var(--bf-fill, rgba(255,255,255,0.55))' : borderColor}`,
             }}>
-              <span style={{ fontFamily: 'Nunito', fontWeight: 700, fontSize: 12.5, color: theme.plum, marginRight: 6 }}>
+              <span style={{ fontFamily: 'Quicksand', fontWeight: 700, fontSize: 12.5, color: theme.plum, marginRight: 6 }}>
                 {opt}
                 {isCustomGroup && <span style={{ color: theme.coral, marginLeft: 3 }}>*</span>}
               </span>
@@ -350,15 +348,15 @@ function BioEditor({ state, setState }) {
             {p.possCap} bio <span style={{ color: theme.coralDeep }}>· powers AI</span>
           </div>
           <div onClick={() => setOpen(o => !o)} style={{
-            fontFamily: 'Nunito', fontSize: 11, fontWeight: 800, color: theme.coralDeep, cursor: 'pointer',
+            fontFamily: 'Quicksand', fontSize: 11, fontWeight: 800, color: theme.coralDeep, cursor: 'pointer',
           }}>
             {open ? 'Close' : bio ? 'Edit' : 'Add'}
           </div>
         </div>
         {!open && (
           preview
-            ? <div style={{ fontFamily: '"Caveat", cursive', fontSize: 16, color: theme.plum, lineHeight: 1.3 }}>"{preview}"</div>
-            : <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plumLight, fontStyle: 'italic' }}>
+            ? <div style={{ ...scribble(theme, 16, theme.plumLight), lineHeight: 1.3 }}>"{preview}"</div>
+            : <div style={{ fontFamily: 'Quicksand', fontSize: 12.5, color: theme.plumLight, fontStyle: 'italic' }}>
                 No bio yet. Add 2-3 sentences about {p.obj} and the relationship to get AI-generated idea suggestions.
               </div>
         )}
@@ -371,17 +369,17 @@ function BioEditor({ state, setState }) {
               placeholder={`How you met, ${p.poss} personality, inside jokes, anything that makes the relationship yours…`}
               style={{
                 width: '100%', minHeight: 140, resize: 'vertical',
-                background: 'rgba(255,255,255,0.6)', border: '1px solid rgba(255,255,255,0.7)', borderRadius: 14,
+                background: 'var(--bf-fill, rgba(255,255,255,0.6))', border: '1px solid var(--bf-edge-strong, rgba(255,255,255,0.7))', borderRadius: 14,
                 padding: 12, outline: 'none', boxSizing: 'border-box',
-                fontFamily: 'Nunito, system-ui', fontSize: 13.5, color: theme.plum, fontWeight: 500,
+                fontFamily: 'Quicksand, system-ui', fontSize: 13.5, color: theme.plum, fontWeight: 700,
                 lineHeight: 1.5, marginTop: 6,
               }}/>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 }}>
-              <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: draft.length > 1800 ? '#C55' : theme.plumLight, fontWeight: 600 }}>
+              <div style={{ fontFamily: 'Quicksand', fontSize: 10.5, color: draft.length > 1800 ? theme.danger : theme.plumLight, fontWeight: 700 }}>
                 {draft.length}/2000 · auto-saves on blur
               </div>
               <div onClick={() => { save(); setOpen(false); }} style={{
-                fontFamily: 'Nunito', fontSize: 11, fontWeight: 800, color: '#fff', cursor: 'pointer',
+                fontFamily: 'Quicksand', fontSize: 11, fontWeight: 800, color: '#fff', cursor: 'pointer',
                 padding: '4px 12px',
                 background: `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`,
                 borderRadius: 999,

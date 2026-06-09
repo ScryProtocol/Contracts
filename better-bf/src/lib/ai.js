@@ -13,7 +13,7 @@ import { pronouns } from './pronouns.js';
 import { CapacitorHttp } from '@capacitor/core';
 
 const DEFAULT_ANTHROPIC_MODEL = 'claude-opus-4-1-20250805';
-const DEFAULT_OPENAI_MODEL = 'gpt-5.4-mini';
+const DEFAULT_OPENAI_MODEL = 'gpt-5.4'//4-mini';
 const DEFAULT_PROVIDER = 'openai';
 const DEFAULT_API_BASE_URL = 'https://statechannel.org/api';
 const DEFAULT_OPENAI_IDEA_TIMEOUT_MS = 60000;
@@ -602,7 +602,7 @@ Budget: ${budget} (tight ≈ frugal, moderate ≈ normal, relaxed ≈ comfortabl
 Small-gesture cadence: ${cadence.label} (${cadence.perWeek}/week → need ${smallCount} small ideas)
 Upcoming specials in the window:
 ${specialBlock}
-
+- IMPORTANT: Make 3 date options for big, 5 for biweeklyy. For any special events, make 3 options each.
 Return ONLY valid JSON in this exact shape — no markdown, no backticks, no preamble:
 {
   "big": [{"title": "...", "icon": "🌹", "blurb": "...", "duration": "3h", "cost": "$120", "tags": ["lowercase"], "checklist": ["Book X", "Pick up Y", "Set the mood"], "spots": [{"name": "...", "neighborhood": "...", "url": "https://...", "why": "..."}]}],
@@ -611,7 +611,7 @@ Return ONLY valid JSON in this exact shape — no markdown, no backticks, no pre
   "specials": { ${specials.map(s => `"${s.id}": [{"title": "...", "icon": "💝", "blurb": "...", "duration": "3h", "cost": "$80-120", "tags": ["lowercase"], "checklist": ["Book X"], "spots": []}]`).join(', ') || ''} }
 }
 - IMPORTANT: Be super creative with the ideas, supercreative modes on! Ideas do not need to be directly related to the stated loves/likes but should still feel personalized and thoughtful based on the profile. Avoid generic, widely-known date ideas — aim for super unique, memorable ones that would surprise and delight.
-- IMPORTANT: Make the ideas feel distinct from each other — not just variations on the same theme. Be creative, and make the date focus on one specific idea or like, not combinations of multiple ideas that end up feeling muddled. For example, if the profile mentions a love of cooking and a love of jazz, don't just suggest "dinner and a jazz show" for every idea — instead, lean into the cooking love for one idea, lean into the jazz love for another
+- IMPORTANT: Make the ideas feel distinct from each other — not just variations on the same theme. IMPORTANT: Be creative, and make the date focus on only one specific idea or like, not combinations of multiple ideas that end up feeling muddled. For example, if the profile mentions a love of cooking and a love of jazz, don't just suggest "dinner and a jazz show" for every idea — instead, lean into the cooking love for one idea, lean into the jazz love for another. NOT this and that or this with that, just this, and make it feel like a real, specific date idea that celebrates that one thing in a unique way.
 - small: 1-10 min gestures (note, coffee, flower, playlist, foot rub) — vary the modes
 - specials: tailor to ${partnerName}'s ${specials.map(s => s.kind).join(' / ') || 'special'} — bigger gestures, longer prep
 - Checklist (big/biweekly/special only): 4-6 short, concrete prep items specific to THIS idea — booking, shopping, timing, atmosphere, gifts. No filler like "confirm with ${p.obj}". Specials get 5-6 items (more prep), biweekly gets 3-4.

@@ -10,9 +10,9 @@ import { generateAIIdeas } from '../lib/ai.js';
 import { spotMapsUrl } from '../lib/spots.js';
 import { DEFAULT_BUDGET } from '../lib/budget.js';
 import {
-  Btn, BackBtn, Field, inputStyle, pillStyle,
+  Sparkle, Btn, BackBtn, Field, inputStyle,
 } from '../components/primitives.jsx';
-import { getGlass, kicker, tileGradient } from '../lib/aurora.jsx';
+import { getGlass, kicker, tileGradient, scribble } from '../lib/aurora.jsx';
 
 const EMOJI_PALETTE = ['💘','💐','🌹','🍷','🍽️','🎬','🎶','🚗','🏞️','🌅','🍰','☕','🎁','🛌','🌙','✨'];
 
@@ -37,10 +37,10 @@ export function PlanDate({ state, setState, go, plannedId }) {
   const glass = getGlass(theme);
   const fieldStyle = {
     ...inputStyle,
-    background: 'rgba(255,255,255,0.55)',
+    background: 'var(--bf-fill)',
     backdropFilter: 'blur(8px)',
     WebkitBackdropFilter: 'blur(8px)',
-    border: '1px solid rgba(255,255,255,0.7)',
+    border: '1px solid var(--bf-edge-strong)',
     color: theme.plum,
   };
   const existing = plannedId ? (state.plannedDates || []).find(p => p.id === plannedId) : null;
@@ -208,13 +208,9 @@ export function PlanDate({ state, setState, go, plannedId }) {
           <div style={kicker(theme)}>
             {isEdit ? `${relativeLabel}${time ? ` · ${time}` : ''}` : `New · ${relativeLabel}`}
           </div>
-          <h1 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 24, color: theme.plum, margin: '4px 0 0', lineHeight: 1.1 }}>
+          <h1 style={{ fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 24, color: theme.plum, margin: '4px 0 0', lineHeight: 1.1 }}>
             {isEdit ? 'Your ' : 'Plan a '}
-            <span style={{
-              fontStyle: 'italic',
-              backgroundImage: `linear-gradient(110deg, ${theme.coral}, ${theme.coralDeep})`,
-              WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
-            }}>date</span>
+            <span style={scribble(theme, 24)}>date</span>
           </h1>
         </div>
       </div>
@@ -234,16 +230,13 @@ export function PlanDate({ state, setState, go, plannedId }) {
                 boxShadow: `0 8px 18px -8px ${theme.coral}aa`,
               }}>{aiLoading ? '⏳' : '🪄'}</div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 15, color: theme.plum, lineHeight: 1.15 }}>
+                <div style={{ fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 15, color: theme.plum, lineHeight: 1.15, display: 'flex', alignItems: 'center', gap: 5 }}>
+                  {!aiLoading && <Sparkle size={13} color={theme.coral} style={{ flexShrink: 0 }}/>}
                   {aiLoading
                     ? 'Dreaming up 3 dates…'
-                    : aiOptions.length > 0 ? 'Shuffle 3 fresh ideas' : <>Suggest a <span style={{
-                        fontStyle: 'italic',
-                        backgroundImage: `linear-gradient(110deg, ${theme.coral}, ${theme.coralDeep})`,
-                        WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
-                      }}>date</span> with AI</>}
+                    : aiOptions.length > 0 ? 'Shuffle 3 fresh ideas' : <>Suggest a <span style={scribble(theme, 15)}>date</span> with AI</>}
                 </div>
-                <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 600, marginTop: 2 }}>
+                <div style={{ fontFamily: 'Quicksand', fontSize: 11, color: theme.plumLight, fontWeight: 700, marginTop: 2 }}>
                   {aiOptions.length > 0
                     ? 'Pick one below — spot auto-fills the place'
                     : city
@@ -251,7 +244,7 @@ export function PlanDate({ state, setState, go, plannedId }) {
                       : `3 ideas tuned to ${state.profile?.partnerName || 'your partner'} — set a city in Settings for real venues`}
                 </div>
               </div>
-              {!aiLoading && <div style={{ color: theme.coralDeep, fontFamily: 'Nunito', fontWeight: 900, fontSize: 16 }}>{aiOptions.length > 0 ? '↻' : '→'}</div>}
+              {!aiLoading && <div style={{ color: theme.coralDeep, fontFamily: 'Quicksand', fontWeight: 900, fontSize: 16 }}>{aiOptions.length > 0 ? '↻' : '→'}</div>}
             </div>
             <input
               value={wish}
@@ -264,10 +257,10 @@ export function PlanDate({ state, setState, go, plannedId }) {
           {aiError && (
             <div style={{
               marginTop: 8, padding: '8px 12px', borderRadius: 12,
-              background: 'rgba(252, 226, 218, 0.85)',
+              background: theme.dangerSoft,
               backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
-              color: '#C55',
-              fontFamily: 'Nunito', fontSize: 12, fontWeight: 600, lineHeight: 1.4,
+              color: theme.danger,
+              fontFamily: 'Quicksand', fontSize: 12, fontWeight: 700, lineHeight: 1.4,
             }}>{aiError}</div>
           )}
           {aiOptions.length > 0 && (
@@ -279,10 +272,8 @@ export function PlanDate({ state, setState, go, plannedId }) {
                   <div key={idea.id} onClick={() => pickAiOption(idea)} style={{
                     ...glass,
                     padding: 12, cursor: 'pointer',
-                    border: active ? `1.5px solid ${theme.coral}` : '1px solid rgba(255,255,255,0.6)',
-                    boxShadow: active
-                      ? `0 18px 38px -16px ${theme.coral}88, inset 0 1px 0 rgba(255,255,255,0.7)`
-                      : '0 8px 24px -12px rgba(60,40,90,0.18), inset 0 1px 0 rgba(255,255,255,0.65)',
+                    border: active ? `1.5px solid ${theme.coral}` : '1px solid var(--bf-edge)',
+                    ...(active ? { boxShadow: `0 18px 38px -16px ${theme.coral}88, inset 0 1px 0 rgba(255,255,255,0.7)` } : {}),
                     display: 'flex', gap: 10, alignItems: 'flex-start',
                   }}>
                     <div style={{
@@ -293,17 +284,17 @@ export function PlanDate({ state, setState, go, plannedId }) {
                       boxShadow: `0 10px 22px -10px ${theme.coral}88`,
                     }}>{idea.icon || '✨'}</div>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 15.5, color: theme.plum, lineHeight: 1.2 }}>
+                      <div style={{ fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 15.5, color: theme.plum, lineHeight: 1.2 }}>
                         {idea.title}
                       </div>
                       {idea.blurb && (
-                        <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, lineHeight: 1.4, margin: '3px 0 6px', fontWeight: 600 }}>
+                        <div style={{ fontFamily: 'Quicksand', fontSize: 12, color: theme.plumLight, lineHeight: 1.4, margin: '3px 0 6px', fontWeight: 700 }}>
                           {idea.blurb}
                         </div>
                       )}
                       <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
-                        <div style={{ ...pillStyle, background: 'rgba(255,255,255,0.65)', backdropFilter: 'blur(8px)', color: theme.plumLight, border: '1px solid rgba(255,255,255,0.7)' }}>⏱ {idea.duration}</div>
-                        <div style={{ ...pillStyle, background: 'rgba(255,255,255,0.65)', backdropFilter: 'blur(8px)', color: theme.plumLight, border: '1px solid rgba(255,255,255,0.7)' }}>💰 {idea.cost}</div>
+                        <div style={{ ...pillStyle, background: 'var(--bf-fill-strong)', backdropFilter: 'blur(8px)', color: theme.plumLight, border: '1px solid var(--bf-edge-strong)' }}>⏱ {idea.duration}</div>
+                        <div style={{ ...pillStyle, background: 'var(--bf-fill-strong)', backdropFilter: 'blur(8px)', color: theme.plumLight, border: '1px solid var(--bf-edge-strong)' }}>💰 {idea.cost}</div>
                         {idea.tags?.slice(0, 2).map(t => (
                           <div key={t} style={{ ...pillStyle, background: `${theme.coral}22`, color: theme.coralDeep }}>#{t}</div>
                         ))}
@@ -321,25 +312,25 @@ export function PlanDate({ state, setState, go, plannedId }) {
                                 <div key={`${s.name}_${i}`} onClick={() => pickAiSpot(idea, s)} style={{
                                   background: on
                                     ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`
-                                    : 'rgba(255,255,255,0.55)',
+                                    : 'var(--bf-fill)',
                                   backdropFilter: on ? 'none' : 'blur(8px)',
                                   WebkitBackdropFilter: on ? 'none' : 'blur(8px)',
                                   color: on ? '#fff' : theme.plum,
                                   borderRadius: 12, padding: '8px 10px', cursor: 'pointer',
-                                  border: on ? 'none' : '1px solid rgba(255,255,255,0.6)',
+                                  border: on ? 'none' : '1px solid var(--bf-edge)',
                                   boxShadow: on ? `0 8px 18px -8px ${theme.coral}aa` : 'none',
                                   display: 'flex', gap: 8, alignItems: 'flex-start',
                                 }}>
                                   <div style={{ fontSize: 14, lineHeight: 1.1, marginTop: 1 }}>{on ? '📌' : '📍'}</div>
                                   <div style={{ flex: 1, minWidth: 0 }}>
-                                    <div style={{ fontFamily: 'Nunito', fontSize: 12.5, fontWeight: 800, lineHeight: 1.2 }}>
+                                    <div style={{ fontFamily: 'Quicksand', fontSize: 12.5, fontWeight: 800, lineHeight: 1.2 }}>
                                       {s.name}
                                       {s.neighborhood && (
-                                        <span style={{ fontWeight: 600, opacity: on ? 0.85 : 0.7 }}> · {s.neighborhood}</span>
+                                        <span style={{ fontWeight: 700, opacity: on ? 0.85 : 0.7 }}> · {s.neighborhood}</span>
                                       )}
                                     </div>
                                     {s.why && (
-                                      <div style={{ fontFamily: 'Nunito', fontSize: 11, fontWeight: 600, lineHeight: 1.35, marginTop: 2, opacity: on ? 0.92 : 0.78 }}>
+                                      <div style={{ fontFamily: 'Quicksand', fontSize: 11, fontWeight: 700, lineHeight: 1.35, marginTop: 2, opacity: on ? 0.92 : 0.78 }}>
                                         {s.why}
                                       </div>
                                     )}
@@ -348,7 +339,7 @@ export function PlanDate({ state, setState, go, plannedId }) {
                                         <a href={s.url} target="_blank" rel="noopener noreferrer"
                                           onClick={e => e.stopPropagation()}
                                           style={{
-                                            fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800,
+                                            fontFamily: 'Quicksand', fontSize: 10.5, fontWeight: 800,
                                             color: on ? '#fff' : theme.coralDeep,
                                             textDecoration: 'underline', textUnderlineOffset: 2,
                                           }}>Open site ↗</a>
@@ -357,7 +348,7 @@ export function PlanDate({ state, setState, go, plannedId }) {
                                         <a href={mapsUrl} target="_blank" rel="noopener noreferrer"
                                           onClick={e => e.stopPropagation()}
                                           style={{
-                                            fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 800,
+                                            fontFamily: 'Quicksand', fontSize: 10.5, fontWeight: 800,
                                             color: on ? '#fff' : theme.coralDeep,
                                             textDecoration: 'underline', textUnderlineOffset: 2,
                                           }}>Open in Maps ↗</a>
@@ -405,11 +396,11 @@ export function PlanDate({ state, setState, go, plannedId }) {
                   width: 32, height: 32, borderRadius: 10, cursor: 'pointer',
                   background: on
                     ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`
-                    : 'rgba(255,255,255,0.55)',
+                    : 'var(--bf-fill)',
                   backdropFilter: on ? 'none' : 'blur(8px)',
                   WebkitBackdropFilter: on ? 'none' : 'blur(8px)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18,
-                  border: on ? 'none' : '1px solid rgba(255,255,255,0.6)',
+                  border: on ? 'none' : '1px solid var(--bf-edge)',
                   boxShadow: on ? `0 6px 14px -6px ${theme.coral}aa` : 'none',
                 }}>{e}</div>
               );
@@ -445,22 +436,18 @@ export function PlanDate({ state, setState, go, plannedId }) {
       <div className="bf-rise-3" style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
         <div style={{ ...glass, padding: 16 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-            <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum }}>
-              Prep <span style={{
-                fontStyle: 'italic',
-                backgroundImage: `linear-gradient(110deg, ${theme.coral}, ${theme.coralDeep})`,
-                WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
-              }}>checklist</span>
+            <div style={{ fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 17, color: theme.plum }}>
+              Prep <span style={scribble(theme, 17)}>checklist</span>
             </div>
-            <div style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.plumLight, fontWeight: 800 }}>
+            <div style={{ fontFamily: 'Quicksand', fontSize: 11, color: theme.plumLight, fontWeight: 800 }}>
               {checklist.filter(c => c.done).length}/{checklist.length}
             </div>
           </div>
           {checklist.length > 0 && (
             <div style={{
-              background: 'rgba(255,255,255,0.45)',
+              background: 'var(--bf-fill-soft)',
               backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
-              border: '1px solid rgba(255,255,255,0.55)',
+              border: '1px solid var(--bf-edge-soft)',
               borderRadius: 14, padding: 4, marginBottom: 10,
             }}>
               {checklist.map((c, i) => (
@@ -472,7 +459,7 @@ export function PlanDate({ state, setState, go, plannedId }) {
                     width: 20, height: 20, borderRadius: 8, cursor: 'pointer', flexShrink: 0,
                     background: c.done
                       ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`
-                      : 'rgba(255,255,255,0.6)',
+                      : 'var(--bf-fill)',
                     border: c.done ? 'none' : `1.5px solid ${theme.plumLight}80`,
                     boxShadow: c.done ? `0 4px 10px -4px ${theme.coral}aa` : 'none',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -484,7 +471,7 @@ export function PlanDate({ state, setState, go, plannedId }) {
                     onChange={e => setChecklist(prev => prev.map((p, j) => j === i ? { ...p, label: e.target.value } : p))}
                     style={{
                       flex: 1, background: 'transparent', border: 'none', outline: 'none',
-                      fontFamily: 'Nunito', fontSize: 13.5, color: theme.plum, fontWeight: 600,
+                      fontFamily: 'Quicksand', fontSize: 13.5, color: theme.plum, fontWeight: 700,
                       textDecoration: c.done ? 'line-through' : 'none', opacity: c.done ? 0.55 : 1,
                     }}
                   />
@@ -510,20 +497,20 @@ export function PlanDate({ state, setState, go, plannedId }) {
 
       <div className="bf-rise-4" style={{ padding: '14px 18px 0', position: 'relative', zIndex: 2 }}>
         <div style={{ ...glass, padding: 16 }}>
-          <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum, marginBottom: 8 }}>Links</div>
+          <div style={{ fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 17, color: theme.plum, marginBottom: 8 }}>Links</div>
           {links.length > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 10 }}>
               {links.map((l, i) => (
                 <div key={i} style={{
-                  background: 'rgba(255,255,255,0.55)',
+                  background: 'var(--bf-fill)',
                   backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
-                  border: '1px solid rgba(255,255,255,0.6)',
+                  border: '1px solid var(--bf-edge)',
                   borderRadius: 12, padding: '8px 10px',
                   display: 'flex', gap: 8, alignItems: 'center',
                 }}>
                   <div style={{ fontSize: 14 }}>🔗</div>
                   <a href={l.url} target="_blank" rel="noopener noreferrer" style={{
-                    flex: 1, minWidth: 0, fontFamily: 'Nunito', fontSize: 12.5, fontWeight: 800,
+                    flex: 1, minWidth: 0, fontFamily: 'Quicksand', fontSize: 12.5, fontWeight: 800,
                     color: theme.coralDeep, textDecoration: 'underline', textUnderlineOffset: 2,
                     overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                   }}>{l.label || l.url}</a>
@@ -560,7 +547,7 @@ export function PlanDate({ state, setState, go, plannedId }) {
             display: 'flex', gap: 10, alignItems: 'center',
           }}>
             <div style={{ fontSize: 24 }}>{done ? '✓' : '💭'}</div>
-            <div style={{ flex: 1, fontFamily: 'Nunito', fontSize: 13, color: theme.plum, fontWeight: 700, lineHeight: 1.3 }}>
+            <div style={{ flex: 1, fontFamily: 'Quicksand', fontSize: 13, color: theme.plum, fontWeight: 700, lineHeight: 1.3 }}>
               {done ? 'Marked as done — saved to your journal.' : 'Mark as done when the date happens.'}
             </div>
             <Btn size="sm" onClick={toggleDone}>{done ? '↺ Undo' : '✓ Done'}</Btn>

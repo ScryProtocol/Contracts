@@ -1,10 +1,10 @@
-# betterBF
+# betterrr
 
 A thoughtful assistant for being a better partner. It plans **one big date a month**, **a date every other week**, and **three small gestures a week** — all tailored to her likes, dislikes, and love languages. Tracks streaks, points, and special events like her birthday and your anniversary.
 
 Built as a single React app with no backend. All data lives in your browser (`localStorage`).
 
-![betterBF](public/heart.svg)
+![betterrr](public/heart.svg)
 
 ## Features
 

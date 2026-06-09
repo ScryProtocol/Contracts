@@ -331,7 +331,7 @@ export default function App() {
           `radial-gradient(ellipse at 82% 86%, ${splashTheme.rose}88 0%, transparent 55%), ` +
           `radial-gradient(ellipse at 50% 50%, ${splashTheme.butter}33 0%, transparent 65%), ` +
           splashTheme.cream,
-        fontFamily: 'Nunito, system-ui',
+        fontFamily: 'Quicksand, system-ui',
       }}>
         <div className="bf-shimmer" style={{
           fontSize: 32,
@@ -433,22 +433,67 @@ export default function App() {
     'ideas_small', 'ideas_biweekly', 'ideas_big', 'ideas_small_ai',
   ].includes(screen);
 
-  const isDarkTheme = currentThemeName === 'dark';
+  // Sniff dark from the page background (cream), matching getGlass/PhoneFrame —
+  // so every dark palette (dark, midnight, …) flips the stage + glass tokens.
+  const isDarkTheme = /^#0|^#1/.test(String(t.cream || '').toLowerCase());
   const stageBg = isDarkTheme
-    ? `radial-gradient(ellipse at 20% 10%, ${t.card} 0%, transparent 60%), radial-gradient(ellipse at 80% 80%, ${t.sand} 0%, transparent 60%), ${t.cream}`
+    ? `radial-gradient(ellipse at 20% 10%, ${t.cardElevated} 0%, transparent 60%), radial-gradient(ellipse at 80% 80%, ${t.plumBg} 0%, transparent 60%), ${t.cream}`
     : `radial-gradient(ellipse at 20% 10%, ${t.peach} 0%, transparent 55%), radial-gradient(ellipse at 80% 80%, ${t.rose}80 0%, transparent 55%), ${t.cream}`;
-  const inputBg = isDarkTheme ? t.cardElevated : 'rgba(255,255,255,0.85)';
-  const inputBorder = isDarkTheme ? `1px solid ${t.sand}` : 'none';
+  const inputBg = isDarkTheme ? t.cardElevated : '#ffffff';
+  const inputBorder = isDarkTheme ? `2px solid ${t.sand}` : `2px solid ${t.sand}`;
   const shellBackground = t.cream;
+
+  // Glass surface tokens — exposed as CSS vars so screens that hand-roll glass
+  // cards (chips, inputs, option rows) adapt to dark mode without per-screen
+  // theme branching. Light fallback is the historical white-translucent.
+  const glassVars = isDarkTheme ? {
+    fill:         'rgba(46,40,56,0.62)',
+    fillSoft:     'rgba(46,40,56,0.42)',
+    fillStrong:   'rgba(56,48,66,0.78)',
+    fillDim:      'rgba(255,255,255,0.06)',
+    edge:         'rgba(255,255,255,0.10)',
+    edgeSoft:     'rgba(255,255,255,0.07)',
+    edgeStrong:   'rgba(255,255,255,0.14)',
+    inset:        'rgba(255,255,255,0.08)',
+    insetSoft:    'rgba(255,255,255,0.05)',
+    shadowTint:   'rgba(0,0,0,0.5)',
+  } : {
+    // Clay surfaces — opaque white faces with white rims; screens that hand-roll
+    // cards via these vars read as puffy clay, matching getGlass().
+    fill:         '#ffffff',
+    fillSoft:     'rgba(255,255,255,0.74)',
+    fillStrong:   '#ffffff',
+    fillDim:      'rgba(255,255,255,0.5)',
+    edge:         '#ffffff',
+    edgeSoft:     'rgba(255,255,255,0.7)',
+    edgeStrong:   '#ffffff',
+    inset:        'rgba(255,255,255,0.95)',
+    insetSoft:    'rgba(255,255,255,0.6)',
+    shadowTint:   `rgba(${t.shadow || '238,61,127'},0.28)`,
+  };
 
   return (
     <>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Nunito:wght@400;600;700;800;900&family=Caveat:wght@400;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Quicksand:wght@400;500;600;700&family=Shantell+Sans:ital,wght@0,400;0,500;0,600;0,700;1,500;1,600&display=swap');
         :root {
           --bf-input-bg: ${inputBg};
           --bf-input-border: ${inputBorder};
           --bf-input-color: ${t.plum};
+          --bf-clay: ${t.shadow || '238,61,127'};
+          --bf-sand: ${t.sand};
+          --bf-danger: ${t.danger};
+          --bf-danger-soft: ${t.dangerSoft};
+          --bf-fill: ${glassVars.fill};
+          --bf-fill-soft: ${glassVars.fillSoft};
+          --bf-fill-strong: ${glassVars.fillStrong};
+          --bf-fill-dim: ${glassVars.fillDim};
+          --bf-edge: ${glassVars.edge};
+          --bf-edge-soft: ${glassVars.edgeSoft};
+          --bf-edge-strong: ${glassVars.edgeStrong};
+          --bf-inset: ${glassVars.inset};
+          --bf-inset-soft: ${glassVars.insetSoft};
+          --bf-shadow-tint: ${glassVars.shadowTint};
           --bf-safe-top: env(safe-area-inset-top, 0px);
           --bf-safe-bottom: env(safe-area-inset-bottom, 0px);
           --bf-safe-left: env(safe-area-inset-left, 0px);
@@ -473,7 +518,7 @@ export default function App() {
         /* Let users select actual text content where it matters */
         input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
         * { box-sizing: border-box; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
-        input, textarea, select, button { font-family: 'Nunito', system-ui, sans-serif; }
+        input, textarea, select, button { font-family: 'Quicksand', system-ui, sans-serif; }
         /* 16px minimum on form controls prevents iOS from auto-zooming when focused */
         input, textarea, select { font-size: 16px; }
         ::-webkit-scrollbar { width: 0; height: 0; }
@@ -505,7 +550,7 @@ export default function App() {
         padding: fillsViewport ? 0 : '24px 12px',
         background: shellBackground,
         overflow: fillsViewport ? 'hidden' : undefined,
-        fontFamily: 'Nunito, system-ui, sans-serif',
+        fontFamily: 'Quicksand, system-ui, sans-serif',
       }}>
         <PhoneFrame>
           <div style={{ position: 'relative', height: '100%' }}>

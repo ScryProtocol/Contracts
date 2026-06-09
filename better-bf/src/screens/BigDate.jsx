@@ -123,7 +123,7 @@ export function BigDateScreen({ state, setState, go }) {
             Monthly big date · {fmtDayShort[d.getDay()]} {fmtDate(d)}
           </div>
           <h1 style={{
-            fontFamily: '"DM Serif Display", serif', fontSize: 28, color: theme.plum,
+            fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 28, color: theme.plum,
             margin: '4px 0 8px', lineHeight: 1.1,
           }}>
             <span style={{
@@ -132,7 +132,7 @@ export function BigDateScreen({ state, setState, go }) {
               WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
             }}>{idea.title}</span>
           </h1>
-          <p style={{ fontFamily: 'Nunito', fontSize: 14, color: theme.plumLight, lineHeight: 1.5, margin: 0, fontWeight: 600 }}>
+          <p style={{ fontFamily: 'Quicksand', fontSize: 14, color: theme.plumLight, lineHeight: 1.5, margin: 0, fontWeight: 700 }}>
             {idea.blurb}
           </p>
           <div style={{ display: 'flex', gap: 5, marginTop: 12, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' }}>
@@ -145,13 +145,13 @@ export function BigDateScreen({ state, setState, go }) {
             </Chip>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12 }}>
-            <span style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, fontWeight: 700 }}>Move to</span>
+            <span style={{ fontFamily: 'Quicksand', fontSize: 12, color: theme.plumLight, fontWeight: 700 }}>Move to</span>
             <input type="date" value={s.date} onChange={e => moveDate(e.target.value)}
               style={{
                 ...inputStyle, width: 'auto', padding: '7px 12px', fontSize: 13,
-                background: 'rgba(255,255,255,0.6)',
+                background: 'var(--bf-fill)',
                 backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
-                border: '1px solid rgba(255,255,255,0.7)',
+                border: '1px solid var(--bf-edge-strong)',
               }}/>
           </div>
         </div>
@@ -163,16 +163,16 @@ export function BigDateScreen({ state, setState, go }) {
             <div style={{ fontSize: 24, lineHeight: 1 }}>📍</div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={kicker(theme, theme.coralDeep)}>Where to go</div>
-              <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 18, color: theme.plum, lineHeight: 1.15, marginTop: 2 }}>
+              <div style={{ fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 18, color: theme.plum, lineHeight: 1.15, marginTop: 2 }}>
                 {idea.spot.name}
               </div>
               {idea.spot.neighborhood && (
-                <div style={{ fontFamily: 'Nunito', fontSize: 12, color: theme.plumLight, fontWeight: 700, marginTop: 2 }}>
+                <div style={{ fontFamily: 'Quicksand', fontSize: 12, color: theme.plumLight, fontWeight: 700, marginTop: 2 }}>
                   {idea.spot.neighborhood}
                 </div>
               )}
               {idea.spot.why && (
-                <div style={{ fontFamily: 'Nunito', fontSize: 12.5, color: theme.plum, lineHeight: 1.4, marginTop: 6, fontWeight: 600 }}>
+                <div style={{ fontFamily: 'Quicksand', fontSize: 12.5, color: theme.plum, lineHeight: 1.4, marginTop: 6, fontWeight: 700 }}>
                   {idea.spot.why}
                 </div>
               )}
@@ -185,7 +185,7 @@ export function BigDateScreen({ state, setState, go }) {
                   padding: '5px 12px', borderRadius: 999,
                   background: `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`,
                   color: '#fff',
-                  fontFamily: 'Nunito', fontSize: 11, fontWeight: 800,
+                  fontFamily: 'Quicksand', fontSize: 11, fontWeight: 800,
                   textDecoration: 'none',
                   boxShadow: `0 6px 14px -6px ${theme.coral}aa`,
                 };
@@ -211,30 +211,30 @@ export function BigDateScreen({ state, setState, go }) {
       )}
 
       <div className="bf-rise-3" style={{ padding: '18px 18px 0', position: 'relative', zIndex: 2 }}>
-        <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 20, color: theme.plum, margin: '0 0 8px' }}>
+        <h3 style={{ fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 24, color: theme.plum, margin: '0 0 8px' }}>
           Why {state.profile.partnerName || p.subj}'ll love it
         </h3>
         <div style={{ ...glass, padding: 14, display: 'flex', flexDirection: 'column', gap: 7 }}>
           {whyList.map((w, i) => (
             <div key={i} style={{ display: 'flex', gap: 9, alignItems: 'flex-start' }}>
               <Heart size={12} color={theme.coral} style={{ marginTop: 3 }}/>
-              <div style={{ fontFamily: 'Nunito', fontSize: 13, color: theme.plum, lineHeight: 1.4, fontWeight: 600 }}>{w}</div>
+              <div style={{ fontFamily: 'Quicksand', fontSize: 13, color: theme.plum, lineHeight: 1.4, fontWeight: 700 }}>{w}</div>
             </div>
           ))}
         </div>
       </div>
 
       <div className="bf-rise-4" style={{ padding: '18px 18px 0', position: 'relative', zIndex: 2 }}>
-        <h3 style={{ fontFamily: '"DM Serif Display", serif', fontSize: 20, color: theme.plum, margin: '0 0 8px' }}>Prep checklist</h3>
+        <h3 style={{ fontFamily: "'Fredoka', system-ui, sans-serif", fontWeight: 600, fontSize: 24, color: theme.plum, margin: '0 0 8px' }}>Prep checklist</h3>
         <div style={{ ...glass, padding: 4 }}>
           {checks.map((c, i) => (
             <div key={i} onClick={() => updateCheck(i)} style={{
               display: 'flex', alignItems: 'center', gap: 11, padding: '11px 13px', cursor: 'pointer',
-              borderBottom: i < checks.length - 1 ? '1px solid rgba(255,255,255,0.5)' : 'none',
+              borderBottom: i < checks.length - 1 ? '1px solid var(--bf-edge-soft)' : 'none',
             }}>
               <div style={{
                 width: 22, height: 22, borderRadius: 11,
-                background: c.done ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})` : 'rgba(255,255,255,0.4)',
+                background: c.done ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})` : 'var(--bf-fill-soft)',
                 border: c.done ? 'none' : `1.5px solid ${theme.plumLight}`,
                 display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
                 boxShadow: c.done ? `0 4px 10px -4px ${theme.coral}aa` : 'none',
@@ -242,7 +242,7 @@ export function BigDateScreen({ state, setState, go }) {
                 {c.done && <svg width="11" height="9" viewBox="0 0 12 9"><path d="M1 4 L4 7 L11 1" stroke="#fff" strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/></svg>}
               </div>
               <div style={{
-                flex: 1, fontFamily: 'Nunito', fontSize: 14, color: theme.plum, fontWeight: 600,
+                flex: 1, fontFamily: 'Quicksand', fontSize: 14, color: theme.plum, fontWeight: 700,
                 textDecoration: c.done ? 'line-through' : 'none', opacity: c.done ? 0.55 : 1,
               }}>{c.label}</div>
             </div>
@@ -269,9 +269,9 @@ export function BigDateScreen({ state, setState, go }) {
           placeholder={`How'd it go? "${idea.icon} …"`}
           style={{
             ...inputStyle, minHeight: 70, resize: 'none',
-            background: 'rgba(255,255,255,0.55)',
+            background: 'var(--bf-fill)',
             backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
-            border: '1px solid rgba(255,255,255,0.7)',
+            border: '1px solid var(--bf-edge-strong)',
           }}/>
       </div>
       <div style={{ padding: '18px 18px calc(40px + var(--bf-safe-bottom, 0px))', display: 'flex', gap: 10, position: 'relative', zIndex: 2 }}>

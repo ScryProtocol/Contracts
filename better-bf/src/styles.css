@@ -4,6 +4,7 @@
 :root {
   --bf-ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --bf-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --bf-boing: cubic-bezier(0.34, 1.7, 0.5, 1);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -19,14 +20,9 @@ html, body {
 }
 
 body {
-  font-family: 'Nunito', system-ui, sans-serif;
+  font-family: 'Quicksand', system-ui, sans-serif;
   font-synthesis: none;
-}
-
-/* DM Serif rendered slightly tighter for editorial feel */
-[style*="DM Serif Display"] {
-  letter-spacing: -0.012em;
-  font-feature-settings: "kern", "liga", "dlig", "swsh";
+  font-weight: 600;
 }
 
 /* Soft custom scrollbar — themable via the surrounding context */
@@ -57,13 +53,13 @@ body {
   inset: 0;
   pointer-events: none;
   z-index: 1;
-  opacity: 0.42;
+  opacity: 0.06;
   mix-blend-mode: multiply;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.92' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.36  0 0 0 0 0.27  0 0 0 0 0.36  0 0 0 0.18 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/></svg>");
 }
 
 .bf-grain-dark {
-  opacity: 0.55;
+  opacity: 0.5;
   mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 0.95  0 0 0 0 0.9  0 0 0 0.06 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
 }
@@ -93,13 +89,29 @@ body {
 }
 .bf-pulse { animation: bf-pulse 2.4s var(--bf-ease-soft) infinite; }
 
+@keyframes bf-points-bump {
+  0%   { transform: scale(1);    box-shadow: 0 0 0 0 rgba(95, 167, 121, 0.55); }
+  30%  { transform: scale(1.18); box-shadow: 0 0 0 6px rgba(95, 167, 121, 0.35); }
+  70%  { transform: scale(1.05); box-shadow: 0 0 0 14px rgba(95, 167, 121, 0); }
+  100% { transform: scale(1);    box-shadow: 0 0 0 0 rgba(95, 167, 121, 0); }
+}
+.bf-points-bump { animation: bf-points-bump 0.9s var(--bf-ease-spring); }
+
+@keyframes bf-points-digit {
+  0%   { transform: translateY(0);    opacity: 1; }
+  40%  { transform: translateY(-10px); opacity: 0; }
+  41%  { transform: translateY(10px);  opacity: 0; }
+  100% { transform: translateY(0);    opacity: 1; }
+}
+.bf-points-digit { animation: bf-points-digit 0.9s var(--bf-ease-spring); }
+
 /* ─── Refinement helpers ──────────────────────────────────── */
 
 /* Refined press feedback — applies to anything tagged */
 .bf-press {
-  transition: transform 0.12s var(--bf-ease-spring);
+  transition: transform 0.14s var(--bf-boing);
 }
-.bf-press:active { transform: scale(0.97); }
+.bf-press:active { transform: scale(0.96); }
 
 /* Glass tab bar — soft backdrop blur over the cream */
 .bf-glass {
@@ -107,19 +119,32 @@ body {
   -webkit-backdrop-filter: blur(18px) saturate(1.2);
 }
 
-/* Aurora token — used inline by screens. The shared token lives in
-   src/lib/aurora.js as `glass`; this class is a CSS twin for cases where we
-   prefer markup over inline styles. */
+/* Clay card token — used inline by screens. The shared token lives in
+   src/lib/aurora.jsx as `glass`; this class is a CSS twin for cases where we
+   prefer markup over inline styles. Puffy, opaque, candy-tinted. */
 .bf-aurora-glass {
-  background: rgba(255, 255, 255, 0.55);
-  backdrop-filter: blur(18px) saturate(1.4);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: #fff;
+  border: 2px solid #fff;
   border-radius: 24px;
   box-shadow:
-    0 8px 32px -10px rgba(60, 30, 80, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    0 14px 30px -14px rgba(var(--bf-clay, 238, 61, 127), 0.3),
+    0 3px 0 rgba(var(--bf-clay, 238, 61, 127), 0.07),
+    inset 0 3px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -10px 18px -12px rgba(var(--bf-clay, 238, 61, 127), 0.16);
 }
+.bf-dark .bf-aurora-glass {
+  background: #221C2B;
+  border: 1.5px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 16px 36px -16px rgba(0, 0, 0, 0.6),
+    inset 0 2px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Gentle float for stickers / mascots */
+@keyframes bf-bob { 0%,100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-8px) rotate(4deg); } }
+.bf-bob { animation: bf-bob 5s ease-in-out infinite; }
+@keyframes bf-wobble { 0%,100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+.bf-wobble { animation: bf-wobble 4s ease-in-out infinite; transform-origin: center; }
 
 /* Subtle gradient sweep used on hero cards */
 @keyframes bf-sweep {
@@ -133,7 +158,7 @@ body {
 
 /* Custom focus ring for keyboard users */
 :focus-visible {
-  outline: 2px solid rgba(255, 122, 92, 0.65);
+  outline: 2px solid rgba(255, 92, 151, 0.7);
   outline-offset: 2px;
   border-radius: 6px;
 }

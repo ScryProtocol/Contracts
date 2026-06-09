@@ -61,7 +61,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       {
-        name: 'better-bf-openai-ai-sdk',
+        name: 'betterrr-openai-ai-sdk',
         configureServer(server) {
           server.middlewares.use('/api/openai/generate-text', async (req, res) => {
             if (req.method === 'OPTIONS') {
