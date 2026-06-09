@@ -38,6 +38,7 @@ export const DEFAULT_STATE = {
   memories: [],          // { id, date, title, note, icon }
   settings: {
     accent: 'raspberry',
+    theme: 'dark',
     budget: 'relaxed',
     smallCadence: 'light',
     dateFreq: 'big_bw2',

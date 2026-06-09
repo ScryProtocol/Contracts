@@ -1,6 +1,7 @@
 /* ───────────────────────────────────────────────────────────────
-   betterrr v2 — "Glowberry"
-   Deep berry-ink dark, glossy jelly gradients, glow surfaces.
+   betterrr v2 — "Glowberry" (dark, default) + "Sorbet" (light)
+   Both themes paint through the same custom properties; body.light
+   swaps the palette and every surface re-tints.
    Display: Baloo 2 · Body: Figtree
    ─────────────────────────────────────────────────────────────── */
 
@@ -28,6 +29,35 @@
   --stroke: rgba(255, 255, 255, 0.09);
   --stroke-hi: rgba(255, 255, 255, 0.16);
 
+  /* themed surfaces */
+  --body-bg: #0A0712;
+  --stage-bg: radial-gradient(60% 50% at 50% 0%, #1E1432, #0A0712 70%);
+  --phone-bg:
+    radial-gradient(120% 70% at 85% -10%, rgba(183, 156, 255, 0.16), transparent 55%),
+    radial-gradient(110% 60% at -10% 8%, rgba(var(--acc-glow), 0.17), transparent 52%),
+    radial-gradient(90% 50% at 50% 115%, rgba(111, 200, 255, 0.10), transparent 60%),
+    linear-gradient(180deg, var(--bg1) 0%, var(--bg0) 58%, #0C0814 100%);
+  --phone-edge: rgba(255, 255, 255, 0.10);
+  --phone-shadow:
+    0 50px 120px -20px rgba(0, 0, 0, 0.85),
+    0 0 90px -30px rgba(var(--acc-glow), 0.45),
+    inset 0 0 0 6px #07050c;
+  --input-bg: rgba(0, 0, 0, .22);
+  --well: rgba(0, 0, 0, .2);
+  --seg-bg: rgba(0, 0, 0, .25);
+  --dock-bg: rgba(18, 11, 30, .72);
+  --dock-shadow: 0 24px 48px -16px rgba(0, 0, 0, .7);
+  --sheet-bg: linear-gradient(180deg, #221636, #150E22);
+  --scrim: rgba(5, 3, 10, .6);
+  --track: rgba(255, 255, 255, .08);
+  --hairline: rgba(255, 255, 255, .055);
+  --tile-bg: linear-gradient(140deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .03));
+  --chip-off: rgba(255, 255, 255, .03);
+  --lift-shadow: 0 18px 44px -18px rgba(0, 0, 0, .65);
+  --shim-hi: #fff;
+  --swatch-ring: #fff;
+  --scheme: dark;
+
   --r-card: 26px;
   --r-tile: 18px;
 
@@ -35,10 +65,54 @@
   --font-body: 'Figtree', system-ui, sans-serif;
 }
 
+/* ── "Sorbet" — strawberry-cream light theme ── */
+body.light {
+  --bg0: #FFEDF4;
+  --bg1: #FFF8F4;
+  --ink: #3A1B33;
+  --sub: #8C6390;
+  --faint: #B392B6;
+
+  --card: rgba(255, 255, 255, 0.62);
+  --card-hi: rgba(255, 255, 255, 0.92);
+  --stroke: rgba(58, 27, 51, 0.09);
+  --stroke-hi: rgba(58, 27, 51, 0.17);
+
+  --body-bg: #FFF1F6;
+  --stage-bg: radial-gradient(60% 50% at 50% 0%, #FFF8FB, #F5DEEA 70%);
+  --phone-bg:
+    radial-gradient(120% 70% at 85% -10%, rgba(183, 156, 255, 0.20), transparent 55%),
+    radial-gradient(110% 60% at -10% 8%, rgba(var(--acc-glow), 0.15), transparent 52%),
+    radial-gradient(90% 50% at 50% 115%, rgba(111, 200, 255, 0.14), transparent 60%),
+    linear-gradient(180deg, #FFFAF6 0%, #FFEDF4 58%, #FFE6F0 100%);
+  --phone-edge: rgba(58, 27, 51, 0.10);
+  --phone-shadow:
+    0 50px 110px -24px rgba(173, 80, 122, 0.35),
+    0 0 90px -30px rgba(var(--acc-glow), 0.30),
+    inset 0 0 0 6px #FFFDFE;
+  --input-bg: rgba(255, 255, 255, .72);
+  --well: rgba(58, 27, 51, .05);
+  --seg-bg: rgba(58, 27, 51, .06);
+  --dock-bg: rgba(255, 255, 255, .78);
+  --dock-shadow: 0 24px 48px -16px rgba(173, 80, 122, .35);
+  --sheet-bg: linear-gradient(180deg, #FFFFFF, #FFF0F7);
+  --scrim: rgba(86, 30, 64, .32);
+  --track: rgba(58, 27, 51, .09);
+  --hairline: rgba(58, 27, 51, .07);
+  --tile-bg: linear-gradient(140deg, #FFFFFF, #FFF2F7);
+  --chip-off: rgba(58, 27, 51, .04);
+  --lift-shadow: 0 18px 40px -18px rgba(196, 100, 150, .35);
+  --shim-hi: #4A2244;
+  --swatch-ring: #3A1B33;
+  --scheme: light;
+}
+body.light .orb { opacity: .6; }
+body.light .grain { opacity: .3; }
+
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body, #root { height: 100%; margin: 0; }
 body {
-  background: #0A0712;
+  background: var(--body-bg);
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 15px;
@@ -58,26 +132,18 @@ input, textarea, select { font-family: inherit; }
   position: relative;
   width: 100%; height: 100%;
   overflow: hidden;
-  background:
-    radial-gradient(120% 70% at 85% -10%, rgba(183, 156, 255, 0.16), transparent 55%),
-    radial-gradient(110% 60% at -10% 8%, rgba(var(--acc-glow), 0.17), transparent 52%),
-    radial-gradient(90% 50% at 50% 115%, rgba(111, 200, 255, 0.10), transparent 60%),
-    linear-gradient(180deg, var(--bg1) 0%, var(--bg0) 58%, #0C0814 100%);
+  background: var(--phone-bg);
   display: flex; flex-direction: column;
 }
 @media (min-width: 521px) {
   .stage {
-    background:
-      radial-gradient(60% 50% at 50% 0%, #1E1432, #0A0712 70%);
+    background: var(--stage-bg);
   }
   .phone {
     width: 404px; height: min(872px, calc(100vh - 36px));
     border-radius: 48px;
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    box-shadow:
-      0 50px 120px -20px rgba(0, 0, 0, 0.85),
-      0 0 90px -30px rgba(var(--acc-glow), 0.45),
-      inset 0 0 0 6px #07050c;
+    border: 1px solid var(--phone-edge);
+    box-shadow: var(--phone-shadow);
   }
 }
 
@@ -149,7 +215,7 @@ input, textarea, select { font-family: inherit; }
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
-.card.lift { box-shadow: 0 18px 44px -18px rgba(0, 0, 0, .65); }
+.card.lift { box-shadow: var(--lift-shadow); }
 .card.tap { cursor: pointer; transition: transform .16s ease, border-color .16s ease, background .16s ease; }
 .card.tap:active { transform: scale(.975); background: var(--card-hi); }
 
@@ -214,14 +280,14 @@ input, textarea, select { font-family: inherit; }
 }
 .chip.love    { color: #1A0510; background: linear-gradient(135deg, #FF4D8D, #FF9D6B); border-color: transparent; }
 .chip.like    { color: #06231B; background: linear-gradient(135deg, #5BE7C0, #6FC8FF); border-color: transparent; }
-.chip.dislike { color: var(--faint); background: rgba(255,255,255,.03); border-color: var(--stroke); text-decoration: line-through; }
+.chip.dislike { color: var(--faint); background: var(--chip-off); border-color: var(--stroke); text-decoration: line-through; }
 .chip.static { cursor: default; }
 .chip.static:active { transform: none; }
 
 /* ── inputs ── */
 .input, .area {
   width: 100%; border-radius: 18px; border: 1px solid var(--stroke);
-  background: rgba(0, 0, 0, .22); color: var(--ink);
+  background: var(--input-bg); color: var(--ink);
   padding: 14px 16px; font-size: 15px; outline: none;
   transition: border-color .18s, box-shadow .18s;
 }
@@ -231,12 +297,12 @@ input, textarea, select { font-family: inherit; }
 }
 .input::placeholder, .area::placeholder { color: var(--faint); }
 .area { resize: none; min-height: 84px; line-height: 1.5; }
-input[type="date"].input, input[type="time"].input { color-scheme: dark; }
+input[type="date"].input, input[type="time"].input { color-scheme: var(--scheme); }
 
 /* segmented control */
 .seg {
   display: flex; gap: 4px; padding: 4px;
-  background: rgba(0, 0, 0, .25); border: 1px solid var(--stroke); border-radius: 999px;
+  background: var(--seg-bg); border: 1px solid var(--stroke); border-radius: 999px;
 }
 .seg > button {
   flex: 1; border: none; background: transparent; cursor: pointer;
@@ -254,7 +320,7 @@ input[type="date"].input, input[type="time"].input { color-scheme: dark; }
 .tile {
   flex: none; display: flex; align-items: center; justify-content: center;
   border-radius: var(--r-tile);
-  background: linear-gradient(140deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .03));
+  background: var(--tile-bg);
   border: 1px solid var(--stroke-hi);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18);
 }
@@ -269,12 +335,12 @@ input[type="date"].input, input[type="time"].input { color-scheme: dark; }
   display: flex; align-items: center; gap: 12px;
   padding: 11px 4px; cursor: pointer; user-select: none;
 }
-.checkrow + .checkrow { border-top: 1px solid rgba(255, 255, 255, .055); }
+.checkrow + .checkrow { border-top: 1px solid var(--hairline); }
 .box {
   flex: none; width: 24px; height: 24px; border-radius: 9px;
   border: 1.6px solid var(--stroke-hi); display: flex; align-items: center; justify-content: center;
   font-size: 13px; color: transparent; transition: all .18s cubic-bezier(.34, 1.56, .64, 1);
-  background: rgba(0, 0, 0, .2);
+  background: var(--well);
 }
 .checkrow.done .box {
   background: linear-gradient(135deg, var(--mint), #38C99E);
@@ -286,7 +352,7 @@ input[type="date"].input, input[type="time"].input { color-scheme: dark; }
 .checkrow .lbl { font-size: 14.5px; }
 
 /* progress bar */
-.bar { height: 7px; border-radius: 99px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.bar { height: 7px; border-radius: 99px; background: var(--track); overflow: hidden; }
 .bar > i {
   display: block; height: 100%; border-radius: 99px;
   background: linear-gradient(90deg, var(--acc-a), var(--acc-b));
@@ -298,11 +364,11 @@ input[type="date"].input, input[type="time"].input { color-scheme: dark; }
 .dock {
   position: absolute; left: 16px; right: 16px; bottom: 16px; z-index: 30;
   display: flex; padding: 8px;
-  background: rgba(18, 11, 30, .72);
+  background: var(--dock-bg);
   border: 1px solid var(--stroke-hi);
   border-radius: 28px;
   backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
-  box-shadow: 0 24px 48px -16px rgba(0, 0, 0, .7);
+  box-shadow: var(--dock-shadow);
 }
 .dock > button {
   flex: 1; border: none; background: transparent; cursor: pointer;
@@ -351,7 +417,7 @@ input[type="date"].input, input[type="time"].input { color-scheme: dark; }
 
 /* shimmering text for "generating" */
 .shimmer {
-  background: linear-gradient(90deg, var(--sub) 20%, #fff 50%, var(--sub) 80%);
+  background: linear-gradient(90deg, var(--sub) 20%, var(--shim-hi) 50%, var(--sub) 80%);
   background-size: 200% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent;
   animation: shim 1.6s linear infinite;
@@ -388,12 +454,12 @@ input[type="date"].input, input[type="time"].input { color-scheme: dark; }
 
 /* sheet (bottom modal) */
 .sheetWrap { position: absolute; inset: 0; z-index: 50; display: flex; align-items: flex-end; }
-.sheetWrap .scrim { position: absolute; inset: 0; background: rgba(5, 3, 10, .6); backdrop-filter: blur(4px); animation: fadein .25s ease; }
+.sheetWrap .scrim { position: absolute; inset: 0; background: var(--scrim); backdrop-filter: blur(4px); animation: fadein .25s ease; }
 @keyframes fadein { from { opacity: 0; } }
 .sheet {
   position: relative; width: 100%; max-height: 82%;
   overflow-y: auto; scrollbar-width: none;
-  background: linear-gradient(180deg, #221636, #150E22);
+  background: var(--sheet-bg);
   border: 1px solid var(--stroke-hi); border-bottom: none;
   border-radius: 32px 32px 0 0; padding: 14px 20px 30px;
   animation: sheet-up .38s cubic-bezier(.22, 1.2, .36, 1);
@@ -433,7 +499,7 @@ input[type="date"].input, input[type="time"].input { color-scheme: dark; }
   width: 44px; height: 44px; border-radius: 16px; cursor: pointer; border: 2px solid transparent;
   transition: all .18s cubic-bezier(.34, 1.5, .64, 1);
 }
-.swatch.on { border-color: #fff; transform: scale(1.12); box-shadow: 0 8px 20px -6px rgba(0, 0, 0, .6); }
+.swatch.on { border-color: var(--swatch-ring); transform: scale(1.12); box-shadow: 0 8px 20px -6px rgba(0, 0, 0, .35); }
 
 /* util */
 .row { display: flex; align-items: center; gap: 12px; }

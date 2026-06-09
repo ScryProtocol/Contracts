@@ -14,6 +14,12 @@ export function getAccent(id) {
   return ACCENTS.find(a => a.id === id) || ACCENTS[0];
 }
 
+// Mood registry. App toggles body.light; styles.css holds the palettes.
+export const THEMES = [
+  { id: 'dark',  label: 'Glowberry', emoji: '🌙' },
+  { id: 'light', label: 'Sorbet',    emoji: '🍧' },
+];
+
 // Fixed kind colors used by the calendar + lists, independent of accent.
 export const KIND_COLOR = {
   big:      '#FF4D8D',

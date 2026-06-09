@@ -56,7 +56,7 @@ export function Onboarding({ ctx }) {
       {Array.from({ length: STEPS }).map((_, i) => (
         <span key={i} style={{
           width: i === step ? 22 : 6, height: 6, borderRadius: 99, transition: 'all .3s ease',
-          background: i <= step ? 'linear-gradient(90deg,var(--acc-a),var(--acc-b))' : 'rgba(255,255,255,.12)',
+          background: i <= step ? 'linear-gradient(90deg,var(--acc-a),var(--acc-b))' : 'var(--track)',
         }} />
       ))}
     </div>

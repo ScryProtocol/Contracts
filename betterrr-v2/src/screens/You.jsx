@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Seg, Sheet } from '../ui.jsx';
-import { ACCENTS } from '../theme.js';
+import { ACCENTS, THEMES } from '../theme.js';
 import { LOVE_LANGUAGES, getRenderGroups } from '../data/presets.js';
 import { BUDGETS } from '../lib/budget.js';
 import { SMALL_CADENCES } from '../lib/cadence.js';
@@ -150,12 +150,18 @@ export function You({ ctx }) {
         </span>
       </div>
 
-      {/* accent */}
+      {/* looks: mood (light/dark) + accent flavor */}
       <div className="spread mt20" style={{ marginBottom: 8 }}>
-        <span className="kicker">flavor</span>
+        <span className="kicker">make it yours</span>
       </div>
       <div className="card">
-        <div className="row" style={{ gap: 12, justifyContent: 'center' }}>
+        <span className="tiny">mood</span>
+        <div className="mt8" style={{ marginBottom: 16 }}>
+          <Seg options={THEMES.map(t => ({ value: t.id, label: `${t.emoji} ${t.label}` }))}
+            value={state.settings.theme || 'dark'} onChange={v => patchSettings('theme', v)} />
+        </div>
+        <span className="tiny">flavor</span>
+        <div className="row mt8" style={{ gap: 12, justifyContent: 'center' }}>
           {ACCENTS.map(a => (
             <div key={a.id} className="col center" style={{ gap: 6 }}>
               <button
@@ -184,7 +190,9 @@ export function You({ ctx }) {
           </div>
         )}
       </div>
-      <p className="tiny center mt16">betterrr v2 · glowberry</p>
+      <p className="tiny center mt16">
+        betterrr v2 · {(THEMES.find(t => t.id === (state.settings.theme || 'dark')) || THEMES[0]).label.toLowerCase()}
+      </p>
 
       {/* edit profile sheet */}
       <Sheet open={editing} onClose={() => setEditing(false)}>

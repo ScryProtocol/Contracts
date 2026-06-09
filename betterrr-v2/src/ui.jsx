@@ -94,7 +94,7 @@ export function Ring({ pct = 0, size = 120, stroke = 10, children }) {
             <stop offset="100%" stopColor="var(--acc-b)" />
           </linearGradient>
         </defs>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" style={{ stroke: 'var(--track)' }} strokeWidth={stroke} />
         <circle
           cx={size / 2} cy={size / 2} r={r} fill="none"
           stroke={`url(#${id})`} strokeWidth={stroke} strokeLinecap="round"

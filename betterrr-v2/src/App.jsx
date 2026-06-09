@@ -98,6 +98,10 @@ export default function App() {
   };
 
   const accent = getAccent(state.settings.accent);
+  const theme = state.settings.theme || 'dark';
+  useEffect(() => {
+    document.body.classList.toggle('light', theme === 'light');
+  }, [theme]);
   const active = state.onboarded ? screen : 'onboarding';
 
   const SCREENS = {

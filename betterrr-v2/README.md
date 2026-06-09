@@ -4,6 +4,8 @@ Ground-up rebuild of the betterrr relationship companion. Same proven engine
 (1,350-idea library, profile-tuned scoring, 4-week scheduler, streaks & points),
 brand-new app on top: dark **glowberry** design — deep berry-ink base, glossy
 jelly gradients, glow surfaces, Baloo 2 + Figtree type. No paper, no clay.
+Two moods: 🌙 **Glowberry** (dark, default) and 🍧 **Sorbet** (strawberry-cream
+light) — toggle on the You screen, combines with all 5 accent flavors.
 
 ## Run
 
@@ -38,8 +40,10 @@ a centered phone frame.
 - `src/storage.js` — localStorage under `bbf:state:v2`; auto-imports an
   existing `bbf:state:v1` blob on first run.
 - `src/theme.js` — accents paint three CSS vars (`--acc-a/b/glow`); the whole
-  UI re-tints from them. `src/styles.css` is the design system; `src/ui.jsx`
-  the primitives (Shell, TabBar, Ring, Sheet, Burst…).
+  UI re-tints from them. Themes (`THEMES`) work the same way: every surface
+  reads custom properties, and `body.light` swaps the palette (Sorbet).
+  `src/styles.css` is the design system; `src/ui.jsx` the primitives
+  (Shell, TabBar, Ring, Sheet, Burst…).
 - Routing: history-state under `__betterBfRoute` (same contract as v1, so the
   Android back button and scripted popstate navigation work).
 
