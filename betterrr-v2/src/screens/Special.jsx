@@ -11,7 +11,7 @@ import { dateKey } from '../lib/dates.js';
 const SPECIAL_EMOJI = { birthday: '🎂', anniversary: '💍', valentines: '🌹' };
 
 export function Special({ ctx, args }) {
-  const { state, set, go } = ctx;
+  const { state, set, go, idea } = ctx;
   const { eventId, kind } = args;
   const [burst, fire] = useBurst();
   const [note, setNote] = useState('');
@@ -34,7 +34,8 @@ export function Special({ ctx, args }) {
 
   const label = specialLabel(ev, state.profile.partnerName, state.profile);
   const plan = state.specialPlans[ev.id];
-  const planIdea = plan && specialIdeasFor(ev.kind, state.profile.partnerKind).find(i => i.id === plan.ideaId);
+  // AI-planned picks live in customIdeas, not the static special pool — check both.
+  const planIdea = plan && (specialIdeasFor(ev.kind, state.profile.partnerKind).find(i => i.id === plan.ideaId) || idea(plan.ideaId));
   const spId = `sp_${ev.id}`;
   const done = !!state.completions[spId]?.done;
   const ckDone = plan?.checklist?.filter(c => c.done).length || 0;

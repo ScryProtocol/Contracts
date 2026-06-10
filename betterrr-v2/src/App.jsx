@@ -21,6 +21,7 @@ import { You }        from './screens/You.jsx';
 import { Detail }     from './screens/Detail.jsx';
 import { Swap }       from './screens/Swap.jsx';
 import { Plan }       from './screens/Plan.jsx';
+import { PlanAI }     from './screens/PlanAI.jsx';
 import { Special }    from './screens/Special.jsx';
 import { Memories }   from './screens/Memories.jsx';
 
@@ -107,7 +108,7 @@ export default function App() {
   const SCREENS = {
     onboarding: Onboarding,
     home: Home, calendar: Calendar, ideas: Ideas, streaks: Streaks, you: You,
-    detail: Detail, swap: Swap, plan: Plan, special: Special, memories: Memories,
+    detail: Detail, swap: Swap, plan: Plan, planai: PlanAI, special: Special, memories: Memories,
   };
   const Active = SCREENS[active] || Home;
 

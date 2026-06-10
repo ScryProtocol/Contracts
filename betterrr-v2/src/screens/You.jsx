@@ -221,6 +221,9 @@ export function You({ ctx }) {
         </div>
         <span className="kicker mt12" style={{ display: 'block' }}>city</span>
         <input className="input mt4" value={prof.city} onChange={e => patchProfile('city', e.target.value)} />
+        <span className="kicker mt12" style={{ display: 'block' }}>about {prof.partnerName || 'them'} <span style={{ opacity: .5 }}>(the AI reads this)</span></span>
+        <textarea className="area mt4" placeholder="Quirks, obsessions, inside jokes, dream dates…"
+          value={prof.bio || ''} onChange={e => patchProfile('bio', e.target.value)} />
         <span className="kicker mt12" style={{ display: 'block' }}>love languages</span>
         <div className="wrap mt8">
           {LOVE_LANGUAGES.map(l => (

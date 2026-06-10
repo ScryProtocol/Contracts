@@ -256,7 +256,10 @@ export function Home({ ctx }) {
       )}
 
       {/* quick actions */}
-      <div className="row mt16" style={{ gap: 10 }}>
+      <button className="btn primary wide mt16" onClick={() => go('planai')}>
+        Let AI plan the month 🪄
+      </button>
+      <div className="row mt8" style={{ gap: 10 }}>
         <button className="btn soft wide" onClick={() => go('plan')}>Plan a date ✨</button>
         <button className="btn soft wide" onClick={() => go('memories')}>Memory jar 🫙</button>
       </div>

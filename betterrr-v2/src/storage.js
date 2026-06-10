@@ -14,6 +14,8 @@ export const DEFAULT_STATE = {
     birthday: '',
     anniversary: '',
     city: '',
+    bio: '',               // freeform "about them" — the AI planner reads this
+
     loveLanguages: [],
     categories: {
       Food:       { loves: [], likes: [], dislikes: [] },
