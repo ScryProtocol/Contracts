@@ -1,156 +1,126 @@
-// Month view of everything: scheduled items, your plans, special days.
-
-import { useMemo, useState } from 'react';
-import { Tile, fmtNice } from '../ui.jsx';
-import { dateKey, parseDate, addDays, fmtMonth } from '../lib/dates.js';
+// Month view: Monday-based grid with kind-colored pips, day drill-down.
+import React, { useMemo, useState } from 'react';
+import { useApp, Header, niceDay, Spacer } from '../ui.jsx';
+import { KIND } from '../theme.js';
+import { allScheduleItems, isDone, todayKey } from '../lib/items.js';
+import { dateKey, parseDate, fmtMonth } from '../lib/dates.js';
 import { getUpcomingSpecials, specialLabel } from '../lib/specials.js';
-import { KIND_COLOR } from '../theme.js';
 
-const SPECIAL_EMOJI = { birthday: '🎂', anniversary: '💍', valentines: '🌹' };
+export default function Calendar() {
+  const { state, nav } = useApp();
+  const tk = todayKey();
+  const [cursor, setCursor] = useState(() => { const d = new Date(); d.setDate(1); return d; });
+  const [sel, setSel] = useState(tk);
 
-export function Calendar({ ctx }) {
-  const { state, go, idea } = ctx;
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const [view, setView] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
-  const [sel, setSel] = useState(dateKey(today));
+  const items = useMemo(() => allScheduleItems(state), [state.schedule, state.customIdeas]);
+  const specials = useMemo(() => getUpcomingSpecials(state.profile), [state.profile]);
 
-  /* dateKey -> [{kind, title, icon, go}] */
-  const byDay = useMemo(() => {
+  // everything keyed by date
+  const byDate = useMemo(() => {
     const m = {};
-    const push = (k, item) => { (m[k] = m[k] || []).push(item); };
-    const s = state.schedule;
-    if (s?.big) {
-      const bi = idea(s.big.ideaId);
-      push(s.big.date, {
-        kind: 'big', title: bi?.title || 'Big date', icon: bi?.icon || '🌹',
-        done: !!state.completions[s.big.id]?.done,
-        open: () => go('detail', { sid: s.big.id, kind: 'big' }),
-      });
-    }
-    s?.biweekly?.forEach(b => {
-      const bi = idea(b.ideaId);
-      push(b.date, {
-        kind: 'biweekly', title: bi?.title || 'Date night', icon: bi?.icon || '🌙',
-        done: !!state.completions[b.id]?.done,
-        open: () => go('detail', { sid: b.id, kind: 'biweekly' }),
-      });
-    });
-    s?.small?.forEach(sm => {
-      const si = idea(sm.ideaId);
-      push(sm.date, {
-        kind: 'small', title: si?.title || 'Small gesture', icon: si?.icon || '💝',
-        done: !!state.completions[sm.id]?.done,
-        open: () => go('detail', { sid: sm.id, kind: 'small' }),
-      });
-    });
-    state.plannedDates?.forEach(d => {
-      push(d.date, {
-        kind: 'planned', title: d.title, icon: d.icon || '📌', sub: d.time,
-        open: () => go('detail', { pid: d.id, kind: 'planned' }),
-      });
-    });
-    getUpcomingSpecials(state.profile).forEach(ev => {
-      push(dateKey(ev.date), {
-        kind: 'special',
-        title: specialLabel(ev, state.profile.partnerName, state.profile),
-        icon: SPECIAL_EMOJI[ev.kind],
-        done: !!state.completions[`sp_${ev.id}`]?.done,
-        open: () => go('special', { eventId: ev.id, kind: ev.kind }),
-      });
-    });
+    const push = (dk, entry) => { (m[dk] = m[dk] || []).push(entry); };
+    items.forEach(x => push(x.item.date, { type: 'sched', ...x }));
+    state.plannedDates.forEach(d => push(d.date, { type: 'planned', planned: d }));
+    specials.forEach(evt => push(dateKey(evt.date), { type: 'special', evt }));
     return m;
-  }, [state, go, idea]);
+  }, [items, state.plannedDates, specials]);
 
-  /* grid cells: Monday-start */
-  const first = new Date(view.getFullYear(), view.getMonth(), 1);
-  const lead = (first.getDay() + 6) % 7;
-  const start = addDays(first, -lead);
-  const cells = Array.from({ length: 42 }).map((_, i) => addDays(start, i));
+  const y = cursor.getFullYear(), mo = cursor.getMonth();
+  const first = new Date(y, mo, 1);
+  const lead = (first.getDay() + 6) % 7; // Monday-based
+  const daysIn = new Date(y, mo + 1, 0).getDate();
+  const cells = [];
+  for (let i = 0; i < lead; i++) cells.push(null);
+  for (let d = 1; d <= daysIn; d++) cells.push(new Date(y, mo, d));
 
-  const selItems = byDay[sel] || [];
-  const selDate = parseDate(sel);
+  const hueOf = e => e.type === 'special' ? KIND.special.hue : e.type === 'planned' ? KIND.planned.hue : KIND[e.kind].hue;
+
+  const selEntries = byDate[sel] || [];
 
   return (
-    <div className="scr rise">
-      <div className="spread">
-        <div className="col">
-          <span className="kicker accent">your plans</span>
-          <h1 className="h1">{fmtMonth[view.getMonth()]} <span style={{ color: 'var(--faint)' }}>{view.getFullYear()}</span></h1>
+    <div className="scroll stagger">
+      <Header title="the month 🗓️" right={
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="backPuff" onClick={() => setCursor(new Date(y, mo - 1, 1))}>‹</button>
+          <button className="backPuff" onClick={() => setCursor(new Date(y, mo + 1, 1))}>›</button>
         </div>
-        <div className="row" style={{ gap: 8 }}>
-          <button className="iconbtn" onClick={() => setView(v => new Date(v.getFullYear(), v.getMonth() - 1, 1))}>‹</button>
-          <button className="iconbtn" onClick={() => setView(v => new Date(v.getFullYear(), v.getMonth() + 1, 1))}>›</button>
-        </div>
-      </div>
+      } />
 
-      <div className="card mt16" style={{ padding: 12 }}>
-        <div className="calgrid" style={{ marginBottom: 6 }}>
-          {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
-            <span key={i} className="tiny center" style={{ fontWeight: 700 }}>{d}</span>
-          ))}
+      <div className="mochi">
+        <div className="display" style={{ fontSize: 19, textAlign: 'center', marginBottom: 12 }}>
+          {fmtMonth[mo]} {y}
         </div>
         <div className="calgrid">
-          {cells.map(d => {
-            const k = dateKey(d);
-            const items = byDay[k] || [];
-            const dim = d.getMonth() !== view.getMonth();
-            const cls = [
-              'calday',
-              dim ? 'dim' : '',
-              k === dateKey(today) ? 'today' : '',
-              k === sel ? 'sel' : '',
-            ].join(' ');
+          {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <div key={i} className="dow">{d}</div>)}
+          {cells.map((d, i) => {
+            if (!d) return <div key={`x${i}`} />;
+            const dk = dateKey(d);
+            const entries = byDate[dk] || [];
             return (
-              <div key={k} className={cls} onClick={() => setSel(k)}>
+              <button key={dk} className={`cal-day ${dk === sel ? 'sel' : ''} ${dk === tk && dk !== sel ? 'today' : ''}`} onClick={() => setSel(dk)}>
                 {d.getDate()}
-                <span className="dots">
-                  {items.slice(0, 3).map((it, i) => (
-                    <i key={i} style={{ background: KIND_COLOR[it.kind] }} />
+                <span className="pips">
+                  {entries.slice(0, 3).map((e, j) => (
+                    <i key={j} style={{ background: dk === sel ? '#fff' : hueOf(e) }} />
                   ))}
                 </span>
-              </div>
+              </button>
             );
           })}
         </div>
       </div>
 
-      {/* legend */}
-      <div className="row mt12" style={{ gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
-        {[['big', 'big date'], ['biweekly', 'date night'], ['small', 'gesture'], ['planned', 'yours'], ['special', 'special']].map(([k, l]) => (
-          <span key={k} className="tiny row" style={{ gap: 5 }}>
-            <i style={{ width: 6, height: 6, borderRadius: 99, background: KIND_COLOR[k], display: 'inline-block' }} />
-            {l}
-          </span>
-        ))}
-      </div>
+      <Spacer h={16} />
+      <div className="k" style={{ marginBottom: 9 }}>{niceDay(sel)}</div>
 
-      {/* selected day */}
-      <div className="spread mt20" style={{ marginBottom: 10 }}>
-        <span className="kicker">{fmtNice(selDate)}</span>
-        <button className="btn mini soft" onClick={() => go('plan', { date: sel })}>+ plan something</button>
-      </div>
-
-      {selItems.length === 0 && (
-        <div className="card center" style={{ padding: 26 }}>
-          <span style={{ fontSize: 30 }}>🫧</span>
-          <p className="sub mt8" style={{ margin: 0 }}>Nothing here yet — a free evening is a canvas.</p>
+      {selEntries.length === 0 && (
+        <div className="mochi" style={{ textAlign: 'center', padding: 22 }}>
+          <div style={{ fontSize: 30 }}>🫧</div>
+          <div className="sub" style={{ margin: '6px 0 14px' }}>nothing here yet — a perfect day to plan something</div>
+          <button className="btn mini" onClick={() => nav('plan', { date: sel })}>plan this day 📌</button>
         </div>
       )}
 
-      {selItems.map((it, i) => (
-        <div key={i} className="card tap mt8" onClick={it.open}>
-          <div className="row">
-            <Tile size={44}>{it.icon}</Tile>
-            <div className="col" style={{ gap: 2, minWidth: 0 }}>
-              <span className="display" style={{ fontSize: 15 }}>{it.title}</span>
-              <span className="tiny" style={{ color: KIND_COLOR[it.kind] }}>
-                {it.kind === 'biweekly' ? 'date night' : it.kind}{it.sub ? ` · ${it.sub}` : ''}{it.done ? ' · done 💚' : ''}
-              </span>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+        {selEntries.map((e, i) => {
+          if (e.type === 'special') return (
+            <div key={i} className="row" onClick={() => nav('special', { eventId: e.evt.id })}>
+              <div className="emo" style={{ '--emo-bg': KIND.special.soft }}>{e.evt.kind === 'birthday' ? '🎂' : e.evt.kind === 'valentines' ? '💘' : '💍'}</div>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontWeight: 800, fontSize: 14.5 }}>{specialLabel(e.evt, state.profile.partnerName, state.profile)}</div>
+                <div className="sub" style={{ fontSize: 12 }}>{KIND.special.emoji} special day</div>
+              </div>
+              <span style={{ color: 'var(--ink-faint)' }}>›</span>
             </div>
-            <span style={{ marginLeft: 'auto' }}>›</span>
-          </div>
-        </div>
-      ))}
+          );
+          if (e.type === 'planned') return (
+            <div key={i} className="row" onClick={() => nav('detail', { plannedId: e.planned.id })}>
+              <div className="emo" style={{ '--emo-bg': KIND.planned.soft }}>{e.planned.icon || '📌'}</div>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontWeight: 800, fontSize: 14.5 }}>{e.planned.title}</div>
+                <div className="sub" style={{ fontSize: 12 }}>📌 planned by you{e.planned.time ? ` · ${e.planned.time}` : ''}</div>
+              </div>
+              <span style={{ color: 'var(--ink-faint)' }}>›</span>
+            </div>
+          );
+          const done = isDone(state, e.item.id);
+          return (
+            <div key={i} className="row" style={{ opacity: done ? .55 : 1 }} onClick={() => nav('detail', { itemId: e.item.id })}>
+              <div className="emo" style={{ '--emo-bg': KIND[e.kind].soft }}>{e.idea.icon}</div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontWeight: 800, fontSize: 14.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textDecoration: done ? 'line-through' : 'none' }}>{e.idea.title}</div>
+                <div className="sub" style={{ fontSize: 12 }}>{KIND[e.kind].emoji} {KIND[e.kind].label}{done ? ' · done!! 🎉' : ''}</div>
+              </div>
+              <span style={{ color: 'var(--ink-faint)' }}>›</span>
+            </div>
+          );
+        })}
+      </div>
+
+      <Spacer h={14} />
+      {selEntries.length > 0 && (
+        <button className="btn ghost" onClick={() => nav('plan', { date: sel })}>+ plan something else this day</button>
+      )}
     </div>
   );
 }

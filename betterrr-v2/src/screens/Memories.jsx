@@ -1,98 +1,103 @@
-// The memory jar — every saved moment, newest first.
+// Memory lane: stat strip + month-grouped timeline of finished moments,
+// with a note editor per memory.
+import React, { useMemo, useState } from 'react';
+import { useApp, Header, Sheet, Momo, Spacer } from '../ui.jsx';
+import { KIND } from '../theme.js';
+import { computeStreakWeeks, computePoints } from '../lib/streaks.js';
+import { parseDate, fmtMonth } from '../lib/dates.js';
 
-import { useState } from 'react';
-import { Header, Tile, Sheet } from '../ui.jsx';
-import { parseDate, dateKey, fmtMonth } from '../lib/dates.js';
-import { fmtNice } from '../ui.jsx';
-import { computePoints, computeStreakWeeks } from '../lib/streaks.js';
+export default function Memories() {
+  const { state, set } = useApp();
+  const [editing, setEditing] = useState(null);
+  const [note, setNote] = useState('');
 
-export function Memories({ ctx }) {
-  const { state, set, go, p } = ctx;
-  const [adding, setAdding] = useState(false);
-  const [d, setD] = useState({ title: '', note: '', icon: '💞', date: dateKey(new Date()) });
+  const groups = useMemo(() => {
+    const sorted = [...state.memories].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    const out = [];
+    sorted.forEach(m => {
+      const d = parseDate(m.date);
+      const key = isNaN(d) ? '✨' : `${fmtMonth[d.getMonth()]} ${d.getFullYear()}`;
+      const g = out.find(x => x.key === key);
+      if (g) g.items.push(m); else out.push({ key, items: [m] });
+    });
+    return out;
+  }, [state.memories]);
 
-  const mems = [...(state.memories || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const weeks = computeStreakWeeks(state);
+  const pts = computePoints(state);
 
-  const save = () => {
-    if (!d.title.trim()) return;
-    set(s => ({
-      ...s,
-      memories: [{ id: `mem_${Date.now()}`, ...d, title: d.title.trim(), note: d.note.trim() }, ...s.memories],
-    }));
-    setD({ title: '', note: '', icon: '💞', date: dateKey(new Date()) });
-    setAdding(false);
+  const openEdit = m => { setEditing(m); setNote(m.note || ''); };
+  const saveNote = () => {
+    set(s => ({ memories: s.memories.map(m => m.id === editing.id ? { ...m, note } : m) }));
+    setEditing(null);
+  };
+  const forget = () => {
+    set(s => ({ memories: s.memories.filter(m => m.id !== editing.id) }));
+    setEditing(null);
   };
 
-  let lastMonth = '';
-
   return (
-    <div className="scr noTab rise">
-      <Header kicker="the two of you" title="Memory jar 🫙" onBack={go.back}
-        right={<button className="iconbtn" style={{ fontSize: 20 }} onClick={() => setAdding(true)}>＋</button>} />
+    <div className="scroll stagger">
+      <Header title="memory lane 📸" />
 
-      {mems.length > 0 && (
-        <div className="row" style={{ gap: 8 }}>
-          {[
-            [mems.length, mems.length === 1 ? 'moment' : 'moments'],
-            [computePoints(state), 'points'],
-            [computeStreakWeeks(state), 'week streak'],
-          ].map(([n, label]) => (
-            <div key={label} className="card center" style={{ flex: 1, padding: '12px 8px' }}>
-              <div className="display" style={{ fontSize: 20 }}>{n}</div>
-              <span className="tiny" style={{ textTransform: 'uppercase', letterSpacing: .6 }}>{label}</span>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {mems.length === 0 && (
-        <div className="card glow center" style={{ padding: 34 }}>
-          <div className="heroOrb" style={{ width: 70, height: 70, fontSize: 30, margin: '0 auto 12px' }}>🫙</div>
-          <h2 className="h2">Empty jar, full future</h2>
-          <p className="sub mt8" style={{ margin: 0 }}>
-            Finish a date and bottle the moment — they pile up faster than you'd think.
-          </p>
-        </div>
-      )}
-
-      {mems.map(m => {
-        const dt = parseDate(m.date);
-        const mk = isNaN(dt) ? '' : `${fmtMonth[dt.getMonth()]} ${dt.getFullYear()}`;
-        const head = mk !== lastMonth ? (lastMonth = mk) : null;
-        return (
-          <div key={m.id}>
-            {head && <div className="kicker mt16" style={{ marginBottom: 8 }}>{head}</div>}
-            <div className="card mt8">
-              <div className="row" style={{ alignItems: 'flex-start' }}>
-                <Tile size={42}>{m.icon || '💞'}</Tile>
-                <div className="col" style={{ gap: 3, minWidth: 0, flex: 1 }}>
-                  <div className="spread">
-                    <span className="display" style={{ fontSize: 15 }}>{m.title}</span>
-                    {!isNaN(dt) && <span className="tiny">{fmtNice(dt)}</span>}
-                  </div>
-                  {m.note && <span className="sub" style={{ fontSize: 13.5 }}>{m.note}</span>}
-                </div>
-              </div>
-            </div>
+      <div style={{ display: 'flex', gap: 10 }}>
+        {[
+          { n: state.memories.length, label: 'moments', emoji: '💞' },
+          { n: pts, label: 'points', emoji: '🌟' },
+          { n: weeks, label: 'wk streak', emoji: '🔥' },
+        ].map(s => (
+          <div key={s.label} className="mochi" style={{ flex: 1, textAlign: 'center', padding: '14px 8px' }}>
+            <div style={{ fontSize: 20 }}>{s.emoji}</div>
+            <div className="display" style={{ fontSize: 21 }}>{s.n}</div>
+            <div className="k" style={{ fontSize: 10 }}>{s.label}</div>
           </div>
-        );
-      })}
+        ))}
+      </div>
 
-      <Sheet open={adding} onClose={() => setAdding(false)}>
-        <h2 className="h2" style={{ marginBottom: 14 }}>Bottle a moment 🫙</h2>
-        <div className="row" style={{ gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
-          {['💞', '🌅', '🍜', '🎢', '🏖️', '🎁', '😂', '🌧️'].map(e => (
-            <button key={e} className={`chip${d.icon === e ? ' on' : ''}`}
-              onClick={() => setD(x => ({ ...x, icon: e }))}>{e}</button>
-          ))}
+      {groups.length === 0 && (
+        <>
+          <Spacer h={24} />
+          <div className="mochi" style={{ textAlign: 'center', padding: 28 }}>
+            <Momo size={96} />
+            <div className="display" style={{ fontSize: 19, marginTop: 8 }}>no memories yet</div>
+            <div className="sub" style={{ marginTop: 4 }}>every date and little gesture you finish lands here, forever 🫶</div>
+          </div>
+        </>
+      )}
+
+      {groups.map(g => (
+        <div key={g.key}>
+          <Spacer h={18} />
+          <div className="k" style={{ marginBottom: 9 }}>{g.key}</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            {g.items.map(m => (
+              <div key={m.id} className="row" onClick={() => openEdit(m)}>
+                <div className="emo" style={{ '--emo-bg': (KIND[m.kind] || KIND.small).soft }}>{m.icon}</div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontWeight: 800, fontSize: 14.5 }}>{m.title}</div>
+                  <div className="sub" style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {m.note ? `“${m.note}”` : 'tap to add a note ✏️'}
+                  </div>
+                </div>
+                <span style={{ fontSize: 11, color: 'var(--ink-faint)', fontWeight: 700 }}>{m.date?.slice(5).replace('-', '/')}</span>
+              </div>
+            ))}
+          </div>
         </div>
-        <input className="input" placeholder="What happened?"
-          value={d.title} onChange={e => setD(x => ({ ...x, title: e.target.value }))} />
-        <input type="date" className="input mt8" value={d.date}
-          onChange={e => setD(x => ({ ...x, date: e.target.value }))} />
-        <textarea className="area mt8" placeholder={`The details ${state.profile.partnerName || p.subj} would want remembered…`}
-          value={d.note} onChange={e => setD(x => ({ ...x, note: e.target.value }))} />
-        <button className="btn primary wide mt16" disabled={!d.title.trim()} onClick={save}>Save it 💖</button>
+      ))}
+
+      <Sheet open={!!editing} onClose={() => setEditing(null)}>
+        {editing && (
+          <>
+            <div style={{ textAlign: 'center', fontSize: 40 }}>{editing.icon}</div>
+            <div className="display" style={{ fontSize: 19, textAlign: 'center', margin: '4px 0 14px' }}>{editing.title}</div>
+            <textarea className="input" rows={3} placeholder="how did it go? little details you never want to forget…"
+              value={note} onChange={e => setNote(e.target.value)} />
+            <Spacer h={12} />
+            <button className="btn" onClick={saveNote}>save the memory 💾</button>
+            <button className="btn ghost" onClick={forget}>remove this memory 🗑️</button>
+          </>
+        )}
       </Sheet>
     </div>
   );

@@ -1,282 +1,212 @@
-// Detail for any scheduled item (big / biweekly / small) or a user-planned
-// date. Checklist, complete-with-confetti, swap, reschedule, where-to-go,
-// why-they'll-love-it, and a memory prompt.
-
-import { useState } from 'react';
-import { Header, Tile, CheckRow, Burst, useBurst, fmtNice } from '../ui.jsx';
-import { parseDate, dateKey } from '../lib/dates.js';
-import { POINTS } from '../lib/streaks.js';
-import { flattenProfile } from '../lib/scoring.js';
+// Detail for a schedule item (big/biweekly/small), a planned date, or a
+// browsed idea. Checklist, spot card, why-they'll-love-it, favorite,
+// complete/undo, reschedule, swap.
+import React, { useMemo, useState } from 'react';
+import { useApp, Header, Sheet, CheckRow, useBurst, niceDay, Spacer, Tag } from '../ui.jsx';
+import { KIND } from '../theme.js';
+import { findItem, isDone, completePatch, undoPatch, todayKey } from '../lib/items.js';
+import { ideaById } from '../lib/schedule.js';
+import { flattenProfile, matchCount } from '../lib/scoring.js';
 import { spotMapsUrl } from '../lib/spots.js';
+import { pronouns } from '../lib/pronouns.js';
 
-const KIND_LABEL = { big: 'the big one', biweekly: 'date night', small: 'small gesture', planned: 'your plan' };
-const KIND_PTS = { big: POINTS.big, biweekly: POINTS.biweekly, small: POINTS.small, planned: POINTS.small };
-
-export function Detail({ ctx, args }) {
-  const { state, set, go, idea, p } = ctx;
-  const { sid, pid, kind = 'small' } = args;
+export default function Detail({ args }) {
+  const { state, set, back, nav } = useApp();
   const [burst, fire] = useBurst();
-  const [note, setNote] = useState('');
-  const [noteSaved, setNoteSaved] = useState(false);
+  const [moveOpen, setMoveOpen] = useState(false);
+  const p = state.profile;
+  const pr = pronouns(p);
 
-  /* resolve the item */
-  let item = null, theIdea = null, planned = null;
-  if (pid) {
-    planned = (state.plannedDates || []).find(d => d.id === pid);
-  } else if (sid && state.schedule) {
-    const s = state.schedule;
-    item = (s.big?.id === sid && s.big)
-      || s.biweekly?.find(b => b.id === sid)
-      || s.small?.find(x => x.id === sid)
-      || null;
-    theIdea = item && idea(item.ideaId);
-  }
+  const planned = args.plannedId ? state.plannedDates.find(d => d.id === args.plannedId) : null;
+  const sched = args.itemId ? findItem(state, args.itemId) : null;
+  const browseIdea = args.ideaId ? ideaById(args.ideaId, state.customIdeas) : null;
 
-  const title = planned?.title || theIdea?.title || 'Gone already';
-  const icon = planned?.icon || theIdea?.icon || '🫧';
-  const date = planned?.date || item?.date;
-  const checklist = planned?.checklist || item?.checklist || [];
-  const completionId = planned?.id || item?.id;
-  const done = !!state.completions[completionId]?.done;
-  const days = date ? Math.round((parseDate(date) - parseDate(dateKey(new Date()))) / 86400000) : null;
-  const ckDone = checklist.filter(c => c.done).length;
+  const idea = sched?.idea || browseIdea;
+  const kind = sched?.kind || (planned ? 'planned' : args.kind || 'big');
+  const kindMeta = KIND[kind] || KIND.big;
 
-  const favored = !!theIdea && (state.favorites || []).includes(theIdea.id);
-  const spot = theIdea?.spot;
-  const mapsUrl = spot ? spotMapsUrl(spot, state.profile?.city) : null;
+  // ── checklist plumbing ──────────────────────────────────────
+  // big/biweekly items carry label checklists; done-flags live in
+  // state.bigChecklist / biweeklyChecklist keyed by item id.
+  const ckKey = sched?.kind === 'big' ? 'bigChecklist' : sched?.kind === 'biweekly' ? 'biweeklyChecklist' : null;
+  const labels = planned
+    ? (planned.checklist || []).map(c => (typeof c === 'string' ? c : c.label))
+    : (sched?.item.checklist || []).map(c => (typeof c === 'string' ? c : c.label));
+  const flags = planned
+    ? (planned.checklist || []).map(c => !!c.done)
+    : (ckKey && state[ckKey][sched.item.id]) || labels.map(() => false);
 
-  /* which of their loves this idea hits */
-  const overlap = (a, b) => a.toLowerCase().includes(b.toLowerCase()) || b.toLowerCase().includes(a.toLowerCase());
-  const { loves } = theIdea ? flattenProfile(state.profile) : { loves: [] };
-  const hits = theIdea
-    ? [...new Set(theIdea.tags.map(t => loves.find(l => overlap(t, l))).filter(Boolean))].slice(0, 3)
-    : [];
-
-  if (!planned && !item) {
-    return (
-      <div className="scr noTab rise">
-        <Header title="Hmm" onBack={go.back} />
-        <div className="card center" style={{ padding: 30 }}>
-          <span style={{ fontSize: 34 }}>🫧</span>
-          <p className="sub">This one floated away — probably from an old plan.</p>
-        </div>
-      </div>
-    );
-  }
-
-  const toggleCheck = (idx) => set(s => {
+  const toggleCheck = i => {
     if (planned) {
-      return {
-        ...s,
-        plannedDates: s.plannedDates.map(d => d.id === pid
-          ? { ...d, checklist: d.checklist.map((c, i) => i === idx ? { ...c, done: !c.done } : c) }
-          : d),
-      };
+      const checklist = labels.map((label, j) => ({ label, done: j === i ? !flags[j] : flags[j] }));
+      set(s => ({ plannedDates: s.plannedDates.map(d => d.id === planned.id ? { ...d, checklist } : d) }));
+    } else if (ckKey) {
+      const next = labels.map((_, j) => (j === i ? !flags[j] : !!flags[j]));
+      set(s => ({ [ckKey]: { ...s[ckKey], [sched.item.id]: next } }));
     }
-    const flip = (it) => it.id === sid
-      ? { ...it, checklist: it.checklist.map((c, i) => i === idx ? { ...c, done: !c.done } : c) }
-      : it;
-    const sch = { ...s.schedule };
-    if (sch.big?.id === sid) sch.big = flip(sch.big);
-    sch.biweekly = sch.biweekly?.map(flip);
-    sch.small = sch.small?.map(flip);
-    return { ...s, schedule: sch };
-  });
-
-  const toggleFav = () => set(s => ({
-    ...s,
-    favorites: s.favorites.includes(theIdea.id)
-      ? s.favorites.filter(x => x !== theIdea.id)
-      : [...s.favorites, theIdea.id],
-  }));
-
-  const moveDate = (nd) => {
-    if (!nd) return;
-    set(s => {
-      if (planned) {
-        return { ...s, plannedDates: s.plannedDates.map(d => d.id === pid ? { ...d, date: nd } : d) };
-      }
-      const bump = (it) => it.id === sid ? { ...it, date: nd } : it;
-      const sch = { ...s.schedule };
-      if (sch.big?.id === sid) sch.big = bump(sch.big);
-      sch.biweekly = sch.biweekly?.map(bump);
-      sch.small = sch.small?.map(bump);
-      return { ...s, schedule: sch };
-    });
   };
+
+  // ── derived bits ────────────────────────────────────────────
+  const completionId = planned ? `pl_${planned.id}` : sched?.item.id;
+  const done = completionId ? isDone(state, completionId) : false;
+  const date = planned?.date || sched?.item.date;
+  const fav = idea && state.favorites.includes(idea.id);
+
+  const lovedBecause = useMemo(() => {
+    if (!idea) return [];
+    const { loves } = flattenProfile(p);
+    return loves.filter(l => matchCount(idea.tags || [], [l]) > 0).slice(0, 6);
+  }, [idea, p]);
+
+  const spot = idea?.spot;
+  const mapsUrl = spot ? spotMapsUrl(spot, p.city) : null;
+
+  const title = planned?.title || idea?.title || '…';
+  const icon = planned?.icon || idea?.icon || '📌';
 
   const complete = () => {
-    fire();
-    set(s => ({
-      ...s,
-      completions: { ...s.completions, [completionId]: { done: true, at: Date.now() } },
-    }));
+    set(s => completePatch(s, { id: completionId, date, title, icon, kind }));
+    fire(['🎉', '💖', '✨', '🍡', '🌟']);
   };
+  const undo = () => set(s => undoPatch(s, completionId));
 
-  const undo = () => set(s => {
-    const c = { ...s.completions };
-    delete c[completionId];
-    return { ...s, completions: c };
-  });
+  const toggleFav = () => set(s => ({
+    favorites: fav ? s.favorites.filter(x => x !== idea.id) : [...s.favorites, idea.id],
+  }));
 
-  const saveMemory = () => {
-    if (!note.trim()) return;
-    set(s => ({
-      ...s,
-      memories: [
-        { id: `mem_${Date.now()}`, date: date || dateKey(new Date()), title, note: note.trim(), icon },
-        ...s.memories,
-      ],
-    }));
-    setNoteSaved(true);
+  const reschedule = (newDate) => {
+    if (planned) {
+      set(s => ({ plannedDates: s.plannedDates.map(d => d.id === planned.id ? { ...d, date: newDate } : d) }));
+    } else if (sched) {
+      set(s => {
+        const sc = structuredClone(s.schedule);
+        if (sched.kind === 'big' && sc.big?.id === sched.item.id) sc.big.date = newDate;
+        if (sched.kind === 'biweekly') sc.biweekly = sc.biweekly.map(it => it.id === sched.item.id ? { ...it, date: newDate } : it);
+        if (sched.kind === 'small') sc.small = sc.small.map(it => it.id === sched.item.id ? { ...it, date: newDate } : it);
+        return { schedule: sc };
+      });
+    }
+    setMoveOpen(false);
   };
 
   const removePlanned = () => {
-    set(s => ({ ...s, plannedDates: s.plannedDates.filter(d => d.id !== pid) }));
-    go.back();
+    set(s => ({ plannedDates: s.plannedDates.filter(d => d.id !== planned.id) }));
+    back();
   };
 
-  return (
-    <div className="scr noTab rise">
-      <Header
-        kicker={KIND_LABEL[kind]}
-        title={date ? fmtNice(parseDate(date)) : 'Sometime soon'}
-        onBack={go.back}
-        right={days != null && days >= 0 && !done && (
-          <span className="chip static">{days === 0 ? 'today 🎉' : `in ${days}d`}</span>
-        )}
-      />
+  if (!idea && !planned) return (
+    <div className="scroll"><Header title="hmm" onBack={back} /><div className="sub">that one wandered off 🫧</div></div>
+  );
 
-      {/* hero */}
-      <div className={`card lift${done ? '' : ' glow'}`} style={{ padding: 20, position: 'relative' }}>
-        <Burst seed={burst} />
-        <div className="row" style={{ alignItems: 'flex-start' }}>
-          <Tile jelly={!done} size={62}>{icon}</Tile>
-          <div className="col" style={{ gap: 4, minWidth: 0 }}>
-            <h2 className="h2" style={{ fontSize: 21 }}>{title}</h2>
-            {(theIdea?.blurb || planned?.notes) && (
-              <span className="sub">{theIdea?.blurb || planned?.notes}</span>
-            )}
-            <div className="row mt4" style={{ gap: 6, flexWrap: 'wrap' }}>
-              {theIdea?.duration && <span className="chip static" style={{ fontSize: 11.5, padding: '4px 10px' }}>⏱ {theIdea.duration}</span>}
-              {theIdea?.cost && <span className="chip static" style={{ fontSize: 11.5, padding: '4px 10px' }}>💸 {theIdea.cost}</span>}
-              {planned?.time && <span className="chip static" style={{ fontSize: 11.5, padding: '4px 10px' }}>🕖 {planned.time}</span>}
-              {planned?.place && (
-                <a className="chip" href={spotMapsUrl({ name: planned.place }, state.profile?.city)}
-                  target="_blank" rel="noopener noreferrer"
-                  style={{ fontSize: 11.5, padding: '4px 10px', textDecoration: 'none' }}>📍 {planned.place} ↗</a>
-              )}
-              {theIdea && (
-                <button className={`chip${favored ? ' on' : ''}`} style={{ fontSize: 11.5, padding: '4px 10px' }}
-                  title={favored ? 'Unfavorite — stop boosting this idea' : 'Favorite — boosts this idea in future plans'}
-                  onClick={toggleFav}>{favored ? '💖 favorite' : '🤍 favorite'}</button>
-              )}
-            </div>
-          </div>
+  return (
+    <div className="scroll stagger">
+      {burst}
+      <Header title="" onBack={back} right={idea && (
+        <button className="backPuff" style={{ fontSize: 20 }} onClick={toggleFav}>{fav ? '💖' : '🤍'}</button>
+      )} />
+
+      {/* hero card */}
+      <div className="mochi tint" style={{ '--tint': kindMeta.soft, textAlign: 'center', padding: 24 }}>
+        <div style={{ fontSize: 52 }} className="wiggle">{icon}</div>
+        <div className="display" style={{ fontSize: 23, lineHeight: 1.2, margin: '8px 0 6px' }}>{title}</div>
+        {(planned?.notes || idea?.blurb) && <div className="sub">{planned ? (planned.notes || '') : idea.blurb}</div>}
+        <Spacer h={12} />
+        <div style={{ display: 'flex', gap: 7, justifyContent: 'center', flexWrap: 'wrap' }}>
+          <Tag bg={kindMeta.soft} ink={kindMeta.hue}>{kindMeta.emoji} {kindMeta.label}</Tag>
+          {date && <Tag bg="var(--acc-soft)" ink="var(--acc-a)">🗓️ {niceDay(date)}</Tag>}
+          {idea?.duration && <Tag bg="#DEF0FF" ink="#1D7FC9">⏱ {idea.duration}</Tag>}
+          {idea?.cost && <Tag bg="#DDF6E8" ink="#16915F">💸 {idea.cost}</Tag>}
         </div>
+        {done && (
+          <div className="display" style={{ marginTop: 14, color: 'var(--mint)', fontSize: 16 }}>done!! you absolute legend 🎉</div>
+        )}
       </div>
 
-      {/* where to go */}
-      {spot && (
-        <div className="card mt12">
-          <div className="row" style={{ alignItems: 'flex-start' }}>
-            <Tile size={42}>📍</Tile>
-            <div className="col" style={{ gap: 3, minWidth: 0, flex: 1 }}>
-              <span className="kicker accent">where to go</span>
-              <span className="display" style={{ fontSize: 15 }}>{spot.name}</span>
-              {spot.neighborhood && <span className="tiny">{spot.neighborhood}</span>}
-              {spot.why && <span className="sub" style={{ fontSize: 13.5 }}>{spot.why}</span>}
-              {(spot.url || mapsUrl) && (
-                <div className="row mt4" style={{ gap: 6, flexWrap: 'wrap' }}>
-                  {spot.url && (
-                    <a className="chip" href={spot.url} target="_blank" rel="noopener noreferrer"
-                      style={{ fontSize: 11.5, padding: '4px 10px', textDecoration: 'none' }}>open site ↗</a>
-                  )}
-                  {mapsUrl && (
-                    <a className="chip" href={mapsUrl} target="_blank" rel="noopener noreferrer"
-                      style={{ fontSize: 11.5, padding: '4px 10px', textDecoration: 'none' }}>open in maps ↗</a>
-                  )}
-                </div>
-              )}
-            </div>
+      {/* planned-date facts */}
+      {planned && (planned.place || planned.time) && (
+        <>
+          <Spacer h={14} />
+          <div className="mochi" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', padding: 15 }}>
+            {planned.time && <Tag bg="#EEE3FF" ink="#7C4DD9">🕐 {planned.time}</Tag>}
+            {planned.place && (
+              <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([planned.place, p.city].filter(Boolean).join(', '))}`}
+                target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
+                <Tag bg="#DEF0FF" ink="#1D7FC9">📍 {planned.place} ↗</Tag>
+              </a>
+            )}
           </div>
-        </div>
+        </>
+      )}
+
+      {/* spot card (AI custom ideas carry one) */}
+      {spot && (
+        <>
+          <Spacer h={14} />
+          <div className="mochi" style={{ padding: 16 }}>
+            <div className="k" style={{ marginBottom: 6 }}>where to go</div>
+            <div className="display" style={{ fontSize: 16 }}>📍 {spot.name}</div>
+            {spot.neighborhood && <div className="sub">{spot.neighborhood}</div>}
+            {spot.note && <div className="sub" style={{ marginTop: 4 }}>{spot.note}</div>}
+            {mapsUrl && (
+              <a href={mapsUrl} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
+                <button className="btn mini soft" style={{ marginTop: 10 }}>open in Maps ↗</button>
+              </a>
+            )}
+          </div>
+        </>
       )}
 
       {/* why they'll love it */}
-      {hits.length > 0 && (
-        <div className="card mt12">
-          <span className="kicker accent">why {state.profile.partnerName || p.subj}&apos;ll love it</span>
-          {hits.map((h, i) => (
-            <div key={i} className="row mt8" style={{ gap: 10 }}>
-              <span style={{ color: 'var(--acc-a)' }}>💘</span>
-              <span style={{ flex: 1, fontSize: 14 }}>On {p.poss} loves list: <b>{h}</b></span>
+      {lovedBecause.length > 0 && (
+        <>
+          <Spacer h={14} />
+          <div className="mochi" style={{ padding: 16 }}>
+            <div className="k" style={{ marginBottom: 8 }}>why {p.partnerName || pr.subj}'ll love it</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
+              {lovedBecause.map(l => <span key={l} className="chip love" style={{ pointerEvents: 'none' }}>💖 {l}</span>)}
             </div>
-          ))}
-        </div>
+          </div>
+        </>
       )}
 
       {/* checklist */}
-      {checklist.length > 0 && (
-        <div className="card mt12">
-          <div className="spread" style={{ marginBottom: 6 }}>
-            <span className="kicker accent">prep checklist</span>
-            <span className="tiny">{ckDone}/{checklist.length}</span>
+      {labels.length > 0 && (
+        <>
+          <Spacer h={14} />
+          <div className="mochi" style={{ padding: '10px 16px' }}>
+            <div className="k" style={{ margin: '8px 0 2px' }}>
+              pull it off ({flags.filter(Boolean).length}/{labels.length})
+            </div>
+            {labels.map((label, i) => (
+              <CheckRow key={i} label={label} done={!!flags[i]} onToggle={() => toggleCheck(i)} />
+            ))}
           </div>
-          <div className="bar" style={{ marginBottom: 6 }}>
-            <i style={{ width: `${checklist.length ? (ckDone / checklist.length) * 100 : 0}%` }} />
-          </div>
-          {checklist.map((c, i) => (
-            <CheckRow key={i} label={c.label} done={c.done} onToggle={() => toggleCheck(i)} />
-          ))}
-        </div>
+        </>
       )}
 
-      {/* reschedule */}
-      {!done && date && (
-        <div className="card mt12">
-          <div className="row" style={{ gap: 10 }}>
-            <span className="kicker accent" style={{ flex: 1 }}>life happens — move it</span>
-            <input type="date" className="input" style={{ width: 'auto', flex: 'none', padding: '8px 12px', fontSize: 13 }}
-              value={date} onChange={e => moveDate(e.target.value)} />
-          </div>
-        </div>
-      )}
+      <Spacer h={18} />
 
       {/* actions */}
-      {!done ? (
-        <div className="col mt16" style={{ gap: 10 }}>
-          <button className="btn primary wide" onClick={complete}>
-            We did it 💖 <span style={{ opacity: .65, fontWeight: 600 }}>+{KIND_PTS[kind]} pts</span>
-          </button>
-          <div className="row" style={{ gap: 10 }}>
-            {item && (
-              <button className="btn soft wide" onClick={() => go('swap', { sid, kind })}>Swap idea 🔄</button>
-            )}
-            {planned && (
-              <button className="btn ghost wide" onClick={removePlanned}>Delete plan</button>
-            )}
-          </div>
-        </div>
-      ) : (
-        <div className="card glow mt16 center" style={{ padding: 18 }}>
-          <span style={{ fontSize: 26 }}>💚</span>
-          <div className="display" style={{ fontSize: 16 }}>Completed · +{KIND_PTS[kind]} pts</div>
-          {!noteSaved ? (
-            <>
-              <p className="sub mt8" style={{ margin: 0 }}>Bottle the moment for the memory jar?</p>
-              <textarea className="area mt8" placeholder="What made it good…"
-                value={note} onChange={e => setNote(e.target.value)} />
-              <button className="btn soft wide mt8" disabled={!note.trim()} onClick={saveMemory}>
-                Save memory 🫙
-              </button>
-            </>
-          ) : (
-            <p className="sub mt8" style={{ margin: 0 }}>Tucked into the jar 🫙✨</p>
-          )}
-          <button className="btn ghost wide mt8" onClick={undo}>↺ Undo — didn&apos;t happen yet</button>
+      {(sched || planned) && (
+        done ? (
+          <button className="btn soft" onClick={undo}>undo — didn't happen yet ↩️</button>
+        ) : (
+          <button className="btn" onClick={complete}>we did this!! 💖</button>
+        )
+      )}
+      {(sched || planned) && !done && (
+        <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
+          <button className="btn mini soft" style={{ flex: 1 }} onClick={() => setMoveOpen(true)}>move day 🗓️</button>
+          {sched && <button className="btn mini soft" style={{ flex: 1 }} onClick={() => nav('swap', { itemId: sched.item.id })}>swap idea 🔄</button>}
+          {planned && <button className="btn mini soft" style={{ flex: 1 }} onClick={removePlanned}>delete 🗑️</button>}
         </div>
       )}
+
+      <Sheet open={moveOpen} onClose={() => setMoveOpen(false)}>
+        <div className="display" style={{ fontSize: 19, textAlign: 'center', marginBottom: 12 }}>move to…</div>
+        <input className="input" type="date" min={todayKey()} defaultValue={date} onChange={e => e.target.value && reschedule(e.target.value)} />
+        <button className="btn ghost" onClick={() => setMoveOpen(false)}>cancel</button>
+      </Sheet>
     </div>
   );
 }

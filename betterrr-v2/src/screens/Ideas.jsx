@@ -1,147 +1,171 @@
-// Browse the idea library: ranked to the profile, searchable, favoritable.
-
-import { useMemo, useState } from 'react';
-import { Tile, Seg, Sheet } from '../ui.jsx';
+// Browse the full idea library, ranked to the profile. Favorite, hide,
+// schedule into the plan, or add your own.
+import React, { useMemo, useState } from 'react';
+import { useApp, Header, Seg, Sheet, niceDay, Tag, Spacer, useBurst } from '../ui.jsx';
+import { KIND } from '../theme.js';
 import { ideasFor } from '../data/ideas.js';
 import { rankIdeas } from '../lib/scoring.js';
+import { defaultChecklist } from '../lib/schedule.js';
+import { isDone, todayKey } from '../lib/items.js';
 
 const SCOPES = [
-  { value: 'big', label: '🌹 Big' },
-  { value: 'biweekly', label: '🌙 Nights' },
-  { value: 'small', label: '💝 Small' },
+  { id: 'big', label: 'big dates', emoji: '🌟' },
+  { id: 'biweekly', label: 'date nights', emoji: '💜' },
+  { id: 'small', label: 'lil things', emoji: '🍬' },
 ];
 
-export function Ideas({ ctx }) {
-  const { state, set, p } = ctx;
+export default function Ideas() {
+  const { state, set, nav } = useApp();
   const [scope, setScope] = useState('big');
   const [q, setQ] = useState('');
-  const [showHidden, setShowHidden] = useState(false);
-  const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState({ title: '', blurb: '', cost: '', icon: '💡' });
+  const [addOpen, setAddOpen] = useState(false);
+  const [picked, setPicked] = useState(null); // idea in action-sheet
+  const [burst, fire] = useBurst();
+  const [form, setForm] = useState({ title: '', icon: '💡', tags: '', cost: '' });
 
-  const pool = useMemo(() => {
+  const ranked = useMemo(() => {
     const base = ideasFor(state.profile.partnerKind);
-    return {
-      big:      [...base.big,      ...(state.customIdeas?.big || [])],
-      biweekly: [...base.biweekly, ...(state.customIdeas?.biweekly || [])],
-      small:    [...base.small,    ...(state.customIdeas?.small || [])],
-    };
-  }, [state.profile.partnerKind, state.customIdeas]);
-
-  const totalCount = pool.big.length + pool.biweekly.length + pool.small.length;
-
-  const ranked = useMemo(
-    () => rankIdeas(pool[scope], state.profile, showHidden ? [] : state.blacklist, { favorites: state.favorites }),
-    [pool, scope, state.profile, state.blacklist, state.favorites, showHidden],
-  );
+    const all = [...base[scope], ...(state.customIdeas?.[scope] || [])];
+    return rankIdeas(all, state.profile, state.blacklist, { favorites: state.favorites });
+  }, [scope, state.profile, state.blacklist, state.favorites, state.customIdeas]);
 
   const list = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    let l = ranked;
-    if (needle) {
-      l = l.filter(i =>
-        i.title.toLowerCase().includes(needle)
-        || (i.blurb || '').toLowerCase().includes(needle)
-        || (i.tags || []).some(t => t.toLowerCase().includes(needle)));
-    }
-    return l.slice(0, 60);
+    const xs = needle
+      ? ranked.filter(i => (i.title + ' ' + (i.tags || []).join(' ')).toLowerCase().includes(needle))
+      : ranked;
+    return xs.slice(0, 60);
   }, [ranked, q]);
 
-  const toggleFav = (id) => set(s => ({
-    ...s,
-    favorites: s.favorites.includes(id) ? s.favorites.filter(x => x !== id) : [...s.favorites, id],
+  const fav = id => state.favorites.includes(id);
+  const toggleFav = id => set(s => ({
+    favorites: fav(id) ? s.favorites.filter(x => x !== id) : [...s.favorites, id],
   }));
 
-  const toggleHide = (id) => set(s => ({
-    ...s,
-    blacklist: s.blacklist.includes(id) ? s.blacklist.filter(x => x !== id) : [...s.blacklist, id],
-  }));
+  // Replace the next upcoming not-done slot of this scope with the idea.
+  const nextSlot = useMemo(() => {
+    const tk = todayKey();
+    const sc = state.schedule;
+    if (!sc) return null;
+    if (scope === 'big') return sc.big && sc.big.date >= tk && !isDone(state, sc.big.id) ? sc.big : null;
+    const arr = scope === 'biweekly' ? sc.biweekly : sc.small;
+    return (arr || []).filter(it => it.date >= tk && !isDone(state, it.id)).sort((a, b) => a.date.localeCompare(b.date))[0] || null;
+  }, [state.schedule, state.completions, scope]);
+
+  const useIdea = idea => {
+    if (!nextSlot) return;
+    set(s => {
+      const sc = structuredClone(s.schedule);
+      const apply = it => ({ ...it, ideaId: idea.id, checklist: scope === 'small' ? undefined : defaultChecklist(idea, s.profile) });
+      if (scope === 'big') sc.big = apply(sc.big);
+      else {
+        const key = scope === 'biweekly' ? 'biweekly' : 'small';
+        sc[key] = sc[key].map(it => it.id === nextSlot.id ? apply(it) : it);
+      }
+      return { schedule: sc };
+    });
+    setPicked(null);
+    fire(['✨', '📅', '💖']);
+  };
+
+  const hideIdea = idea => {
+    set(s => ({ blacklist: [...new Set([...s.blacklist, idea.id])] }));
+    setPicked(null);
+  };
 
   const addCustom = () => {
-    if (!draft.title.trim()) return;
-    const ni = {
+    if (!form.title.trim()) return;
+    const idea = {
       id: `cu_${Date.now()}`,
-      title: draft.title.trim(),
-      blurb: draft.blurb.trim(),
-      cost: draft.cost.trim() || 'Varies',
-      icon: draft.icon,
-      tags: [],
+      title: form.title.trim(),
+      icon: form.icon || '💡',
+      blurb: '',
+      cost: form.cost || undefined,
+      tags: form.tags.split(',').map(t => t.trim()).filter(Boolean),
+      audience: 'neutral',
     };
-    set(s => ({
-      ...s,
-      customIdeas: { ...s.customIdeas, [scope]: [...(s.customIdeas[scope] || []), ni] },
-    }));
-    setDraft({ title: '', blurb: '', cost: '', icon: '💡' });
-    setAdding(false);
+    set(s => ({ customIdeas: { ...s.customIdeas, [scope]: [...(s.customIdeas[scope] || []), idea] } }));
+    setForm({ title: '', icon: '💡', tags: '', cost: '' });
+    setAddOpen(false);
+    fire(['💡', '✨']);
   };
 
   return (
-    <div className="scr rise">
-      <div className="spread">
-        <div className="col">
-          <span className="kicker accent">{totalCount.toLocaleString()} ideas, tuned to {p.obj}</span>
-          <h1 className="h1">Idea library</h1>
-        </div>
-        <button className="iconbtn" style={{ fontSize: 20 }} onClick={() => setAdding(true)}>＋</button>
-      </div>
+    <div className="scroll stagger">
+      {burst}
+      <Header title="idea jar 💡" right={
+        <button className="backPuff" style={{ fontSize: 22 }} onClick={() => setAddOpen(true)}>+</button>
+      } />
 
-      <div className="mt16"><Seg options={SCOPES} value={scope} onChange={setScope} /></div>
+      <Seg options={SCOPES} value={scope} onChange={setScope} />
+      <Spacer h={12} />
+      <input className="input" placeholder="search the jar…" value={q} onChange={e => setQ(e.target.value)} />
+      <Spacer h={14} />
 
-      <input className="input mt12" placeholder="Search vibes, places, food…"
-        value={q} onChange={e => setQ(e.target.value)} />
-
-      <div className="col mt12" style={{ gap: 8 }}>
-        {list.map(i => {
-          const fav = state.favorites.includes(i.id);
-          const hidden = state.blacklist.includes(i.id);
-          const match = i._score >= 6 ? 'perfect match 💘' : i._score >= 3 ? 'great match' : i._score >= 1 ? 'good match' : null;
-          return (
-            <div key={i.id} className={`card${fav ? ' glow' : ''}`} style={{ opacity: hidden ? .45 : 1 }}>
-              <div className="row" style={{ alignItems: 'flex-start' }}>
-                <Tile size={46} jelly={fav}>{i.icon || '✨'}</Tile>
-                <div className="col" style={{ gap: 3, minWidth: 0, flex: 1 }}>
-                  <span className="display" style={{ fontSize: 15.5 }}>{i.title}</span>
-                  {i.blurb && <span className="sub" style={{ fontSize: 12.5 }}>{i.blurb}</span>}
-                  <span className="tiny">
-                    {[i.duration, i.cost].filter(Boolean).join(' · ')}
-                    {match && <span style={{ color: 'var(--acc-a)' }}> · {match}</span>}
-                  </span>
-                </div>
-                <div className="col" style={{ gap: 6 }}>
-                  <button className="iconbtn" style={{ width: 32, height: 32, fontSize: 14 }}
-                    onClick={() => toggleFav(i.id)}>{fav ? '💖' : '🤍'}</button>
-                  <button className="iconbtn" style={{ width: 32, height: 32, fontSize: 12, opacity: .8 }}
-                    onClick={() => toggleHide(i.id)}>{hidden ? '↩️' : '✕'}</button>
-                </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+        {list.map(idea => (
+          <div key={idea.id} className="row" onClick={() => setPicked(idea)}>
+            <div className="emo" style={{ '--emo-bg': KIND[scope].soft }}>{idea.icon}</div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontWeight: 800, fontSize: 14.5 }}>{idea.title}</div>
+              <div className="sub" style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {idea.blurb || (idea.tags || []).slice(0, 3).join(' · ')}
               </div>
             </div>
-          );
-        })}
+            {idea._score >= 3 && <Tag bg="var(--acc-soft)" ink="var(--acc-a)">✨</Tag>}
+            <button
+              className="backPuff" style={{ width: 38, height: 38, fontSize: 16, flex: 'none' }}
+              onClick={e => { e.stopPropagation(); toggleFav(idea.id); }}
+            >{fav(idea.id) ? '💖' : '🤍'}</button>
+          </div>
+        ))}
       </div>
 
-      {state.blacklist.length > 0 && (
-        <button className="btn ghost wide mt16" onClick={() => setShowHidden(v => !v)}>
-          {showHidden ? 'Tuck hidden ideas away' : `Show ${state.blacklist.length} hidden`}
-        </button>
-      )}
+      {/* idea action sheet */}
+      <Sheet open={!!picked} onClose={() => setPicked(null)}>
+        {picked && (
+          <div style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: 44 }}>{picked.icon}</div>
+            <div className="display" style={{ fontSize: 20, margin: '6px 0 4px' }}>{picked.title}</div>
+            {picked.blurb && <div className="sub" style={{ marginBottom: 8 }}>{picked.blurb}</div>}
+            <div style={{ display: 'flex', gap: 7, justifyContent: 'center', flexWrap: 'wrap', marginBottom: 16 }}>
+              {picked.duration && <Tag bg="#DEF0FF" ink="#1D7FC9">⏱ {picked.duration}</Tag>}
+              {picked.cost && <Tag bg="#DDF6E8" ink="#16915F">💸 {picked.cost}</Tag>}
+              {picked._score >= 3 && <Tag bg="var(--acc-soft)" ink="var(--acc-a)">strong match ✨</Tag>}
+            </div>
+            {nextSlot && (
+              <button className="btn" onClick={() => useIdea(picked)}>
+                slot it in — {niceDay(nextSlot.date)} 📅
+              </button>
+            )}
+            <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
+              <button className="btn mini soft" style={{ flex: 1 }} onClick={() => { toggleFav(picked.id); }}>
+                {fav(picked.id) ? 'unfavorite 💔' : 'favorite 💖'}
+              </button>
+              <button className="btn mini soft" style={{ flex: 1 }} onClick={() => hideIdea(picked)}>never show 🙅</button>
+            </div>
+          </div>
+        )}
+      </Sheet>
 
-      <Sheet open={adding} onClose={() => setAdding(false)}>
-        <h2 className="h2" style={{ marginBottom: 14 }}>Your own idea ✍️</h2>
-        <div className="row" style={{ gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
-          {['💡', '🌹', '🍜', '🎬', '🏔️', '🎨', '🧺', '🎢', '🍰'].map(e => (
-            <button key={e} className={`chip${draft.icon === e ? ' on' : ''}`}
-              onClick={() => setDraft(d => ({ ...d, icon: e }))}>{e}</button>
-          ))}
+      {/* add-your-own sheet */}
+      <Sheet open={addOpen} onClose={() => setAddOpen(false)}>
+        <div className="display" style={{ fontSize: 20, textAlign: 'center', marginBottom: 14 }}>your own idea 💡</div>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <input className="input" style={{ width: 70, textAlign: 'center', fontSize: 22 }} value={form.icon}
+            onChange={e => setForm(f => ({ ...f, icon: e.target.value }))} />
+          <input className="input" placeholder="what's the move?" value={form.title}
+            onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />
         </div>
-        <input className="input" placeholder="Title — e.g. That taco truck crawl"
-          value={draft.title} onChange={e => setDraft(d => ({ ...d, title: e.target.value }))} />
-        <textarea className="area mt8" placeholder="What makes it great? (optional)"
-          value={draft.blurb} onChange={e => setDraft(d => ({ ...d, blurb: e.target.value }))} />
-        <input className="input mt8" placeholder="Cost — e.g. $40 (optional)"
-          value={draft.cost} onChange={e => setDraft(d => ({ ...d, cost: e.target.value }))} />
-        <button className="btn primary wide mt16" disabled={!draft.title.trim()} onClick={addCustom}>
-          Add to {SCOPES.find(s => s.value === scope)?.label}
-        </button>
+        <Spacer h={10} />
+        <input className="input" placeholder="tags (comma separated — matches their loves)" value={form.tags}
+          onChange={e => setForm(f => ({ ...f, tags: e.target.value }))} />
+        <Spacer h={10} />
+        <input className="input" placeholder="rough cost ($40, $100-150…)" value={form.cost}
+          onChange={e => setForm(f => ({ ...f, cost: e.target.value }))} />
+        <Spacer h={14} />
+        <div className="sub" style={{ textAlign: 'center', marginBottom: 10 }}>lands in “{SCOPES.find(s => s.id === scope).label}”</div>
+        <button className="btn" onClick={addCustom}>into the jar 🫙</button>
       </Sheet>
     </div>
   );

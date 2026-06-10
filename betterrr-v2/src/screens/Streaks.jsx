@@ -1,90 +1,91 @@
-// Streak, points, and the level ladder.
-
-import { Ring } from '../ui.jsx';
+// Streaks & points: level ring, weekly streak, breakdown, level ladder.
+import React from 'react';
+import { useApp, Header, Ring, Spacer } from '../ui.jsx';
 import { computeStreakWeeks, computePoints, getLevel, LEVELS, POINTS } from '../lib/streaks.js';
 
-export function Streaks({ ctx }) {
-  const { state, p } = ctx;
+export default function Streaks() {
+  const { state, back } = useApp();
+  const weeks = computeStreakWeeks(state);
   const pts = computePoints(state);
-  const streak = computeStreakWeeks(state);
   const { lvl, next, idx, pct } = getLevel(pts);
-  const name = state.profile.partnerName || p.objCap;
 
-  const doneCounts = Object.entries(state.completions || {}).filter(([, c]) => c.done);
-  const counts = {
-    big: doneCounts.filter(([id]) => id.startsWith('big_')).length,
-    bw: doneCounts.filter(([id]) => id.startsWith('bw_')).length,
-    sm: doneCounts.filter(([id]) => id.startsWith('sm_')).length,
-    sp: doneCounts.filter(([id]) => id.startsWith('sp_')).length,
-  };
+  const counts = { big: 0, biweekly: 0, small: 0, special: 0 };
+  Object.entries(state.completions).forEach(([id, c]) => {
+    if (!c.done) return;
+    if (id.startsWith('big_')) counts.big++;
+    else if (id.startsWith('bw_')) counts.biweekly++;
+    else if (id.startsWith('sm_')) counts.small++;
+    else if (id.startsWith('sp_')) counts.special++;
+  });
+
+  const rows = [
+    { emoji: '🌟', label: 'big dates', n: counts.big, each: POINTS.big },
+    { emoji: '💜', label: 'date nights', n: counts.biweekly, each: POINTS.biweekly },
+    { emoji: '🍬', label: 'sweet little things', n: counts.small, each: POINTS.small },
+    { emoji: '🎂', label: 'special days', n: counts.special, each: POINTS.special },
+  ];
 
   return (
-    <div className="scr rise">
-      <div className="col">
-        <span className="kicker accent">your devotion, quantified</span>
-        <h1 className="h1">Streak &amp; level</h1>
-      </div>
+    <div className="scroll stagger">
+      <Header title="your glow-up 📈" onBack={back} />
 
-      <div className="card glow lift mt16 center" style={{ padding: 24 }}>
-        <div style={{ display: 'flex', justifyContent: 'center' }}>
-          <Ring pct={pct} size={150} stroke={12}>
-            <span style={{ fontSize: 30 }}>{lvl.emoji}</span>
-            <span className="display" style={{ fontSize: 17 }}>{lvl.name}</span>
-            <span className="tiny">{pts.toLocaleString()} pts</span>
-          </Ring>
-        </div>
-        {lvl !== next ? (
-          <p className="sub mt12" style={{ margin: 0 }}>
-            <b style={{ color: 'var(--ink)' }}>{(next.pts - pts).toLocaleString()} pts</b> to {next.emoji} {next.name}
-          </p>
-        ) : (
-          <p className="sub mt12" style={{ margin: 0 }}>Top of the mountain. {name} won the lottery. 👑</p>
-        )}
-      </div>
-
-      <div className="row mt12" style={{ gap: 10 }}>
-        <div className="card center" style={{ flex: 1, padding: 14 }}>
-          <span style={{ fontSize: 24 }}>🔥</span>
-          <div className="display" style={{ fontSize: 22 }}>{streak}</div>
-          <span className="tiny">week streak</span>
-        </div>
-        <div className="card center" style={{ flex: 1, padding: 14 }}>
-          <span style={{ fontSize: 24 }}>💝</span>
-          <div className="display" style={{ fontSize: 22 }}>{counts.sm}</div>
-          <span className="tiny">gestures done</span>
-        </div>
-        <div className="card center" style={{ flex: 1, padding: 14 }}>
-          <span style={{ fontSize: 24 }}>🌹</span>
-          <div className="display" style={{ fontSize: 22 }}>{counts.big + counts.bw + counts.sp}</div>
-          <span className="tiny">dates done</span>
+      <div className="mochi" style={{ display: 'flex', alignItems: 'center', gap: 18, padding: 20 }}>
+        <Ring size={108} stroke={13} pct={pct}>
+          <span style={{ fontSize: 30 }}>{lvl.emoji}</span>
+        </Ring>
+        <div>
+          <div className="k">level {idx + 1}</div>
+          <div className="display" style={{ fontSize: 24 }}>{lvl.name}</div>
+          <div className="sub" style={{ fontSize: 13 }}>
+            {pts} pts{next.pts > lvl.pts ? ` · ${next.pts - pts} to ${next.name} ${next.emoji}` : ' · max level!! 👑'}
+          </div>
         </div>
       </div>
 
-      <div className="spread mt20" style={{ marginBottom: 10 }}>
-        <span className="kicker">the ladder</span>
+      <Spacer h={14} />
+      <div className="heroBlob" style={{ padding: '22px 24px', textAlign: 'center' }}>
+        <div style={{ fontSize: 34 }}>🔥</div>
+        <div className="display" style={{ fontSize: 26, textShadow: '0 2px 8px rgba(110,20,80,.25)' }}>
+          {weeks} week{weeks === 1 ? '' : 's'}
+        </div>
+        <div style={{ fontWeight: 700, fontSize: 13.5, opacity: .95 }}>
+          {weeks === 0 ? 'do one sweet little thing to spark the streak' : 'of showing up with sweet little things'}
+        </div>
       </div>
-      <div className="ladder">
-        {LEVELS.map((l, i) => (
-          <div key={l.name} className={`rung${i === idx ? ' now' : ''}${i > idx ? ' locked' : ''}`}>
-            <span style={{ fontSize: 22 }}>{l.emoji}</span>
-            <div className="col" style={{ flex: 1 }}>
-              <span className="display" style={{ fontSize: 15 }}>{l.name}</span>
-              <span className="tiny">{l.pts.toLocaleString()}+ pts</span>
+
+      <Spacer h={16} />
+      <div className="k" style={{ marginBottom: 9 }}>where the points came from</div>
+      <div className="mochi" style={{ padding: '6px 16px' }}>
+        {rows.map(r => (
+          <div key={r.label} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: '1.5px dashed rgba(170,130,210,.18)' }}>
+            <span style={{ fontSize: 22 }}>{r.emoji}</span>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontWeight: 800, fontSize: 14.5 }}>{r.label}</div>
+              <div className="sub" style={{ fontSize: 12 }}>{r.n} done · {r.each} pts each</div>
             </div>
-            {i < idx && <span>💚</span>}
-            {i === idx && <span className="chip static" style={{ fontSize: 11, padding: '4px 10px' }}>you</span>}
+            <div className="display" style={{ fontSize: 17, color: 'var(--acc-a)' }}>{r.n * r.each}</div>
           </div>
         ))}
+        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '13px 0 9px' }}>
+          <div className="display" style={{ fontSize: 16 }}>total</div>
+          <div className="display" style={{ fontSize: 17 }}>{pts} pts</div>
+        </div>
       </div>
 
-      <div className="card mt16">
-        <span className="kicker accent">how points work</span>
-        <div className="col mt8" style={{ gap: 7, fontSize: 13.5 }}>
-          <div className="spread"><span className="sub">💝 Small gesture</span><b className="display">+{POINTS.small}</b></div>
-          <div className="spread"><span className="sub">🌙 Date night</span><b className="display">+{POINTS.biweekly}</b></div>
-          <div className="spread"><span className="sub">🌹 Big date</span><b className="display">+{POINTS.big}</b></div>
-          <div className="spread"><span className="sub">🎂 Special day</span><b className="display">+{POINTS.special}</b></div>
-        </div>
+      <Spacer h={16} />
+      <div className="k" style={{ marginBottom: 9 }}>the ladder</div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+        {LEVELS.map((l, i) => (
+          <div key={l.name} className="row" style={{ cursor: 'default', opacity: pts >= l.pts ? 1 : .55 }}>
+            <div className="emo" style={{ '--emo-bg': pts >= l.pts ? 'var(--acc-soft)' : '#EFEAF5' }}>{l.emoji}</div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontWeight: 800, fontSize: 14.5 }}>{l.name}</div>
+              <div className="sub" style={{ fontSize: 12 }}>{l.pts} pts</div>
+            </div>
+            {i === idx && <span className="display" style={{ color: 'var(--acc-a)', fontSize: 13 }}>← you</span>}
+            {pts >= l.pts && i !== idx && <span>✓</span>}
+          </div>
+        ))}
       </div>
     </div>
   );

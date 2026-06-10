@@ -1,30 +1,32 @@
-// Accent registry. The whole app paints from three CSS custom properties
-// (--acc-a, --acc-b, --acc-glow) that App writes onto the phone element, so
-// switching accents re-tints every gradient, glow, and chip at once.
+// Mochi flavors — each one retints the whole app through four CSS variables
+// written onto :root by Shell (ui.jsx). Everything else derives from these.
 
-export const ACCENTS = [
-  { id: 'raspberry', label: 'Raspberry', a: '#FF4D8D', b: '#FF9D6B', glow: '255, 77, 141' },
-  { id: 'mint',      label: 'Matcha',    a: '#5BE7C0', b: '#6FC8FF', glow: '91, 231, 192' },
-  { id: 'lilac',     label: 'Taro',      a: '#B79CFF', b: '#FF8AC2', glow: '183, 156, 255' },
-  { id: 'sky',       label: 'Soda',      a: '#6FC8FF', b: '#9FF0D8', glow: '111, 200, 255' },
-  { id: 'butter',    label: 'Honey',     a: '#FFD66B', b: '#FF9D6B', glow: '255, 214, 107' },
+export const FLAVORS = [
+  { id: 'guava',  label: 'Guava',  emoji: '🍡', a: '#FF5C8A', b: '#FF9A62', glow: 'rgba(255, 92, 138, .38)', soft: '#FFE4EE' },
+  { id: 'yuzu',   label: 'Yuzu',   emoji: '🍋', a: '#FFB13D', b: '#FF7E5C', glow: 'rgba(255, 150, 61, .38)', soft: '#FFEFD6' },
+  { id: 'matcha', label: 'Matcha', emoji: '🍵', a: '#3FC98F', b: '#7FD65C', glow: 'rgba(63, 201, 143, .38)', soft: '#DDF6E8' },
+  { id: 'soda',   label: 'Soda',   emoji: '🫧', a: '#4FB7FF', b: '#7C8CFF', glow: 'rgba(79, 183, 255, .38)', soft: '#DEF0FF' },
+  { id: 'ube',    label: 'Ube',    emoji: '🍠', a: '#A06BFF', b: '#FF6BD6', glow: 'rgba(160, 107, 255, .38)', soft: '#EEE3FF' },
 ];
 
-export function getAccent(id) {
-  return ACCENTS.find(a => a.id === id) || ACCENTS[0];
+export function getFlavor(id) {
+  return FLAVORS.find(f => f.id === id) || FLAVORS[0];
 }
 
-// Mood registry. App toggles body.light; styles.css holds the palettes.
-export const THEMES = [
-  { id: 'dark',  label: 'Glowberry', emoji: '🌙' },
-  { id: 'light', label: 'Sorbet',    emoji: '🍧' },
-];
+export function applyFlavor(id) {
+  const f = getFlavor(id);
+  const r = document.documentElement.style;
+  r.setProperty('--acc-a', f.a);
+  r.setProperty('--acc-b', f.b);
+  r.setProperty('--acc-glow', f.glow);
+  r.setProperty('--acc-soft', f.soft);
+}
 
-// Fixed kind colors used by the calendar + lists, independent of accent.
-export const KIND_COLOR = {
-  big:      '#FF4D8D',
-  biweekly: '#B79CFF',
-  small:    '#5BE7C0',
-  planned:  '#6FC8FF',
-  special:  '#FFD66B',
+// Fixed helper hues (independent of flavor) used for kind-coding.
+export const KIND = {
+  big:      { hue: '#FF5C8A', soft: '#FFE4EE', emoji: '🌟', label: 'big date' },
+  biweekly: { hue: '#A06BFF', soft: '#EEE3FF', emoji: '💜', label: 'date night' },
+  small:    { hue: '#3FC98F', soft: '#DDF6E8', emoji: '🍬', label: 'sweet little thing' },
+  special:  { hue: '#FFB13D', soft: '#FFEFD6', emoji: '🎂', label: 'special day' },
+  planned:  { hue: '#4FB7FF', soft: '#DEF0FF', emoji: '📌', label: 'planned' },
 };

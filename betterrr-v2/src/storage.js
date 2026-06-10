@@ -1,6 +1,5 @@
-// Persistence for v2. localStorage under a new key; if a v1 state exists
-// (bbf:state:v1) and no v2 state does, we import it so existing users keep
-// their plan, points, and profile.
+// Persistence for v2. localStorage under bbf:state:v2; if a v1 state exists
+// (bbf:state:v1) we import it once so upgraders keep their plan + history.
 
 export const STORAGE_KEY = 'bbf:state:v2';
 const V1_KEY = 'bbf:state:v1';
@@ -14,8 +13,7 @@ export const DEFAULT_STATE = {
     birthday: '',
     anniversary: '',
     city: '',
-    bio: '',               // freeform "about them" — the AI planner reads this
-
+    bio: '',
     loveLanguages: [],
     categories: {
       Food:       { loves: [], likes: [], dislikes: [] },
@@ -34,13 +32,14 @@ export const DEFAULT_STATE = {
   favorites: [],
   schedule: null,
   nextSchedule: null,
-  completions: {},       // { itemId: { done, at } } — sp_${eventId} for specials
-  specialPlans: {},      // { eventId: { ideaId, checklist, notes } }
-  plannedDates: [],      // { id, title, date, time, place, notes, icon, checklist }
-  memories: [],          // { id, date, title, note, icon }
+  completions: {},        // keyed by schedule-item id or `sp_${eventId}`
+  bigChecklist: {},       // { scheduleItemId: [bool] }
+  biweeklyChecklist: {},
+  specialPlans: {},       // { eventId: { ideaId, checklist, locked } }
+  plannedDates: [],       // { id, title, date, time, place, notes, icon, checklist? }
+  memories: [],           // { id, ts, date, title, icon, kind, note }
   settings: {
-    accent: 'raspberry',
-    theme: 'dark',
+    accent: 'guava',      // see theme.js FLAVORS
     budget: 'relaxed',
     smallCadence: 'light',
     dateFreq: 'big_bw2',
@@ -49,29 +48,35 @@ export const DEFAULT_STATE = {
 
 function migrate(s) {
   if (!s) return structuredClone(DEFAULT_STATE);
-  const d = structuredClone(DEFAULT_STATE);
-  const merged = { ...d, ...s };
-  merged.settings = { ...d.settings, ...(s.settings || {}) };
-  if (!merged.settings.accent) merged.settings.accent = 'raspberry';
-  merged.profile = { ...d.profile, ...(s.profile || {}) };
-  merged.profile.categories = { ...d.profile.categories, ...(s.profile?.categories || {}) };
+  const merged = { ...structuredClone(DEFAULT_STATE), ...s };
+  merged.settings = { ...DEFAULT_STATE.settings, ...(s.settings || {}) };
+  delete merged.settings.notifications;
+  delete merged.settings.theme;
+  delete merged.settings.aiEnabled;
+  if (merged.profile) {
+    merged.profile = { ...structuredClone(DEFAULT_STATE.profile), ...merged.profile };
+    merged.profile.categories = {
+      ...structuredClone(DEFAULT_STATE.profile.categories),
+      ...(merged.profile.categories || {}),
+    };
+  }
   return merged;
 }
 
 export function loadState() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) return migrate(JSON.parse(raw));
-    const v1 = localStorage.getItem(V1_KEY);
-    if (v1) return migrate(JSON.parse(v1)); // import v1 — accent gets defaulted
+    const v1 = window.localStorage.getItem(V1_KEY);
+    if (v1) return migrate(JSON.parse(v1));
   } catch (e) { /* fall through */ }
   return structuredClone(DEFAULT_STATE);
 }
 
 export function saveState(s) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
+  try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
 }
 
 export function deleteState() {
-  try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+  try { window.localStorage.removeItem(STORAGE_KEY); } catch (e) {}
 }

@@ -1,121 +1,119 @@
-// App root: owns state, persistence, accent, routing, and schedule lifecycle.
-// Screens get a single `ctx` object: { state, set, go, p, idea }.
-// Routing mirrors v1's popstate contract (history state under __betterBfRoute)
-// so the Android back button and scripted navigation both work.
+// Root: state, persistence, routing. Routing keeps v1's popstate contract —
+// pushed screens live in history state under __betterBfRoute so back
+// gestures (and test harnesses) drive navigation.
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import './styles.css';
+import { loadState, saveState, deleteState, DEFAULT_STATE } from './storage.js';
+import { applyFlavor } from './theme.js';
+import { isScheduleExpired } from './lib/schedule.js';
+import { AppCtx, Shell } from './ui.jsx';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { DEFAULT_STATE, loadState, saveState } from './storage.js';
-import { getAccent } from './theme.js';
-import { pronouns } from './lib/pronouns.js';
-import {
-  generateSchedule, ideaById, isScheduleExpired, getNextScheduleStartDate,
-} from './lib/schedule.js';
-import { Shell, TabBar } from './ui.jsx';
+import Onboarding from './screens/Onboarding.jsx';
+import Home from './screens/Home.jsx';
+import Calendar from './screens/Calendar.jsx';
+import Ideas from './screens/Ideas.jsx';
+import Memories from './screens/Memories.jsx';
+import You from './screens/You.jsx';
+import Detail from './screens/Detail.jsx';
+import Swap from './screens/Swap.jsx';
+import Plan from './screens/Plan.jsx';
+import Special from './screens/Special.jsx';
+import Streaks from './screens/Streaks.jsx';
 
-import { Onboarding } from './screens/Onboarding.jsx';
-import { Home }       from './screens/Home.jsx';
-import { Calendar }   from './screens/Calendar.jsx';
-import { Ideas }      from './screens/Ideas.jsx';
-import { Streaks }    from './screens/Streaks.jsx';
-import { You }        from './screens/You.jsx';
-import { Detail }     from './screens/Detail.jsx';
-import { Swap }       from './screens/Swap.jsx';
-import { Plan }       from './screens/Plan.jsx';
-import { PlanAI }     from './screens/PlanAI.jsx';
-import { Special }    from './screens/Special.jsx';
-import { Memories }   from './screens/Memories.jsx';
-
-const NAV_STATE_KEY = '__betterBfRoute';
-const TAB_SCREENS = new Set(['home', 'calendar', 'ideas', 'streaks', 'you']);
+const TAB_IDS = ['home', 'calendar', 'ideas', 'memories', 'you'];
 
 export default function App() {
-  const [state, setState] = useState(() => loadState());
-  const [screen, setScreen] = useState('home');
-  const [args, setArgs] = useState({});
-  const firstSave = useRef(true);
-  const depthRef = useRef(0);
+  const [state, setState] = useState(loadState);
+  const [route, setRoute] = useState({ screen: 'home', args: {}, depth: 0 });
 
-  /* persistence */
-  useEffect(() => {
-    if (firstSave.current) { firstSave.current = false; return; }
-    saveState(state);
-  }, [state]);
+  // persist on every change
+  useEffect(() => { saveState(state); }, [state]);
+  useEffect(() => { applyFlavor(state.settings.accent); }, [state.settings.accent]);
 
-  /* schedule lifecycle: promote queued plan / regenerate when expired */
+  // promote queued plan / drop expired schedule on load
   useEffect(() => {
-    if (!state.onboarded) return;
-    if (state.schedule && !isScheduleExpired(state.schedule)) return;
     setState(s => {
-      if (s.schedule && !isScheduleExpired(s.schedule)) return s;
-      const start = s.schedule ? getNextScheduleStartDate(s.schedule) : new Date();
-      const schedule = s.nextSchedule || generateSchedule(
-        s.profile, s.customIdeas, start, s.blacklist,
-        s.settings.budget, s.settings.smallCadence, s.favorites, s.settings.dateFreq,
-      );
-      return { ...s, schedule, nextSchedule: null };
+      if (s.schedule && isScheduleExpired(s.schedule) && s.nextSchedule) {
+        return { ...s, schedule: s.nextSchedule, nextSchedule: null };
+      }
+      return s;
     });
-  }, [state.onboarded, state.schedule]);
+  }, []);
 
-  /* routing */
-  const applyRoute = useCallback((r) => { setScreen(r.screen); setArgs(r.args || {}); }, []);
+  const set = useCallback(patch => {
+    setState(s => ({ ...s, ...(typeof patch === 'function' ? patch(s) : patch) }));
+  }, []);
 
-  const go = useCallback((s, a = {}, opts = {}) => {
-    const route = { screen: s, args: a };
-    applyRoute(route);
-    const replace = !!opts.replace;
-    const depth = replace ? depthRef.current : depthRef.current + 1;
-    depthRef.current = Math.max(0, depth);
-    const hs = { ...(window.history.state || {}), [NAV_STATE_KEY]: { ...route, depth: depthRef.current } };
-    if (replace) window.history.replaceState(hs, '', window.location.href);
-    else window.history.pushState(hs, '', window.location.href);
-  }, [applyRoute]);
+  // ── routing (v1 popstate contract) ─────────────────────────
+  const nav = useCallback((screen, args = {}) => {
+    setRoute(r => {
+      const next = { screen, args, depth: (r.depth || 0) + 1 };
+      window.history.pushState({ __betterBfRoute: next }, '', window.location.href);
+      return next;
+    });
+  }, []);
 
-  go.back = useCallback(() => {
-    if (depthRef.current > 0) window.history.back();
-    else go('home', {}, { replace: true });
-  }, [go]);
+  const back = useCallback(() => { window.history.back(); }, []);
+
+  const routeRef = useRef(route);
+  routeRef.current = route;
 
   useEffect(() => {
     const onPop = (e) => {
-      const r = e.state?.[NAV_STATE_KEY];
-      if (r?.screen) {
-        depthRef.current = Number.isFinite(r.depth) ? r.depth : 0;
-        applyRoute(r);
-      } else {
-        depthRef.current = 0;
-        applyRoute({ screen: 'home', args: {} });
-      }
+      const r = e.state?.__betterBfRoute;
+      if (r) setRoute(r);
+      else setRoute(cur => ({ screen: TAB_IDS.includes(cur.screen) ? cur.screen : 'home', args: {}, depth: 0 }));
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, [applyRoute]);
+  }, []);
 
-  const ctx = {
-    state,
-    set: setState,
-    go,
-    p: pronouns(state.profile),
-    idea: (id) => ideaById(id, state.customIdeas),
-  };
+  const setTab = useCallback(tab => {
+    // tabs are root screens: collapse any pushed depth first
+    const depth = routeRef.current.depth || 0;
+    if (depth > 0) window.history.go(-depth);
+    setRoute({ screen: tab, args: {}, depth: 0 });
+  }, []);
 
-  const accent = getAccent(state.settings.accent);
-  const theme = state.settings.theme || 'dark';
-  useEffect(() => {
-    document.body.classList.toggle('light', theme === 'light');
-  }, [theme]);
-  const active = state.onboarded ? screen : 'onboarding';
+  const reset = useCallback(() => {
+    deleteState();
+    setState(structuredClone(DEFAULT_STATE));
+    setRoute({ screen: 'home', args: {}, depth: 0 });
+  }, []);
 
-  const SCREENS = {
-    onboarding: Onboarding,
-    home: Home, calendar: Calendar, ideas: Ideas, streaks: Streaks, you: You,
-    detail: Detail, swap: Swap, plan: Plan, planai: PlanAI, special: Special, memories: Memories,
-  };
-  const Active = SCREENS[active] || Home;
+  const ctx = useMemo(() => ({ state, set, nav, back, setTab, reset }), [state, set, nav, back, setTab, reset]);
+
+  if (!state.onboarded) {
+    return (
+      <AppCtx.Provider value={ctx}>
+        <Shell dock={false}><Onboarding /></Shell>
+      </AppCtx.Provider>
+    );
+  }
+
+  const pushed = {
+    detail: <Detail args={route.args} />,
+    swap: <Swap args={route.args} />,
+    plan: <Plan args={route.args} />,
+    special: <Special args={route.args} />,
+    streaks: <Streaks args={route.args} />,
+  }[route.screen];
+
+  const tabScreen = {
+    home: <Home />,
+    calendar: <Calendar />,
+    ideas: <Ideas />,
+    memories: <Memories />,
+    you: <You />,
+  }[route.screen] || <Home />;
+
+  const activeTab = TAB_IDS.includes(route.screen) ? route.screen : null;
 
   return (
-    <Shell accent={accent}>
-      <Active ctx={ctx} args={args} />
-      {state.onboarded && TAB_SCREENS.has(active) && <TabBar screen={active} go={go} />}
-    </Shell>
+    <AppCtx.Provider value={ctx}>
+      <Shell tab={activeTab} onTab={setTab} dock={!pushed}>
+        {pushed || tabScreen}
+      </Shell>
+    </AppCtx.Provider>
   );
 }

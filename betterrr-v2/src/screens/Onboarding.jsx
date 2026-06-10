@@ -1,252 +1,196 @@
-// First-run flow: 8 light steps, ends by generating the first 4-week plan.
-
-import { useState, useEffect } from 'react';
-import { Seg } from '../ui.jsx';
-import { LOVE_LANGUAGES, getRenderGroups } from '../data/presets.js';
+// 8-step onboarding → generates the first 4-week plan.
+import React, { useEffect, useState } from 'react';
+import { useApp, Momo, Seg, Spacer } from '../ui.jsx';
+import TasteEditor from './Tastes.jsx';
+import { LOVE_LANGUAGES } from '../data/presets.js';
 import { BUDGETS } from '../lib/budget.js';
 import { SMALL_CADENCES } from '../lib/cadence.js';
 import { DATE_FREQUENCIES } from '../lib/dateFreq.js';
 import { generateSchedule } from '../lib/schedule.js';
 import { pronouns } from '../lib/pronouns.js';
 
-const TASTE_CATS = ['Food', 'Activities', 'Vibes', 'Gifts'];
-const STEPS = 8; // 0..7
+const STEPS = 8;
 
-export function Onboarding({ ctx }) {
-  const { state, set } = ctx;
+export default function Onboarding() {
+  const { state, set } = useApp();
   const [step, setStep] = useState(0);
-  const [draft, setDraft] = useState(() => structuredClone(state.profile));
-  const [rhythm, setRhythm] = useState({ budget: 'relaxed', smallCadence: 'light', dateFreq: 'big_bw2' });
-  const p = pronouns(draft);
+  const [p, setP] = useState(state.profile);
+  const [settings, setSettings] = useState(state.settings);
 
-  const patch = (k, v) => setDraft(d => ({ ...d, [k]: v }));
-  const next = () => setStep(s => Math.min(STEPS - 1, s + 1));
-  const back = () => setStep(s => Math.max(0, s - 1));
+  const pr = pronouns(p);
+  const upP = patch => setP(x => ({ ...x, ...patch }));
 
-  /* final step: pretend to think, then generate + commit */
+  // step 7: cook the plan, then flip onboarded
   useEffect(() => {
-    if (step !== STEPS - 1) return;
+    if (step !== 7) return;
     const t = setTimeout(() => {
-      set(s => {
-        const profile = { ...s.profile, ...draft };
-        const settings = { ...s.settings, ...rhythm };
-        const schedule = generateSchedule(
-          profile, s.customIdeas, new Date(), s.blacklist,
-          settings.budget, settings.smallCadence, s.favorites, settings.dateFreq,
-        );
-        return { ...s, profile, settings, schedule, onboarded: true };
-      });
-    }, 2400);
+      const schedule = generateSchedule(p, state.customIdeas, new Date(), state.blacklist, settings.budget, settings.smallCadence, state.favorites, settings.dateFreq);
+      set({ profile: p, settings, schedule, onboarded: true });
+    }, 1600);
     return () => clearTimeout(t);
   }, [step]);
 
-  const toggleLL = (id) => patch('loveLanguages',
-    draft.loveLanguages.includes(id)
-      ? draft.loveLanguages.filter(x => x !== id)
-      : [...draft.loveLanguages, id]);
+  const canNext = {
+    1: p.partnerName.trim().length > 0,
+    3: true, 4: true, 5: true, 6: true,
+  }[step] ?? true;
 
-  const toggleLove = (cat, opt) => setDraft(d => {
-    const c = d.categories[cat];
-    const loves = c.loves.includes(opt) ? c.loves.filter(x => x !== opt) : [...c.loves, opt];
-    return { ...d, categories: { ...d.categories, [cat]: { ...c, loves } } };
-  });
-
-  const dots = (
-    <div className="row" style={{ gap: 5, justifyContent: 'center', marginBottom: 26 }}>
-      {Array.from({ length: STEPS }).map((_, i) => (
-        <span key={i} style={{
-          width: i === step ? 22 : 6, height: 6, borderRadius: 99, transition: 'all .3s ease',
-          background: i <= step ? 'linear-gradient(90deg,var(--acc-a),var(--acc-b))' : 'var(--track)',
+  const Dots = () => (
+    <div style={{ display: 'flex', gap: 6, justifyContent: 'center', margin: '14px 0 4px' }}>
+      {Array.from({ length: STEPS }, (_, i) => (
+        <i key={i} style={{
+          width: i === step ? 22 : 7, height: 7, borderRadius: 99,
+          background: i <= step ? 'linear-gradient(135deg,var(--acc-a),var(--acc-b))' : 'rgba(160,110,200,.2)',
+          transition: 'all .3s var(--spring)',
         }} />
       ))}
     </div>
   );
 
-  const nav = (label = 'Continue', disabled = false) => (
-    <div className="row mt28" style={{ gap: 10 }}>
-      {step > 0 && <button className="btn soft" onClick={back}>‹</button>}
-      <button className="btn primary wide" disabled={disabled} onClick={next}>{label}</button>
+  const Footer = ({ label = 'next' }) => (
+    <div style={{ marginTop: 'auto', paddingTop: 18 }}>
+      <button className="btn" disabled={!canNext} onClick={() => setStep(s => s + 1)}>{label}</button>
+      {step > 0 && <button className="btn ghost" onClick={() => setStep(s => s - 1)}>back</button>}
+      <Dots />
     </div>
   );
 
-  return (
-    <div className="scr noTab rise" style={{ display: 'flex', flexDirection: 'column' }}>
-      {step > 0 && step < STEPS - 1 && dots}
+  const wrap = (inner) => (
+    <div className="scroll" style={{ display: 'flex', flexDirection: 'column', paddingBottom: 30 }}>
+      {inner}
+    </div>
+  );
 
-      {step === 0 && (
-        <div className="col center" style={{ flex: 1, justifyContent: 'center', gap: 18, padding: '0 10px' }}>
-          <div className="heroOrb" style={{ width: 110, height: 110, fontSize: 48, margin: '0 auto' }}>💞</div>
-          <div>
-            <span className="kicker accent">welcome to</span>
-            <h1 className="h1" style={{ fontSize: 44, marginTop: 4 }}>betterrr</h1>
-          </div>
-          <p className="sub" style={{ maxWidth: 270, margin: '0 auto' }}>
-            One big date a month. A couple of date nights. Little gestures every week —
-            all tuned to the person you love.
-          </p>
-          <button className="btn primary wide mt12" onClick={next}>Let's gooo ✨</button>
-          <span className="tiny">two minutes of setup, promise</span>
+  if (step === 0) return wrap(
+    <div className="stagger" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', flex: 1, justifyContent: 'center', gap: 6 }}>
+      <Momo size={150} mood="happy" />
+      <div className="display" style={{ fontSize: 40, background: 'linear-gradient(135deg,var(--acc-a),var(--acc-b))', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+        betterrr
+      </div>
+      <div className="sub" style={{ fontSize: 16, maxWidth: 260 }}>
+        the tiny app that makes you ridiculously good at loving your person 🍡
+      </div>
+      <Spacer h={26} />
+      <button className="btn" style={{ maxWidth: 280 }} onClick={() => setStep(1)}>let's gooo</button>
+      <Dots />
+    </div>
+  );
+
+  if (step === 1) return wrap(<>
+    <div className="stagger">
+      <Momo size={84} />
+      <h1 className="screenTitle" style={{ fontSize: 30 }}>who's loving who?</h1>
+      <Spacer h={18} />
+      <div className="k" style={{ marginBottom: 8 }}>your name</div>
+      <input className="input" placeholder="you" value={p.userName} onChange={e => upP({ userName: e.target.value })} />
+      <Spacer h={14} />
+      <div className="k" style={{ marginBottom: 8 }}>their name</div>
+      <input className="input" placeholder="your favorite person" value={p.partnerName} onChange={e => upP({ partnerName: e.target.value })} />
+    </div>
+    <Footer />
+  </>);
+
+  if (step === 2) return wrap(<>
+    <div className="stagger">
+      <h1 className="screenTitle" style={{ fontSize: 30 }}>{p.partnerName || 'they'} is your…</h1>
+      <Spacer h={18} />
+      {[
+        { id: 'girlfriend', emoji: '👧', label: 'girlfriend' },
+        { id: 'boyfriend', emoji: '👦', label: 'boyfriend' },
+        { id: 'neutral', emoji: '🌈', label: 'partner' },
+      ].map(o => (
+        <div
+          key={o.id} className={'mochi squish' + (p.partnerKind === o.id ? ' tint' : '')}
+          style={{ marginBottom: 12, display: 'flex', alignItems: 'center', gap: 14, '--tint': 'var(--acc-soft)', outline: p.partnerKind === o.id ? '3px solid var(--acc-a)' : 'none' }}
+          onClick={() => upP({ partnerKind: o.id })}
+        >
+          <span style={{ fontSize: 30 }}>{o.emoji}</span>
+          <span className="display" style={{ fontSize: 20 }}>{o.label}</span>
+          {p.partnerKind === o.id && <span style={{ marginLeft: 'auto', fontSize: 22 }}>💖</span>}
         </div>
-      )}
+      ))}
+    </div>
+    <Footer />
+  </>);
 
-      {step === 1 && (
-        <div className="col" style={{ gap: 14 }}>
-          <h2 className="h1">First things first 💌</h2>
-          <p className="sub">Who's doing the loving here?</p>
-          <div className="col" style={{ gap: 8 }}>
-            <span className="kicker">your name</span>
-            <input className="input" placeholder="You" value={draft.userName}
-              onChange={e => patch('userName', e.target.value)} />
-          </div>
-          <div className="col" style={{ gap: 8 }}>
-            <span className="kicker">their name</span>
-            <input className="input" placeholder="Your favorite person" value={draft.partnerName}
-              onChange={e => patch('partnerName', e.target.value)} />
-          </div>
-          {nav('Continue', !draft.partnerName.trim())}
-        </div>
-      )}
+  if (step === 3) return wrap(<>
+    <div className="stagger">
+      <h1 className="screenTitle" style={{ fontSize: 30 }}>the big days 🎂</h1>
+      <div className="sub">so nothing sneaks up on you. both optional.</div>
+      <Spacer h={18} />
+      <div className="k" style={{ marginBottom: 8 }}>{pr.poss} birthday</div>
+      <input className="input" type="date" value={p.birthday} onChange={e => upP({ birthday: e.target.value })} />
+      <Spacer h={14} />
+      <div className="k" style={{ marginBottom: 8 }}>your anniversary</div>
+      <input className="input" type="date" value={p.anniversary} onChange={e => upP({ anniversary: e.target.value })} />
+      <Spacer h={14} />
+      <div className="k" style={{ marginBottom: 8 }}>your city</div>
+      <input className="input" placeholder="for date-spot vibes" value={p.city} onChange={e => upP({ city: e.target.value })} />
+    </div>
+    <Footer />
+  </>);
 
-      {step === 2 && (
-        <div className="col" style={{ gap: 14 }}>
-          <h2 className="h1">{draft.partnerName || 'They'} is your… 💖</h2>
-          <p className="sub">This tunes the ideas, the words, everything.</p>
-          <div className="col" style={{ gap: 10 }}>
-            {[
-              { id: 'girlfriend', emoji: '👩‍❤️‍💋‍👨', label: 'Girlfriend' },
-              { id: 'boyfriend',  emoji: '💪', label: 'Boyfriend' },
-              { id: 'neutral',    emoji: '🌈', label: 'Partner' },
-            ].map(k => (
-              <div key={k.id}
-                className={`card tap${draft.partnerKind === k.id ? ' glow' : ''}`}
-                onClick={() => patch('partnerKind', k.id)}>
-                <div className="row">
-                  <span style={{ fontSize: 26 }}>{k.emoji}</span>
-                  <span className="h2">{k.label}</span>
-                  {draft.partnerKind === k.id && <span style={{ marginLeft: 'auto', fontSize: 18 }}>💘</span>}
-                </div>
-              </div>
-            ))}
-          </div>
-          {nav()}
-        </div>
-      )}
-
-      {step === 3 && (
-        <div className="col" style={{ gap: 14 }}>
-          <h2 className="h1">The big dates 🎂</h2>
-          <p className="sub">So nothing important ever sneaks up on you.</p>
-          <div className="col" style={{ gap: 8 }}>
-            <span className="kicker">{p.poss} birthday</span>
-            <input type="date" className="input" value={draft.birthday}
-              onChange={e => patch('birthday', e.target.value)} />
-          </div>
-          <div className="col" style={{ gap: 8 }}>
-            <span className="kicker">your anniversary</span>
-            <input type="date" className="input" value={draft.anniversary}
-              onChange={e => patch('anniversary', e.target.value)} />
-          </div>
-          <div className="col" style={{ gap: 8 }}>
-            <span className="kicker">your city <span style={{ opacity: .5 }}>(optional)</span></span>
-            <input className="input" placeholder="Where dates happen" value={draft.city}
-              onChange={e => patch('city', e.target.value)} />
-          </div>
-          {nav()}
-        </div>
-      )}
-
-      {step === 4 && (
-        <div className="col" style={{ gap: 14 }}>
-          <h2 className="h1">How {p.subj} feels loved 🫶</h2>
-          <p className="sub">Pick all that ring true.</p>
-          <div className="col" style={{ gap: 10 }}>
-            {LOVE_LANGUAGES.map(l => {
-              const on = draft.loveLanguages.includes(l.id);
-              return (
-                <div key={l.id} className={`card tap${on ? ' glow' : ''}`} onClick={() => toggleLL(l.id)}>
-                  <div className="row">
-                    <span style={{ fontSize: 24 }}>{l.emoji}</span>
-                    <div className="col">
-                      <span className="display" style={{ fontSize: 16 }}>{l.id}</span>
-                      <span className="tiny">{l.desc}</span>
-                    </div>
-                    {on && <span style={{ marginLeft: 'auto' }}>💘</span>}
-                  </div>
-                </div>
-              );
+  if (step === 4) return wrap(<>
+    <div className="stagger">
+      <h1 className="screenTitle" style={{ fontSize: 30 }}>how {pr.subj} feels loved 💌</h1>
+      <div className="sub">pick up to two.</div>
+      <Spacer h={18} />
+      {LOVE_LANGUAGES.map(l => {
+        const on = p.loveLanguages.includes(l.id);
+        return (
+          <div
+            key={l.id} className={'mochi squish' + (on ? ' tint' : '')}
+            style={{ marginBottom: 10, padding: 14, display: 'flex', alignItems: 'center', gap: 13, '--tint': 'var(--acc-soft)', outline: on ? '3px solid var(--acc-a)' : 'none' }}
+            onClick={() => upP({
+              loveLanguages: on ? p.loveLanguages.filter(x => x !== l.id)
+                : [...p.loveLanguages, l.id].slice(-2),
             })}
+          >
+            <span style={{ fontSize: 24 }}>{l.emoji}</span>
+            <div style={{ flex: 1 }}>
+              <div className="display" style={{ fontSize: 15.5 }}>{l.id}</div>
+              <div className="sub" style={{ fontSize: 12.5 }}>{l.desc}</div>
+            </div>
+            {on && <span style={{ fontSize: 20 }}>💖</span>}
           </div>
-          {nav()}
-        </div>
-      )}
+        );
+      })}
+    </div>
+    <Footer />
+  </>);
 
-      {step === 5 && (
-        <div className="col" style={{ gap: 4 }}>
-          <h2 className="h1">What {p.subj} loves 💝</h2>
-          <p className="sub">Tap everything that sparks joy. You can fine-tune likes &amp; dislikes later.</p>
-          {TASTE_CATS.map(cat => {
-            const opts = getRenderGroups(cat).flatMap(g => g.options).slice(0, 14);
-            return (
-              <div key={cat} className="mt16">
-                <span className="kicker accent">{cat}</span>
-                <div className="wrap mt8">
-                  {opts.map(o => (
-                    <button key={o} className={`chip${draft.categories[cat].loves.includes(o) ? ' on' : ''}`}
-                      onClick={() => toggleLove(cat, o)}>{o}</button>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-          {nav()}
-        </div>
-      )}
+  if (step === 5) return wrap(<>
+    <div className="fadeUp">
+      <h1 className="screenTitle" style={{ fontSize: 30 }}>what {pr.subj} loves 🍜</h1>
+      <div className="sub">tap a few in each — the planner matches ideas to these. you can always add more later.</div>
+      <Spacer h={16} />
+      <TasteEditor profile={p} openFirst onChange={(catId, cat) => upP({ categories: { ...p.categories, [catId]: cat } })} />
+    </div>
+    <Footer />
+  </>);
 
-      {step === 6 && (
-        <div className="col" style={{ gap: 18 }}>
-          <h2 className="h1">Your rhythm 🥁</h2>
-          <div className="col" style={{ gap: 8 }}>
-            <span className="kicker">date budget</span>
-            <Seg
-              options={BUDGETS.map(b => ({ value: b.id, label: `${b.emoji} ${b.label}` }))}
-              value={rhythm.budget} onChange={v => setRhythm(r => ({ ...r, budget: v }))} />
-          </div>
-          <div className="col" style={{ gap: 8 }}>
-            <span className="kicker">small gestures</span>
-            <Seg
-              options={SMALL_CADENCES.map(c => ({ value: c.id, label: `${c.emoji} ${c.label}` }))}
-              value={rhythm.smallCadence} onChange={v => setRhythm(r => ({ ...r, smallCadence: v }))} />
-            <span className="tiny">{SMALL_CADENCES.find(c => c.id === rhythm.smallCadence)?.blurb}</span>
-          </div>
-          <div className="col" style={{ gap: 8 }}>
-            <span className="kicker">dates per month</span>
-            <Seg
-              options={DATE_FREQUENCIES.map(f => ({ value: f.id, label: `${f.emoji} ${f.label}` }))}
-              value={rhythm.dateFreq} onChange={v => setRhythm(r => ({ ...r, dateFreq: v }))} />
-            <span className="tiny">{DATE_FREQUENCIES.find(f => f.id === rhythm.dateFreq)?.blurb}</span>
-          </div>
-          {nav('Build my plan ✨')}
-        </div>
-      )}
+  if (step === 6) return wrap(<>
+    <div className="stagger">
+      <h1 className="screenTitle" style={{ fontSize: 30 }}>your rhythm 🥁</h1>
+      <Spacer h={16} />
+      <div className="k" style={{ marginBottom: 8 }}>dates each month</div>
+      <Seg options={DATE_FREQUENCIES} value={settings.dateFreq} onChange={v => setSettings(s => ({ ...s, dateFreq: v }))} />
+      <Spacer h={16} />
+      <div className="k" style={{ marginBottom: 8 }}>sweet little things</div>
+      <Seg options={SMALL_CADENCES} value={settings.smallCadence} onChange={v => setSettings(s => ({ ...s, smallCadence: v }))} />
+      <Spacer h={16} />
+      <div className="k" style={{ marginBottom: 8 }}>budget vibe</div>
+      <Seg options={BUDGETS} value={settings.budget} onChange={v => setSettings(s => ({ ...s, budget: v }))} />
+    </div>
+    <Footer label="cook my plan 🍳" />
+  </>);
 
-      {step === 7 && (
-        <div className="col center" style={{ flex: 1, justifyContent: 'center', gap: 22 }}>
-          <div style={{ position: 'relative', width: 130, height: 130, margin: '0 auto' }}>
-            <div className="heroOrb" style={{ width: 130, height: 130, fontSize: 54 }}>💘</div>
-            <span style={{
-              position: 'absolute', inset: -14, borderRadius: '50%',
-              border: '2px dashed rgba(var(--acc-glow),.5)',
-              animation: 'spin 7s linear infinite',
-            }} />
-          </div>
-          <div>
-            <h2 className="h1 shimmer" style={{ fontSize: 24 }}>Crafting the first month…</h2>
-            <p className="sub mt8">
-              matching 1,350 ideas against everything<br />{draft.partnerName || p.subj} loves
-            </p>
-          </div>
-        </div>
-      )}
+  // step 7: generating
+  return wrap(
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flex: 1, textAlign: 'center', gap: 14 }}>
+      <Momo size={130} mood="excited" />
+      <div className="display" style={{ fontSize: 24 }}>cooking your month…</div>
+      <div className="sub">matching {p.partnerName || 'their'}'s loves to 1,350 ideas</div>
     </div>
   );
 }

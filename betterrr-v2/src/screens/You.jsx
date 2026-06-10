@@ -1,237 +1,147 @@
-// You: the partner profile, taste tuning, rhythm settings, accent, and data.
-
-import { useState } from 'react';
-import { Seg, Sheet } from '../ui.jsx';
-import { ACCENTS, THEMES } from '../theme.js';
-import { LOVE_LANGUAGES, getRenderGroups } from '../data/presets.js';
+// You: profile, their tastes, rhythm, flavor, reset.
+import React, { useState } from 'react';
+import { useApp, Header, Seg, Sheet, Spacer, Momo } from '../ui.jsx';
+import { FLAVORS } from '../theme.js';
+import TasteEditor from './Tastes.jsx';
+import { LOVE_LANGUAGES } from '../data/presets.js';
 import { BUDGETS } from '../lib/budget.js';
 import { SMALL_CADENCES } from '../lib/cadence.js';
 import { DATE_FREQUENCIES } from '../lib/dateFreq.js';
 import { generateSchedule } from '../lib/schedule.js';
-import { deleteState, DEFAULT_STATE } from '../storage.js';
-import { parseDate } from '../lib/dates.js';
+import { pronouns } from '../lib/pronouns.js';
 
-const CATS = ['Food', 'Activities', 'Vibes', 'Places', 'Gifts', 'Movies', 'Music', 'Gaming', 'Anime'];
-const CAT_EMOJI = { Food: '🍜', Activities: '🎢', Vibes: '🫶', Places: '🗺️', Gifts: '🎁', Movies: '🎬', Music: '🎧', Gaming: '🎮', Anime: '🌸' };
-
-export function You({ ctx }) {
-  const { state, set, go, p } = ctx;
-  const [openCat, setOpenCat] = useState(null);
-  const [editing, setEditing] = useState(false);
+export default function You() {
+  const { state, set, reset } = useApp();
   const [confirmReset, setConfirmReset] = useState(false);
-  const prof = state.profile;
-  const name = prof.partnerName || p.objCap;
+  const [tastesOpen, setTastesOpen] = useState(false);
+  const p = state.profile;
+  const pr = pronouns(p);
 
-  const patchProfile = (k, v) => set(s => ({ ...s, profile: { ...s.profile, [k]: v } }));
-  const patchSettings = (k, v) => set(s => ({ ...s, settings: { ...s.settings, [k]: v } }));
+  const upP = patch => set(s => ({ profile: { ...s.profile, ...patch } }));
+  const upSet = patch => set(s => ({ settings: { ...s.settings, ...patch } }));
 
-  /* cycle: none → love → like → dislike → none */
-  const cycle = (cat, opt) => set(s => {
-    const c = s.profile.categories[cat];
-    const cur = c.loves.includes(opt) ? 'loves' : c.likes.includes(opt) ? 'likes' : c.dislikes.includes(opt) ? 'dislikes' : null;
-    const strip = {
-      loves: c.loves.filter(x => x !== opt),
-      likes: c.likes.filter(x => x !== opt),
-      dislikes: c.dislikes.filter(x => x !== opt),
-    };
-    const nextKey = cur === null ? 'loves' : cur === 'loves' ? 'likes' : cur === 'likes' ? 'dislikes' : null;
-    if (nextKey) strip[nextKey] = [...strip[nextKey], opt];
-    return { ...s, profile: { ...s.profile, categories: { ...s.profile.categories, [cat]: strip } } };
-  });
-
-  const toggleLL = (id) => patchProfile('loveLanguages',
-    prof.loveLanguages.includes(id)
-      ? prof.loveLanguages.filter(x => x !== id)
-      : [...prof.loveLanguages, id]);
-
-  const regenerate = () => set(s => ({
-    ...s,
-    schedule: generateSchedule(
-      s.profile, s.customIdeas, new Date(), s.blacklist,
-      s.settings.budget, s.settings.smallCadence, s.favorites, s.settings.dateFreq,
-    ),
-    nextSchedule: null,
-  }));
-
-  const reset = () => {
-    deleteState();
-    set(() => structuredClone(DEFAULT_STATE));
-    setConfirmReset(false);
-  };
-
-  const sinceYear = prof.anniversary ? parseDate(prof.anniversary).getFullYear() : null;
-
-  const stateOf = (cat, opt) => {
-    const c = prof.categories[cat];
-    if (c.loves.includes(opt)) return 'love';
-    if (c.likes.includes(opt)) return 'like';
-    if (c.dislikes.includes(opt)) return 'dislike';
-    return '';
+  const regen = () => {
+    const schedule = generateSchedule(p, state.customIdeas, new Date(), state.blacklist, state.settings.budget, state.settings.smallCadence, state.favorites, state.settings.dateFreq);
+    set({ schedule });
   };
 
   return (
-    <div className="scr rise">
-      <span className="kicker accent">the favorite person</span>
-      <h1 className="h1">You &amp; {name}</h1>
+    <div className="scroll stagger">
+      <Header title="you two 🫶" />
 
-      {/* partner card */}
-      <div className="card glow lift mt16">
-        <div className="row">
-          <div className="heroOrb" style={{ width: 60, height: 60, fontSize: 24, animation: 'none' }}>
-            {name?.[0]?.toUpperCase() || '💘'}
-          </div>
-          <div className="col" style={{ gap: 2 }}>
-            <span className="h2">{name}</span>
-            <span className="tiny">
-              your {p.partner}{sinceYear ? ` · since ${sinceYear}` : ''}{prof.city ? ` · ${prof.city}` : ''}
-            </span>
-          </div>
-          <button className="iconbtn" style={{ marginLeft: 'auto' }} onClick={() => setEditing(true)}>✏️</button>
-        </div>
-        <div className="wrap mt12">
-          {prof.loveLanguages.length === 0 && <span className="tiny">Tap ✏️ to add love languages</span>}
-          {prof.loveLanguages.map(l => {
-            const ll = LOVE_LANGUAGES.find(x => x.id === l);
-            return <span key={l} className="chip static" style={{ fontSize: 12 }}>{ll?.emoji} {l}</span>;
-          })}
-        </div>
-      </div>
-
-      {/* tastes */}
-      <div className="spread mt20" style={{ marginBottom: 8 }}>
-        <span className="kicker">what {p.subj} loves</span>
-        <span className="tiny">tap chips: 💖 → 👍 → 🙅 → off</span>
-      </div>
-      <div className="col" style={{ gap: 8 }}>
-        {CATS.map(cat => {
-          const c = prof.categories[cat];
-          const n = c.loves.length + c.likes.length + c.dislikes.length;
-          const open = openCat === cat;
-          return (
-            <div key={cat} className="card" style={{ padding: open ? 16 : '12px 16px' }}>
-              <div className="spread" style={{ cursor: 'pointer' }} onClick={() => setOpenCat(open ? null : cat)}>
-                <span className="display" style={{ fontSize: 15 }}>{CAT_EMOJI[cat]} {cat}</span>
-                <span className="tiny">{n > 0 ? `${n} set` : '—'} {open ? '▾' : '▸'}</span>
-              </div>
-              {open && (
-                <div className="wrap mt12">
-                  {getRenderGroups(cat).flatMap(g => g.options).map(opt => {
-                    const st = stateOf(cat, opt);
-                    return (
-                      <button key={opt} className={`chip ${st}`} onClick={() => cycle(cat, opt)}>
-                        {st === 'love' ? '💖 ' : st === 'like' ? '👍 ' : st === 'dislike' ? '🙅 ' : ''}{opt}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
+      {/* couple card */}
+      <div className="mochi tint" style={{ '--tint': 'var(--acc-soft)', padding: 18 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <Momo size={66} />
+          <div style={{ flex: 1 }}>
+            <div className="display" style={{ fontSize: 19 }}>
+              {p.userName || 'you'} <span style={{ color: 'var(--acc-a)' }}>♥</span> {p.partnerName || `your ${pr.partner}`}
             </div>
+            <div className="sub" style={{ fontSize: 12.5 }}>{p.city ? `${p.city} · ` : ''}being a betterrr {pr.user} since today</div>
+          </div>
+        </div>
+      </div>
+
+      <Spacer h={16} />
+      <div className="k" style={{ marginBottom: 9 }}>the basics</div>
+      <div className="mochi" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <input className="input" placeholder="your name" value={p.userName} onChange={e => upP({ userName: e.target.value })} />
+          <input className="input" placeholder="their name" value={p.partnerName} onChange={e => upP({ partnerName: e.target.value })} />
+        </div>
+        <Seg options={[
+          { id: 'girlfriend', label: 'girlfriend', emoji: '👧' },
+          { id: 'boyfriend', label: 'boyfriend', emoji: '👦' },
+          { id: 'neutral', label: 'partner', emoji: '🌈' },
+        ]} value={p.partnerKind} onChange={v => upP({ partnerKind: v })} />
+        <div style={{ display: 'flex', gap: 10 }}>
+          <div style={{ flex: 1 }}>
+            <div className="k" style={{ margin: '2px 0 6px' }}>birthday</div>
+            <input className="input" type="date" value={p.birthday} onChange={e => upP({ birthday: e.target.value })} />
+          </div>
+          <div style={{ flex: 1 }}>
+            <div className="k" style={{ margin: '2px 0 6px' }}>anniversary</div>
+            <input className="input" type="date" value={p.anniversary} onChange={e => upP({ anniversary: e.target.value })} />
+          </div>
+        </div>
+        <input className="input" placeholder="your city" value={p.city} onChange={e => upP({ city: e.target.value })} />
+        <textarea className="input" rows={2} placeholder={`about ${p.partnerName || 'them'} — anything that helps pick better ideas`}
+          value={p.bio} onChange={e => upP({ bio: e.target.value })} />
+      </div>
+
+      <Spacer h={16} />
+      <div className="k" style={{ marginBottom: 9 }}>how {pr.subj} feels loved</div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
+        {LOVE_LANGUAGES.map(l => {
+          const on = p.loveLanguages.includes(l.id);
+          return (
+            <button key={l.id} className={`chip ${on ? 'love' : ''}`}
+              onClick={() => upP({ loveLanguages: on ? p.loveLanguages.filter(x => x !== l.id) : [...p.loveLanguages, l.id].slice(-2) })}>
+              {l.emoji} {l.id}
+            </button>
           );
         })}
       </div>
 
-      {/* rhythm */}
-      <div className="spread mt20" style={{ marginBottom: 8 }}>
-        <span className="kicker">rhythm</span>
-      </div>
-      <div className="card">
-        <span className="tiny">date budget</span>
-        <div className="mt8"><Seg options={BUDGETS.map(b => ({ value: b.id, label: `${b.emoji} ${b.label}` }))}
-          value={state.settings.budget} onChange={v => patchSettings('budget', v)} /></div>
-        <span className="tiny mt12" style={{ display: 'block' }}>small gestures</span>
-        <div className="mt8"><Seg options={SMALL_CADENCES.map(c => ({ value: c.id, label: `${c.emoji} ${c.label}` }))}
-          value={state.settings.smallCadence} onChange={v => patchSettings('smallCadence', v)} /></div>
-        <span className="tiny mt12" style={{ display: 'block' }}>dates per month</span>
-        <div className="mt8"><Seg options={DATE_FREQUENCIES.map(f => ({ value: f.id, label: f.label }))}
-          value={state.settings.dateFreq} onChange={v => patchSettings('dateFreq', v)} /></div>
-        <button className="btn soft wide mt16" onClick={regenerate}>Re-spin this month's plan 🔄</button>
-        <span className="tiny mt8" style={{ display: 'block', textAlign: 'center' }}>
-          completions and points stay — only upcoming picks change
-        </span>
+      <Spacer h={16} />
+      <div className="k" style={{ marginBottom: 9 }}>{p.partnerName ? `${p.partnerName}'s` : 'their'} tastes</div>
+      <button className="btn soft" onClick={() => setTastesOpen(o => !o)}>
+        {tastesOpen ? 'tuck the tastes away ▴' : 'open the taste editor 🍜'}
+      </button>
+      {tastesOpen && (
+        <>
+          <Spacer h={12} />
+          <TasteEditor profile={p} onChange={(catId, cat) => upP({ categories: { ...p.categories, [catId]: cat } })} />
+        </>
+      )}
+
+      <Spacer h={16} />
+      <div className="k" style={{ marginBottom: 9 }}>your rhythm</div>
+      <div className="mochi" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div>
+          <div className="k" style={{ marginBottom: 6 }}>dates / month</div>
+          <Seg options={DATE_FREQUENCIES} value={state.settings.dateFreq} onChange={v => upSet({ dateFreq: v })} />
+        </div>
+        <div>
+          <div className="k" style={{ marginBottom: 6 }}>little things</div>
+          <Seg options={SMALL_CADENCES} value={state.settings.smallCadence} onChange={v => upSet({ smallCadence: v })} />
+        </div>
+        <div>
+          <div className="k" style={{ marginBottom: 6 }}>budget</div>
+          <Seg options={BUDGETS} value={state.settings.budget} onChange={v => upSet({ budget: v })} />
+        </div>
+        <button className="btn mini soft" onClick={regen}>re-cook the plan with these 🍳</button>
       </div>
 
-      {/* looks: mood (light/dark) + accent flavor */}
-      <div className="spread mt20" style={{ marginBottom: 8 }}>
-        <span className="kicker">make it yours</span>
-      </div>
-      <div className="card">
-        <span className="tiny">mood</span>
-        <div className="mt8" style={{ marginBottom: 16 }}>
-          <Seg options={THEMES.map(t => ({ value: t.id, label: `${t.emoji} ${t.label}` }))}
-            value={state.settings.theme || 'dark'} onChange={v => patchSettings('theme', v)} />
-        </div>
-        <span className="tiny">flavor</span>
-        <div className="row mt8" style={{ gap: 12, justifyContent: 'center' }}>
-          {ACCENTS.map(a => (
-            <div key={a.id} className="col center" style={{ gap: 6 }}>
-              <button
-                className={`swatch${state.settings.accent === a.id ? ' on' : ''}`}
-                style={{ background: `linear-gradient(135deg, ${a.a}, ${a.b})` }}
-                onClick={() => patchSettings('accent', a.id)}
-              />
-              <span className="tiny">{a.label}</span>
-            </div>
-          ))}
-        </div>
+      <Spacer h={16} />
+      <div className="k" style={{ marginBottom: 9 }}>mochi flavor</div>
+      <div style={{ display: 'flex', gap: 10, justifyContent: 'space-between' }}>
+        {FLAVORS.map(f => (
+          <div key={f.id} className="squish" style={{ textAlign: 'center', flex: 1 }} onClick={() => upSet({ accent: f.id })}>
+            <div style={{
+              width: 52, height: 52, margin: '0 auto', borderRadius: '40% 60% 55% 45% / 50% 45% 55% 50%',
+              background: `linear-gradient(180deg, rgba(255,255,255,.45), rgba(255,255,255,0) 50%), linear-gradient(135deg, ${f.a}, ${f.b})`,
+              boxShadow: `inset 0 2px 2px rgba(255,255,255,.55), 0 10px 18px -8px ${f.glow}`,
+              outline: state.settings.accent === f.id ? '3.5px solid var(--ink)' : 'none',
+              outlineOffset: 3,
+              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22,
+            }}>{f.emoji}</div>
+            <div className="k" style={{ fontSize: 9.5, marginTop: 6 }}>{f.label}</div>
+          </div>
+        ))}
       </div>
 
-      {/* data */}
-      <div className="col mt20" style={{ gap: 10 }}>
-        <button className="btn soft wide" onClick={() => go('memories')}>Memory jar 🫙</button>
-        {!confirmReset ? (
-          <button className="btn ghost wide" onClick={() => setConfirmReset(true)}>Start completely over…</button>
-        ) : (
-          <div className="card" style={{ borderColor: 'rgba(255,77,141,.4)' }}>
-            <p className="sub" style={{ margin: 0 }}>Wipes everything — profile, plan, points, memories. No undo.</p>
-            <div className="row mt12" style={{ gap: 10 }}>
-              <button className="btn soft wide" onClick={() => setConfirmReset(false)}>Keep it</button>
-              <button className="btn primary wide" onClick={reset}>Wipe it 💔</button>
-            </div>
-          </div>
-        )}
-      </div>
-      <p className="tiny center mt16">
-        betterrr v2 · {(THEMES.find(t => t.id === (state.settings.theme || 'dark')) || THEMES[0]).label.toLowerCase()}
-      </p>
+      <Spacer h={24} />
+      <button className="btn ghost" style={{ color: '#E2557B' }} onClick={() => setConfirmReset(true)}>start completely over 🗑️</button>
 
-      {/* edit profile sheet */}
-      <Sheet open={editing} onClose={() => setEditing(false)}>
-        <h2 className="h2" style={{ marginBottom: 14 }}>Edit profile ✏️</h2>
-        <span className="kicker">your name</span>
-        <input className="input mt4" value={prof.userName} onChange={e => patchProfile('userName', e.target.value)} />
-        <span className="kicker mt12" style={{ display: 'block' }}>their name</span>
-        <input className="input mt4" value={prof.partnerName} onChange={e => patchProfile('partnerName', e.target.value)} />
-        <span className="kicker mt12" style={{ display: 'block' }}>they are your</span>
-        <div className="mt4">
-          <Seg options={[
-            { value: 'girlfriend', label: 'Girlfriend' },
-            { value: 'boyfriend', label: 'Boyfriend' },
-            { value: 'neutral', label: 'Partner' },
-          ]} value={prof.partnerKind} onChange={v => patchProfile('partnerKind', v)} />
+      <Sheet open={confirmReset} onClose={() => setConfirmReset(false)}>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ fontSize: 40 }}>🥺</div>
+          <div className="display" style={{ fontSize: 20, margin: '6px 0' }}>wipe everything?</div>
+          <div className="sub" style={{ marginBottom: 16 }}>profile, plan, memories, streak — all of it. no take-backs.</div>
+          <button className="btn" style={{ background: 'linear-gradient(180deg, rgba(255,255,255,.4), rgba(255,255,255,0) 46%), linear-gradient(135deg, #FF5C6C, #FF8A5C)' }} onClick={reset}>yes, wipe it</button>
+          <button className="btn ghost" onClick={() => setConfirmReset(false)}>keep us 💖</button>
         </div>
-        <div className="row mt12" style={{ gap: 8 }}>
-          <div className="col" style={{ flex: 1 }}>
-            <span className="kicker">birthday</span>
-            <input type="date" className="input mt4" value={prof.birthday} onChange={e => patchProfile('birthday', e.target.value)} />
-          </div>
-          <div className="col" style={{ flex: 1 }}>
-            <span className="kicker">anniversary</span>
-            <input type="date" className="input mt4" value={prof.anniversary} onChange={e => patchProfile('anniversary', e.target.value)} />
-          </div>
-        </div>
-        <span className="kicker mt12" style={{ display: 'block' }}>city</span>
-        <input className="input mt4" value={prof.city} onChange={e => patchProfile('city', e.target.value)} />
-        <span className="kicker mt12" style={{ display: 'block' }}>about {prof.partnerName || 'them'} <span style={{ opacity: .5 }}>(the AI reads this)</span></span>
-        <textarea className="area mt4" placeholder="Quirks, obsessions, inside jokes, dream dates…"
-          value={prof.bio || ''} onChange={e => patchProfile('bio', e.target.value)} />
-        <span className="kicker mt12" style={{ display: 'block' }}>love languages</span>
-        <div className="wrap mt8">
-          {LOVE_LANGUAGES.map(l => (
-            <button key={l.id} className={`chip${prof.loveLanguages.includes(l.id) ? ' on' : ''}`}
-              onClick={() => toggleLL(l.id)}>{l.emoji} {l.id}</button>
-          ))}
-        </div>
-        <button className="btn primary wide mt16" onClick={() => setEditing(false)}>Done 💖</button>
       </Sheet>
     </div>
   );

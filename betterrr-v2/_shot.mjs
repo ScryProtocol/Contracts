@@ -1,104 +1,138 @@
-// Throwaway screenshot harness for design review. Not part of the app.
+// Throwaway screenshot harness — seeds a profile, cooks a plan via the real
+// UI, then drives every screen via the popstate route contract.
 import { chromium } from 'playwright-core';
+import fs from 'fs';
 
 const CHROME = process.env.CHROME || '/home/codespace/.cache/ms-playwright/chromium-1223/chrome-linux64/chrome';
 const URL = process.env.URL || 'http://localhost:5180';
-const OUT = '/tmp/v2shots';
+const OUT = '_shots';
+fs.mkdirSync(OUT, { recursive: true });
 
 const SEED = {
   onboarded: true,
   profile: {
     partnerName: 'Mia', userName: 'Dev', partnerKind: 'girlfriend',
-    birthday: '1999-07-02', anniversary: '2023-09-16', city: 'Warsaw',
+    birthday: '1999-07-02', anniversary: '2023-09-14', city: 'Lisbon',
+    bio: 'Plant mom, matcha gremlin, will cry at a good sunset.',
     loveLanguages: ['Quality time', 'Acts of service'],
     categories: {
-      Food: { loves: ['Italian pasta', 'Sushi', 'Ramen'], likes: ['Thai'], dislikes: ['Oysters'] },
-      Activities: { loves: ['Pottery', 'Hiking', 'Picnics'], likes: [], dislikes: [] },
-      Gaming: { loves: [], likes: [], dislikes: [] },
-      Anime: { loves: ['Ghibli'], likes: [], dislikes: [] },
-      Movies: { loves: ['A24'], likes: [], dislikes: [] },
-      Music: { loves: ['Live jazz'], likes: [], dislikes: [] },
-      Places: { loves: ['Flower markets', 'Bookstores'], likes: [], dislikes: [] },
-      Gifts: { loves: ['Fresh flowers', 'Handwritten notes'], likes: [], dislikes: [] },
-      Vibes: { loves: ['Golden hour', 'Quiet nights in'], likes: [], dislikes: [] },
+      Food:       { loves: ['Italian', 'Sushi', 'Matcha', 'Pastries'], likes: ['Thai', 'Tacos', 'Coffee'], dislikes: ['Spicy'] },
+      Activities: { loves: ['Picnics', 'Hiking', 'Museums'], likes: ['Karaoke', 'Board games'], dislikes: [] },
+      Gaming:     { loves: [], likes: ['Cozy games'], dislikes: [] },
+      Anime:      { loves: ['Ghibli'], likes: [], dislikes: [] },
+      Movies:     { loves: ['A24'], likes: ['Rom-coms'], dislikes: ['Horror'] },
+      Music:      { loves: ['Live music', 'Jazz'], likes: ['Indie'], dislikes: [] },
+      Places:     { loves: ['Beach days', 'Botanical gardens'], likes: ['Rooftops'], dislikes: [] },
+      Gifts:      { loves: ['Flowers', 'Handwritten notes'], likes: ['Candles'], dislikes: [] },
+      Vibes:      { loves: ['Golden hour', 'Cozy'], likes: ['Spontaneous'], dislikes: [] },
     },
   },
   customIdeas: { big: [], biweekly: [], small: [] },
   blacklist: [], favorites: [], schedule: null, nextSchedule: null,
-  completions: {}, specialPlans: {}, plannedDates: [], memories: [
-    { id: 'mem_1', date: '2026-05-23', title: 'Pottery class + pasta', note: 'She kept the lopsided bowl. Named it Gerald.', icon: '🏺' },
-    { id: 'mem_2', date: '2026-05-30', title: 'Sunset picnic', note: 'Golden hour hit different. Brought the good cheese.', icon: '🧺' },
+  completions: {}, bigChecklist: {}, biweeklyChecklist: {},
+  specialPlans: {}, plannedDates: [
+    { id: 'pd_1', title: 'Rooftop sunset drinks', date: addDays(4), time: '19:30', place: 'Park Bar', notes: 'She mentioned this place twice.', icon: '🌅', checklist: [] },
   ],
-  settings: { accent: 'raspberry', budget: 'relaxed', smallCadence: 'light', dateFreq: 'big_bw2' },
+  memories: [
+    { id: 'mem_a', ts: 1, date: addDays(-9), title: 'Candlelit picnic in the park', icon: '🧺', kind: 'big', note: 'She kept the cork.' },
+    { id: 'mem_b', ts: 2, date: addDays(-4), title: 'Left a note in her tote bag', icon: '💌', kind: 'small', note: '' },
+  ],
+  settings: { accent: 'guava', budget: 'relaxed', smallCadence: 'light', dateFreq: 'big_bw2' },
 };
 
-const route = (screen, args = {}) => `
-  history.pushState({ __betterBfRoute: { screen: '${screen}', args: ${JSON.stringify(args)}, depth: 1 } }, '', location.href);
-  dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
-`;
+function addDays(n) {
+  const d = new Date(); d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+const route = (page, screen, args = {}) => page.evaluate(([screen, args]) => {
+  window.history.pushState({ __betterBfRoute: { screen, args, depth: 1 } }, '', window.location.href);
+  window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
+}, [screen, args]);
+
+const shot = async (page, name) => {
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: `${OUT}/${name}.png` });
+  console.log('📸', name);
+};
 
 const browser = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
 
-// fresh onboarding
+// ── onboarding (fresh, no state) ────────────────────────────
 await page.goto(URL);
-await page.waitForTimeout(1200);
-await page.screenshot({ path: `${OUT}/00-onboarding.png` });
+await page.evaluate(() => localStorage.clear());
+await page.reload();
+await shot(page, '00-onboarding-welcome');
+await page.click('text=let\'s gooo');
+await shot(page, '01-onboarding-names');
 
-// seeded app
-await page.evaluate((seed) => localStorage.setItem('bbf:state:v2', JSON.stringify(seed)), SEED);
-await page.goto(URL);
-await page.waitForTimeout(1500);
+// ── seeded app ──────────────────────────────────────────────
+await page.evaluate(seed => localStorage.setItem('bbf:state:v2', JSON.stringify(seed)), SEED);
+await page.reload();
+await page.waitForTimeout(600);
 
-// mark some completions for streak/progress flavor (ids exist only post-generation)
+// cook the plan through the real button
+const cook = page.locator('text=cook this month');
+if (await cook.count()) { await cook.click(); await page.waitForTimeout(800); }
+await shot(page, '10-home');
+
+// scroll home lower half
+await page.evaluate(() => document.querySelector('.scroll')?.scrollTo({ top: 9999 }));
+await shot(page, '11-home-lower');
+
+// complete today's small thing → burst
+const did = page.locator('text=did it ✓');
+if (await did.count()) {
+  await page.evaluate(() => document.querySelector('.scroll')?.scrollTo({ top: 0 }));
+  await did.first().click();
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: `${OUT}/12-home-burst.png` });
+  console.log('📸 12-home-burst');
+}
+
+// detail of the big date
+const state = await page.evaluate(() => JSON.parse(localStorage.getItem('bbf:state:v2')));
+await route(page, 'detail', { itemId: state.schedule.big.id });
+await shot(page, '20-detail-big');
+
+await route(page, 'swap', { itemId: state.schedule.big.id });
+await shot(page, '21-swap');
+
+// special (birthday)
+const bdayYear = new Date().getFullYear() + (new Date() > new Date(new Date().getFullYear(), 6, 2) ? 1 : 0);
+await route(page, 'special', { eventId: `bday_${bdayYear}` });
+await shot(page, '22-special');
+// pick a plan
+const pickBtn = page.locator('text=pick the plan');
+if (await pickBtn.count()) {
+  await pickBtn.click(); await page.waitForTimeout(600);
+  await page.screenshot({ path: `${OUT}/23-special-picker.png` }); console.log('📸 23-special-picker');
+  await page.locator('.sheet .row').first().click();
+  await shot(page, '24-special-locked');
+}
+
+await route(page, 'plan', {});
+await shot(page, '25-plan');
+
+await route(page, 'streaks', {});
+await shot(page, '26-streaks');
+
+// tabs
+for (const tab of ['calendar', 'ideas', 'memories', 'you']) {
+  await page.goto(URL); await page.waitForTimeout(500);
+  await route(page, tab, {});
+  await shot(page, `3x-${tab}`);
+}
+
+// flavor swap (ube) on you screen
 await page.evaluate(() => {
   const s = JSON.parse(localStorage.getItem('bbf:state:v2'));
-  const now = Date.now();
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const past = (s.schedule?.small || []).filter(i => new Date(i.date) <= today);
-  past.slice(0, 4).forEach(i => { s.completions[i.id] = { done: true, at: now }; });
-  // fake two prior streak weeks by backdating two synthetic small items
-  const wk = 7 * 86400000;
-  const dk = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const m1 = new Date(today.getTime() - wk), m2 = new Date(today.getTime() - 2 * wk);
-  s.schedule.small.push({ id: `sm_${m1.getTime()}`, ideaId: s.schedule.small[0]?.ideaId, date: dk(m1) });
-  s.schedule.small.push({ id: `sm_${m2.getTime()}`, ideaId: s.schedule.small[0]?.ideaId, date: dk(m2) });
-  s.completions[`sm_${m1.getTime()}`] = { done: true, at: now };
-  s.completions[`sm_${m2.getTime()}`] = { done: true, at: now };
-  if (s.schedule?.big?.checklist) s.schedule.big.checklist = s.schedule.big.checklist.map((c, i) => ({ ...c, done: i < 2 }));
+  s.settings.accent = 'ube';
   localStorage.setItem('bbf:state:v2', JSON.stringify(s));
 });
-await page.goto(URL);
-await page.waitForTimeout(1500);
-await page.screenshot({ path: `${OUT}/01-home.png` });
-
-const screens = [
-  ['calendar', {}, '02-calendar'],
-  ['ideas', {}, '03-ideas'],
-  ['streaks', {}, '04-streaks'],
-  ['you', {}, '05-you'],
-  ['memories', {}, '06-memories'],
-  ['plan', {}, '07-plan'],
-];
-for (const [s, a, name] of screens) {
-  await page.evaluate(route(s, a));
-  await page.waitForTimeout(900);
-  await page.screenshot({ path: `${OUT}/${name}.png` });
-}
-
-// big-date detail + special need live ids
-const ids = await page.evaluate(() => {
-  const s = JSON.parse(localStorage.getItem('bbf:state:v2'));
-  return { big: s.schedule?.big?.id };
-});
-if (ids.big) {
-  await page.evaluate(route('detail', { sid: ids.big, kind: 'big' }));
-  await page.waitForTimeout(900);
-  await page.screenshot({ path: `${OUT}/08-detail-big.png` });
-}
-await page.evaluate(route('special', { eventId: 'bday_2026', kind: 'birthday' }));
-await page.waitForTimeout(900);
-await page.screenshot({ path: `${OUT}/09-special.png` });
+await page.goto(URL); await page.waitForTimeout(600);
+await shot(page, '40-home-ube');
 
 await browser.close();
 console.log('done');

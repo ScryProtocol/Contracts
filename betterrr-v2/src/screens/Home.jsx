@@ -1,268 +1,203 @@
-// Home: today's gesture, the week at a glance, the next big things.
-
-import { useMemo, useState } from 'react';
-import { Tile, Burst, useBurst, fmtNice } from '../ui.jsx';
-import { dateKey, parseDate, startOfWeek, addDays, fmtDay3 } from '../lib/dates.js';
+// Home: hero countdown blob, today's sweet thing, the week ahead,
+// specials radar, planned dates, quick actions.
+import React, { useMemo, useState } from 'react';
+import { useApp, Momo, Ring, Sheet, useBurst, niceDay, Spacer, Tag } from '../ui.jsx';
+import { KIND } from '../theme.js';
+import { allScheduleItems, isDone, todayKey, completePatch } from '../lib/items.js';
+import { parseDate, MS_DAY, fmtDate } from '../lib/dates.js';
 import { getUpcomingSpecials, specialLabel } from '../lib/specials.js';
-import { computeStreakWeeks, computePoints, getLevel, POINTS } from '../lib/streaks.js';
-import { ideasFor } from '../data/ideas.js';
-import { KIND_COLOR } from '../theme.js';
+import { generateSchedule } from '../lib/schedule.js';
+import { computeStreakWeeks, computePoints, getLevel } from '../lib/streaks.js';
+import { pronouns } from '../lib/pronouns.js';
 
-const SPECIAL_EMOJI = { birthday: '🎂', anniversary: '💍', valentines: '🌹' };
-
-function greet() {
-  const h = new Date().getHours();
-  if (h < 5) return 'Up late, lover';
-  if (h < 12) return 'Morning';
-  if (h < 18) return 'Afternoon';
-  return 'Evening';
-}
-
-export function Home({ ctx }) {
-  const { state, set, go, p, idea } = ctx;
-  const todayKey = dateKey(new Date());
+export default function Home() {
+  const { state, set, nav } = useApp();
   const [burst, fire] = useBurst();
-  const [bonus, setBonus] = useState(null);
+  const [regenOpen, setRegenOpen] = useState(false);
 
-  const sched = state.schedule;
-  const smalls = sched?.small || [];
-  const todays = smalls.filter(i => i.date === todayKey);
-  const todayItem = todays.find(i => !state.completions[i.id]?.done) || todays[0];
-  const todayIdea = todayItem && idea(todayItem.ideaId);
-  const todayDone = todayItem && !!state.completions[todayItem.id]?.done;
+  const p = state.profile;
+  const pr = pronouns(p);
+  const tk = todayKey();
+  const items = useMemo(() => allScheduleItems(state), [state.schedule, state.customIdeas]);
 
-  const streak = computeStreakWeeks(state);
-  const level = getLevel(computePoints(state));
+  const daysOut = dk => Math.round((parseDate(dk) - parseDate(tk)) / MS_DAY);
 
-  /* this week's pips */
-  const monday = startOfWeek(new Date());
-  const week = Array.from({ length: 7 }).map((_, i) => {
-    const d = addDays(monday, i);
-    const k = dateKey(d);
-    const item = smalls.find(s => s.date === k);
-    return {
-      k, d, item,
-      done: item && !!state.completions[item.id]?.done,
-      isToday: k === todayKey,
-    };
-  });
+  const todays = items.filter(x => x.item.date === tk && !isDone(state, x.item.id));
+  const week = items
+    .filter(x => { const d = daysOut(x.item.date); return d > 0 && d <= 7 && !isDone(state, x.item.id); })
+    .sort((a, b) => a.item.date.localeCompare(b.item.date))
+    .slice(0, 5);
 
-  /* next big + date nights */
-  const bigIdea = sched?.big && idea(sched.big.ideaId);
-  const bigDays = sched?.big ? Math.round((parseDate(sched.big.date) - parseDate(todayKey)) / 86400000) : null;
-  const bigChecklist = sched?.big?.checklist || [];
-  const bigDone = bigChecklist.filter(c => c.done).length;
-  const bigComplete = sched?.big && !!state.completions[sched.big.id]?.done;
+  // hero = nearest upcoming big or biweekly
+  const hero = items
+    .filter(x => x.kind !== 'small' && daysOut(x.item.date) >= 0 && !isDone(state, x.item.id))
+    .sort((a, b) => a.item.date.localeCompare(b.item.date))[0];
 
-  const nights = (sched?.biweekly || [])
-    .filter(b => b.date >= todayKey || !state.completions[b.id]?.done)
-    .slice(0, 2);
-
-  const specials = useMemo(
-    () => getUpcomingSpecials(state.profile).filter(e => e.daysUntil <= 120),
-    [state.profile],
-  );
-
-  const planned = (state.plannedDates || [])
-    .filter(d => d.date >= todayKey)
+  const specials = getUpcomingSpecials(p).filter(e => e.daysUntil <= 45);
+  const planned = state.plannedDates
+    .filter(d => d.date >= tk)
     .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(0, 2);
+    .slice(0, 3);
 
-  const completeSmall = (item) => {
+  const weeks = computeStreakWeeks(state);
+  const pts = computePoints(state);
+  const lvl = getLevel(pts);
+
+  const doneSmall = x => {
+    set(s => completePatch(s, { id: x.item.id, date: x.item.date, title: x.idea.title, icon: x.idea.icon, kind: x.kind }));
     fire();
-    set(s => ({
-      ...s,
-      completions: { ...s.completions, [item.id]: { done: true, at: Date.now() } },
-    }));
   };
 
-  const rollBonus = () => {
-    const pool = ideasFor(state.profile.partnerKind).small;
-    setBonus(pool[Math.floor(Math.random() * pool.length)]);
+  const regen = () => {
+    const schedule = generateSchedule(p, state.customIdeas, new Date(), state.blacklist, state.settings.budget, state.settings.smallCadence, state.favorites, state.settings.dateFreq);
+    set({ schedule });
+    setRegenOpen(false);
+    fire(['🍳', '✨', '📅', '💖']);
   };
 
-  const name = state.profile.partnerName || p.objCap;
+  const hour = new Date().getHours();
+  const greet = hour < 12 ? 'morning' : hour < 18 ? 'hiya' : 'evening';
 
   return (
-    <div className="scr rise">
+    <div className="scroll stagger">
+      {burst}
+
       {/* header */}
-      <div className="spread">
-        <div className="col">
-          <span className="kicker accent">for {name} 💘</span>
-          <h1 className="h1">{greet()}{state.profile.userName ? `, ${state.profile.userName}` : ''}</h1>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{ flex: 1 }}>
+          <div className="k">{greet}, {p.userName || pr.user} 🍡</div>
+          <div className="display" style={{ fontSize: 27, lineHeight: 1.15 }}>
+            make {p.partnerName || `your ${pr.partner}`}'s day
+          </div>
         </div>
-        <button className="chip static" style={{ flexDirection: 'column', gap: 0, padding: '8px 14px', cursor: 'pointer' }}
-          onClick={() => go('streaks')}>
-          <span style={{ fontSize: 16 }}>{streak > 0 ? '🔥' : level.lvl.emoji}</span>
-          <span style={{ fontSize: 10.5, color: 'var(--sub)' }}>{streak > 0 ? `${streak} wk` : level.lvl.name}</span>
-        </button>
-      </div>
-
-      {/* today hero */}
-      <div className="card glow lift mt16" style={{ padding: 18 }}>
-        <Burst seed={burst} />
-        {todayIdea ? (
-          <>
-            <span className="kicker accent">today's little something</span>
-            <div className="row mt12" style={{ alignItems: 'flex-start' }}>
-              <Tile jelly size={56}>{todayIdea.icon || '💝'}</Tile>
-              <div className="col" style={{ gap: 3, minWidth: 0 }}>
-                <span className="h2">{todayIdea.title}</span>
-                {todayIdea.blurb && <span className="sub" style={{ fontSize: 13 }}>{todayIdea.blurb}</span>}
-              </div>
-            </div>
-            {todayDone ? (
-              <div className="row mt16" style={{ justifyContent: 'center', gap: 8, padding: '10px 0 2px' }}>
-                <span style={{ fontSize: 18 }}>💚</span>
-                <span className="display" style={{ fontSize: 15, color: 'var(--mint)' }}>
-                  Done — +{POINTS.small} pts. {name} is lucky.
-                </span>
-              </div>
-            ) : (
-              <div className="row mt16" style={{ gap: 10 }}>
-                <button className="btn primary wide" onClick={() => completeSmall(todayItem)}>Did it 💖</button>
-                <button className="iconbtn" style={{ width: 48, height: 48, borderRadius: 18 }}
-                  onClick={() => go('detail', { sid: todayItem.id, kind: 'small' })}>👀</button>
-              </div>
-            )}
-          </>
-        ) : (
-          <>
-            <span className="kicker accent">rest day</span>
-            <div className="row mt12">
-              <Tile size={56}>{bonus ? (bonus.icon || '🎁') : '🛋️'}</Tile>
-              <div className="col" style={{ gap: 3 }}>
-                <span className="h2">{bonus ? bonus.title : 'Nothing scheduled today'}</span>
-                <span className="sub" style={{ fontSize: 13 }}>
-                  {bonus ? (bonus.blurb || 'A bonus little something.') : 'Feeling extra? Steal a bonus idea.'}
-                </span>
-              </div>
-            </div>
-            <button className="btn soft wide mt16" onClick={rollBonus}>
-              {bonus ? 'Roll another 🎲' : 'Surprise me 🎲'}
-            </button>
-          </>
-        )}
-      </div>
-
-      {/* week pips */}
-      <div className="card mt12">
-        <div className="weekrow">
-          {week.map((d, i) => (
-            <div key={d.k} className={`pip${d.done ? ' done' : ''}${d.isToday ? ' today' : ''}`}>
-              <span className="dot">{d.done ? '✓' : d.item ? (idea(d.item.ideaId)?.icon || '·') : ''}</span>
-              {fmtDay3[(i + 1) % 7]}
-            </div>
-          ))}
+        <div className="squish" onClick={() => nav('streaks')}>
+          <Ring size={62} stroke={8} pct={lvl.pct}>
+            <span style={{ fontSize: 19 }}>{lvl.lvl.emoji}</span>
+          </Ring>
         </div>
       </div>
 
-      {/* next big date */}
-      {sched?.big && bigIdea && (
-        <div className="card lift tap mt12" onClick={() => go('detail', { sid: sched.big.id, kind: 'big' })}>
-          <div className="spread">
-            <span className="kicker accent">the big one · {fmtNice(parseDate(sched.big.date))}</span>
-            {!bigComplete && bigDays != null && (
-              <span className="chip static" style={{ padding: '4px 11px', fontSize: 12 }}>
-                {bigDays <= 0 ? 'today!! 🎉' : `in ${bigDays}d`}
-              </span>
-            )}
+      <Spacer h={18} />
+
+      {/* hero blob */}
+      {hero ? (
+        <div className="heroBlob squish" style={{ padding: '30px 26px', textAlign: 'center' }} onClick={() => nav('detail', { itemId: hero.item.id })}>
+          <div style={{ fontSize: 38 }}>{hero.idea.icon}</div>
+          <div className="display" style={{ fontSize: 22, margin: '6px 0 2px', textShadow: '0 2px 8px rgba(110,20,80,.25)' }}>{hero.idea.title}</div>
+          <div style={{ fontWeight: 700, fontSize: 14, opacity: .95 }}>
+            {KIND[hero.kind].emoji} {KIND[hero.kind].label} · {niceDay(hero.item.date)}
           </div>
-          <div className="row mt12">
-            <Tile jelly size={52}>{bigIdea.icon || '🌹'}</Tile>
-            <div className="col" style={{ gap: 2, minWidth: 0 }}>
-              <span className="h2">{bigIdea.title}</span>
-              <span className="tiny">{bigIdea.duration} · {bigIdea.cost}</span>
-            </div>
+          <div className="display" style={{ marginTop: 12, fontSize: 15, background: 'rgba(255,255,255,.28)', display: 'inline-block', padding: '7px 16px', borderRadius: 99, boxShadow: 'inset 0 1.5px 1px rgba(255,255,255,.4)' }}>
+            {daysOut(hero.item.date) === 0 ? "it's today!! 🎉" : `${daysOut(hero.item.date)} days to prep`}
           </div>
-          {bigComplete ? (
-            <span className="display mt12" style={{ display: 'block', color: 'var(--mint)', fontSize: 14 }}>
-              💚 Completed — legend behavior
-            </span>
-          ) : (
-            <div className="row mt12" style={{ gap: 10 }}>
-              <div className="bar" style={{ flex: 1 }}>
-                <i style={{ width: `${bigChecklist.length ? (bigDone / bigChecklist.length) * 100 : 0}%` }} />
-              </div>
-              <span className="tiny">{bigDone}/{bigChecklist.length} prepped</span>
-            </div>
-          )}
+        </div>
+      ) : (
+        <div className="mochi" style={{ textAlign: 'center', padding: 26 }}>
+          <Momo size={88} />
+          <div className="display" style={{ fontSize: 19, marginTop: 6 }}>no plan cooking yet</div>
+          <div className="sub" style={{ margin: '4px 0 14px' }}>let Momo whip up a fresh month of dates + little gestures</div>
+          <button className="btn" onClick={regen}>cook this month 🍳</button>
         </div>
       )}
 
-      {/* date nights */}
-      {nights.map(n => {
-        const ni = idea(n.ideaId);
-        if (!ni) return null;
-        const done = !!state.completions[n.id]?.done;
-        return (
-          <div key={n.id} className="card tap mt12" onClick={() => go('detail', { sid: n.id, kind: 'biweekly' })}>
-            <div className="row">
-              <Tile size={46}>{ni.icon || '🌙'}</Tile>
-              <div className="col" style={{ gap: 2, minWidth: 0 }}>
-                <span className="display" style={{ fontSize: 15.5 }}>{ni.title}</span>
-                <span className="tiny" style={{ color: KIND_COLOR.biweekly }}>
-                  date night · {fmtNice(parseDate(n.date))}
-                </span>
-              </div>
-              <span style={{ marginLeft: 'auto', fontSize: 16 }}>{done ? '💚' : '›'}</span>
-            </div>
-          </div>
-        );
-      })}
+      <Spacer h={16} />
 
-      {/* planned dates */}
-      {planned.map(d => (
-        <div key={d.id} className="card tap mt12" onClick={() => go('detail', { pid: d.id, kind: 'planned' })}>
-          <div className="row">
-            <Tile size={46}>{d.icon || '📌'}</Tile>
-            <div className="col" style={{ gap: 2, minWidth: 0 }}>
-              <span className="display" style={{ fontSize: 15.5 }}>{d.title}</span>
-              <span className="tiny" style={{ color: KIND_COLOR.planned }}>
-                your plan · {fmtNice(parseDate(d.date))}{d.time ? ` · ${d.time}` : ''}
-              </span>
-            </div>
-            <span style={{ marginLeft: 'auto', fontSize: 16 }}>›</span>
-          </div>
-        </div>
-      ))}
-
-      {/* specials strip */}
-      {specials.length > 0 && (
+      {/* today */}
+      {todays.length > 0 && (
         <>
-          <div className="spread mt20" style={{ marginBottom: 10 }}>
-            <span className="kicker">coming up</span>
-          </div>
-          <div className="strip">
-            {specials.map(ev => {
-              const planned = !!state.specialPlans[ev.id];
-              const done = !!state.completions[`sp_${ev.id}`]?.done;
-              return (
-                <div key={ev.id} className="card tap" style={{ width: 168, padding: 14 }}
-                  onClick={() => go('special', { eventId: ev.id, kind: ev.kind })}>
-                  <span style={{ fontSize: 26 }}>{SPECIAL_EMOJI[ev.kind]}</span>
-                  <div className="display mt8" style={{ fontSize: 14.5, lineHeight: 1.25 }}>
-                    {specialLabel(ev, state.profile.partnerName, state.profile)}
-                  </div>
-                  <div className="tiny mt4" style={{ color: 'var(--butter)' }}>
-                    {ev.daysUntil === 0 ? 'today!! 🎉' : `${ev.daysUntil} days`}
-                    {done ? ' · done 💚' : planned ? ' · planned ✓' : ''}
-                  </div>
+          <div className="k" style={{ marginBottom: 9 }}>today's sweet thing</div>
+          {todays.map(x => (
+            <div key={x.item.id} className="mochi tint" style={{ '--tint': KIND[x.kind].soft, display: 'flex', alignItems: 'center', gap: 13, marginBottom: 10, padding: 15 }}>
+              <span className="wiggle" style={{ fontSize: 30 }}>{x.idea.icon}</span>
+              <div style={{ flex: 1 }} className="squish" onClick={() => nav('detail', { itemId: x.item.id })}>
+                <div className="display" style={{ fontSize: 15.5, lineHeight: 1.2 }}>{x.idea.title}</div>
+                <div className="sub" style={{ fontSize: 12.5 }}>{x.idea.blurb}</div>
+              </div>
+              <button className="btn mini" style={{ flex: 'none' }} onClick={() => doneSmall(x)}>did it ✓</button>
+            </div>
+          ))}
+        </>
+      )}
+
+      {/* the week */}
+      {week.length > 0 && (
+        <>
+          <Spacer h={8} />
+          <div className="k" style={{ marginBottom: 9 }}>coming up</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            {week.map(x => (
+              <div key={x.item.id} className="row" onClick={() => nav('detail', { itemId: x.item.id })}>
+                <div className="emo" style={{ '--emo-bg': KIND[x.kind].soft }}>{x.idea.icon}</div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontWeight: 800, fontSize: 14.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{x.idea.title}</div>
+                  <div className="sub" style={{ fontSize: 12 }}>{KIND[x.kind].emoji} {niceDay(x.item.date)}</div>
                 </div>
-              );
-            })}
+                <span style={{ color: 'var(--ink-faint)' }}>›</span>
+              </div>
+            ))}
           </div>
         </>
       )}
 
-      {/* quick actions */}
-      <button className="btn primary wide mt16" onClick={() => go('planai')}>
-        Let AI plan the month 🪄
-      </button>
-      <div className="row mt8" style={{ gap: 10 }}>
-        <button className="btn soft wide" onClick={() => go('plan')}>Plan a date ✨</button>
-        <button className="btn soft wide" onClick={() => go('memories')}>Memory jar 🫙</button>
-      </div>
+      {/* specials radar */}
+      {specials.length > 0 && (
+        <>
+          <Spacer h={16} />
+          <div className="k" style={{ marginBottom: 9 }}>big days radar 🚨</div>
+          {specials.map(evt => (
+            <div key={evt.id} className="mochi tint squish" style={{ '--tint': KIND.special.soft, display: 'flex', alignItems: 'center', gap: 13, marginBottom: 10, padding: 15 }}
+              onClick={() => nav('special', { eventId: evt.id })}>
+              <span style={{ fontSize: 28 }}>{evt.kind === 'birthday' ? '🎂' : evt.kind === 'valentines' ? '💘' : '💍'}</span>
+              <div style={{ flex: 1 }}>
+                <div className="display" style={{ fontSize: 16 }}>{specialLabel(evt, p.partnerName, p)}</div>
+                <div className="sub" style={{ fontSize: 12.5 }}>
+                  {fmtDate(evt.date)} · {evt.daysUntil === 0 ? 'TODAY!!' : `${evt.daysUntil} days away`}
+                  {state.specialPlans[evt.id]?.ideaId ? ' · plan locked 🔒' : ' · no plan yet!'}
+                </div>
+              </div>
+              <Tag bg="#FFEFD6" ink="#B07800">{state.specialPlans[evt.id]?.ideaId ? 'ready' : 'plan it'}</Tag>
+            </div>
+          ))}
+        </>
+      )}
+
+      {/* planned dates */}
+      {planned.length > 0 && (
+        <>
+          <Spacer h={16} />
+          <div className="k" style={{ marginBottom: 9 }}>your planned dates 📌</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            {planned.map(d => (
+              <div key={d.id} className="row" onClick={() => nav('detail', { plannedId: d.id })}>
+                <div className="emo" style={{ '--emo-bg': KIND.planned.soft }}>{d.icon || '📌'}</div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontWeight: 800, fontSize: 14.5 }}>{d.title}</div>
+                  <div className="sub" style={{ fontSize: 12 }}>{niceDay(d.date)}{d.time ? ` · ${d.time}` : ''}{d.place ? ` · ${d.place}` : ''}</div>
+                </div>
+                <span style={{ color: 'var(--ink-faint)' }}>›</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      <Spacer h={20} />
+      <button className="btn soft" onClick={() => nav('plan')}>plan something yourself 📌</button>
+      {state.schedule && (
+        <button className="btn ghost" onClick={() => setRegenOpen(true)}>shuffle a fresh month 🔄</button>
+      )}
+
+      <Sheet open={regenOpen} onClose={() => setRegenOpen(false)}>
+        <div style={{ textAlign: 'center', padding: '6px 4px 2px' }}>
+          <Momo size={84} mood="excited" />
+          <div className="display" style={{ fontSize: 20, margin: '6px 0' }}>cook a fresh month?</div>
+          <div className="sub" style={{ marginBottom: 16 }}>
+            today's plan gets replaced with a new mix matched to {p.partnerName || pr.obj}'s loves. finished moments stay in memories.
+          </div>
+          <button className="btn" onClick={regen}>yes, fresh plan 🍳</button>
+          <button className="btn ghost" onClick={() => setRegenOpen(false)}>never mind</button>
+        </div>
+      </Sheet>
     </div>
   );
 }

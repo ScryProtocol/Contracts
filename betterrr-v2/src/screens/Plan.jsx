@@ -1,91 +1,64 @@
-// Compose your own date: title, emoji, when, where, notes, checklist.
+// Author your own date: title, emoji, day, time, place, notes.
+import React, { useState } from 'react';
+import { useApp, Header, Spacer, useBurst } from '../ui.jsx';
+import { todayKey } from '../lib/items.js';
 
-import { useState } from 'react';
-import { Header } from '../ui.jsx';
-import { dateKey } from '../lib/dates.js';
+const ICONS = ['📌', '🍝', '🎬', '🌅', '🎳', '🛼', '🎨', '🌮', '🎤', '🏕️', '🍦', '💐'];
 
-const EMOJI = ['💖', '🌹', '🍝', '🎬', '🌅', '🎡', '🏔️', '🍣', '🎳', '🧺', '🎨', '🌊'];
-
-export function Plan({ ctx, args }) {
-  const { state, set, go, p } = ctx;
+export default function Plan({ args }) {
+  const { set, back } = useApp();
+  const [burst, fire] = useBurst();
   const [d, setD] = useState({
-    title: '', icon: '💖',
-    date: args.date || dateKey(new Date()),
-    time: '', place: '', notes: '',
+    title: '', icon: '📌', date: args?.date || todayKey(), time: '', place: '', notes: '',
   });
-  const [steps, setSteps] = useState([]);
-  const [stepDraft, setStepDraft] = useState('');
-
-  const patch = (k, v) => setD(x => ({ ...x, [k]: v }));
-
-  const addStep = () => {
-    if (!stepDraft.trim()) return;
-    setSteps(st => [...st, stepDraft.trim()]);
-    setStepDraft('');
-  };
 
   const save = () => {
     if (!d.title.trim()) return;
     set(s => ({
-      ...s,
-      plannedDates: [
-        ...s.plannedDates,
-        {
-          id: `pd_${Date.now()}`,
-          title: d.title.trim(), icon: d.icon,
-          date: d.date, time: d.time, place: d.place.trim(), notes: d.notes.trim(),
-          checklist: steps.map(label => ({ label, done: false })),
-        },
-      ],
+      plannedDates: [...s.plannedDates, {
+        id: `pd_${Date.now()}`,
+        ...d,
+        title: d.title.trim(),
+        checklist: [
+          { label: 'Pick the exact spot and time', done: false },
+          { label: 'Clear the evening — no other plans', done: false },
+        ],
+      }],
     }));
-    go.back();
+    fire(['📌', '🎉', '💖']);
+    setTimeout(back, 450);
   };
 
   return (
-    <div className="scr noTab rise">
-      <Header kicker="your own plan" title="Plan a date ✨" onBack={go.back} />
+    <div className="scroll stagger">
+      {burst}
+      <Header title="plan something 📌" onBack={back} />
 
-      <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-        {EMOJI.map(e => (
-          <button key={e} className={`chip${d.icon === e ? ' on' : ''}`} style={{ fontSize: 16 }}
-            onClick={() => patch('icon', e)}>{e}</button>
+      <div className="k" style={{ marginBottom: 8 }}>pick a face</div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        {ICONS.map(ic => (
+          <button key={ic} className="backPuff squish" style={{
+            fontSize: 20, width: 48, height: 48,
+            outline: d.icon === ic ? '3px solid var(--acc-a)' : 'none',
+          }} onClick={() => setD(x => ({ ...x, icon: ic }))}>{ic}</button>
         ))}
       </div>
 
-      <input className="input mt12" placeholder={`Something ${state.profile.partnerName || p.subj} will melt for…`}
-        value={d.title} onChange={e => patch('title', e.target.value)} />
-
-      <div className="row mt8" style={{ gap: 8 }}>
-        <input type="date" className="input" value={d.date} onChange={e => patch('date', e.target.value)} />
-        <input type="time" className="input" value={d.time} onChange={e => patch('time', e.target.value)} />
+      <Spacer h={16} />
+      <div className="k" style={{ marginBottom: 8 }}>the plan</div>
+      <input className="input" placeholder="taco night, gallery walk…" value={d.title} onChange={e => setD(x => ({ ...x, title: e.target.value }))} />
+      <Spacer h={10} />
+      <div style={{ display: 'flex', gap: 10 }}>
+        <input className="input" type="date" min={todayKey()} value={d.date} onChange={e => setD(x => ({ ...x, date: e.target.value }))} />
+        <input className="input" type="time" value={d.time} onChange={e => setD(x => ({ ...x, time: e.target.value }))} />
       </div>
+      <Spacer h={10} />
+      <input className="input" placeholder="where? (optional)" value={d.place} onChange={e => setD(x => ({ ...x, place: e.target.value }))} />
+      <Spacer h={10} />
+      <textarea className="input" rows={3} placeholder="notes — what makes it special?" value={d.notes} onChange={e => setD(x => ({ ...x, notes: e.target.value }))} />
 
-      <input className="input mt8" placeholder="Where? 📍 (optional)"
-        value={d.place} onChange={e => patch('place', e.target.value)} />
-      <textarea className="area mt8" placeholder="Notes — reservations, surprises, the plan…"
-        value={d.notes} onChange={e => patch('notes', e.target.value)} />
-
-      <div className="card mt12">
-        <span className="kicker accent">prep steps</span>
-        {steps.map((s, i) => (
-          <div key={i} className="row mt8" style={{ gap: 10 }}>
-            <span style={{ color: 'var(--acc-a)' }}>•</span>
-            <span style={{ flex: 1, fontSize: 14.5 }}>{s}</span>
-            <button className="iconbtn" style={{ width: 28, height: 28, fontSize: 11 }}
-              onClick={() => setSteps(st => st.filter((_, j) => j !== i))}>✕</button>
-          </div>
-        ))}
-        <div className="row mt8" style={{ gap: 8 }}>
-          <input className="input" placeholder="e.g. Book the table" value={stepDraft}
-            onChange={e => setStepDraft(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && addStep()} />
-          <button className="iconbtn" style={{ width: 46, height: 46, borderRadius: 18 }} onClick={addStep}>＋</button>
-        </div>
-      </div>
-
-      <button className="btn primary wide mt16" disabled={!d.title.trim()} onClick={save}>
-        Lock it in 💘
-      </button>
+      <Spacer h={20} />
+      <button className="btn" disabled={!d.title.trim()} onClick={save}>lock it in 📌</button>
     </div>
   );
 }

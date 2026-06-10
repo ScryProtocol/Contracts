@@ -1,194 +1,149 @@
-// Special events: birthday / anniversary / Valentine's. Pick a celebration
-// idea, get a tailored prep checklist, count it down, make it legendary.
-
-import { Header, Tile, CheckRow, Burst, useBurst, fmtNice } from '../ui.jsx';
-import { useState } from 'react';
-import { getUpcomingSpecials, specialLabel, specialPrepChecklist } from '../lib/specials.js';
+// Special day HQ: pick an idea for the birthday / anniversary / Valentine's,
+// work the prep checklist, celebrate day-of.
+import React, { useMemo, useState } from 'react';
+import { useApp, Header, Sheet, CheckRow, useBurst, Spacer, Tag, Momo } from '../ui.jsx';
+import { KIND } from '../theme.js';
+import { getUpcomingSpecials, specialLabel, specialCompletionId, specialPrepChecklist } from '../lib/specials.js';
 import { specialIdeasFor } from '../data/specialIdeas.js';
-import { POINTS } from '../lib/streaks.js';
+import { rankIdeas } from '../lib/scoring.js';
+import { ideaById } from '../lib/schedule.js';
+import { fmtDate } from '../lib/dates.js';
+import { isDone, completePatch, undoPatch, todayKey } from '../lib/items.js';
 import { dateKey } from '../lib/dates.js';
 
-const SPECIAL_EMOJI = { birthday: '🎂', anniversary: '💍', valentines: '🌹' };
+const FACE = { birthday: '🎂', anniversary: '💍', valentines: '💘' };
 
-export function Special({ ctx, args }) {
-  const { state, set, go, idea } = ctx;
-  const { eventId, kind } = args;
+export default function Special({ args }) {
+  const { state, set, back } = useApp();
   const [burst, fire] = useBurst();
-  const [note, setNote] = useState('');
-  const [noteSaved, setNoteSaved] = useState(false);
+  const [pickOpen, setPickOpen] = useState(false);
+  const p = state.profile;
 
-  const ev = getUpcomingSpecials(state.profile).find(e => e.id === eventId)
-    || getUpcomingSpecials(state.profile).find(e => e.kind === kind);
-
-  if (!ev) {
-    return (
-      <div className="scr noTab rise">
-        <Header title="Special day" onBack={go.back} />
-        <div className="card center" style={{ padding: 30 }}>
-          <span style={{ fontSize: 34 }}>🗓️</span>
-          <p className="sub">Add {kind === 'birthday' ? 'a birthday' : 'an anniversary'} on the You tab first.</p>
-        </div>
-      </div>
-    );
-  }
-
-  const label = specialLabel(ev, state.profile.partnerName, state.profile);
-  const plan = state.specialPlans[ev.id];
-  // AI-planned picks live in customIdeas, not the static special pool — check both.
-  const planIdea = plan && (specialIdeasFor(ev.kind, state.profile.partnerKind).find(i => i.id === plan.ideaId) || idea(plan.ideaId));
-  const spId = `sp_${ev.id}`;
-  const done = !!state.completions[spId]?.done;
-  const ckDone = plan?.checklist?.filter(c => c.done).length || 0;
-
-  const choose = (ideaObj) => set(s => ({
-    ...s,
-    specialPlans: {
-      ...s.specialPlans,
-      [ev.id]: { ideaId: ideaObj.id, checklist: specialPrepChecklist(ideaObj, ev, s.profile), notes: '' },
-    },
-  }));
-
-  const unchoose = () => set(s => {
-    const sp = { ...s.specialPlans };
-    delete sp[ev.id];
-    return { ...s, specialPlans: sp };
-  });
-
-  const toggleCheck = (i) => set(s => ({
-    ...s,
-    specialPlans: {
-      ...s.specialPlans,
-      [ev.id]: {
-        ...s.specialPlans[ev.id],
-        checklist: s.specialPlans[ev.id].checklist.map((c, j) => j === i ? { ...c, done: !c.done } : c),
-      },
-    },
-  }));
-
-  const complete = () => {
-    fire();
-    set(s => ({ ...s, completions: { ...s.completions, [spId]: { done: true, at: Date.now() } } }));
-  };
-
-  const saveMemory = () => {
-    if (!note.trim()) return;
-    set(s => ({
-      ...s,
-      memories: [
-        { id: `mem_${Date.now()}`, date: dateKey(ev.date), title: label, note: note.trim(), icon: SPECIAL_EMOJI[ev.kind] },
-        ...s.memories,
-      ],
-    }));
-    setNoteSaved(true);
-  };
-
-  /* ── hero ── */
-  const hero = (
-    <div className="card glow lift center" style={{ padding: 22 }}>
-      <Burst seed={burst} />
-      <div className="heroOrb" style={{ width: 76, height: 76, fontSize: 32, margin: '0 auto 10px' }}>
-        {SPECIAL_EMOJI[ev.kind]}
-      </div>
-      <h2 className="h2" style={{ fontSize: 21 }}>{label}</h2>
-      <div className="sub mt4">{fmtNice(ev.date)}</div>
-      <div className="display mt8" style={{
-        fontSize: 30,
-        background: 'linear-gradient(90deg,var(--acc-a),var(--acc-b))',
-        WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
-      }}>
-        {done ? 'nailed it 💚' : ev.daysUntil === 0 ? "it's today!!" : `${ev.daysUntil} days`}
-      </div>
-    </div>
+  const evt = useMemo(
+    () => getUpcomingSpecials(p).find(e => e.id === args.eventId),
+    [p, args.eventId],
   );
 
-  /* ── no plan yet: browse ideas ── */
-  if (!plan || !planIdea) {
-    const ideas = specialIdeasFor(ev.kind, state.profile.partnerKind);
-    return (
-      <div className="scr noTab rise">
-        <Header kicker="make it legendary" title={label} onBack={go.back} />
-        {hero}
-        <div className="spread mt20" style={{ marginBottom: 10 }}>
-          <span className="kicker">pick the move</span>
-        </div>
-        <div className="col" style={{ gap: 8 }}>
-          {ideas.map(i => {
-            const tight = i.prepDays && ev.daysUntil < i.prepDays;
-            return (
-              <div key={i.id} className="card tap" onClick={() => choose(i)}>
-                <div className="row" style={{ alignItems: 'flex-start' }}>
-                  <Tile size={46}>{i.icon || '🎁'}</Tile>
-                  <div className="col" style={{ gap: 3, minWidth: 0 }}>
-                    <span className="display" style={{ fontSize: 15.5 }}>{i.title}</span>
-                    <span className="sub" style={{ fontSize: 12.5 }}>{i.blurb}</span>
-                    <span className="tiny">
-                      {[i.duration, i.cost].filter(Boolean).join(' · ')}
-                      {tight && <span style={{ color: 'var(--butter)' }}> · ⚡ needs ~{i.prepDays}d prep</span>}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    );
-  }
+  if (!evt) return <div className="scroll"><Header title="hmm" onBack={back} /><div className="sub">that day floated away 🫧</div></div>;
 
-  /* ── plan locked: countdown + checklist ── */
+  const plan = state.specialPlans[evt.id];
+  const idea = plan?.ideaId ? ideaById(plan.ideaId, state.customIdeas) : null;
+  const cid = specialCompletionId(evt.id);
+  const done = isDone(state, cid);
+  const label = specialLabel(evt, p.partnerName, p);
+
+  const options = useMemo(() => {
+    const pool = specialIdeasFor(evt.kind, p.partnerKind);
+    return rankIdeas(pool, p, state.blacklist, { favorites: state.favorites }).slice(0, 20);
+  }, [evt.kind, p, state.blacklist, state.favorites]);
+
+  const pickIdea = chosen => {
+    set(s => ({
+      specialPlans: {
+        ...s.specialPlans,
+        [evt.id]: { ideaId: chosen.id, checklist: specialPrepChecklist(chosen, evt, s.profile), locked: true },
+      },
+    }));
+    setPickOpen(false);
+    fire(['🎂', '✨', '💖']);
+  };
+
+  const toggleCheck = i => set(s => {
+    const pl = s.specialPlans[evt.id];
+    const checklist = pl.checklist.map((c, j) => (j === i ? { ...c, done: !c.done } : c));
+    return { specialPlans: { ...s.specialPlans, [evt.id]: { ...pl, checklist } } };
+  });
+
+  const celebrate = () => {
+    set(s => completePatch(s, { id: cid, date: dateKey(evt.date), title: `${label} — ${idea?.title || 'celebrated'}`, icon: FACE[evt.kind], kind: 'special' }));
+    fire(['🎉', '🎂', '💖', '✨', '🥳']);
+  };
+
+  const checklist = plan?.checklist || [];
+  const prepDone = checklist.filter(c => c.done).length;
+
   return (
-    <div className="scr noTab rise">
-      <Header kicker="the plan" title={label} onBack={go.back} />
-      {hero}
+    <div className="scroll stagger">
+      {burst}
+      <Header title="" onBack={back} />
 
-      <div className="card mt12">
-        <div className="row" style={{ alignItems: 'flex-start' }}>
-          <Tile jelly size={50}>{planIdea.icon || '🎁'}</Tile>
-          <div className="col" style={{ gap: 3, minWidth: 0 }}>
-            <span className="display" style={{ fontSize: 16 }}>{planIdea.title}</span>
-            <span className="sub" style={{ fontSize: 12.5 }}>{planIdea.blurb}</span>
-            <span className="tiny">{[planIdea.duration, planIdea.cost].filter(Boolean).join(' · ')}</span>
-          </div>
+      <div className="mochi tint" style={{ '--tint': KIND.special.soft, textAlign: 'center', padding: 26 }}>
+        <div style={{ fontSize: 52 }} className="wiggle">{FACE[evt.kind]}</div>
+        <div className="display" style={{ fontSize: 24, margin: '8px 0 4px' }}>{label}</div>
+        <div className="sub">{fmtDate(evt.date)}</div>
+        <div className="display" style={{
+          marginTop: 12, fontSize: 15, display: 'inline-block', padding: '7px 16px', borderRadius: 99,
+          color: '#fff',
+          background: 'linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 50%), linear-gradient(135deg, var(--lemon), #FF7E5C)',
+          boxShadow: 'inset 0 1.5px 1.5px rgba(255,255,255,.5), 0 8px 16px -7px rgba(255,150,61,.5)',
+        }}>
+          {evt.daysUntil === 0 ? "it's TODAY 🥳" : `${evt.daysUntil} days to go`}
         </div>
-        {!done && (
-          <button className="btn ghost mini mt12" onClick={unchoose}>Pick a different idea</button>
-        )}
       </div>
 
-      <div className="card mt12">
-        <div className="spread" style={{ marginBottom: 6 }}>
-          <span className="kicker accent">battle plan</span>
-          <span className="tiny">{ckDone}/{plan.checklist.length}</span>
-        </div>
-        <div className="bar" style={{ marginBottom: 6 }}>
-          <i style={{ width: `${plan.checklist.length ? (ckDone / plan.checklist.length) * 100 : 0}%` }} />
-        </div>
-        {plan.checklist.map((c, i) => (
-          <CheckRow key={i} label={c.label} done={c.done} onToggle={() => toggleCheck(i)} />
-        ))}
-      </div>
+      <Spacer h={16} />
 
-      {!done ? (
-        <button className="btn primary wide mt16" onClick={complete}>
-          It happened 🎉 <span style={{ opacity: .65, fontWeight: 600 }}>+{POINTS.special} pts</span>
-        </button>
+      {!idea ? (
+        <div className="mochi" style={{ textAlign: 'center', padding: 24 }}>
+          <Momo size={84} />
+          <div className="display" style={{ fontSize: 18, margin: '6px 0 4px' }}>no plan yet!</div>
+          <div className="sub" style={{ marginBottom: 14 }}>pick the move now — future you will be so grateful</div>
+          <button className="btn" onClick={() => setPickOpen(true)}>pick the plan 🎁</button>
+        </div>
       ) : (
-        <div className="card glow mt16 center" style={{ padding: 18 }}>
-          <span style={{ fontSize: 26 }}>👑</span>
-          <div className="display" style={{ fontSize: 16 }}>+{POINTS.special} pts · core memory made</div>
-          {!noteSaved ? (
+        <>
+          <div className="mochi" style={{ padding: 18 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 13 }}>
+              <span style={{ fontSize: 34 }}>{idea.icon}</span>
+              <div style={{ flex: 1 }}>
+                <div className="k">the plan 🔒</div>
+                <div className="display" style={{ fontSize: 17, lineHeight: 1.2 }}>{idea.title}</div>
+              </div>
+            </div>
+            {idea.blurb && <div className="sub" style={{ marginTop: 8 }}>{idea.blurb}</div>}
+            <div style={{ display: 'flex', gap: 7, marginTop: 10, flexWrap: 'wrap' }}>
+              {idea.cost && <Tag bg="#DDF6E8" ink="#16915F">💸 {idea.cost}</Tag>}
+              {idea.prepDays && <Tag bg="#EEE3FF" ink="#7C4DD9">⏳ start ~{idea.prepDays}d before</Tag>}
+            </div>
+            <button className="btn ghost" style={{ marginTop: 6 }} onClick={() => setPickOpen(true)}>switch idea 🔄</button>
+          </div>
+
+          {checklist.length > 0 && (
             <>
-              <textarea className="area mt8" placeholder="How did it go down…"
-                value={note} onChange={e => setNote(e.target.value)} />
-              <button className="btn soft wide mt8" disabled={!note.trim()} onClick={saveMemory}>
-                Save memory 🫙
-              </button>
+              <Spacer h={14} />
+              <div className="mochi" style={{ padding: '10px 16px' }}>
+                <div className="k" style={{ margin: '8px 0 2px' }}>operation: perfect day ({prepDone}/{checklist.length})</div>
+                {checklist.map((c, i) => (
+                  <CheckRow key={i} label={c.label} done={c.done} onToggle={() => toggleCheck(i)} />
+                ))}
+              </div>
             </>
-          ) : (
-            <p className="sub mt8" style={{ margin: 0 }}>Tucked into the jar 🫙✨</p>
           )}
-        </div>
+
+          <Spacer h={18} />
+          {done ? (
+            <button className="btn soft" onClick={() => set(s => undoPatch(s, cid))}>undo ↩️</button>
+          ) : (
+            <button className="btn" onClick={celebrate}>we celebrated!! 🥳</button>
+          )}
+        </>
       )}
+
+      <Sheet open={pickOpen} onClose={() => setPickOpen(false)}>
+        <div className="display" style={{ fontSize: 19, textAlign: 'center', marginBottom: 12 }}>ideas for {label} 💝</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+          {options.map(o => (
+            <div key={o.id} className="row" onClick={() => pickIdea(o)}>
+              <div className="emo" style={{ '--emo-bg': KIND.special.soft }}>{o.icon}</div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontWeight: 800, fontSize: 14.5 }}>{o.title}</div>
+                <div className="sub" style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.blurb}</div>
+              </div>
+              {o._score >= 3 && <Tag bg="var(--acc-soft)" ink="var(--acc-a)">✨</Tag>}
+            </div>
+          ))}
+        </div>
+      </Sheet>
     </div>
   );
 }
