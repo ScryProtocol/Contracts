@@ -210,28 +210,35 @@ export function Home({ ctx }) {
   return (
     <div className="scr rise">
       {/* header */}
-      <div className="spread">
+      <div className="spread home-header">
         <div className="col">
           <span className="kicker">for {name} 💘</span>
           <h1 className="h1">
-            {greet()}{state.profile.userName ? <>, <span >{state.profile.userName}</span></> : ''}
+            {greet()}{state.profile.userName ? <>, <span className="wavy">{state.profile.userName}</span></> : ''}
           </h1>
         </div>
-        <button className="chip static" style={{ flexDirection: 'column', gap: 0, padding: '8px 14px', cursor: 'pointer', background: 'var(--cream)', boxShadow: 'var(--ledge-sm)' }}
-          onClick={() => go('streaks')}>
-          <span style={{ fontSize: 14 }}>🔥{points}</span>
+        <button className="home-score" aria-label={`${points} points. Open streaks`} onClick={() => go('streaks')}>
+          <Icon name="flame" size={17} stroke={2.4} />
+          <span className="tnum">{points}</span>
         </button>
       </div>
 
       {/* today hero — ink slab */}
-      <div className="card hero mt16" style={{ padding: 18 }}>
+      <div className="card hero home-hero mt16">
         <Floaties />
         <Burst seed={burst} />
         {todayEntry ? (
           <>
-            <span className="kicker">
-              {todayEntries.length > 1 ? "today's lineup" : `today's ${KIND_LABEL[todayEntry.kind]}`}
-            </span>
+            <div className="hero-eyebrow">
+              <span className="kicker">
+                {todayEntries.length > 1 ? "today's lineup" : `today's ${KIND_LABEL[todayEntry.kind]}`}
+              </span>
+              {weekTotal > 0 && (
+                <span className="home-progress tnum" aria-label={`${weekDone} of ${weekTotal} weekly moments completed`}>
+                  {weekDone}/{weekTotal}
+                </span>
+              )}
+            </div>
             <div className="row mt12" style={{ alignItems: 'flex-start' }}>
               <Tile size={58} tilt={-4}>{todayEntry.icon}</Tile>
               <div className="col" style={{ gap: 3, minWidth: 0 }}>
@@ -253,37 +260,29 @@ export function Home({ ctx }) {
               </div>
             )}
             {todayEntries.length > 1 && (
-              <div className="col mt12" style={{ gap: 8 }}>
+              <div className="col hero-lineup mt12">
                 {todayEntries.map(entry => (
                   <div
                     key={`${entry.kind}-${entry.id}`}
-                    className="row"
-                    style={{
-                      gap: 9,
-                      padding: '8px 10px',
-                      borderRadius: 18,
-                      background: 'rgba(255,255,255,.16)',
-                      cursor: 'pointer',
-                    }}
+                    className={`row hero-lineup-item${entry.done ? ' done' : ''}`}
                     onClick={() => openEntry(entry)}
                   >
-                    <span style={{ fontSize: 20, width: 24, textAlign: 'center' }}>{entry.icon}</span>
-                    <div className="col" style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                    <span className="hero-lineup-icon">{entry.icon}</span>
+                    <div className="col hero-lineup-copy">
                       <span className="tiny">{KIND_LABEL[entry.kind]}</span>
-                      <span className="display" style={{
-                        fontSize: 13.5,
-                        lineHeight: 1.15,
-                        opacity: entry.done ? 0.65 : 1,
-                        textDecoration: entry.done ? 'line-through' : 'none',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}>{entry.title}</span>
+                      <span className="display hero-lineup-title">{entry.title}</span>
                     </div>
-                    <div style={{ width: 32, height: 32, borderRadius: 99, border: `1px solid #ffffffaa`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <Icon name={'chevronR'} size={16} stroke={2.6} /></div>
-                  <div style={{ width: 32, height: 32, borderRadius: 99, background: entry.done ? 'var(--good)' : 'var(--ink-10)', border: `1px solid ${entry.done ? 'var(--good)' : '#ffffffaa'}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={(e) => { e.stopPropagation(); completeEntry(entry); }}>
-                    <Icon name="check" size={16} stroke={2.6} style={{ color: entry.done ? '#fff' : '#ffffffaa' }} />
+                    <div className="hero-lineup-actions">
+                      <span className="hero-circle" aria-hidden>
+                        <Icon name="chevronR" size={16} stroke={2.6} />
+                      </span>
+                      <button
+                        className={`hero-circle hero-check${entry.done ? ' done' : ''}`}
+                        aria-label={entry.done ? `${entry.title} completed` : `Mark ${entry.title} done`}
+                        onClick={(e) => { e.stopPropagation(); completeEntry(entry); }}
+                      >
+                        <Icon name="check" size={16} stroke={2.6} />
+                      </button>
                     </div>
                   </div>
                 ))}
@@ -334,7 +333,7 @@ export function Home({ ctx }) {
       </div>
 
       {/* week beads */}
-      <div className="mt12" style={{ padding: 4}} onClick={() => go('calendar')}>
+      <div className="week-panel mt12" onClick={() => go('calendar')}>
         <div className="spread" style={{ marginBottom: 10 }}>
           <span className="kicker">this week</span>
           <span className="tiny" style={{ color: weekTotal && weekDone === weekTotal ? 'var(--good)' : undefined }}>
@@ -345,7 +344,7 @@ export function Home({ ctx }) {
           {week.map(d => {
             const activeStyle = d.main && !d.done
               ? {
-                  background: d.isToday ? '#fff' : KIND_COLOR[d.main.kind] + 'aa',
+                  background: d.isToday ? '#fff' : `color-mix(in srgb, ${KIND_COLOR[d.main.kind]} 76%, #fff)`,
                   color: d.isToday ? KIND_COLOR[d.main.kind] : '#fff',
                   boxShadow: d.isToday
                     ? undefined
