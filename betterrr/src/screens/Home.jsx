@@ -4,13 +4,35 @@
 import { useMemo, useState } from 'react';
 import { Tile, Burst, useBurst, Buddy, Floaties, fmtNice } from '../ui.jsx';
 import { Icon } from '../icons.jsx';
-import { dateKey, parseDate, startOfWeek, addDays, fmtDay3 } from '../lib/dates.js';
-import { getUpcomingSpecials, specialLabel } from '../lib/specials.js';
-import { computeStreakWeeks, computePoints, getLevel, POINTS } from '../lib/streaks.js';
+import { MS_DAY, dateKey, parseDate, addDays, fmtDay3 } from '../lib/dates.js';
+import { getUpcomingSpecials, specialCompletionId, specialLabel } from '../lib/specials.js';
+import { computePoints, POINTS } from '../lib/streaks.js';
 import { ideasFor } from '../data/ideas.js';
 import { KIND_COLOR } from '../theme.js';
 
 const SPECIAL_EMOJI = { birthday: '🎂', anniversary: '💍', valentines: '🌹' };
+const KIND_LABEL = {
+  big: 'big date',
+  biweekly: 'date night',
+  small: 'little thing',
+  planned: 'your plan',
+  special: 'special day',
+};
+const KIND_POINTS = {
+  big: POINTS.big,
+  biweekly: POINTS.biweekly,
+  small: POINTS.small,
+  planned: POINTS.small,
+  special: POINTS.special,
+};
+const KIND_FALLBACK_ICON = {
+  big: '🌹',
+  biweekly: '🌙',
+  small: '💝',
+  planned: '📌',
+  special: '🎉',
+};
+const KIND_PRIORITY = { special: 0, big: 1, biweekly: 2, planned: 3, small: 4 };
 
 function greet() {
   const h = new Date().getHours();
@@ -20,71 +42,162 @@ function greet() {
   return 'Evening';
 }
 
+function isWithin(date, start, end) {
+  return date >= start && date <= end;
+}
+
 export function Home({ ctx }) {
   const { state, set, go, p, idea } = ctx;
   const todayKey = dateKey(new Date());
+  const today = parseDate(todayKey);
+  const weekStart = today;
+  const weekEnd = addDays(weekStart, 6);
+  const weekEndKey = dateKey(weekEnd);
   const [burst, fire] = useBurst();
   const [bonus, setBonus] = useState(null);
 
   const sched = state.schedule;
   const smalls = sched?.small || [];
-  const todays = smalls.filter(i => i.date === todayKey);
-  const todayItem = todays.find(i => !state.completions[i.id]?.done) || todays[0];
-  const todayIdea = todayItem && idea(todayItem.ideaId);
-  const todayDone = todayItem && !!state.completions[todayItem.id]?.done;
+  const completions = state.completions || {};
 
-  const streak = computeStreakWeeks(state);
-  const level = getLevel(computePoints(state));
-const points = computePoints(state);
-  /* this week's beads */
-  const monday = startOfWeek(new Date());
-  const week = Array.from({ length: 7 }).map((_, i) => {
-    const d = addDays(monday, i);
-    const k = dateKey(d);
-    const item = smalls.find(s => s.date === k);
-    return {
-      k, d, item,
-      done: item && !!state.completions[item.id]?.done,
-      isToday: k === todayKey,
-    };
-  });
-
-  const weekSmalls = week.filter(w => w.item);
-
-  /* next big + date nights */
-  const bigIdea = sched?.big && idea(sched.big.ideaId);
-  const bigDays = sched?.big ? Math.round((parseDate(sched.big.date) - parseDate(todayKey)) / 86400000) : null;
-  const bigChecklist = sched?.big?.checklist || [];
-  const bigDone = bigChecklist.filter(c => c.done).length;
-  const bigComplete = sched?.big && !!state.completions[sched.big.id]?.done;
-
-  const nights = (sched?.biweekly || [])
-    .filter(b => b.date >= todayKey || !state.completions[b.id]?.done)
-    .slice(0, 2);
-
+  const points = computePoints(state);
   const specials = useMemo(
     () => getUpcomingSpecials(state.profile).filter(e => e.daysUntil <= 120),
     [state.profile],
   );
 
+  const weekEntries = [];
+  const pushScheduled = (item, kind) => {
+    if (!item?.date) return;
+    const d = parseDate(item.date);
+    if (!isWithin(d, weekStart, weekEnd)) return;
+    const itemIdea = idea(item.ideaId);
+    weekEntries.push({
+      id: item.id,
+      completionId: item.id,
+      kind,
+      date: item.date,
+      d,
+      icon: itemIdea?.icon || KIND_FALLBACK_ICON[kind],
+      title: itemIdea?.title || KIND_LABEL[kind],
+      blurb: itemIdea?.blurb,
+      meta: [itemIdea?.duration, itemIdea?.cost].filter(Boolean),
+      item,
+      done: !!completions[item.id]?.done,
+    });
+  };
+
+  pushScheduled(sched?.big, 'big');
+  sched?.biweekly?.forEach(item => pushScheduled(item, 'biweekly'));
+  smalls.forEach(item => pushScheduled(item, 'small'));
+  (state.plannedDates || []).forEach(item => {
+    if (!item?.date) return;
+    const d = parseDate(item.date);
+    if (!isWithin(d, weekStart, weekEnd)) return;
+    weekEntries.push({
+      id: item.id,
+      completionId: item.id,
+      kind: 'planned',
+      date: item.date,
+      d,
+      icon: item.icon || KIND_FALLBACK_ICON.planned,
+      title: item.title || 'Your plan',
+      blurb: item.notes,
+      meta: [item.time, item.place].filter(Boolean),
+      item,
+      done: !!completions[item.id]?.done,
+    });
+  });
+  specials.forEach(ev => {
+    const dk = dateKey(ev.date);
+    const d = parseDate(dk);
+    if (!isWithin(d, weekStart, weekEnd)) return;
+    const completionId = specialCompletionId(ev.id);
+    weekEntries.push({
+      id: ev.id,
+      completionId,
+      kind: 'special',
+      date: dk,
+      d,
+      icon: SPECIAL_EMOJI[ev.kind] || KIND_FALLBACK_ICON.special,
+      title: specialLabel(ev, state.profile.partnerName, state.profile),
+      blurb: ev.daysUntil === 0 ? 'Special day today' : `${ev.daysUntil} days away`,
+      meta: [state.specialPlans?.[ev.id] ? 'planned' : null].filter(Boolean),
+      event: ev,
+      done: !!completions[completionId]?.done,
+    });
+  });
+  weekEntries.sort((a, b) => (
+    a.date.localeCompare(b.date)
+    || KIND_PRIORITY[a.kind] - KIND_PRIORITY[b.kind]
+    || a.title.localeCompare(b.title)
+  ));
+
+  const todayEntries = weekEntries.filter(entry => entry.date === todayKey);
+  const todayEntry = todayEntries.find(entry => !entry.done) || todayEntries[0];
+  const todayDone = todayEntry && todayEntry.done;
+
+  /* this week's beads */
+  const week = Array.from({ length: 7 }).map((_, i) => {
+    const d = addDays(weekStart, i);
+    const k = dateKey(d);
+    const entries = weekEntries.filter(entry => entry.date === k);
+    const main = entries.find(entry => !entry.done) || entries[0];
+    const special = entries.find(entry => entry.kind === 'special');
+    return {
+      k, d, entries, main, special,
+      done: entries.length > 0 && entries.every(entry => entry.done),
+      isToday: k === todayKey,
+    };
+  });
+
+  const weekTotal = weekEntries.length;
+  const weekDone = weekEntries.filter(entry => entry.done).length;
+
+  /* next big + date nights */
+  const bigIdea = sched?.big && idea(sched.big.ideaId);
+  const bigDays = sched?.big ? Math.round((parseDate(sched.big.date) - today) / MS_DAY) : null;
+  const bigChecklist = sched?.big?.checklist || [];
+  const bigDone = bigChecklist.filter(c => c.done).length;
+  const bigComplete = sched?.big && !!completions[sched.big.id]?.done;
+  const showBigPlan = sched?.big && bigIdea && sched.big.date !== todayKey;
+
+  const nights = (sched?.biweekly || [])
+    .filter(b => b.date > weekEndKey || (b.date < todayKey && !completions[b.id]?.done))
+    .slice(0, 2);
+
   const planned = (state.plannedDates || [])
-    .filter(d => d.date >= todayKey)
+    .filter(d => d.date > weekEndKey)
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, 2);
 
-  const completeSmall = (item) => {
+  const completeEntry = (entry) => {
+    if (!entry || entry.done) return;
     fire();
     set(s => ({
       ...s,
-      completions: { ...s.completions, [item.id]: { done: true, at: Date.now() } },
+      completions: { ...s.completions, [entry.completionId]: { done: true, at: Date.now() } },
     }));
-    ctx.toast?.(`+${POINTS.small} pts — ${state.profile.partnerName || 'they'}'s lucky 💖`, {
+    ctx.toast?.(`+${KIND_POINTS[entry.kind]} pts — ${state.profile.partnerName || 'they'}'s lucky 💖`, {
       undo: () => set(s => {
         const completions = { ...s.completions };
-        delete completions[item.id];
+        delete completions[entry.completionId];
         return { ...s, completions };
       }),
     });
+  };
+
+  const openEntry = (entry) => {
+    if (!entry) return;
+    if (entry.kind === 'special') {
+      go('special', { eventId: entry.event.id, kind: entry.event.kind });
+      return;
+    }
+    if (entry.kind === 'planned') {
+      go('detail', { pid: entry.id, kind: 'planned' });
+      return;
+    }
+    go('detail', { sid: entry.id, kind: entry.kind });
   };
 
   const rollBonus = () => {
@@ -114,34 +227,84 @@ const points = computePoints(state);
       <div className="card hero mt16" style={{ padding: 18 }}>
         <Floaties />
         <Burst seed={burst} />
-        {todayIdea ? (
+        {todayEntry ? (
           <>
-            <span className="kicker">today's little something</span>
+            <span className="kicker">
+              {todayEntries.length > 1 ? "today's lineup" : `today's ${KIND_LABEL[todayEntry.kind]}`}
+            </span>
             <div className="row mt12" style={{ alignItems: 'flex-start' }}>
-              <Tile size={58} tilt={-4}>{todayIdea.icon || '💝'}</Tile>
+              <Tile size={58} tilt={-4}>{todayEntry.icon}</Tile>
               <div className="col" style={{ gap: 3, minWidth: 0 }}>
-                <span className="h2" style={{ fontSize: 21 }}>{todayIdea.title}</span>
-                {todayIdea.blurb && <span className="sub" style={{ fontSize: 13 }}>{todayIdea.blurb}</span>}
+                <span className="h2" style={{ fontSize: 21 }}>{todayEntry.title}</span>
+                <span className="sub" style={{ fontSize: 13 }}>
+                  {todayEntries.length > 1
+                    ? `${todayEntries.length} things on deck today`
+                    : todayEntry.blurb || KIND_LABEL[todayEntry.kind]}
+                </span>
               </div>
             </div>
-            {(todayIdea.duration || todayIdea.cost) && !todayDone && (
+            {todayEntry.meta.length > 0 && !todayDone && (
               <div className="row mt12" style={{ gap: 6 }}>
-                {todayIdea.duration && <span className="chip static" style={{ padding: '5px 12px', fontSize: 11.5 }}><Icon name="clock" size={13} stroke={2.4} /> {todayIdea.duration}</span>}
-                {todayIdea.cost && <span className="chip static" style={{ padding: '5px 12px', fontSize: 11.5 }}><Icon name="tag" size={13} stroke={2.4} /> {todayIdea.cost}</span>}
+                {todayEntry.meta.map((m, i) => (
+                  <span key={i} className="chip static" style={{ padding: '5px 12px', fontSize: 11.5 }}>
+                    <Icon name={i === 0 ? 'clock' : 'tag'} size={13} stroke={2.4} /> {m}
+                  </span>
+                ))}
+              </div>
+            )}
+            {todayEntries.length > 1 && (
+              <div className="col mt12" style={{ gap: 8 }}>
+                {todayEntries.map(entry => (
+                  <div
+                    key={`${entry.kind}-${entry.id}`}
+                    className="row"
+                    style={{
+                      gap: 9,
+                      padding: '8px 10px',
+                      borderRadius: 18,
+                      background: 'rgba(255,255,255,.16)',
+                      cursor: 'pointer',
+                    }}
+                    onClick={() => openEntry(entry)}
+                  >
+                    <span style={{ fontSize: 20, width: 24, textAlign: 'center' }}>{entry.icon}</span>
+                    <div className="col" style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                      <span className="tiny">{KIND_LABEL[entry.kind]}</span>
+                      <span className="display" style={{
+                        fontSize: 13.5,
+                        lineHeight: 1.15,
+                        opacity: entry.done ? 0.65 : 1,
+                        textDecoration: entry.done ? 'line-through' : 'none',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}>{entry.title}</span>
+                    </div>
+                    <Icon name={entry.done ? 'check' : 'chevronR'} size={16} stroke={2.6} />
+                  </div>
+                ))}
               </div>
             )}
             {todayDone ? (
               <div className="row mt16" style={{ justifyContent: 'center', gap: 8, padding: '10px 0 2px' }}>
                 <span style={{ fontSize: 18 }}>💚</span>
                 <span className="display" style={{ fontSize: 15, color: '#9FE8C4' }}>
-                  Done — +{POINTS.small} pts. {name} is lucky.
+                  Done — +{KIND_POINTS[todayEntry.kind]} pts. {name} is lucky.
                 </span>
               </div>
             ) : (
               <div className="row mt16" style={{ gap: 10 }}>
-                <button className="btn soft wide" onClick={() => completeSmall(todayItem)}>Did it 💖 +{POINTS.small}</button>
+                {todayEntry.kind === 'small' ? (
+                  <button className="btn soft wide" onClick={() => completeEntry(todayEntry)}>
+                    Did it 💖 +{KIND_POINTS[todayEntry.kind]}
+                  </button>
+                ) : (
+                  <button className="btn soft wide" onClick={() => openEntry(todayEntry)}>
+                    Open plan
+                  </button>
+                )}
                 <button className="iconbtn" style={{ width: 50, height: 50, borderRadius: 20 }} aria-label="See details"
-                  onClick={() => go('detail', { sid: todayItem.id, kind: 'small' })}><Icon name="eye" size={21} /></button>
+                  onClick={() => openEntry(todayEntry)}><Icon name="eye" size={21} /></button>
               </div>
             )}
           </>
@@ -170,58 +333,98 @@ const points = computePoints(state);
       <div className="mt12" style={{ padding: 4}} onClick={() => go('calendar')}>
         <div className="spread" style={{ marginBottom: 10 }}>
           <span className="kicker">this week</span>
-          <span className="tiny" style={{ color: weekSmalls.length && weekSmalls.every(w => w.done) ? 'var(--good)' : undefined }}>
-            {weekSmalls.filter(w => w.done).length}/{weekSmalls.length} little things 💚
+          <span className="tiny" style={{ color: weekTotal && weekDone === weekTotal ? 'var(--good)' : undefined }}>
+            {weekTotal ? `${weekDone}/${weekTotal} moments 💚` : 'open calendar'}
           </span>
         </div>
         <div className="weekrow">
-          {week.map((d, i) => (
-            <div key={d.k} className={`pip${d.done ? ' done' : ''}${d.isToday ? ' today' : ''}`}>
-              <span className="dot">{d.done ? <Icon name="check" size={16} stroke={3} /> : d.item ? (idea(d.item.ideaId)?.icon || '·') : ''}</span>
-              {fmtDay3[(i + 1) % 7]}
-            </div>
-          ))}
+          {week.map(d => {
+            const activeStyle = d.main && !d.done
+              ? {
+                  background: d.isToday ? '#fff' : KIND_COLOR[d.main.kind],
+                  color: d.isToday ? KIND_COLOR[d.main.kind] : '#fff',
+                  boxShadow: d.isToday
+                    ? undefined
+                    : `0 2px 0 color-mix(in srgb, ${KIND_COLOR[d.main.kind]} 70%, #00000022)`,
+                }
+              : undefined;
+            return (
+              <div key={d.k} className={`pip${d.done ? ' done' : ''}${d.isToday ? ' today' : ''}`}>
+                <span className="dot" style={{ ...activeStyle, position: d.special ? 'relative' : undefined }}>
+                  {d.done ? <Icon name="check" size={16} stroke={3} /> : d.main ? d.main.icon : <span style={{ fontSize: 10 }}>{d.d.getDate()}</span>}
+                  {d.special && d.main && d.special.id !== d.main.id && (
+                    <i style={{
+                      position: 'absolute',
+                      top: -5,
+                      right: -5,
+                      width: 16,
+                      height: 16,
+                      borderRadius: 99,
+                      background: KIND_COLOR.special,
+                      color: '#fff',
+                      fontStyle: 'normal',
+                      fontSize: 9.5,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      boxShadow: '0 0 0 2px var(--cream)',
+                    }}>{d.special.icon}</i>
+                  )}
+                </span>
+                {fmtDay3[d.d.getDay()]}
+              </div>
+            );
+          })}
         </div>
       </div>
 
-      {/* little things strip — the week's small gestures, in the flesh */}
-      {weekSmalls.length > 0 && (
+      {/* week lineup — all dated things in the next seven days */}
+      {weekEntries.length > 0 && (
         <>
           <div className="spread mt20" style={{ marginBottom: 10 }}>
-            <span className="kicker">little things</span>
+            <span className="kicker">week lineup</span>
             <button className="tiny" style={{ display: 'inline-flex', alignItems: 'center', gap: 2, border: 'none', background: 'none', cursor: 'pointer', padding: 0 }}
               onClick={() => go('calendar')}>all plans <Icon name="chevronR" size={11} stroke={3} /></button>
           </div>
           <div className="col" style={{ gap: 10 }}>
-            {weekSmalls.map((w, i) => {
-              const wIdea = idea(w.item.ideaId);
+            {weekEntries.map((entry, i) => {
+              const isToday = entry.date === todayKey;
               return (
-                <div key={w.k} className="card tap" style={{ background: w.done ? 'var(--good-soft)' : undefined, padding: '13px 14px' }}
-                  onClick={() => go('detail', { sid: w.item.id, kind: 'small' })}>
+                <div key={`${entry.kind}-${entry.id}`} className="card tap" style={{ background: entry.done ? 'var(--good-soft)' : undefined, padding: '13px 14px' }}
+                  onClick={() => openEntry(entry)}>
                   <div className="row" style={{ gap: 12 }}>
-                    <Tile size={46} pop={w.isToday && !w.done} tilt={i % 2 ? 2.5 : -2.5}>
-                      <span style={{ filter: w.done ? 'grayscale(.4)' : 'none' }}>{wIdea?.icon || '💝'}</span>
+                    <Tile size={46} pop={isToday && !entry.done} tilt={i % 2 ? 2.5 : -2.5}>
+                      <span style={{ filter: entry.done ? 'grayscale(.4)' : 'none' }}>{entry.icon}</span>
                     </Tile>
                     <div className="col" style={{ flex: 1, minWidth: 0, gap: 2 }}>
                       <span className="tiny" style={{
-                        color: w.isToday && !w.done ? '#fff' : w.done ? 'var(--good)' : undefined,
-                        background: w.isToday && !w.done ? 'var(--ink)' : 'transparent',
-                        width: 'fit-content', padding: w.isToday && !w.done ? '1px 9px' : 0, borderRadius: 99,
-                      }}>{w.isToday ? 'today' : fmtNice(w.d).split(' · ')[0]}</span>
+                        color: isToday && !entry.done ? '#fff' : entry.done ? 'var(--good)' : KIND_COLOR[entry.kind],
+                        background: isToday && !entry.done ? 'var(--ink)' : 'transparent',
+                        width: 'fit-content', padding: isToday && !entry.done ? '1px 9px' : 0, borderRadius: 99,
+                      }}>{isToday ? 'today' : fmtNice(entry.d).split(' · ')[0]} · {KIND_LABEL[entry.kind]}</span>
                       <span className="display" style={{
                         fontSize: 14.5, lineHeight: 1.25,
-                        opacity: w.done ? 0.55 : 1,
-                        textDecoration: w.done ? 'line-through' : 'none',
+                        opacity: entry.done ? 0.55 : 1,
+                        textDecoration: entry.done ? 'line-through' : 'none',
                         display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
-                      }}>{wIdea?.title || '—'}</span>
+                      }}>{entry.title}</span>
+                      {entry.meta.length > 0 && (
+                        <span className="tiny" style={{ fontWeight: 700 }}>{entry.meta.join(' · ')}</span>
+                      )}
                     </div>
-                    <button
-                      className={`iconbtn${w.done ? ' good' : ' faint'}`}
-                      style={{ width: 42, height: 42, borderRadius: 99 }}
-                      aria-label={w.done ? 'Done' : 'Mark as done'}
-                      onClick={(e) => { e.stopPropagation(); if (!w.done) completeSmall(w.item); }}>
-                      <Icon name="check" size={17} stroke={2.7} />
-                    </button>
+                    {entry.kind === 'small' ? (
+                      <button
+                        className={`iconbtn${entry.done ? ' good' : ' faint'}`}
+                        style={{ width: 42, height: 42, borderRadius: 99 }}
+                        aria-label={entry.done ? 'Done' : 'Mark as done'}
+                        onClick={(e) => { e.stopPropagation(); completeEntry(entry); }}>
+                        <Icon name="check" size={17} stroke={2.7} />
+                      </button>
+                    ) : (
+                      <span style={{ marginLeft: 'auto', display: 'inline-flex', color: entry.done ? 'var(--good)' : 'var(--ink-40)' }}>
+                        <Icon name={entry.done ? 'check' : 'chevronR'} size={16} stroke={2.6} />
+                      </span>
+                    )}
                   </div>
                 </div>
               );
@@ -231,12 +434,12 @@ const points = computePoints(state);
       )}
 
       {/* next big date */}
-      {((sched?.big && bigIdea) || nights.length > 0 || planned.length > 0) && (
+      {(showBigPlan || nights.length > 0 || planned.length > 0) && (
         <div className="spread mt20" style={{ marginBottom: 10 }}>
           <span className="kicker">bigger plans</span>
         </div>
       )}
-      {sched?.big && bigIdea && (
+      {showBigPlan && (
         <div className="card tap mt12" onClick={() => go('detail', { sid: sched.big.id, kind: 'big' })}>
           <div className="spread">
             <span className="kicker" style={{ color: KIND_COLOR.big }}>the big one · {fmtNice(parseDate(sched.big.date))}</span>
