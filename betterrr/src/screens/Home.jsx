@@ -172,7 +172,7 @@ export function Home({ ctx }) {
     .slice(0, 2);
 
   const completeEntry = (entry) => {
-    if (!entry || entry.done) return;
+    if (!entry) return;
     fire();
     set(s => ({
       ...s,
@@ -214,7 +214,7 @@ export function Home({ ctx }) {
         <div className="col">
           <span className="kicker">for {name} 💘</span>
           <h1 className="h1">
-            {greet()}{state.profile.userName ? <>, <span className="wavy">{state.profile.userName}</span></> : ''}
+            {greet()}{state.profile.userName ? <>, <span >{state.profile.userName}</span></> : ''}
           </h1>
         </div>
         <button className="chip static" style={{ flexDirection: 'column', gap: 0, padding: '8px 14px', cursor: 'pointer', background: 'var(--cream)', boxShadow: 'var(--ledge-sm)' }}
@@ -280,7 +280,11 @@ export function Home({ ctx }) {
                         whiteSpace: 'nowrap',
                       }}>{entry.title}</span>
                     </div>
-                    <Icon name={entry.done ? 'check' : 'chevronR'} size={16} stroke={2.6} />
+                    <div style={{ width: 32, height: 32, borderRadius: 99, border: `1px solid #ffffffaa`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <Icon name={'chevronR'} size={16} stroke={2.6} /></div>
+                  <div style={{ width: 32, height: 32, borderRadius: 99, background: entry.done ? 'var(--good)' : 'var(--ink-10)', border: `1px solid ${entry.done ? 'var(--good)' : '#ffffffaa'}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={(e) => { e.stopPropagation(); completeEntry(entry); }}>
+                    <Icon name="check" size={16} stroke={2.6} style={{ color: entry.done ? '#fff' : '#ffffffaa' }} />
+                    </div>
                   </div>
                 ))}
               </div>
@@ -341,7 +345,7 @@ export function Home({ ctx }) {
           {week.map(d => {
             const activeStyle = d.main && !d.done
               ? {
-                  background: d.isToday ? '#fff' : KIND_COLOR[d.main.kind],
+                  background: d.isToday ? '#fff' : KIND_COLOR[d.main.kind] + 'aa',
                   color: d.isToday ? KIND_COLOR[d.main.kind] : '#fff',
                   boxShadow: d.isToday
                     ? undefined
