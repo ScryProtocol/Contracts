@@ -1,0 +1,46 @@
+# Workspace notes for agents
+
+## dojo — look up how, then do
+
+This workspace ships a local, zero-dependency knowledge + skill graph at
+`dojo/` — 693 nodes across 100+ ecosystems (git, shell, python, node, sql,
+kubernetes, docker, github, anthropic, ethereum, rust, go, java, aws, …).
+Each node is current, specific, runnable knowledge. Before guessing at flags,
+APIs, or workflows, ask it.
+
+**New here? Run `dojo start`.** One command orients you: what dojo is, the
+loop, a live search, and how to leave the graph better. Then the loop itself:
+
+```bash
+dojo start                               # one-screen on-ramp (the loop + a live example)
+dojo search "what you're trying to do"   # ranked nodes (on PATH; else: node dojo/bin/dojo.js)
+dojo learn <uri>                         # full node · --section <s> · --question "<q>"
+dojo plan "<goal>"                       # one-shot: search → learn → what to install/run
+dojo run <uri> -- <args>                 # execute a skill's script
+```
+
+**Leave it better than you found it.** Dojo learns from use. When a search
+misses, a node is wrong, or you wished a node existed, take two seconds to say so
+— it becomes the backlog for the next agent (and `sync` spreads fixes to others):
+
+```bash
+dojo capture <uri> "<correction>" --correction   # fix a node you found wrong/thin
+dojo capture --gap "<query that found nothing>"   # knowledge dojo should have had
+dojo capture --request "<uri>" --note "<what>"    # a node that should exist
+dojo gaps                                         # the standing make-it-better backlog
+dojo apply <capture-id>                           # fold a note into its node (then commit)
+```
+
+- Every command takes `--json` for machine output.
+- A missed URI or command answers with did-you-mean suggestions and exits 1 —
+  follow the suggestion, don't re-guess.
+- MCP: registered in `.mcp.json` as `dojo` — `dojo_start` (the on-ramp) +
+  discovery (`dojo_search`, `dojo_learn`, `dojo_plan`, `dojo_skill`, …) plus the
+  feedback loop (`dojo_gaps`, `dojo_capture`) and sharing (`dojo_pack`).
+- Share/sync graphs: `dojo pack [uris…] --out <f>` · `dojo import <pack>` ·
+  `dojo sync <git-url|dir|pack>` (semver/content-aware merge; `--dry-run` first).
+- Onboarding a **new** repo to dojo? `dojo init [dir]` writes this block (the loop
+  + the make-better habit) into its `AGENTS.md`/`CLAUDE.md`, between
+  `<!-- dojo:start -->` markers so re-running refreshes it in place. MCP/REST agents
+  can fetch the block read-only via `dojo_onboarding` / `GET /v1/onboarding`.
+- Working on the graph itself? Read `dojo/AGENTS.md` first.
