@@ -51,3 +51,8 @@ scripts/deploy_Alchemize.js
 coverage.json
 hardhat.config.js
 scripts/deploy_OOFTWAP.js
+
+# Secrets — never commit (keys live in .env.example as templates only)
+.env
+*.env.local
+pay/.env.local

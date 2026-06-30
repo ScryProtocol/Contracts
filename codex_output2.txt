@@ -1,0 +1,2685 @@
+OpenAI Codex v0.124.0 (research preview)
+--------
+workdir: /workspaces/Contracts
+model: gpt-5.5
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: xhigh
+reasoning summaries: none
+session id: 019e5915-3ee9-7b81-9d88-403257a58880
+--------
+user
+cd better-bf; change app name in config files to betterrr instead of betterbf
+2026-05-24T08:23:46.044831Z ERROR codex_core::shell_snapshot: Shell snapshot validation failed: Snapshot command exited with status exit status: 2: /home/codespace/.codex/shell_snapshots/019e5915-3ee9-7b81-9d88-403257a58880.tmp-1779611025144638825: line 2547: syntax error near unexpected token `('
+
+codex
+I’ll inspect the `better-bf` project config files for the current `betterbf` app name, then make the narrow replacement to `betterrr`.
+exec
+/bin/bash -lc 'pwd && rg -n "betterbf|better-bf|better bf|BetterBF|Better BF|betterBF" -S .' in /workspaces/Contracts/better-bf
+ succeeded in 149ms:
+/workspaces/Contracts/better-bf
+./android/app/build.gradle:4:    namespace = "com.betterbf.app"
+./android/app/build.gradle:22:            storePassword 'betterbf2026'
+./android/app/build.gradle:23:            keyAlias 'betterbf'
+./android/app/build.gradle:24:            keyPassword 'betterbf2026'
+./src/screens/Home.jsx:2:// See better-bf/STYLE_HomeAurora.md for the full design spec.
+./README.md:121:better-bf/
+./android/app/src/main/java/com/betterbf/app/BetterBfNotificationsPlugin.java:1:package com.betterbf.app;
+./android/app/src/main/java/com/betterbf/app/BetterBfNotificationWorker.java:1:package com.betterbf.app;
+./android/app/src/main/java/com/betterbf/app/BetterBfNotificationConfig.java:1:package com.betterbf.app;
+./android/app/src/main/java/com/betterbf/app/MainActivity.java:1:package com.betterbf.app;
+./ios/App/App.xcodeproj/project.pbxproj:316:				PRODUCT_BUNDLE_IDENTIFIER = com.betterbf.app;
+./ios/App/App.xcodeproj/project.pbxproj:337:				PRODUCT_BUNDLE_IDENTIFIER = com.betterbf.app;
+./package.json:2:  "name": "better-bf",
+./native/app.json:4:    "slug": "better-bf",
+./native/app.json:9:    "scheme": "betterbf",
+./native/app.json:20:      "bundleIdentifier": "com.betterbf.native"
+./native/app.json:23:      "package": "com.betterbf.native",
+./native/package-lock.json:2:  "name": "better-bf-native",
+./native/package-lock.json:8:      "name": "better-bf-native",
+./vite.config.js:64:        name: 'better-bf-openai-ai-sdk',
+./native/package.json:2:  "name": "better-bf-native",
+./claude_prompt.txt:1:better-bf make  better, make Tags broad ("coffee", "walk", "cooking together") so fuzzy matching hits more profiles without needing "peonies" or "bourbon" like
+./scripts/sim-ai.js:427:        error: `Missing ${providerApiKeyName(provider)}. Set it in better-bf/.env or the shell.`,
+./package-lock.json:2:  "name": "better-bf",
+./package-lock.json:8:      "name": "better-bf",
+./server.js:232:  console.log(`better-bf server listening on http://localhost:${port}`);
+
+codex
+I found the app name showing up in Android/iOS identifiers, Expo/native config, package metadata, and a few code/package paths. I’m checking which occurrences are actual configuration before editing so I don’t rename unrelated source paths or comments.
+exec
+/bin/bash -lc "rg --files -g '*config*' -g 'package.json' -g 'package-lock.json' -g 'app.json' -g 'build.gradle' -g '*.pbxproj' -g '*.plist' -g '*.json'" in /workspaces/Contracts/better-bf
+exec
+/bin/bash -lc "sed -n '1,120p' package.json" in /workspaces/Contracts/better-bf
+exec
+/bin/bash -lc "sed -n '1,120p' native/app.json" in /workspaces/Contracts/better-bf
+exec
+/bin/bash -lc "sed -n '1,110p' android/app/build.gradle" in /workspaces/Contracts/better-bf
+ succeeded in 606ms:
+package-lock.json
+capacitor.config.json
+package.json
+native/app.json
+native/package-lock.json
+native/babel.config.js
+native/package.json
+native/metro.config.js
+vite.config.js
+scripts/plan_openai_gpt-5.4_1777798434296.json
+scripts/plan_openai_gpt-5.4_1777796449005.json
+scripts/plan_openai_gpt-5.4_1777805070849.json
+scripts/plan_openai_gpt-5.4_1777796531614.json
+scripts/plan_anthropic_claude-opus-4-7_1777798434206.json
+scripts/plan_openai_gpt-5.4-mini_1776977294994.json
+scripts/plan_anthropic_claude-opus-4-1-20250805_1779212687711.json
+scripts/plan_anthropic_claude-sonnet-4-6_1776976961854.json
+scripts/plan_openai_gpt-5.4-nano_1776977259536.json
+scripts/plan_openai_gpt-5.4_1777796161294.json
+scripts/plan_openai_gpt-5.4_1777796616514.json
+scripts/plan_openai_gpt-5.4_1777798351832.json
+scripts/plan_openai_gpt-5.4_1777804020838.json
+scripts/plan_openai_gpt-5.4.json
+scripts/plan_anthropic_claude-opus-4-7.json
+scripts/plan_openai_gpt-5.4_1777804994345.json
+scripts/plan_openai_gpt-5.4_1777804124203.json
+scripts/plan_openai_gpt-5.4_1777804308990.json
+scripts/plan_openai_gpt-5.4_1777805923458.json
+scripts/plan_openai_gpt-5.4_1777805693663.json
+scripts/plan_openai_gpt-5.4_1777805519881.json
+scripts/plan_openai_gpt-5.4_1777805672314.json
+scripts/plan_openai_gpt-5.4_1777800921001.json
+ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist
+ios/App/App.xcodeproj/project.pbxproj
+ios/App/App/capacitor.config.json
+ios/App/App/config.xml
+ios/App/App/Info.plist
+ios/App/App/Assets.xcassets/Splash.imageset/Contents.json
+ios/App/App/Assets.xcassets/AppIcon.appiconset/Contents.json
+ios/App/App/Assets.xcassets/Contents.json
+ios/debug.xcconfig
+android/app/src/main/res/xml/config.xml
+android/app/src/main/assets/capacitor.plugins.json
+android/app/src/main/assets/capacitor.config.json
+android/build.gradle
+android/app/build.gradle
+
+ succeeded in 638ms:
+{
+  "name": "better-bf",
+  "private": true,
+  "version": "0.1.0",
+  "description": "A thoughtful assistant for being a better partner — one big date a month, biweekly dates, and weekly small gestures, tailored to her.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "sim:ai": "node scripts/sim-ai.js",
+    "preview": "vite preview",
+    "start": "node server.js",
+    "mobile:assets": "node scripts/create-mobile-assets.mjs",
+    "mobile:sync": "npm run build && cap sync",
+    "android": "npm run build && cap sync android && cap open android",
+    "android:debug": "npm run build && cap sync android && cd android && ./gradlew assembleDebug",
+    "android:release": "npm run build && cap sync android && cd android && ./gradlew bundleRelease",
+    "ios": "npm run build && cap sync ios && cap open ios",
+    "ios:build": "npm run build && cap sync ios && xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release -destination generic/platform=iOS build",
+    "native:start": "npm --prefix native start",
+    "native:android": "npm --prefix native run android",
+    "native:ios": "npm --prefix native run ios",
+    "native:web": "npm --prefix native run web",
+    "native:export:web": "npm --prefix native run export:web"
+  },
+  "dependencies": {
+    "@ai-sdk/openai": "^3.0.58",
+    "@capacitor/app": "^8.1.0",
+    "@capacitor/core": "^8.3.1",
+    "@capacitor/local-notifications": "^8.0.2",
+    "ai": "^6.0.174",
+    "dotenv": "^16.4.0",
+    "express": "^4.18.4",
+    "lucide-react": "^1.14.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "zod": "^4.4.2"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^8.3.1",
+    "@capacitor/cli": "^8.3.1",
+    "@capacitor/ios": "^8.3.1",
+    "@vitejs/plugin-react": "^6.0.1",
+    "sharp": "^0.34.5",
+    "vite": "^8.0.10"
+  }
+}
+
+ succeeded in 637ms:
+apply plugin: 'com.android.application'
+
+android {
+    namespace = "com.betterbf.app"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "me.keychain.betterrr"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 23
+        versionName "1.4"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        release {
+            storeFile file('deploy-key.jks')
+            storePassword 'betterbf2026'
+            keyAlias 'betterbf'
+            keyPassword 'betterbf2026'
+            storeType 'JKS'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            signingConfig signingConfigs.release
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core:$androidxCoreVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation "androidx.work:work-runtime:$androidxWorkVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}
+
+ succeeded in 701ms:
+{
+  "expo": {
+    "name": "betterrr",
+    "slug": "better-bf",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "scheme": "betterbf",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFF6EC"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.betterbf.native"
+    },
+    "android": {
+      "package": "com.betterbf.native",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFF6EC"
+      },
+      "edgeToEdgeEnabled": true
+    },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/icon.png"
+    }
+  }
+}
+
+exec
+/bin/bash -lc "sed -n '1,120p' capacitor.config.json" in /workspaces/Contracts/better-bf
+exec
+/bin/bash -lc "sed -n '1,120p' ios/App/App/capacitor.config.json" in /workspaces/Contracts/better-bf
+exec
+/bin/bash -lc "sed -n '1,120p' android/app/src/main/assets/capacitor.config.json" in /workspaces/Contracts/better-bf
+exec
+/bin/bash -lc "sed -n '1,80p' native/package.json" in /workspaces/Contracts/better-bf
+exec
+/bin/bash -lc "sed -n '50,80p' vite.config.js" in /workspaces/Contracts/better-bf
+ succeeded in 846ms:
+{
+  "appId": "me.keychain.betterrr",
+  "appName": "betterrr",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}
+
+ succeeded in 887ms:
+{
+	"appId": "me.keychain.betterrr",
+	"appName": "betterrr",
+	"webDir": "dist",
+	"server": {
+		"androidScheme": "https"
+	},
+	"packageClassList": [
+		"AppPlugin",
+		"LocalNotificationsPlugin"
+	]
+}
+
+ succeeded in 883ms:
+{
+	"appId": "me.keychain.betterrr",
+	"appName": "betterrr",
+	"webDir": "dist",
+	"server": {
+		"androidScheme": "https"
+	}
+}
+
+ succeeded in 884ms:
+{
+  "name": "better-bf-native",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "web": "expo start --web",
+    "export:web": "expo export --platform web"
+  },
+  "dependencies": {
+    "@expo/metro-runtime": "~55.0.11",
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "expo": "^55.0.23",
+    "lucide-react-native": "^1.14.0",
+    "react": "19.2.0",
+    "react-native": "0.83.6",
+    "react-native-safe-area-context": "~5.6.2",
+    "react-native-svg": "15.15.3",
+    "react-native-web": "^0.21.2"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.28.5"
+  }
+}
+
+ succeeded in 849ms:
+  if (res.destroyed || res.writableEnded) return;
+  res.write(`${JSON.stringify(event)}\n`);
+}
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  const anthropicKey = env.ANTHROPIC_API_KEY || '';
+  const openaiKey = env.OPENAI_API_KEY || '';
+  const openaiBase = env.OPENAI_BASE_URL || 'https://api.openai.com';
+  const openaiTimeoutMs = env.OPENAI_GENERATE_TIMEOUT_MS || env.VITE_OPENAI_GENERATE_TIMEOUT_MS;
+
+  return {
+    plugins: [
+      {
+        name: 'better-bf-openai-ai-sdk',
+        configureServer(server) {
+          server.middlewares.use('/api/openai/generate-text', async (req, res) => {
+            if (req.method === 'OPTIONS') {
+              res.statusCode = 204;
+              res.end();
+              return;
+            }
+            if (req.method !== 'POST') {
+              sendJson(res, 405, { error: 'Method not allowed.' });
+              return;
+            }
+            try {
+              const body = await readJsonBody(req);
+              if (body?.stream) {
+                const controller = new AbortController();
+                let streaming = false;
+
+exec
+/bin/bash -lc 'rg -n "app_name|CFBundle(Display)?Name|PRODUCT_NAME|APP_NAME|name>|<name|better" android ios native capacitor.config.json package.json package-lock.json vite.config.js -S' in /workspaces/Contracts/better-bf
+exec
+/bin/bash -lc "find android ios native -maxdepth 5 \\( -name 'strings.xml' -o -name 'config.xml' -o -name 'Info.plist' -o -name '*.json' \\) -print" in /workspaces/Contracts/better-bf
+ succeeded in 399ms:
+vite.config.js:64:        name: 'better-bf-openai-ai-sdk',
+package.json:2:  "name": "better-bf",
+package.json:5:  "description": "A thoughtful assistant for being a better partner — one big date a month, biweekly dates, and weekly small gestures, tailored to her.",
+package-lock.json:2:  "name": "better-bf",
+package-lock.json:8:      "name": "better-bf",
+capacitor.config.json:2:  "appId": "me.keychain.betterrr",
+capacitor.config.json:3:  "appName": "betterrr",
+native/app.json:3:    "name": "betterrr",
+native/app.json:4:    "slug": "better-bf",
+native/app.json:9:    "scheme": "betterbf",
+native/app.json:20:      "bundleIdentifier": "com.betterbf.native"
+native/app.json:23:      "package": "com.betterbf.native",
+native/package-lock.json:2:  "name": "better-bf-native",
+native/package-lock.json:8:      "name": "better-bf-native",
+native/package-lock.json:2932:    "node_modules/better-opn": {
+native/package-lock.json:2934:      "resolved": "https://registry.npmjs.org/better-opn/-/better-opn-3.0.2.tgz",
+native/package-lock.json:2944:    "node_modules/better-opn/node_modules/open": {
+native/package-lock.json:3893:        "better-opn": "~3.0.2",
+native/App.js:234:      if (window.confirm('Reset betterrr native?')) perform();
+native/App.js:238:    Alert.alert('Reset betterrr?', 'This clears the native app data on this device.', [
+native/App.js:357:            <Text style={styles.headerTitle} numberOfLines={1}>betterrr</Text>
+native/App.js:461:            <Text style={styles.heroKicker}>betterrr native</Text>
+native/package.json:2:  "name": "better-bf-native",
+ios/App/App.xcodeproj/project.pbxproj:316:				PRODUCT_BUNDLE_IDENTIFIER = com.betterbf.app;
+ios/App/App.xcodeproj/project.pbxproj:317:				PRODUCT_NAME = "$(TARGET_NAME)";
+ios/App/App.xcodeproj/project.pbxproj:337:				PRODUCT_BUNDLE_IDENTIFIER = com.betterbf.app;
+ios/App/App.xcodeproj/project.pbxproj:338:				PRODUCT_NAME = "$(TARGET_NAME)";
+ios/App/App/BetterBfNotificationsPlugin.swift:22:    private let notificationIdsKey = "better_bf_notification_ids"
+ios/App/App/BetterBfNotificationsPlugin.swift:75:        if notification.request.content.userInfo["better_bf_notification_id"] != nil {
+ios/App/App/BetterBfNotificationsPlugin.swift:102:            content.userInfo = ["better_bf_notification_id": notification.id]
+ios/App/App/Info.plist:9:	<key>CFBundleDisplayName</key>
+ios/App/App/Info.plist:10:        <string>betterrr</string>
+ios/App/App/Info.plist:17:	<key>CFBundleName</key>
+ios/App/App/Info.plist:18:	<string>$(PRODUCT_NAME)</string>
+android/app/build.gradle:4:    namespace = "com.betterbf.app"
+android/app/build.gradle:7:        applicationId "me.keychain.betterrr"
+android/app/build.gradle:22:            storePassword 'betterbf2026'
+android/app/build.gradle:23:            keyAlias 'betterbf'
+android/app/build.gradle:24:            keyPassword 'betterbf2026'
+android/app/src/main/AndroidManifest.xml:6:        android:label="@string/app_name"
+android/app/src/main/res/values/strings.xml:3:    <string name="app_name">betterrr</string>
+android/app/src/main/res/values/strings.xml:4:    <string name="title_activity_main">betterrr</string>
+android/app/src/main/res/values/strings.xml:5:    <string name="package_name">me.keychain.betterrr</string>
+android/app/src/main/res/values/strings.xml:6:    <string name="custom_url_scheme">me.keychain.betterrr</string>
+android/app/src/main/java/com/betterbf/app/BetterBfNotificationsPlugin.java:1:package com.betterbf.app;
+android/app/src/main/java/com/betterbf/app/BetterBfNotificationWorker.java:1:package com.betterbf.app;
+android/app/src/main/java/com/betterbf/app/BetterBfNotificationConfig.java:1:package com.betterbf.app;
+android/app/src/main/java/com/betterbf/app/BetterBfNotificationConfig.java:14:    static final String CHANNEL_ID = "better_bf_reminders";
+android/app/src/main/java/com/betterbf/app/BetterBfNotificationConfig.java:18:    static final String WORK_TAG = "better_bf_reminders";
+android/app/src/main/java/com/betterbf/app/BetterBfNotificationConfig.java:19:    static final String WORK_NAME_PREFIX = "better_bf_notification_";
+android/app/src/main/java/com/betterbf/app/BetterBfNotificationConfig.java:21:    static final String PREFS_NAME = "better_bf_notifications";
+android/app/src/main/java/com/betterbf/app/MainActivity.java:1:package com.betterbf.app;
+
+ succeeded in 3456ms:
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+ios/App/App/Assets.xcassets/Contents.json
+ios/App/App/Assets.xcassets/AppIcon.appiconset/Contents.json
+ios/App/App/Assets.xcassets/Splash.imageset/Contents.json
+ios/App/App/Info.plist
+ios/App/App/config.xml
+ios/App/App/capacitor.config.json
+native/dist/metadata.json
+native/node_modules/accepts/package.json
+native/node_modules/color-name/package.json
+native/node_modules/http-errors/node_modules/statuses/codes.json
+native/node_modules/http-errors/node_modules/statuses/package.json
+native/node_modules/http-errors/package.json
+native/node_modules/jsc-safe-url/package.json
+native/node_modules/@sinclair/typebox/package.json
+native/node_modules/babel-plugin-polyfill-regenerator/package.json
+native/node_modules/signal-exit/package.json
+native/node_modules/mime/types.json
+native/node_modules/mime/package.json
+native/node_modules/fb-dotslash/package.json
+native/node_modules/wcwidth/package.json
+native/node_modules/unicode-match-property-ecmascript/package.json
+native/node_modules/domelementtype/lib/esm/package.json
+native/node_modules/domelementtype/package.json
+native/node_modules/log-symbols/node_modules/color-name/package.json
+native/node_modules/log-symbols/node_modules/color-name/.eslintrc.json
+native/node_modules/log-symbols/node_modules/escape-string-regexp/package.json
+native/node_modules/log-symbols/node_modules/chalk/package.json
+native/node_modules/log-symbols/node_modules/ansi-styles/package.json
+native/node_modules/log-symbols/node_modules/color-convert/package.json
+native/node_modules/log-symbols/node_modules/supports-color/package.json
+native/node_modules/log-symbols/node_modules/has-flag/package.json
+native/node_modules/log-symbols/package.json
+native/node_modules/@babel/plugin-transform-classes/package.json
+native/node_modules/@babel/generator/package.json
+native/node_modules/@babel/helper-member-expression-to-functions/package.json
+native/node_modules/@babel/helper-wrap-function/package.json
+native/node_modules/@babel/helper-globals/package.json
+native/node_modules/@babel/helper-globals/data/builtin-lower.json
+native/node_modules/@babel/helper-globals/data/builtin-upper.json
+native/node_modules/@babel/helper-globals/data/browser-upper.json
+native/node_modules/@babel/plugin-transform-arrow-functions/package.json
+native/node_modules/@babel/plugin-syntax-typescript/package.json
+native/node_modules/@babel/types/package.json
+native/node_modules/@babel/helper-string-parser/package.json
+native/node_modules/@babel/plugin-transform-class-static-block/package.json
+native/node_modules/@babel/helper-optimise-call-expression/package.json
+native/node_modules/@babel/plugin-transform-regenerator/package.json
+native/node_modules/@babel/helper-skip-transparent-expression-wrappers/package.json
+native/node_modules/@babel/plugin-transform-react-display-name/package.json
+native/node_modules/@babel/plugin-transform-optional-chaining/package.json
+native/node_modules/@babel/plugin-transform-private-methods/package.json
+native/node_modules/@babel/plugin-transform-block-scoping/package.json
+native/node_modules/@babel/plugin-transform-literals/package.json
+native/node_modules/@babel/plugin-syntax-import-meta/package.json
+native/node_modules/@babel/helper-validator-option/package.json
+native/node_modules/@babel/plugin-transform-for-of/package.json
+native/node_modules/@babel/plugin-proposal-decorators/package.json
+native/node_modules/@babel/helper-replace-supers/package.json
+native/node_modules/@babel/plugin-transform-computed-properties/package.json
+native/node_modules/@babel/helper-module-imports/package.json
+native/node_modules/@babel/preset-react/package.json
+native/node_modules/@babel/plugin-proposal-export-default-from/package.json
+native/node_modules/@babel/plugin-transform-react-jsx-self/package.json
+native/node_modules/@babel/plugin-transform-sticky-regex/package.json
+native/node_modules/@babel/plugin-transform-async-generator-functions/package.json
+native/node_modules/@babel/parser/package.json
+native/node_modules/@babel/helper-validator-identifier/package.json
+native/node_modules/@babel/plugin-syntax-json-strings/package.json
+native/node_modules/@babel/plugin-transform-export-namespace-from/package.json
+native/node_modules/@babel/helper-plugin-utils/package.json
+native/node_modules/@babel/plugin-syntax-flow/package.json
+native/node_modules/@babel/plugin-syntax-optional-chaining/package.json
+native/node_modules/@babel/plugin-syntax-export-default-from/package.json
+native/node_modules/@babel/helper-annotate-as-pure/package.json
+native/node_modules/@babel/plugin-transform-react-jsx-development/package.json
+native/node_modules/@babel/plugin-transform-parameters/package.json
+native/node_modules/@babel/plugin-syntax-optional-catch-binding/package.json
+native/node_modules/@babel/plugin-syntax-numeric-separator/package.json
+native/node_modules/@babel/compat-data/package.json
+native/node_modules/@babel/compat-data/data/corejs3-shipped-proposals.json
+native/node_modules/@babel/compat-data/data/overlapping-plugins.json
+native/node_modules/@babel/compat-data/data/corejs2-built-ins.json
+native/node_modules/@babel/compat-data/data/plugin-bugfixes.json
+native/node_modules/@babel/compat-data/data/native-modules.json
+native/node_modules/@babel/compat-data/data/plugins.json
+native/node_modules/@babel/plugin-syntax-private-property-in-object/package.json
+native/node_modules/@babel/preset-typescript/package.json
+native/node_modules/@babel/template/package.json
+native/node_modules/@babel/helper-create-regexp-features-plugin/package.json
+native/node_modules/@babel/plugin-syntax-dynamic-import/package.json
+native/node_modules/@babel/plugin-syntax-decorators/package.json
+native/node_modules/@babel/plugin-syntax-logical-assignment-operators/package.json
+native/node_modules/@babel/plugin-transform-react-jsx-source/package.json
+native/node_modules/@babel/plugin-transform-react-pure-annotations/package.json
+native/node_modules/@babel/plugin-transform-numeric-separator/package.json
+native/node_modules/@babel/plugin-transform-named-capturing-groups-regex/package.json
+native/node_modules/@babel/plugin-syntax-async-generators/package.json
+native/node_modules/@babel/helper-remap-async-to-generator/package.json
+native/node_modules/@babel/plugin-transform-unicode-regex/package.json
+native/node_modules/@babel/plugin-syntax-nullish-coalescing-operator/package.json
+native/node_modules/@babel/plugin-transform-runtime/package.json
+native/node_modules/@babel/plugin-syntax-top-level-await/package.json
+native/node_modules/@babel/plugin-transform-optional-catch-binding/package.json
+native/node_modules/@babel/plugin-transform-nullish-coalescing-operator/package.json
+native/node_modules/@babel/plugin-transform-spread/package.json
+native/node_modules/@babel/helper-module-transforms/package.json
+native/node_modules/@babel/plugin-transform-async-to-generator/package.json
+native/node_modules/@babel/code-frame/package.json
+native/node_modules/@babel/plugin-transform-modules-commonjs/package.json
+native/node_modules/@babel/traverse/package.json
+native/node_modules/@babel/traverse/tsconfig.overrides.json
+native/node_modules/@babel/helper-define-polyfill-provider/package.json
+native/node_modules/@babel/core/package.json
+native/node_modules/@babel/helpers/package.json
+native/node_modules/@babel/plugin-transform-typescript/package.json
+native/node_modules/@babel/helper-compilation-targets/package.json
+native/node_modules/@babel/plugin-syntax-class-static-block/package.json
+native/node_modules/@babel/plugin-syntax-import-attributes/package.json
+native/node_modules/@babel/plugin-transform-object-rest-spread/package.json
+native/node_modules/@babel/plugin-transform-class-properties/package.json
+native/node_modules/@babel/plugin-transform-private-property-in-object/package.json
+native/node_modules/@babel/plugin-syntax-jsx/package.json
+native/node_modules/@babel/plugin-transform-function-name/package.json
+native/node_modules/@babel/helper-create-class-features-plugin/package.json
+native/node_modules/@babel/plugin-transform-shorthand-properties/package.json
+native/node_modules/@babel/plugin-syntax-bigint/package.json
+native/node_modules/@babel/plugin-transform-logical-assignment-operators/package.json
+native/node_modules/@babel/plugin-syntax-class-properties/package.json
+native/node_modules/@babel/plugin-syntax-object-rest-spread/package.json
+native/node_modules/@babel/runtime/package.json
+native/node_modules/@babel/plugin-transform-react-jsx/package.json
+native/node_modules/@babel/plugin-transform-flow-strip-types/package.json
+native/node_modules/@babel/plugin-transform-destructuring/package.json
+native/node_modules/@types/stack-utils/package.json
+native/node_modules/@types/babel__core/package.json
+native/node_modules/@types/yargs/package.json
+native/node_modules/@types/yargs-parser/package.json
+native/node_modules/@types/babel__traverse/package.json
+native/node_modules/@types/babel__template/package.json
+native/node_modules/@types/babel__generator/package.json
+native/node_modules/@types/istanbul-lib-report/package.json
+native/node_modules/@types/istanbul-lib-coverage/package.json
+native/node_modules/@types/node/package.json
+native/node_modules/@types/graceful-fs/package.json
+native/node_modules/@types/istanbul-reports/package.json
+native/node_modules/find-up/package.json
+native/node_modules/metro-babel-transformer/node_modules/hermes-estree/package.json
+native/node_modules/metro-babel-transformer/node_modules/hermes-parser/package.json
+native/node_modules/metro-babel-transformer/package.json
+native/node_modules/inline-style-prefixer/package.json
+native/node_modules/xmlbuilder/package.json
+native/node_modules/xmlbuilder/.vscode/launch.json
+native/node_modules/utils-merge/package.json
+native/node_modules/ua-parser-js/package.json
+native/node_modules/jsesc/package.json
+native/node_modules/lodash.debounce/package.json
+native/node_modules/marky/package.json
+native/node_modules/etag/package.json
+native/node_modules/path-scurry/dist/commonjs/package.json
+native/node_modules/path-scurry/dist/esm/package.json
+native/node_modules/path-scurry/node_modules/lru-cache/package.json
+native/node_modules/path-scurry/package.json
+native/node_modules/minimatch/dist/commonjs/package.json
+native/node_modules/minimatch/dist/esm/package.json
+native/node_modules/minimatch/package.json
+native/node_modules/electron-to-chromium/package.json
+native/node_modules/electron-to-chromium/full-versions.json
+native/node_modules/electron-to-chromium/full-chromium-versions.json
+native/node_modules/electron-to-chromium/versions.json
+native/node_modules/electron-to-chromium/chromium-versions.json
+native/node_modules/@istanbuljs/schema/package.json
+native/node_modules/@istanbuljs/load-nyc-config/package.json
+native/node_modules/balanced-match/dist/commonjs/package.json
+native/node_modules/balanced-match/dist/esm/package.json
+native/node_modules/balanced-match/package.json
+native/node_modules/babel-preset-current-node-syntax/package.json
+native/node_modules/is-docker/package.json
+native/node_modules/escape-string-regexp/package.json
+native/node_modules/cli-spinners/package.json
+native/node_modules/cli-spinners/spinners.json
+native/node_modules/source-map-support/node_modules/source-map/package.json
+native/node_modules/source-map-support/package.json
+native/node_modules/@xmldom/xmldom/package.json
+native/node_modules/stack-utils/node_modules/escape-string-regexp/package.json
+native/node_modules/stack-utils/package.json
+native/node_modules/jest-util/node_modules/picomatch/package.json
+native/node_modules/jest-util/package.json
+native/node_modules/stackframe/package.json
+native/node_modules/css-what/package.json
+native/node_modules/es-errors/tsconfig.json
+native/node_modules/es-errors/package.json
+native/node_modules/@jridgewell/sourcemap-codec/package.json
+native/node_modules/@jridgewell/trace-mapping/package.json
+native/node_modules/@jridgewell/remapping/package.json
+native/node_modules/@jridgewell/source-map/package.json
+native/node_modules/@jridgewell/gen-mapping/package.json
+native/node_modules/@jridgewell/resolve-uri/package.json
+native/node_modules/setprototypeof/package.json
+native/node_modules/nanoid/package.json
+native/node_modules/nanoid/async/package.json
+native/node_modules/nanoid/.claude/settings.local.json
+native/node_modules/nanoid/url-alphabet/package.json
+native/node_modules/nanoid/non-secure/package.json
+native/node_modules/supports-preserve-symlinks-flag/package.json
+native/node_modules/react-native-web/node_modules/memoize-one/package.json
+native/node_modules/react-native-web/package.json
+native/node_modules/flow-enums-runtime/package.json
+native/node_modules/metro-symbolicate/package.json
+native/node_modules/jest-mock/package.json
+native/node_modules/big-integer/tsconfig.json
+native/node_modules/big-integer/package.json
+native/node_modules/big-integer/bower.json
+native/node_modules/lucide-react-native/package.json
+native/node_modules/picocolors/package.json
+native/node_modules/regenerator-runtime/package.json
+native/node_modules/loose-envify/package.json
+native/node_modules/rimraf/node_modules/minimatch/package.json
+native/node_modules/rimraf/node_modules/balanced-match/package.json
+native/node_modules/rimraf/node_modules/brace-expansion/package.json
+native/node_modules/rimraf/node_modules/glob/package.json
+native/node_modules/rimraf/package.json
+native/node_modules/structured-headers/package.json
+native/node_modules/regenerate-unicode-properties/package.json
+native/node_modules/hosted-git-info/node_modules/lru-cache/package.json
+native/node_modules/hosted-git-info/package.json
+native/node_modules/metro-core/package.json
+native/node_modules/expo/expo-module.config.json
+native/node_modules/expo/node_modules/ws/package.json
+native/node_modules/expo/node_modules/semver/package.json
+native/node_modules/expo/bundledNativeModules.json
+native/node_modules/expo/package.json
+native/node_modules/expo/requiresExtraSetup.json
+native/node_modules/expo/tsconfig.base.json
+native/node_modules/wrap-ansi/node_modules/strip-ansi/package.json
+native/node_modules/wrap-ansi/package.json
+native/node_modules/fast-json-stable-stringify/benchmark/test.json
+native/node_modules/fast-json-stable-stringify/package.json
+native/node_modules/cliui/node_modules/strip-ansi/package.json
+native/node_modules/cliui/package.json
+native/node_modules/require-directory/package.json
+native/node_modules/zod/package.json
+native/node_modules/micromatch/node_modules/picomatch/package.json
+native/node_modules/micromatch/package.json
+native/node_modules/babel-plugin-istanbul/package.json
+native/node_modules/mimic-fn/package.json
+native/node_modules/ansi-regex/package.json
+native/node_modules/serialize-error/package.json
+native/node_modules/react-native-safe-area-context/package.json
+native/node_modules/babel-plugin-react-native-web/package.json
+native/node_modules/xml2js/node_modules/xmlbuilder/package.json
+native/node_modules/xml2js/package.json
+native/node_modules/hermes-estree/package.json
+native/node_modules/fs.realpath/package.json
+native/node_modules/jest-regex-util/package.json
+native/node_modules/defaults/package.json
+native/node_modules/toqr/package.json
+native/node_modules/argparse/package.json
+native/node_modules/is-core-module/package.json
+native/node_modules/is-core-module/core.json
+native/node_modules/setimmediate/package.json
+native/node_modules/escape-html/package.json
+native/node_modules/mdn-data/css/at-rules.json
+native/node_modules/mdn-data/css/syntaxes.json
+native/node_modules/mdn-data/css/definitions.json
+native/node_modules/mdn-data/css/types.json
+native/node_modules/mdn-data/css/syntaxes.schema.json
+native/node_modules/mdn-data/css/properties.json
+native/node_modules/mdn-data/css/units.json
+native/node_modules/mdn-data/css/units.schema.json
+native/node_modules/mdn-data/css/at-rules.schema.json
+native/node_modules/mdn-data/css/selectors.json
+native/node_modules/mdn-data/css/types.schema.json
+native/node_modules/mdn-data/css/selectors.schema.json
+native/node_modules/mdn-data/css/properties.schema.json
+native/node_modules/mdn-data/api/inheritance.schema.json
+native/node_modules/mdn-data/api/inheritance.json
+native/node_modules/mdn-data/package.json
+native/node_modules/mdn-data/l10n/css.json
+native/node_modules/pngjs/package.json
+native/node_modules/pngjs/.eslintrc.json
+native/node_modules/node-forge/package.json
+native/node_modules/on-headers/package.json
+native/node_modules/babel-plugin-polyfill-corejs3/package.json
+native/node_modules/chromium-edge-launcher/tsconfig.json
+native/node_modules/chromium-edge-launcher/package.json
+native/node_modules/@react-native/gradle-plugin/package.json
+native/node_modules/@react-native/babel-plugin-codegen/package.json
+native/node_modules/@react-native/debugger-frontend/package.json
+native/node_modules/@react-native/babel-preset/package.json
+native/node_modules/@react-native/assets-registry/package.json
+native/node_modules/@react-native/debugger-shell/package.json
+native/node_modules/@react-native/codegen/package.json
+native/node_modules/@react-native/dev-middleware/package.json
+native/node_modules/@react-native/community-cli-plugin/package.json
+native/node_modules/@react-native/normalize-colors/package.json
+native/node_modules/@react-native/js-polyfills/package.json
+native/node_modules/yaml/package.json
+native/node_modules/yaml/browser/package.json
+native/node_modules/react-native/types/tsconfig.json
+native/node_modules/react-native/node_modules/minimatch/package.json
+native/node_modules/react-native/node_modules/balanced-match/package.json
+native/node_modules/react-native/node_modules/hermes-estree/package.json
+native/node_modules/react-native/node_modules/brace-expansion/package.json
+native/node_modules/react-native/node_modules/semver/package.json
+native/node_modules/react-native/node_modules/commander/package-support.json
+native/node_modules/react-native/node_modules/commander/package.json
+native/node_modules/react-native/node_modules/babel-plugin-syntax-hermes-parser/package.json
+native/node_modules/react-native/node_modules/hermes-parser/package.json
+native/node_modules/react-native/node_modules/glob/package.json
+native/node_modules/react-native/package.json
+native/node_modules/react-native/types_generated/tsconfig.json
+native/node_modules/react-native/types_generated/tsconfig.test.json
+native/node_modules/buffer-from/package.json
+native/node_modules/react-native-svg/css/package.json
+native/node_modules/react-native-svg/package.json
+native/node_modules/react-native-svg/filter-image/package.json
+native/node_modules/react-native-svg/windows/RNSVG/packages.lock.json
+native/node_modules/write-file-atomic/package.json
+native/node_modules/metro-resolver/package.json
+native/node_modules/jest-worker/node_modules/supports-color/package.json
+native/node_modules/jest-worker/package.json
+native/node_modules/get-package-type/package.json
+native/node_modules/istanbul-lib-instrument/package.json
+native/node_modules/anymatch/node_modules/picomatch/package.json
+native/node_modules/anymatch/package.json
+native/node_modules/cross-fetch/package.json
+native/node_modules/cross-fetch/polyfill/package.json
+native/node_modules/once/package.json
+native/node_modules/ws/package.json
+native/node_modules/scheduler/package.json
+native/node_modules/yargs/package.json
+native/node_modules/yargs/helpers/package.json
+native/node_modules/yargs/locales/fr.json
+native/node_modules/yargs/locales/zh_TW.json
+native/node_modules/yargs/locales/pt_BR.json
+native/node_modules/yargs/locales/id.json
+native/node_modules/yargs/locales/en.json
+native/node_modules/yargs/locales/ko.json
+native/node_modules/yargs/locales/fi.json
+native/node_modules/yargs/locales/pirate.json
+native/node_modules/yargs/locales/be.json
+native/node_modules/yargs/locales/nb.json
+native/node_modules/yargs/locales/uk_UA.json
+native/node_modules/yargs/locales/de.json
+native/node_modules/yargs/locales/it.json
+native/node_modules/yargs/locales/nn.json
+native/node_modules/yargs/locales/hi.json
+native/node_modules/yargs/locales/uz.json
+native/node_modules/yargs/locales/tr.json
+native/node_modules/yargs/locales/cs.json
+native/node_modules/yargs/locales/nl.json
+native/node_modules/yargs/locales/ja.json
+native/node_modules/yargs/locales/ru.json
+native/node_modules/yargs/locales/zh_CN.json
+native/node_modules/yargs/locales/es.json
+native/node_modules/yargs/locales/th.json
+native/node_modules/yargs/locales/pl.json
+native/node_modules/yargs/locales/hu.json
+native/node_modules/yargs/locales/pt.json
+native/node_modules/metro/node_modules/accepts/package.json
+native/node_modules/metro/node_modules/hermes-estree/package.json
+native/node_modules/metro/node_modules/ci-info/vendors.json
+native/node_modules/metro/node_modules/ci-info/package.json
+native/node_modules/metro/node_modules/negotiator/package.json
+native/node_modules/metro/node_modules/hermes-parser/package.json
+native/node_modules/metro/node_modules/mime-types/package.json
+native/node_modules/metro/package.json
+native/node_modules/unpipe/package.json
+native/node_modules/sisteransi/package.json
+native/node_modules/tr46/lib/mappingTable.json
+native/node_modules/tr46/package.json
+native/node_modules/chrome-launcher/tsconfig.json
+native/node_modules/chrome-launcher/package.json
+native/node_modules/fetch-nodeshim/package.json
+native/node_modules/@react-native-async-storage/async-storage/package.json
+native/node_modules/encodeurl/package.json
+native/node_modules/deepmerge/package.json
+native/node_modules/regenerate/package.json
+native/node_modules/resolve-from/package.json
+native/node_modules/braces/package.json
+native/node_modules/resolve/lib/core.json
+native/node_modules/resolve/package.json
+native/node_modules/resolve/.claude/settings.local.json
+native/node_modules/statuses/codes.json
+native/node_modules/statuses/package.json
+native/node_modules/depd/package.json
+native/node_modules/hyphenate-style-name/package.json
+native/node_modules/metro-cache-key/package.json
+native/node_modules/browserslist/package.json
+native/node_modules/prompts/package.json
+native/node_modules/restore-cursor/package.json
+native/node_modules/esprima/package.json
+native/node_modules/inflight/package.json
+native/node_modules/webidl-conversions/package.json
+native/node_modules/merge-stream/package.json
+native/node_modules/gensync/package.json
+native/node_modules/parse-png/package.json
+native/node_modules/path-parse/package.json
+native/node_modules/expo-file-system/expo-module.config.json
+native/node_modules/expo-file-system/tsconfig.json
+native/node_modules/expo-file-system/package.json
+native/node_modules/expo-file-system/spm.config.json
+native/node_modules/expo-file-system/plugin/tsconfig.json
+native/node_modules/@jest/types/package.json
+native/node_modules/@jest/transform/package.json
+native/node_modules/@jest/schemas/package.json
+native/node_modules/@jest/fake-timers/package.json
+native/node_modules/@jest/environment/package.json
+native/node_modules/@jest/create-cache-key-function/package.json
+native/node_modules/babel-plugin-polyfill-corejs2/package.json
+native/node_modules/js-yaml/package.json
+native/node_modules/imurmurhash/package.json
+native/node_modules/brace-expansion/dist/commonjs/package.json
+native/node_modules/brace-expansion/dist/esm/package.json
+native/node_modules/brace-expansion/package.json
+native/node_modules/css-tree/node_modules/source-map/package.json
+native/node_modules/css-tree/package.json
+native/node_modules/css-tree/data/patch.json
+native/node_modules/yargs-parser/package.json
+native/node_modules/regjsgen/package.json
+native/node_modules/path-key/package.json
+native/node_modules/plist/package.json
+native/node_modules/semver/package.json
+native/node_modules/stacktrace-parser/package.json
+native/node_modules/open/package.json
+native/node_modules/@isaacs/ttlcache/package.json
+native/node_modules/update-browserslist-db/package.json
+native/node_modules/xcode/package.json
+native/node_modules/terser/dist/package.json
+native/node_modules/terser/node_modules/commander/package.json
+native/node_modules/terser/package.json
+native/node_modules/terser/bin/package.json
+native/node_modules/metro-cache/package.json
+native/node_modules/lighthouse-logger/node_modules/ms/package.json
+native/node_modules/lighthouse-logger/node_modules/debug/package.json
+native/node_modules/lighthouse-logger/node_modules/debug/component.json
+native/node_modules/lighthouse-logger/package.json
+native/node_modules/source-map-js/package.json
+native/node_modules/pretty-format/node_modules/ansi-styles/package.json
+native/node_modules/pretty-format/package.json
+native/node_modules/path-exists/package.json
+native/node_modules/jest-validate/package.json
+native/node_modules/chalk/package.json
+native/node_modules/fill-range/package.json
+native/node_modules/on-finished/package.json
+native/node_modules/normalize-path/package.json
+native/node_modules/metro-transform-worker/package.json
+native/node_modules/bytes/package.json
+native/node_modules/react/package.json
+native/node_modules/jest-haste-map/package.json
+native/node_modules/string-width/node_modules/strip-ansi/package.json
+native/node_modules/string-width/package.json
+native/node_modules/better-opn/node_modules/open/package.json
+native/node_modules/better-opn/package.json
+native/node_modules/json5/package.json
+native/node_modules/ansi-styles/package.json
+native/node_modules/lightningcss/package.json
+native/node_modules/range-parser/package.json
+native/node_modules/memoize-one/package.json
+native/node_modules/strip-ansi/node_modules/ansi-regex/package.json
+native/node_modules/strip-ansi/package.json
+native/node_modules/anser/package.json
+native/node_modules/node-fetch/package.json
+native/node_modules/agent-base/package.json
+native/node_modules/expo-modules-autolinking/tsconfig.json
+native/node_modules/expo-modules-autolinking/package.json
+native/node_modules/react-dom/package.json
+native/node_modules/babel-plugin-transform-flow-enums/package.json
+native/node_modules/multitars/package.json
+native/node_modules/ee-first/package.json
+native/node_modules/error-stack-parser/package.json
+native/node_modules/emoji-regex/package.json
+native/node_modules/simple-plist/node_modules/bplist-parser/package.json
+native/node_modules/simple-plist/package.json
+native/node_modules/ms/package.json
+native/node_modules/pirates/package.json
+native/node_modules/node-int64/package.json
+native/node_modules/.package-lock.json
+native/node_modules/safe-buffer/package.json
+native/node_modules/lan-network/package.json
+native/node_modules/invariant/package.json
+native/node_modules/hasown/tsconfig.json
+native/node_modules/hasown/package.json
+native/node_modules/color-convert/package.json
+native/node_modules/object-assign/package.json
+native/node_modules/to-regex-range/package.json
+native/node_modules/@ungap/structured-clone/cjs/package.json
+native/node_modules/@ungap/structured-clone/package.json
+native/node_modules/get-caller-file/package.json
+native/node_modules/jest-environment-node/package.json
+native/node_modules/inherits/package.json
+native/node_modules/p-locate/package.json
+native/node_modules/babel-plugin-react-compiler/package.json
+native/node_modules/isexe/package.json
+native/node_modules/regexpu-core/package.json
+native/node_modules/node-releases/package.json
+native/node_modules/node-releases/data/release-schedule/release-schedule.json
+native/node_modules/node-releases/data/processed/envs.json
+native/node_modules/metro-file-map/package.json
+native/node_modules/sax/package.json
+native/node_modules/escalade/package.json
+native/node_modules/shebang-command/package.json
+native/node_modules/function-bind/package.json
+native/node_modules/postcss-value-parser/package.json
+native/node_modules/npm-package-arg/node_modules/semver/package.json
+native/node_modules/npm-package-arg/package.json
+native/node_modules/https-proxy-agent/package.json
+native/node_modules/getenv/package.json
+native/node_modules/fontfaceobserver/package.json
+native/node_modules/slash/package.json
+native/node_modules/throat/package.json
+native/node_modules/react-refresh/package.json
+native/node_modules/expo-keep-awake/expo-module.config.json
+native/node_modules/expo-keep-awake/tsconfig.json
+native/node_modules/expo-keep-awake/package.json
+native/node_modules/expo-keep-awake/spm.config.json
+native/node_modules/hermes-compiler/package.json
+native/node_modules/postcss/package.json
+native/node_modules/compressible/package.json
+native/node_modules/nullthrows/package.json
+native/node_modules/fbjs/node_modules/promise/package.json
+native/node_modules/fbjs/module-map.json
+native/node_modules/fbjs/package.json
+native/node_modules/which/package.json
+native/node_modules/lodash.throttle/package.json
+native/node_modules/@expo/image-utils/package.json
+native/node_modules/@expo/local-build-cache-provider/package.json
+native/node_modules/@expo/metro/package.json
+native/node_modules/@expo/code-signing-certificates/package.json
+native/node_modules/@expo/plist/package.json
+native/node_modules/@expo/sudo-prompt/package.json
+native/node_modules/@expo/osascript/package.json
+native/node_modules/@expo/config-plugins/package.json
+native/node_modules/@expo/config-types/package.json
+native/node_modules/@expo/devtools/package.json
+native/node_modules/@expo/sdk-runtime-versions/package.json
+native/node_modules/@expo/json-file/package.json
+native/node_modules/@expo/prebuild-config/package.json
+native/node_modules/@expo/package-manager/package.json
+native/node_modules/@expo/fingerprint/package.json
+native/node_modules/@expo/spawn-async/package.json
+native/node_modules/@expo/require-utils/package.json
+native/node_modules/@expo/config/package.json
+native/node_modules/@expo/vector-icons/package.json
+native/node_modules/@expo/log-box/expo-module.config.json
+native/node_modules/@expo/log-box/tsconfig.lib.json
+native/node_modules/@expo/log-box/tsconfig.json
+native/node_modules/@expo/log-box/package.json
+native/node_modules/@expo/log-box/app.json
+native/node_modules/@expo/metro-runtime/package.json
+native/node_modules/@expo/xcpretty/package.json
+native/node_modules/@expo/ws-tunnel/package.json
+native/node_modules/@expo/metro-config/package.json
+native/node_modules/@expo/dom-webview/expo-module.config.json
+native/node_modules/@expo/dom-webview/tsconfig.json
+native/node_modules/@expo/dom-webview/package.json
+native/node_modules/@expo/schema-utils/package.json
+native/node_modules/@expo/devcert/tsconfig.json
+native/node_modules/@expo/devcert/package.json
+native/node_modules/@expo/env/package.json
+native/node_modules/ignore/package.json
+native/node_modules/is-number/package.json
+native/node_modules/baseline-browser-mapping/package.json
+native/node_modules/convert-source-map/package.json
+native/node_modules/send/node_modules/encodeurl/package.json
+native/node_modules/send/node_modules/statuses/codes.json
+native/node_modules/send/node_modules/statuses/package.json
+native/node_modules/send/node_modules/on-finished/package.json
+native/node_modules/send/node_modules/debug/package.json
+native/node_modules/send/node_modules/debug/component.json
+native/node_modules/send/package.json
+native/node_modules/fresh/package.json
+native/node_modules/debug/package.json
+native/node_modules/vlq/package.json
+native/node_modules/metro-transform-plugins/package.json
+native/node_modules/validate-npm-package-name/package.json
+native/node_modules/js-tokens/package.json
+native/node_modules/commander/package-support.json
+native/node_modules/commander/package.json
+native/node_modules/regjsparser/package.json
+native/node_modules/ora/node_modules/color-name/package.json
+native/node_modules/ora/node_modules/color-name/.eslintrc.json
+native/node_modules/ora/node_modules/escape-string-regexp/package.json
+native/node_modules/ora/node_modules/chalk/package.json
+native/node_modules/ora/node_modules/ansi-styles/package.json
+native/node_modules/ora/node_modules/color-convert/package.json
+native/node_modules/ora/node_modules/supports-color/package.json
+native/node_modules/ora/node_modules/has-flag/package.json
+native/node_modules/ora/package.json
+native/node_modules/path-is-absolute/package.json
+native/node_modules/bplist-parser/package.json
+native/node_modules/entities/lib/esm/package.json
+native/node_modules/entities/package.json
+native/node_modules/sprintf-js/package.json
+native/node_modules/sprintf-js/bower.json
+native/node_modules/cli-cursor/package.json
+native/node_modules/react-is/package.json
+native/node_modules/metro-source-map/package.json
+native/node_modules/leven/package.json
+native/node_modules/unicode-canonical-property-names-ecmascript/package.json
+native/node_modules/expo-server/package.json
+native/node_modules/undici-types/package.json
+native/node_modules/ci-info/vendors.json
+native/node_modules/ci-info/package.json
+native/node_modules/css-in-js-utils/package.json
+native/node_modules/lightningcss-linux-x64-gnu/package.json
+native/node_modules/babel-plugin-syntax-hermes-parser/package.json
+native/node_modules/domutils/lib/esm/package.json
+native/node_modules/domutils/package.json
+native/node_modules/queue/package.json
+native/node_modules/test-exclude/node_modules/minimatch/package.json
+native/node_modules/test-exclude/node_modules/balanced-match/package.json
+native/node_modules/test-exclude/node_modules/brace-expansion/package.json
+native/node_modules/test-exclude/node_modules/glob/package.json
+native/node_modules/test-exclude/package.json
+native/node_modules/caniuse-lite/package.json
+native/node_modules/slugify/package.json
+native/node_modules/supports-color/package.json
+native/node_modules/css-select/lib/esm/package.json
+native/node_modules/css-select/package.json
+native/node_modules/onetime/package.json
+native/node_modules/jest-message-util/package.json
+native/node_modules/babel-preset-expo/package.json
+native/node_modules/type-detect/package.json
+native/node_modules/supports-hyperlinks/package.json
+native/node_modules/jimp-compact/package.json
+native/node_modules/domhandler/lib/esm/package.json
+native/node_modules/domhandler/package.json
+native/node_modules/metro-minify-terser/package.json
+native/node_modules/merge-options/package.json
+native/node_modules/terminal-link/package.json
+native/node_modules/source-map/package.json
+native/node_modules/finalhandler/node_modules/ms/package.json
+native/node_modules/finalhandler/node_modules/debug/package.json
+native/node_modules/finalhandler/node_modules/debug/component.json
+native/node_modules/finalhandler/package.json
+native/node_modules/expo-asset/expo-module.config.json
+native/node_modules/expo-asset/tsconfig.json
+native/node_modules/expo-asset/package.json
+native/node_modules/expo-asset/spm.config.json
+native/node_modules/expo-asset/plugin/tsconfig.json
+native/node_modules/negotiator/package.json
+native/node_modules/hermes-parser/package.json
+native/node_modules/concat-map/package.json
+native/node_modules/define-lazy-prop/package.json
+native/node_modules/whatwg-fetch/package.json
+native/node_modules/cross-spawn/package.json
+native/node_modules/bplist-creator/package.json
+native/node_modules/resolve-workspace-root/package.json
+native/node_modules/abort-controller/package.json
+native/node_modules/detect-libc/package.json
+native/node_modules/destroy/package.json
+native/node_modules/glob/dist/commonjs/package.json
+native/node_modules/glob/dist/esm/package.json
+native/node_modules/glob/package.json
+native/node_modules/core-js-compat/entries.json
+native/node_modules/core-js-compat/external.json
+native/node_modules/core-js-compat/package.json
+native/node_modules/core-js-compat/modules-by-versions.json
+native/node_modules/core-js-compat/data.json
+native/node_modules/core-js-compat/modules.json
+native/node_modules/toidentifier/package.json
+native/node_modules/dom-serializer/lib/esm/package.json
+native/node_modules/dom-serializer/package.json
+native/node_modules/whatwg-url/package.json
+native/node_modules/babel-plugin-jest-hoist/package.json
+native/node_modules/jest-get-type/package.json
+native/node_modules/styleq/package.json
+native/node_modules/vary/package.json
+native/node_modules/ansi-escapes/node_modules/type-fest/package.json
+native/node_modules/ansi-escapes/package.json
+native/node_modules/uuid/package.json
+native/node_modules/kleur/package.json
+native/node_modules/expo-modules-core/expo-module.config.json
+native/node_modules/expo-modules-core/tsconfig.json
+native/node_modules/expo-modules-core/package.json
+native/node_modules/expo-modules-core/spm.config.json
+native/node_modules/warn-once/package.json
+native/node_modules/connect/node_modules/ms/package.json
+native/node_modules/connect/node_modules/debug/package.json
+native/node_modules/connect/node_modules/debug/component.json
+native/node_modules/connect/package.json
+native/node_modules/nth-check/lib/esm/package.json
+native/node_modules/nth-check/package.json
+native/node_modules/promise/package.json
+native/node_modules/clone/package.json
+native/node_modules/istanbul-lib-coverage/package.json
+native/node_modules/serve-static/node_modules/encodeurl/package.json
+native/node_modules/serve-static/package.json
+native/node_modules/shebang-regex/package.json
+native/node_modules/metro-runtime/package.json
+native/node_modules/camelcase/package.json
+native/node_modules/react-devtools-core/package.json
+native/node_modules/mime-db/db.json
+native/node_modules/mime-db/package.json
+native/node_modules/p-try/package.json
+native/node_modules/is-fullwidth-code-point/package.json
+native/node_modules/babel-jest/package.json
+native/node_modules/minipass/dist/commonjs/package.json
+native/node_modules/minipass/dist/esm/package.json
+native/node_modules/minipass/package.json
+native/node_modules/yallist/package.json
+native/node_modules/expo-constants/expo-module.config.json
+native/node_modules/expo-constants/tsconfig.json
+native/node_modules/expo-constants/package.json
+native/node_modules/expo-constants/scripts/tsconfig.json
+native/node_modules/type-fest/package.json
+native/node_modules/mkdirp/package.json
+native/node_modules/progress/package.json
+native/node_modules/arg/package.json
+native/node_modules/exponential-backoff/package.json
+native/node_modules/fbjs-css-vars/package.json
+native/node_modules/wrappy/package.json
+native/node_modules/base64-js/package.json
+native/node_modules/image-size/package.json
+native/node_modules/babel-preset-jest/package.json
+native/node_modules/dnssd-advertise/package.json
+native/node_modules/parseurl/package.json
+native/node_modules/is-plain-obj/package.json
+native/node_modules/metro-config/package.json
+native/node_modules/acorn/package.json
+native/node_modules/tmpl/package.json
+native/node_modules/stream-buffers/package.json
+native/node_modules/stream-buffers/coverage/coverage.json
+native/node_modules/picomatch/package.json
+native/node_modules/@sinonjs/commons/package.json
+native/node_modules/@sinonjs/fake-timers/package.json
+native/node_modules/unicode-match-property-value-ecmascript/package.json
+native/node_modules/has-flag/package.json
+native/node_modules/mime-types/node_modules/mime-db/db.json
+native/node_modules/mime-types/node_modules/mime-db/package.json
+native/node_modules/mime-types/package.json
+native/node_modules/proc-log/package.json
+native/node_modules/compression/node_modules/ms/package.json
+native/node_modules/compression/node_modules/debug/package.json
+native/node_modules/compression/node_modules/debug/component.json
+native/node_modules/compression/node_modules/negotiator/package.json
+native/node_modules/compression/package.json
+native/node_modules/graceful-fs/package.json
+native/node_modules/boolbase/package.json
+native/node_modules/shell-quote/package.json
+native/node_modules/event-target-shim/package.json
+native/node_modules/is-wsl/package.json
+native/node_modules/walker/package.json
+native/node_modules/ob1/package.json
+native/node_modules/locate-path/package.json
+native/node_modules/whatwg-url-minimum/package.json
+native/node_modules/fb-watchman/package.json
+native/node_modules/asap/package.json
+native/node_modules/makeerror/package.json
+native/node_modules/y18n/package.json
+native/node_modules/p-limit/package.json
+native/node_modules/unicode-property-aliases-ecmascript/package.json
+native/node_modules/bser/package.json
+native/node_modules/lru-cache/package.json
+native/node_modules/expo-font/expo-module.config.json
+native/node_modules/expo-font/tsconfig.json
+native/node_modules/expo-font/package.json
+native/node_modules/expo-font/spm.config.json
+native/node_modules/expo-font/plugin/tsconfig.json
+native/package.json
+native/.expo/devices.json
+native/package-lock.json
+native/app.json
+
+2026-05-24T08:24:37.912818Z ERROR codex_core::tools::router: error=write_stdin failed: stdin is closed for this session; rerun exec_command with tty=true to keep stdin open
+codex
+The actual displayed mobile app name is already `betterrr` in Capacitor, iOS `Info.plist`, Android strings, and Expo `name`. The remaining config-like references are mostly package metadata, Expo slug/scheme/bundle IDs, and Android/iOS identifiers; I’m updating those without touching notification storage keys or source comments.
+exec
+/bin/bash -lc "sed -n '1,80p' android/app/src/main/AndroidManifest.xml" in /workspaces/Contracts/better-bf
+exec
+/bin/bash -lc "sed -n '300,345p' ios/App/App.xcodeproj/project.pbxproj" in /workspaces/Contracts/better-bf
+exec
+/bin/bash -lc "sed -n '1,80p' ios/App/App/config.xml" in /workspaces/Contracts/better-bf
+exec
+/bin/bash -lc "sed -n '1,60p' android/app/src/main/res/xml/config.xml" in /workspaces/Contracts/better-bf
+ succeeded in 645ms:
+		};
+		504EC3171FED79650016851F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 958DCC722DB07C7200EA8C5F /* debug.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = App/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
+				PRODUCT_BUNDLE_IDENTIFIER = com.betterbf.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		504EC3181FED79650016851F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = App/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.betterbf.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+ succeeded in 662ms:
+<?xml version="1.0" encoding="utf-8" ?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme"
+        android:usesCleartextTraffic="true">
+        <activity
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
+            android:name=".MainActivity"
+            android:label="@string/title_activity_main"
+            android:theme="@style/AppTheme.NoActionBarLaunch"
+            android:launchMode="singleTask"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
+        </provider>
+    </application>
+
+    <!-- Permissions -->
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+</manifest>
+
+ succeeded in 627ms:
+<?xml version='1.0' encoding='utf-8'?>
+<widget version="1.0.0" xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0">
+  <access origin="*" />
+  
+  
+</widget>
+ succeeded in 636ms:
+<?xml version='1.0' encoding='utf-8'?>
+<widget version="1.0.0" xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0">
+  <access origin="*" />
+  
+  
+</widget>
+exec
+/bin/bash -lc "sed -n '1,30p' package-lock.json" in /workspaces/Contracts/better-bf
+exec
+/bin/bash -lc "sed -n '1,30p' native/package-lock.json" in /workspaces/Contracts/better-bf
+ succeeded in 378ms:
+{
+  "name": "better-bf",
+  "version": "0.1.0",
+  "lockfileVersion": 3,
+  "requires": true,
+  "packages": {
+    "": {
+      "name": "better-bf",
+      "version": "0.1.0",
+      "dependencies": {
+        "@ai-sdk/openai": "^3.0.58",
+        "@capacitor/app": "^8.1.0",
+        "@capacitor/core": "^8.3.1",
+        "@capacitor/local-notifications": "^8.0.2",
+        "ai": "^6.0.174",
+        "dotenv": "^16.4.0",
+        "express": "^4.18.4",
+        "lucide-react": "^1.14.0",
+        "react": "^18.3.1",
+        "react-dom": "^18.3.1",
+        "zod": "^4.4.2"
+      },
+      "devDependencies": {
+        "@capacitor/android": "^8.3.1",
+        "@capacitor/cli": "^8.3.1",
+        "@capacitor/ios": "^8.3.1",
+        "@vitejs/plugin-react": "^6.0.1",
+        "sharp": "^0.34.5",
+        "vite": "^8.0.10"
+      }
+
+ succeeded in 367ms:
+{
+  "name": "better-bf-native",
+  "version": "0.1.0",
+  "lockfileVersion": 3,
+  "requires": true,
+  "packages": {
+    "": {
+      "name": "better-bf-native",
+      "version": "0.1.0",
+      "dependencies": {
+        "@expo/metro-runtime": "~55.0.11",
+        "@react-native-async-storage/async-storage": "2.2.0",
+        "expo": "^55.0.23",
+        "lucide-react-native": "^1.14.0",
+        "react": "19.2.0",
+        "react-native": "0.83.6",
+        "react-native-safe-area-context": "~5.6.2",
+        "react-native-svg": "15.15.3",
+        "react-native-web": "^0.21.2"
+      },
+      "devDependencies": {
+        "@babel/core": "^7.28.5"
+      }
+    },
+    "node_modules/@babel/code-frame": {
+      "version": "7.29.0",
+      "resolved": "https://registry.npmjs.org/@babel/code-frame/-/code-frame-7.29.0.tgz",
+      "integrity": "sha512-9NhCeYjq9+3uxgdtp20LSiJXJvN0FeCtNGpJxuMFZ1Kv3cWUNb6DOhJwUvcVCzKGR66cw4njwM6hrJLqgOwbcw==",
+      "license": "MIT",
+      "dependencies": {
+
+apply patch
+patch: completed
+/workspaces/Contracts/better-bf/ios/App/App.xcodeproj/project.pbxproj
+/workspaces/Contracts/better-bf/native/app.json
+/workspaces/Contracts/better-bf/native/package-lock.json
+/workspaces/Contracts/better-bf/native/package.json
+/workspaces/Contracts/better-bf/package-lock.json
+/workspaces/Contracts/better-bf/package.json
+/workspaces/Contracts/better-bf/vite.config.js
+diff --git a/ios/App/App.xcodeproj/project.pbxproj b/ios/App/App.xcodeproj/project.pbxproj
+index d2dfa896b81c6e13d0b2e83330d0fd72225e730d..ba9d0aeac34df0e05eb530754a1bb9790867b424
+--- a/ios/App/App.xcodeproj/project.pbxproj
++++ b/ios/App/App.xcodeproj/project.pbxproj
+@@ -313,7 +313,7 @@
+ 				);
+ 				MARKETING_VERSION = 1.0;
+ 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
+-				PRODUCT_BUNDLE_IDENTIFIER = com.betterbf.app;
++				PRODUCT_BUNDLE_IDENTIFIER = com.betterrr.app;
+ 				PRODUCT_NAME = "$(TARGET_NAME)";
+ 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+ 				SWIFT_VERSION = 5.0;
+@@ -334,7 +334,7 @@
+ 					"@executable_path/Frameworks",
+ 				);
+ 				MARKETING_VERSION = 1.0;
+-				PRODUCT_BUNDLE_IDENTIFIER = com.betterbf.app;
++				PRODUCT_BUNDLE_IDENTIFIER = com.betterrr.app;
+ 				PRODUCT_NAME = "$(TARGET_NAME)";
+ 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+ 				SWIFT_VERSION = 5.0;
+diff --git a/native/app.json b/native/app.json
+index cbf0b0da30658cba7ab7d53aa5d950839b9d538b..780b53113c9ca786c0c5f6f1fd66700ec2ace942
+--- a/native/app.json
++++ b/native/app.json
+@@ -1,12 +1,12 @@
+ {
+   "expo": {
+     "name": "betterrr",
+-    "slug": "better-bf",
++    "slug": "betterrr",
+     "version": "0.1.0",
+     "orientation": "portrait",
+     "icon": "./assets/icon.png",
+     "userInterfaceStyle": "automatic",
+-    "scheme": "betterbf",
++    "scheme": "betterrr",
+     "splash": {
+       "image": "./assets/splash.png",
+       "resizeMode": "contain",
+@@ -17,10 +17,10 @@
+     ],
+     "ios": {
+       "supportsTablet": false,
+-      "bundleIdentifier": "com.betterbf.native"
++      "bundleIdentifier": "com.betterrr.native"
+     },
+     "android": {
+-      "package": "com.betterbf.native",
++      "package": "com.betterrr.native",
+       "adaptiveIcon": {
+         "foregroundImage": "./assets/icon.png",
+         "backgroundImage": "./assets/adaptive-icon.png",
+diff --git a/native/package-lock.json b/native/package-lock.json
+index 04fe3ce30abed63cf820da5300710868f57f6017..be25811f3e427716b4596122571266865a0ba796
+--- a/native/package-lock.json
++++ b/native/package-lock.json
+@@ -1,11 +1,11 @@
+ {
+-  "name": "better-bf-native",
++  "name": "betterrr-native",
+   "version": "0.1.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+-      "name": "better-bf-native",
++      "name": "betterrr-native",
+       "version": "0.1.0",
+       "dependencies": {
+         "@expo/metro-runtime": "~55.0.11",
+diff --git a/native/package.json b/native/package.json
+index bc4186139995b549c713bff034e110e3b02adaa0..2feeaba73bb1f8914b0098bc040bf7fc89e73ad2
+--- a/native/package.json
++++ b/native/package.json
+@@ -1,5 +1,5 @@
+ {
+-  "name": "better-bf-native",
++  "name": "betterrr-native",
+   "version": "0.1.0",
+   "private": true,
+   "main": "index.js",
+diff --git a/package-lock.json b/package-lock.json
+index 0f7c0a99602819250e514385908bd9f6a3afa3ed..d3cfccce9091edeb6f59094da057bb2bb44076da
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,11 +1,11 @@
+ {
+-  "name": "better-bf",
++  "name": "betterrr",
+   "version": "0.1.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+-      "name": "better-bf",
++      "name": "betterrr",
+       "version": "0.1.0",
+       "dependencies": {
+         "@ai-sdk/openai": "^3.0.58",
+diff --git a/package.json b/package.json
+index 7eb4dfb210b49a495147e3ccf49ad117bebdeed9..1dc651187dc403da684c5ebf8022aa91a06a294b
+--- a/package.json
++++ b/package.json
+@@ -1,5 +1,5 @@
+ {
+-  "name": "better-bf",
++  "name": "betterrr",
+   "private": true,
+   "version": "0.1.0",
+   "description": "A thoughtful assistant for being a better partner — one big date a month, biweekly dates, and weekly small gestures, tailored to her.",
+diff --git a/vite.config.js b/vite.config.js
+index 8f513655cb20a0aa75ae164ec461f5a2989929a3..d19061e3b941a307ad116edc9f82f60f24722a94
+--- a/vite.config.js
++++ b/vite.config.js
+@@ -61,7 +61,7 @@
+   return {
+     plugins: [
+       {
+-        name: 'better-bf-openai-ai-sdk',
++        name: 'betterrr-openai-ai-sdk',
+         configureServer(server) {
+           server.middlewares.use('/api/openai/generate-text', async (req, res) => {
+             if (req.method === 'OPTIONS') {
+
+diff --git a/ios/App/App.xcodeproj/project.pbxproj b/ios/App/App.xcodeproj/project.pbxproj
+index d2dfa896b81c6e13d0b2e83330d0fd72225e730d..ba9d0aeac34df0e05eb530754a1bb9790867b424
+--- a/ios/App/App.xcodeproj/project.pbxproj
++++ b/ios/App/App.xcodeproj/project.pbxproj
+@@ -313,7 +313,7 @@
+ 				);
+ 				MARKETING_VERSION = 1.0;
+ 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
+-				PRODUCT_BUNDLE_IDENTIFIER = com.betterbf.app;
++				PRODUCT_BUNDLE_IDENTIFIER = com.betterrr.app;
+ 				PRODUCT_NAME = "$(TARGET_NAME)";
+ 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+ 				SWIFT_VERSION = 5.0;
+@@ -334,7 +334,7 @@
+ 					"@executable_path/Frameworks",
+ 				);
+ 				MARKETING_VERSION = 1.0;
+-				PRODUCT_BUNDLE_IDENTIFIER = com.betterbf.app;
++				PRODUCT_BUNDLE_IDENTIFIER = com.betterrr.app;
+ 				PRODUCT_NAME = "$(TARGET_NAME)";
+ 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+ 				SWIFT_VERSION = 5.0;
+diff --git a/native/app.json b/native/app.json
+index cbf0b0da30658cba7ab7d53aa5d950839b9d538b..780b53113c9ca786c0c5f6f1fd66700ec2ace942
+--- a/native/app.json
++++ b/native/app.json
+@@ -1,12 +1,12 @@
+ {
+   "expo": {
+     "name": "betterrr",
+-    "slug": "better-bf",
++    "slug": "betterrr",
+     "version": "0.1.0",
+     "orientation": "portrait",
+     "icon": "./assets/icon.png",
+     "userInterfaceStyle": "automatic",
+-    "scheme": "betterbf",
++    "scheme": "betterrr",
+     "splash": {
+       "image": "./assets/splash.png",
+       "resizeMode": "contain",
+@@ -17,10 +17,10 @@
+     ],
+     "ios": {
+       "supportsTablet": false,
+-      "bundleIdentifier": "com.betterbf.native"
++      "bundleIdentifier": "com.betterrr.native"
+     },
+     "android": {
+-      "package": "com.betterbf.native",
++      "package": "com.betterrr.native",
+       "adaptiveIcon": {
+         "foregroundImage": "./assets/icon.png",
+         "backgroundImage": "./assets/adaptive-icon.png",
+diff --git a/native/package-lock.json b/native/package-lock.json
+index 04fe3ce30abed63cf820da5300710868f57f6017..be25811f3e427716b4596122571266865a0ba796
+--- a/native/package-lock.json
++++ b/native/package-lock.json
+@@ -1,11 +1,11 @@
+ {
+-  "name": "better-bf-native",
++  "name": "betterrr-native",
+   "version": "0.1.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+-      "name": "better-bf-native",
++      "name": "betterrr-native",
+       "version": "0.1.0",
+       "dependencies": {
+         "@expo/metro-runtime": "~55.0.11",
+diff --git a/native/package.json b/native/package.json
+index bc4186139995b549c713bff034e110e3b02adaa0..2feeaba73bb1f8914b0098bc040bf7fc89e73ad2
+--- a/native/package.json
++++ b/native/package.json
+@@ -1,5 +1,5 @@
+ {
+-  "name": "better-bf-native",
++  "name": "betterrr-native",
+   "version": "0.1.0",
+   "private": true,
+   "main": "index.js",
+diff --git a/package-lock.json b/package-lock.json
+index 0f7c0a99602819250e514385908bd9f6a3afa3ed..d3cfccce9091edeb6f59094da057bb2bb44076da
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,11 +1,11 @@
+ {
+-  "name": "better-bf",
++  "name": "betterrr",
+   "version": "0.1.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+-      "name": "better-bf",
++      "name": "betterrr",
+       "version": "0.1.0",
+       "dependencies": {
+         "@ai-sdk/openai": "^3.0.58",
+diff --git a/package.json b/package.json
+index 7eb4dfb210b49a495147e3ccf49ad117bebdeed9..1dc651187dc403da684c5ebf8022aa91a06a294b
+--- a/package.json
++++ b/package.json
+@@ -1,5 +1,5 @@
+ {
+-  "name": "better-bf",
++  "name": "betterrr",
+   "private": true,
+   "version": "0.1.0",
+   "description": "A thoughtful assistant for being a better partner — one big date a month, biweekly dates, and weekly small gestures, tailored to her.",
+diff --git a/vite.config.js b/vite.config.js
+index 8f513655cb20a0aa75ae164ec461f5a2989929a3..d19061e3b941a307ad116edc9f82f60f24722a94
+--- a/vite.config.js
++++ b/vite.config.js
+@@ -61,7 +61,7 @@
+   return {
+     plugins: [
+       {
+-        name: 'better-bf-openai-ai-sdk',
++        name: 'betterrr-openai-ai-sdk',
+         configureServer(server) {
+           server.middlewares.use('/api/openai/generate-text', async (req, res) => {
+             if (req.method === 'OPTIONS') {
+
+codex
+The metadata/config edits are in place. I’m doing one verification pass now to catch any remaining app-name references in config files and make sure the diff stayed scoped.
+exec
+/bin/bash -lc 'rg -n "betterbf|better-bf" package.json package-lock.json native/app.json native/package.json native/package-lock.json capacitor.config.json android/app/build.gradle android/app/src/main/res/values/strings.xml ios/App/App/Info.plist ios/App/App.xcodeproj/project.pbxproj vite.config.js -S' in /workspaces/Contracts/better-bf
+exec
+/bin/bash -lc 'git diff -- package.json package-lock.json native/app.json native/package.json native/package-lock.json ios/App/App.xcodeproj/project.pbxproj vite.config.js' in /workspaces/Contracts/better-bf
+exec
+/bin/bash -lc 'git status --short' in /workspaces/Contracts/better-bf
+ succeeded in 514ms:
+android/app/build.gradle:4:    namespace = "com.betterbf.app"
+android/app/build.gradle:22:            storePassword 'betterbf2026'
+android/app/build.gradle:23:            keyAlias 'betterbf'
+android/app/build.gradle:24:            keyPassword 'betterbf2026'
+ios/App/App.xcodeproj/project.pbxproj:19:		BFBF00000000000000000102 /* BetterBfNotificationsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFBF00000000000000000202 /* BetterBfNotificationsPlugin.swift */; };
+ios/App/App.xcodeproj/project.pbxproj:34:		BFBF00000000000000000202 /* BetterBfNotificationsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BetterBfNotificationsPlugin.swift; sourceTree = "<group>"; };
+ios/App/App.xcodeproj/project.pbxproj:72:				BFBF00000000000000000202 /* BetterBfNotificationsPlugin.swift */,
+ios/App/App.xcodeproj/project.pbxproj:166:				BFBF00000000000000000102 /* BetterBfNotificationsPlugin.swift in Sources */,
+
+ succeeded in 527ms:
+ M README.md
+ M android/app/src/main/res/values/strings.xml
+ M capacitor.config.json
+ M index.html
+ M ios/App/App.xcodeproj/project.pbxproj
+ M ios/App/App/Info.plist
+ M native/App.js
+ M native/app.json
+ M native/package-lock.json
+ M native/package.json
+ M package-lock.json
+ M package.json
+ M public/manifest.webmanifest
+ M src/screens/Profile.jsx
+ M vite.config.js
+?? .codex
+?? betterrr-v19-release.aab
+?? betterrr-v24-release.aab
+
+diff --git a/ios/App/App.xcodeproj/project.pbxproj b/ios/App/App.xcodeproj/project.pbxproj
+index d2dfa896b81c6e13d0b2e83330d0fd72225e730d..ba9d0aeac34df0e05eb530754a1bb9790867b424
+--- a/ios/App/App.xcodeproj/project.pbxproj
++++ b/ios/App/App.xcodeproj/project.pbxproj
+@@ -313,7 +313,7 @@
+ 				);
+ 				MARKETING_VERSION = 1.0;
+ 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
+-				PRODUCT_BUNDLE_IDENTIFIER = com.betterbf.app;
++				PRODUCT_BUNDLE_IDENTIFIER = com.betterrr.app;
+ 				PRODUCT_NAME = "$(TARGET_NAME)";
+ 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+ 				SWIFT_VERSION = 5.0;
+@@ -334,7 +334,7 @@
+ 					"@executable_path/Frameworks",
+ 				);
+ 				MARKETING_VERSION = 1.0;
+-				PRODUCT_BUNDLE_IDENTIFIER = com.betterbf.app;
++				PRODUCT_BUNDLE_IDENTIFIER = com.betterrr.app;
+ 				PRODUCT_NAME = "$(TARGET_NAME)";
+ 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+ 				SWIFT_VERSION = 5.0;
+diff --git a/native/app.json b/native/app.json
+index cbf0b0da30658cba7ab7d53aa5d950839b9d538b..780b53113c9ca786c0c5f6f1fd66700ec2ace942
+--- a/native/app.json
++++ b/native/app.json
+@@ -1,12 +1,12 @@
+ {
+   "expo": {
+     "name": "betterrr",
+-    "slug": "better-bf",
++    "slug": "betterrr",
+     "version": "0.1.0",
+     "orientation": "portrait",
+     "icon": "./assets/icon.png",
+     "userInterfaceStyle": "automatic",
+-    "scheme": "betterbf",
++    "scheme": "betterrr",
+     "splash": {
+       "image": "./assets/splash.png",
+       "resizeMode": "contain",
+@@ -17,10 +17,10 @@
+     ],
+     "ios": {
+       "supportsTablet": false,
+-      "bundleIdentifier": "com.betterbf.native"
++      "bundleIdentifier": "com.betterrr.native"
+     },
+     "android": {
+-      "package": "com.betterbf.native",
++      "package": "com.betterrr.native",
+       "adaptiveIcon": {
+         "foregroundImage": "./assets/icon.png",
+         "backgroundImage": "./assets/adaptive-icon.png",
+diff --git a/native/package-lock.json b/native/package-lock.json
+index 04fe3ce30abed63cf820da5300710868f57f6017..be25811f3e427716b4596122571266865a0ba796
+--- a/native/package-lock.json
++++ b/native/package-lock.json
+@@ -1,11 +1,11 @@
+ {
+-  "name": "better-bf-native",
++  "name": "betterrr-native",
+   "version": "0.1.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+-      "name": "better-bf-native",
++      "name": "betterrr-native",
+       "version": "0.1.0",
+       "dependencies": {
+         "@expo/metro-runtime": "~55.0.11",
+diff --git a/native/package.json b/native/package.json
+index bc4186139995b549c713bff034e110e3b02adaa0..2feeaba73bb1f8914b0098bc040bf7fc89e73ad2
+--- a/native/package.json
++++ b/native/package.json
+@@ -1,5 +1,5 @@
+ {
+-  "name": "better-bf-native",
++  "name": "betterrr-native",
+   "version": "0.1.0",
+   "private": true,
+   "main": "index.js",
+diff --git a/package-lock.json b/package-lock.json
+index 0f7c0a99602819250e514385908bd9f6a3afa3ed..d3cfccce9091edeb6f59094da057bb2bb44076da
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,11 +1,11 @@
+ {
+-  "name": "better-bf",
++  "name": "betterrr",
+   "version": "0.1.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+-      "name": "better-bf",
++      "name": "betterrr",
+       "version": "0.1.0",
+       "dependencies": {
+         "@ai-sdk/openai": "^3.0.58",
+diff --git a/package.json b/package.json
+index 7eb4dfb210b49a495147e3ccf49ad117bebdeed9..1dc651187dc403da684c5ebf8022aa91a06a294b
+--- a/package.json
++++ b/package.json
+@@ -1,5 +1,5 @@
+ {
+-  "name": "better-bf",
++  "name": "betterrr",
+   "private": true,
+   "version": "0.1.0",
+   "description": "A thoughtful assistant for being a better partner — one big date a month, biweekly dates, and weekly small gestures, tailored to her.",
+diff --git a/vite.config.js b/vite.config.js
+index 8f513655cb20a0aa75ae164ec461f5a2989929a3..d19061e3b941a307ad116edc9f82f60f24722a94
+--- a/vite.config.js
++++ b/vite.config.js
+@@ -61,7 +61,7 @@
+   return {
+     plugins: [
+       {
+-        name: 'better-bf-openai-ai-sdk',
++        name: 'betterrr-openai-ai-sdk',
+         configureServer(server) {
+           server.middlewares.use('/api/openai/generate-text', async (req, res) => {
+             if (req.method === 'OPTIONS') {
+
+ succeeded in 624ms:
+diff --git a/ios/App/App.xcodeproj/project.pbxproj b/ios/App/App.xcodeproj/project.pbxproj
+index d2dfa89..ba9d0ae 100644
+--- a/ios/App/App.xcodeproj/project.pbxproj
++++ b/ios/App/App.xcodeproj/project.pbxproj
+@@ -313,7 +313,7 @@
+ 				);
+ 				MARKETING_VERSION = 1.0;
+ 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
+-				PRODUCT_BUNDLE_IDENTIFIER = com.betterbf.app;
++				PRODUCT_BUNDLE_IDENTIFIER = com.betterrr.app;
+ 				PRODUCT_NAME = "$(TARGET_NAME)";
+ 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+ 				SWIFT_VERSION = 5.0;
+@@ -334,7 +334,7 @@
+ 					"@executable_path/Frameworks",
+ 				);
+ 				MARKETING_VERSION = 1.0;
+-				PRODUCT_BUNDLE_IDENTIFIER = com.betterbf.app;
++				PRODUCT_BUNDLE_IDENTIFIER = com.betterrr.app;
+ 				PRODUCT_NAME = "$(TARGET_NAME)";
+ 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+ 				SWIFT_VERSION = 5.0;
+diff --git a/native/app.json b/native/app.json
+index e065a74..780b531 100644
+--- a/native/app.json
++++ b/native/app.json
+@@ -1,12 +1,12 @@
+ {
+   "expo": {
+-    "name": "betterBF",
+-    "slug": "better-bf",
++    "name": "betterrr",
++    "slug": "betterrr",
+     "version": "0.1.0",
+     "orientation": "portrait",
+     "icon": "./assets/icon.png",
+     "userInterfaceStyle": "automatic",
+-    "scheme": "betterbf",
++    "scheme": "betterrr",
+     "splash": {
+       "image": "./assets/splash.png",
+       "resizeMode": "contain",
+@@ -17,10 +17,10 @@
+     ],
+     "ios": {
+       "supportsTablet": false,
+-      "bundleIdentifier": "com.betterbf.native"
++      "bundleIdentifier": "com.betterrr.native"
+     },
+     "android": {
+-      "package": "com.betterbf.native",
++      "package": "com.betterrr.native",
+       "adaptiveIcon": {
+         "foregroundImage": "./assets/icon.png",
+         "backgroundImage": "./assets/adaptive-icon.png",
+diff --git a/native/package-lock.json b/native/package-lock.json
+index 04fe3ce..be25811 100644
+--- a/native/package-lock.json
++++ b/native/package-lock.json
+@@ -1,11 +1,11 @@
+ {
+-  "name": "better-bf-native",
++  "name": "betterrr-native",
+   "version": "0.1.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+-      "name": "better-bf-native",
++      "name": "betterrr-native",
+       "version": "0.1.0",
+       "dependencies": {
+         "@expo/metro-runtime": "~55.0.11",
+diff --git a/native/package.json b/native/package.json
+index bc41861..2feeaba 100644
+--- a/native/package.json
++++ b/native/package.json
+@@ -1,5 +1,5 @@
+ {
+-  "name": "better-bf-native",
++  "name": "betterrr-native",
+   "version": "0.1.0",
+   "private": true,
+   "main": "index.js",
+diff --git a/package-lock.json b/package-lock.json
+index 0f7c0a9..d3cfccc 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,11 +1,11 @@
+ {
+-  "name": "better-bf",
++  "name": "betterrr",
+   "version": "0.1.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+-      "name": "better-bf",
++      "name": "betterrr",
+       "version": "0.1.0",
+       "dependencies": {
+         "@ai-sdk/openai": "^3.0.58",
+diff --git a/package.json b/package.json
+index 7eb4dfb..1dc6511 100644
+--- a/package.json
++++ b/package.json
+@@ -1,5 +1,5 @@
+ {
+-  "name": "better-bf",
++  "name": "betterrr",
+   "private": true,
+   "version": "0.1.0",
+   "description": "A thoughtful assistant for being a better partner — one big date a month, biweekly dates, and weekly small gestures, tailored to her.",
+diff --git a/vite.config.js b/vite.config.js
+index 8f51365..d19061e 100644
+--- a/vite.config.js
++++ b/vite.config.js
+@@ -61,7 +61,7 @@ export default defineConfig(({ mode }) => {
+   return {
+     plugins: [
+       {
+-        name: 'better-bf-openai-ai-sdk',
++        name: 'betterrr-openai-ai-sdk',
+         configureServer(server) {
+           server.middlewares.use('/api/openai/generate-text', async (req, res) => {
+             if (req.method === 'OPTIONS') {
+
+exec
+/bin/bash -lc 'rg -n "betterbf|better-bf|betterBF|BetterBF" index.html public/manifest.webmanifest capacitor.config.json android/app/src/main/res/values/strings.xml ios/App/App/Info.plist native/app.json package.json package-lock.json native/package.json native/package-lock.json -S' in /workspaces/Contracts/better-bf
+exec
+/bin/bash -lc "sed -n '1,80p' public/manifest.webmanifest" in /workspaces/Contracts/better-bf
+exec
+/bin/bash -lc "sed -n '1,80p' index.html" in /workspaces/Contracts/better-bf
+diff --git a/ios/App/App.xcodeproj/project.pbxproj b/ios/App/App.xcodeproj/project.pbxproj
+index d2dfa896b81c6e13d0b2e83330d0fd72225e730d..ba9d0aeac34df0e05eb530754a1bb9790867b424
+--- a/ios/App/App.xcodeproj/project.pbxproj
++++ b/ios/App/App.xcodeproj/project.pbxproj
+@@ -313,7 +313,7 @@
+ 				);
+ 				MARKETING_VERSION = 1.0;
+ 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
+-				PRODUCT_BUNDLE_IDENTIFIER = com.betterbf.app;
++				PRODUCT_BUNDLE_IDENTIFIER = com.betterrr.app;
+ 				PRODUCT_NAME = "$(TARGET_NAME)";
+ 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+ 				SWIFT_VERSION = 5.0;
+@@ -334,7 +334,7 @@
+ 					"@executable_path/Frameworks",
+ 				);
+ 				MARKETING_VERSION = 1.0;
+-				PRODUCT_BUNDLE_IDENTIFIER = com.betterbf.app;
++				PRODUCT_BUNDLE_IDENTIFIER = com.betterrr.app;
+ 				PRODUCT_NAME = "$(TARGET_NAME)";
+ 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+ 				SWIFT_VERSION = 5.0;
+diff --git a/native/app.json b/native/app.json
+index cbf0b0da30658cba7ab7d53aa5d950839b9d538b..780b53113c9ca786c0c5f6f1fd66700ec2ace942
+--- a/native/app.json
++++ b/native/app.json
+@@ -1,12 +1,12 @@
+ {
+   "expo": {
+     "name": "betterrr",
+-    "slug": "better-bf",
++    "slug": "betterrr",
+     "version": "0.1.0",
+     "orientation": "portrait",
+     "icon": "./assets/icon.png",
+     "userInterfaceStyle": "automatic",
+-    "scheme": "betterbf",
++    "scheme": "betterrr",
+     "splash": {
+       "image": "./assets/splash.png",
+       "resizeMode": "contain",
+@@ -17,10 +17,10 @@
+     ],
+     "ios": {
+       "supportsTablet": false,
+-      "bundleIdentifier": "com.betterbf.native"
++      "bundleIdentifier": "com.betterrr.native"
+     },
+     "android": {
+-      "package": "com.betterbf.native",
++      "package": "com.betterrr.native",
+       "adaptiveIcon": {
+         "foregroundImage": "./assets/icon.png",
+         "backgroundImage": "./assets/adaptive-icon.png",
+diff --git a/native/package-lock.json b/native/package-lock.json
+index 04fe3ce30abed63cf820da5300710868f57f6017..be25811f3e427716b4596122571266865a0ba796
+--- a/native/package-lock.json
++++ b/native/package-lock.json
+@@ -1,11 +1,11 @@
+ {
+-  "name": "better-bf-native",
++  "name": "betterrr-native",
+   "version": "0.1.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+-      "name": "better-bf-native",
++      "name": "betterrr-native",
+       "version": "0.1.0",
+       "dependencies": {
+         "@expo/metro-runtime": "~55.0.11",
+diff --git a/native/package.json b/native/package.json
+index bc4186139995b549c713bff034e110e3b02adaa0..2feeaba73bb1f8914b0098bc040bf7fc89e73ad2
+--- a/native/package.json
++++ b/native/package.json
+@@ -1,5 +1,5 @@
+ {
+-  "name": "better-bf-native",
++  "name": "betterrr-native",
+   "version": "0.1.0",
+   "private": true,
+   "main": "index.js",
+diff --git a/package-lock.json b/package-lock.json
+index 0f7c0a99602819250e514385908bd9f6a3afa3ed..d3cfccce9091edeb6f59094da057bb2bb44076da
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,11 +1,11 @@
+ {
+-  "name": "better-bf",
++  "name": "betterrr",
+   "version": "0.1.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+-      "name": "better-bf",
++      "name": "betterrr",
+       "version": "0.1.0",
+       "dependencies": {
+         "@ai-sdk/openai": "^3.0.58",
+diff --git a/package.json b/package.json
+index 7eb4dfb210b49a495147e3ccf49ad117bebdeed9..1dc651187dc403da684c5ebf8022aa91a06a294b
+--- a/package.json
++++ b/package.json
+@@ -1,5 +1,5 @@
+ {
+-  "name": "better-bf",
++  "name": "betterrr",
+   "private": true,
+   "version": "0.1.0",
+   "description": "A thoughtful assistant for being a better partner — one big date a month, biweekly dates, and weekly small gestures, tailored to her.",
+diff --git a/vite.config.js b/vite.config.js
+index 8f513655cb20a0aa75ae164ec461f5a2989929a3..d19061e3b941a307ad116edc9f82f60f24722a94
+--- a/vite.config.js
++++ b/vite.config.js
+@@ -61,7 +61,7 @@
+   return {
+     plugins: [
+       {
+-        name: 'better-bf-openai-ai-sdk',
++        name: 'betterrr-openai-ai-sdk',
+         configureServer(server) {
+           server.middlewares.use('/api/openai/generate-text', async (req, res) => {
+             if (req.method === 'OPTIONS') {
+
+ exited 1 in 579ms:
+ succeeded in 543ms:
+{
+  "name": "betterrr",
+  "short_name": "betterrr",
+  "description": "A thoughtful assistant for planning dates and small gestures.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFF6EC",
+  "theme_color": "#FF7A5C",
+  "icons": [
+    {
+      "src": "/heart.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any maskable"
+    }
+  ]
+}
+
+ succeeded in 559ms:
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/heart.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/heart.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#FF7A5C" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <title>betterrr · be a better partner</title>
+    <meta name="description" content="Plans one big date a month, a date every other week, and small gestures every week — tailored to her." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,500;0,600;0,700;0,800;0,900;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet" />
+  </head>
+  <body style="margin:0;background:#FFF6EC;">
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
+
+exec
+/bin/bash -lc "rg -n \"betterbf|better-bf|betterBF|BetterBF\" -S --glob '"'!node_modules/**'"' --glob '"'!native/node_modules/**'"' ." in /workspaces/Contracts/better-bf
+ succeeded in 598ms:
+./server.js:232:  console.log(`better-bf server listening on http://localhost:${port}`);
+./claude_prompt.txt:1:better-bf make  better, make Tags broad ("coffee", "walk", "cooking together") so fuzzy matching hits more profiles without needing "peonies" or "bourbon" like
+./scripts/sim-ai.js:427:        error: `Missing ${providerApiKeyName(provider)}. Set it in better-bf/.env or the shell.`,
+./src/screens/Home.jsx:2:// See better-bf/STYLE_HomeAurora.md for the full design spec.
+./README.md:121:better-bf/
+./android/app/src/main/java/com/betterbf/app/BetterBfNotificationsPlugin.java:1:package com.betterbf.app;
+./android/app/src/main/java/com/betterbf/app/BetterBfNotificationWorker.java:1:package com.betterbf.app;
+./android/app/src/main/java/com/betterbf/app/BetterBfNotificationConfig.java:1:package com.betterbf.app;
+./android/app/src/main/java/com/betterbf/app/MainActivity.java:1:package com.betterbf.app;
+./android/app/build.gradle:4:    namespace = "com.betterbf.app"
+./android/app/build.gradle:22:            storePassword 'betterbf2026'
+./android/app/build.gradle:23:            keyAlias 'betterbf'
+./android/app/build.gradle:24:            keyPassword 'betterbf2026'
+
+diff --git a/ios/App/App.xcodeproj/project.pbxproj b/ios/App/App.xcodeproj/project.pbxproj
+index d2dfa896b81c6e13d0b2e83330d0fd72225e730d..ba9d0aeac34df0e05eb530754a1bb9790867b424
+--- a/ios/App/App.xcodeproj/project.pbxproj
++++ b/ios/App/App.xcodeproj/project.pbxproj
+@@ -313,7 +313,7 @@
+ 				);
+ 				MARKETING_VERSION = 1.0;
+ 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
+-				PRODUCT_BUNDLE_IDENTIFIER = com.betterbf.app;
++				PRODUCT_BUNDLE_IDENTIFIER = com.betterrr.app;
+ 				PRODUCT_NAME = "$(TARGET_NAME)";
+ 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+ 				SWIFT_VERSION = 5.0;
+@@ -334,7 +334,7 @@
+ 					"@executable_path/Frameworks",
+ 				);
+ 				MARKETING_VERSION = 1.0;
+-				PRODUCT_BUNDLE_IDENTIFIER = com.betterbf.app;
++				PRODUCT_BUNDLE_IDENTIFIER = com.betterrr.app;
+ 				PRODUCT_NAME = "$(TARGET_NAME)";
+ 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+ 				SWIFT_VERSION = 5.0;
+diff --git a/native/app.json b/native/app.json
+index cbf0b0da30658cba7ab7d53aa5d950839b9d538b..780b53113c9ca786c0c5f6f1fd66700ec2ace942
+--- a/native/app.json
++++ b/native/app.json
+@@ -1,12 +1,12 @@
+ {
+   "expo": {
+     "name": "betterrr",
+-    "slug": "better-bf",
++    "slug": "betterrr",
+     "version": "0.1.0",
+     "orientation": "portrait",
+     "icon": "./assets/icon.png",
+     "userInterfaceStyle": "automatic",
+-    "scheme": "betterbf",
++    "scheme": "betterrr",
+     "splash": {
+       "image": "./assets/splash.png",
+       "resizeMode": "contain",
+@@ -17,10 +17,10 @@
+     ],
+     "ios": {
+       "supportsTablet": false,
+-      "bundleIdentifier": "com.betterbf.native"
++      "bundleIdentifier": "com.betterrr.native"
+     },
+     "android": {
+-      "package": "com.betterbf.native",
++      "package": "com.betterrr.native",
+       "adaptiveIcon": {
+         "foregroundImage": "./assets/icon.png",
+         "backgroundImage": "./assets/adaptive-icon.png",
+diff --git a/native/package-lock.json b/native/package-lock.json
+index 04fe3ce30abed63cf820da5300710868f57f6017..be25811f3e427716b4596122571266865a0ba796
+--- a/native/package-lock.json
++++ b/native/package-lock.json
+@@ -1,11 +1,11 @@
+ {
+-  "name": "better-bf-native",
++  "name": "betterrr-native",
+   "version": "0.1.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+-      "name": "better-bf-native",
++      "name": "betterrr-native",
+       "version": "0.1.0",
+       "dependencies": {
+         "@expo/metro-runtime": "~55.0.11",
+diff --git a/native/package.json b/native/package.json
+index bc4186139995b549c713bff034e110e3b02adaa0..2feeaba73bb1f8914b0098bc040bf7fc89e73ad2
+--- a/native/package.json
++++ b/native/package.json
+@@ -1,5 +1,5 @@
+ {
+-  "name": "better-bf-native",
++  "name": "betterrr-native",
+   "version": "0.1.0",
+   "private": true,
+   "main": "index.js",
+diff --git a/package-lock.json b/package-lock.json
+index 0f7c0a99602819250e514385908bd9f6a3afa3ed..d3cfccce9091edeb6f59094da057bb2bb44076da
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,11 +1,11 @@
+ {
+-  "name": "better-bf",
++  "name": "betterrr",
+   "version": "0.1.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+-      "name": "better-bf",
++      "name": "betterrr",
+       "version": "0.1.0",
+       "dependencies": {
+         "@ai-sdk/openai": "^3.0.58",
+diff --git a/package.json b/package.json
+index 7eb4dfb210b49a495147e3ccf49ad117bebdeed9..1dc651187dc403da684c5ebf8022aa91a06a294b
+--- a/package.json
++++ b/package.json
+@@ -1,5 +1,5 @@
+ {
+-  "name": "better-bf",
++  "name": "betterrr",
+   "private": true,
+   "version": "0.1.0",
+   "description": "A thoughtful assistant for being a better partner — one big date a month, biweekly dates, and weekly small gestures, tailored to her.",
+diff --git a/vite.config.js b/vite.config.js
+index 8f513655cb20a0aa75ae164ec461f5a2989929a3..d19061e3b941a307ad116edc9f82f60f24722a94
+--- a/vite.config.js
++++ b/vite.config.js
+@@ -61,7 +61,7 @@
+   return {
+     plugins: [
+       {
+-        name: 'better-bf-openai-ai-sdk',
++        name: 'betterrr-openai-ai-sdk',
+         configureServer(server) {
+           server.middlewares.use('/api/openai/generate-text', async (req, res) => {
+             if (req.method === 'OPTIONS') {
+
+codex
+The remaining `betterbf` hits are Android Java package/signing details plus non-config comments/log text. I’m leaving signing credentials and source package names alone because changing them as an “app name” rename can break release signing or require a broader Android package refactor.
+exec
+/bin/bash -lc 'npm run build' in /workspaces/Contracts/better-bf
+diff --git a/ios/App/App.xcodeproj/project.pbxproj b/ios/App/App.xcodeproj/project.pbxproj
+index d2dfa896b81c6e13d0b2e83330d0fd72225e730d..ba9d0aeac34df0e05eb530754a1bb9790867b424
+--- a/ios/App/App.xcodeproj/project.pbxproj
++++ b/ios/App/App.xcodeproj/project.pbxproj
+@@ -313,7 +313,7 @@
+ 				);
+ 				MARKETING_VERSION = 1.0;
+ 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
+-				PRODUCT_BUNDLE_IDENTIFIER = com.betterbf.app;
++				PRODUCT_BUNDLE_IDENTIFIER = com.betterrr.app;
+ 				PRODUCT_NAME = "$(TARGET_NAME)";
+ 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+ 				SWIFT_VERSION = 5.0;
+@@ -334,7 +334,7 @@
+ 					"@executable_path/Frameworks",
+ 				);
+ 				MARKETING_VERSION = 1.0;
+-				PRODUCT_BUNDLE_IDENTIFIER = com.betterbf.app;
++				PRODUCT_BUNDLE_IDENTIFIER = com.betterrr.app;
+ 				PRODUCT_NAME = "$(TARGET_NAME)";
+ 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+ 				SWIFT_VERSION = 5.0;
+diff --git a/native/app.json b/native/app.json
+index cbf0b0da30658cba7ab7d53aa5d950839b9d538b..780b53113c9ca786c0c5f6f1fd66700ec2ace942
+--- a/native/app.json
++++ b/native/app.json
+@@ -1,12 +1,12 @@
+ {
+   "expo": {
+     "name": "betterrr",
+-    "slug": "better-bf",
++    "slug": "betterrr",
+     "version": "0.1.0",
+     "orientation": "portrait",
+     "icon": "./assets/icon.png",
+     "userInterfaceStyle": "automatic",
+-    "scheme": "betterbf",
++    "scheme": "betterrr",
+     "splash": {
+       "image": "./assets/splash.png",
+       "resizeMode": "contain",
+@@ -17,10 +17,10 @@
+     ],
+     "ios": {
+       "supportsTablet": false,
+-      "bundleIdentifier": "com.betterbf.native"
++      "bundleIdentifier": "com.betterrr.native"
+     },
+     "android": {
+-      "package": "com.betterbf.native",
++      "package": "com.betterrr.native",
+       "adaptiveIcon": {
+         "foregroundImage": "./assets/icon.png",
+         "backgroundImage": "./assets/adaptive-icon.png",
+diff --git a/native/package-lock.json b/native/package-lock.json
+index 04fe3ce30abed63cf820da5300710868f57f6017..be25811f3e427716b4596122571266865a0ba796
+--- a/native/package-lock.json
++++ b/native/package-lock.json
+@@ -1,11 +1,11 @@
+ {
+-  "name": "better-bf-native",
++  "name": "betterrr-native",
+   "version": "0.1.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+-      "name": "better-bf-native",
++      "name": "betterrr-native",
+       "version": "0.1.0",
+       "dependencies": {
+         "@expo/metro-runtime": "~55.0.11",
+diff --git a/native/package.json b/native/package.json
+index bc4186139995b549c713bff034e110e3b02adaa0..2feeaba73bb1f8914b0098bc040bf7fc89e73ad2
+--- a/native/package.json
++++ b/native/package.json
+@@ -1,5 +1,5 @@
+ {
+-  "name": "better-bf-native",
++  "name": "betterrr-native",
+   "version": "0.1.0",
+   "private": true,
+   "main": "index.js",
+diff --git a/package-lock.json b/package-lock.json
+index 0f7c0a99602819250e514385908bd9f6a3afa3ed..d3cfccce9091edeb6f59094da057bb2bb44076da
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,11 +1,11 @@
+ {
+-  "name": "better-bf",
++  "name": "betterrr",
+   "version": "0.1.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+-      "name": "better-bf",
++      "name": "betterrr",
+       "version": "0.1.0",
+       "dependencies": {
+         "@ai-sdk/openai": "^3.0.58",
+diff --git a/package.json b/package.json
+index 7eb4dfb210b49a495147e3ccf49ad117bebdeed9..1dc651187dc403da684c5ebf8022aa91a06a294b
+--- a/package.json
++++ b/package.json
+@@ -1,5 +1,5 @@
+ {
+-  "name": "better-bf",
++  "name": "betterrr",
+   "private": true,
+   "version": "0.1.0",
+   "description": "A thoughtful assistant for being a better partner — one big date a month, biweekly dates, and weekly small gestures, tailored to her.",
+diff --git a/vite.config.js b/vite.config.js
+index 8f513655cb20a0aa75ae164ec461f5a2989929a3..d19061e3b941a307ad116edc9f82f60f24722a94
+--- a/vite.config.js
++++ b/vite.config.js
+@@ -61,7 +61,7 @@
+   return {
+     plugins: [
+       {
+-        name: 'better-bf-openai-ai-sdk',
++        name: 'betterrr-openai-ai-sdk',
+         configureServer(server) {
+           server.middlewares.use('/api/openai/generate-text', async (req, res) => {
+             if (req.method === 'OPTIONS') {
+
+ succeeded in 1067ms:
+
+> betterrr@0.1.0 build
+> vite build
+
+vite v8.0.10 building client environment for production...
+[2Ktransforming...✓ 61 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   1.32 kB │ gzip:   0.65 kB
+dist/assets/index-DdFWxGvZ.css    3.19 kB │ gzip:   1.23 kB
+dist/assets/esm-CMMHE5o-.js       0.58 kB │ gzip:   0.35 kB
+dist/assets/web-BgeA9nUt.js       0.84 kB │ gzip:   0.40 kB
+dist/assets/web-DEuCS9V2.js       3.35 kB │ gzip:   1.05 kB
+dist/assets/index-CwU5urMh.js   727.19 kB │ gzip: 193.10 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 373ms
+
+exec
+/bin/bash -lc 'git status --short' in /workspaces/Contracts/better-bf
+diff --git a/ios/App/App.xcodeproj/project.pbxproj b/ios/App/App.xcodeproj/project.pbxproj
+index d2dfa896b81c6e13d0b2e83330d0fd72225e730d..ba9d0aeac34df0e05eb530754a1bb9790867b424
+--- a/ios/App/App.xcodeproj/project.pbxproj
++++ b/ios/App/App.xcodeproj/project.pbxproj
+@@ -313,7 +313,7 @@
+ 				);
+ 				MARKETING_VERSION = 1.0;
+ 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
+-				PRODUCT_BUNDLE_IDENTIFIER = com.betterbf.app;
++				PRODUCT_BUNDLE_IDENTIFIER = com.betterrr.app;
+ 				PRODUCT_NAME = "$(TARGET_NAME)";
+ 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+ 				SWIFT_VERSION = 5.0;
+@@ -334,7 +334,7 @@
+ 					"@executable_path/Frameworks",
+ 				);
+ 				MARKETING_VERSION = 1.0;
+-				PRODUCT_BUNDLE_IDENTIFIER = com.betterbf.app;
++				PRODUCT_BUNDLE_IDENTIFIER = com.betterrr.app;
+ 				PRODUCT_NAME = "$(TARGET_NAME)";
+ 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+ 				SWIFT_VERSION = 5.0;
+diff --git a/native/app.json b/native/app.json
+index cbf0b0da30658cba7ab7d53aa5d950839b9d538b..780b53113c9ca786c0c5f6f1fd66700ec2ace942
+--- a/native/app.json
++++ b/native/app.json
+@@ -1,12 +1,12 @@
+ {
+   "expo": {
+     "name": "betterrr",
+-    "slug": "better-bf",
++    "slug": "betterrr",
+     "version": "0.1.0",
+     "orientation": "portrait",
+     "icon": "./assets/icon.png",
+     "userInterfaceStyle": "automatic",
+-    "scheme": "betterbf",
++    "scheme": "betterrr",
+     "splash": {
+       "image": "./assets/splash.png",
+       "resizeMode": "contain",
+@@ -17,10 +17,10 @@
+     ],
+     "ios": {
+       "supportsTablet": false,
+-      "bundleIdentifier": "com.betterbf.native"
++      "bundleIdentifier": "com.betterrr.native"
+     },
+     "android": {
+-      "package": "com.betterbf.native",
++      "package": "com.betterrr.native",
+       "adaptiveIcon": {
+         "foregroundImage": "./assets/icon.png",
+         "backgroundImage": "./assets/adaptive-icon.png",
+diff --git a/native/package-lock.json b/native/package-lock.json
+index 04fe3ce30abed63cf820da5300710868f57f6017..be25811f3e427716b4596122571266865a0ba796
+--- a/native/package-lock.json
++++ b/native/package-lock.json
+@@ -1,11 +1,11 @@
+ {
+-  "name": "better-bf-native",
++  "name": "betterrr-native",
+   "version": "0.1.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+-      "name": "better-bf-native",
++      "name": "betterrr-native",
+       "version": "0.1.0",
+       "dependencies": {
+         "@expo/metro-runtime": "~55.0.11",
+diff --git a/native/package.json b/native/package.json
+index bc4186139995b549c713bff034e110e3b02adaa0..2feeaba73bb1f8914b0098bc040bf7fc89e73ad2
+--- a/native/package.json
++++ b/native/package.json
+@@ -1,5 +1,5 @@
+ {
+-  "name": "better-bf-native",
++  "name": "betterrr-native",
+   "version": "0.1.0",
+   "private": true,
+   "main": "index.js",
+diff --git a/package-lock.json b/package-lock.json
+index 0f7c0a99602819250e514385908bd9f6a3afa3ed..d3cfccce9091edeb6f59094da057bb2bb44076da
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,11 +1,11 @@
+ {
+-  "name": "better-bf",
++  "name": "betterrr",
+   "version": "0.1.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+-      "name": "better-bf",
++      "name": "betterrr",
+       "version": "0.1.0",
+       "dependencies": {
+         "@ai-sdk/openai": "^3.0.58",
+diff --git a/package.json b/package.json
+index 7eb4dfb210b49a495147e3ccf49ad117bebdeed9..1dc651187dc403da684c5ebf8022aa91a06a294b
+--- a/package.json
++++ b/package.json
+@@ -1,5 +1,5 @@
+ {
+-  "name": "better-bf",
++  "name": "betterrr",
+   "private": true,
+   "version": "0.1.0",
+   "description": "A thoughtful assistant for being a better partner — one big date a month, biweekly dates, and weekly small gestures, tailored to her.",
+diff --git a/vite.config.js b/vite.config.js
+index 8f513655cb20a0aa75ae164ec461f5a2989929a3..d19061e3b941a307ad116edc9f82f60f24722a94
+--- a/vite.config.js
++++ b/vite.config.js
+@@ -61,7 +61,7 @@
+   return {
+     plugins: [
+       {
+-        name: 'better-bf-openai-ai-sdk',
++        name: 'betterrr-openai-ai-sdk',
+         configureServer(server) {
+           server.middlewares.use('/api/openai/generate-text', async (req, res) => {
+             if (req.method === 'OPTIONS') {
+
+ succeeded in 265ms:
+ M README.md
+ M android/app/src/main/res/values/strings.xml
+ M capacitor.config.json
+ M index.html
+ M ios/App/App.xcodeproj/project.pbxproj
+ M ios/App/App/Info.plist
+ M native/App.js
+ M native/app.json
+ M native/package-lock.json
+ M native/package.json
+ M package-lock.json
+ M package.json
+ M public/manifest.webmanifest
+ M src/screens/Profile.jsx
+ M vite.config.js
+?? .codex
+?? betterrr-v19-release.aab
+?? betterrr-v24-release.aab
+
+codex
+Done. Updated the config/package naming to `betterrr` in:
+
+`package.json`, `package-lock.json`, `native/package.json`, `native/package-lock.json`, `native/app.json`, `ios/App/App.xcodeproj/project.pbxproj`, and `vite.config.js`.
+
+Verified with `npm run build`; it passes. Vite still prints its large chunk warning. I left Android signing values and Java package names unchanged because those are not display app names and changing them would require a broader Android package/signing refactor.
+diff --git a/ios/App/App.xcodeproj/project.pbxproj b/ios/App/App.xcodeproj/project.pbxproj
+index d2dfa896b81c6e13d0b2e83330d0fd72225e730d..ba9d0aeac34df0e05eb530754a1bb9790867b424
+--- a/ios/App/App.xcodeproj/project.pbxproj
++++ b/ios/App/App.xcodeproj/project.pbxproj
+@@ -313,7 +313,7 @@
+ 				);
+ 				MARKETING_VERSION = 1.0;
+ 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
+-				PRODUCT_BUNDLE_IDENTIFIER = com.betterbf.app;
++				PRODUCT_BUNDLE_IDENTIFIER = com.betterrr.app;
+ 				PRODUCT_NAME = "$(TARGET_NAME)";
+ 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+ 				SWIFT_VERSION = 5.0;
+@@ -334,7 +334,7 @@
+ 					"@executable_path/Frameworks",
+ 				);
+ 				MARKETING_VERSION = 1.0;
+-				PRODUCT_BUNDLE_IDENTIFIER = com.betterbf.app;
++				PRODUCT_BUNDLE_IDENTIFIER = com.betterrr.app;
+ 				PRODUCT_NAME = "$(TARGET_NAME)";
+ 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+ 				SWIFT_VERSION = 5.0;
+diff --git a/native/app.json b/native/app.json
+index cbf0b0da30658cba7ab7d53aa5d950839b9d538b..780b53113c9ca786c0c5f6f1fd66700ec2ace942
+--- a/native/app.json
++++ b/native/app.json
+@@ -1,12 +1,12 @@
+ {
+   "expo": {
+     "name": "betterrr",
+-    "slug": "better-bf",
++    "slug": "betterrr",
+     "version": "0.1.0",
+     "orientation": "portrait",
+     "icon": "./assets/icon.png",
+     "userInterfaceStyle": "automatic",
+-    "scheme": "betterbf",
++    "scheme": "betterrr",
+     "splash": {
+       "image": "./assets/splash.png",
+       "resizeMode": "contain",
+@@ -17,10 +17,10 @@
+     ],
+     "ios": {
+       "supportsTablet": false,
+-      "bundleIdentifier": "com.betterbf.native"
++      "bundleIdentifier": "com.betterrr.native"
+     },
+     "android": {
+-      "package": "com.betterbf.native",
++      "package": "com.betterrr.native",
+       "adaptiveIcon": {
+         "foregroundImage": "./assets/icon.png",
+         "backgroundImage": "./assets/adaptive-icon.png",
+diff --git a/native/package-lock.json b/native/package-lock.json
+index 04fe3ce30abed63cf820da5300710868f57f6017..be25811f3e427716b4596122571266865a0ba796
+--- a/native/package-lock.json
++++ b/native/package-lock.json
+@@ -1,11 +1,11 @@
+ {
+-  "name": "better-bf-native",
++  "name": "betterrr-native",
+   "version": "0.1.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+-      "name": "better-bf-native",
++      "name": "betterrr-native",
+       "version": "0.1.0",
+       "dependencies": {
+         "@expo/metro-runtime": "~55.0.11",
+diff --git a/native/package.json b/native/package.json
+index bc4186139995b549c713bff034e110e3b02adaa0..2feeaba73bb1f8914b0098bc040bf7fc89e73ad2
+--- a/native/package.json
++++ b/native/package.json
+@@ -1,5 +1,5 @@
+ {
+-  "name": "better-bf-native",
++  "name": "betterrr-native",
+   "version": "0.1.0",
+   "private": true,
+   "main": "index.js",
+diff --git a/package-lock.json b/package-lock.json
+index 0f7c0a99602819250e514385908bd9f6a3afa3ed..d3cfccce9091edeb6f59094da057bb2bb44076da
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,11 +1,11 @@
+ {
+-  "name": "better-bf",
++  "name": "betterrr",
+   "version": "0.1.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+-      "name": "better-bf",
++      "name": "betterrr",
+       "version": "0.1.0",
+       "dependencies": {
+         "@ai-sdk/openai": "^3.0.58",
+diff --git a/package.json b/package.json
+index 7eb4dfb210b49a495147e3ccf49ad117bebdeed9..1dc651187dc403da684c5ebf8022aa91a06a294b
+--- a/package.json
++++ b/package.json
+@@ -1,5 +1,5 @@
+ {
+-  "name": "better-bf",
++  "name": "betterrr",
+   "private": true,
+   "version": "0.1.0",
+   "description": "A thoughtful assistant for being a better partner — one big date a month, biweekly dates, and weekly small gestures, tailored to her.",
+diff --git a/vite.config.js b/vite.config.js
+index 8f513655cb20a0aa75ae164ec461f5a2989929a3..d19061e3b941a307ad116edc9f82f60f24722a94
+--- a/vite.config.js
++++ b/vite.config.js
+@@ -61,7 +61,7 @@
+   return {
+     plugins: [
+       {
+-        name: 'better-bf-openai-ai-sdk',
++        name: 'betterrr-openai-ai-sdk',
+         configureServer(server) {
+           server.middlewares.use('/api/openai/generate-text', async (req, res) => {
+             if (req.method === 'OPTIONS') {
+
+tokens used
+70,492
+Done. Updated the config/package naming to `betterrr` in:
+
+`package.json`, `package-lock.json`, `native/package.json`, `native/package-lock.json`, `native/app.json`, `ios/App/App.xcodeproj/project.pbxproj`, and `vite.config.js`.
+
+Verified with `npm run build`; it passes. Vite still prints its large chunk warning. I left Android signing values and Java package names unchanged because those are not display app names and changing them would require a broader Android package/signing refactor.

@@ -1,0 +1,17 @@
+{
+  "name": "betterrr",
+  "short_name": "betterrr",
+  "description": "A thoughtful assistant for planning dates and small gestures.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FFF6EC",
+  "theme_color": "#FF7A5C",
+  "icons": [
+    {
+      "src": "./heart.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any maskable"
+    }
+  ]
+}

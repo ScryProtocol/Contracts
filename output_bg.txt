@@ -1,0 +1,1480 @@
+OpenAI Codex v0.124.0 (research preview)
+--------
+workdir: /workspaces/Contracts
+model: gpt-5.5
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: medium
+reasoning summaries: none
+session id: 019e4b02-f5a0-7cd1-9130-b93a602a93ce
+--------
+user
+cd better-bf && make android bg not transparent
+2026-05-21T14:49:06.496540Z ERROR codex_core::shell_snapshot: Shell snapshot validation failed: Snapshot command exited with status exit status: 2: /home/codespace/.codex/shell_snapshots/019e4b02-f5a0-7cd1-9130-b93a602a93ce.tmp-1779374945714448660: line 2547: syntax error near unexpected token `('
+
+codex
+I’ll inspect the `better-bf` project structure first, then update the Android background handling wherever transparency is coming from.
+exec
+/bin/bash -lc 'pwd && rg --files' in /workspaces/Contracts/better-bf
+ succeeded in 138ms:
+/workspaces/Contracts/better-bf
+package-lock.json
+server.js
+capacitor.config.json
+yarn.lock
+package.json
+native/app.json
+native/package-lock.json
+native/babel.config.js
+native/App.js
+native/package.json
+native/index.js
+native/metro.config.js
+native/assets/splash.png
+native/assets/adaptive-icon.png
+native/assets/icon.png
+claude_prompt.txt
+server/openai-ai-sdk.js
+assets/icon-only.png
+assets/splash.png
+assets/icon-background.png
+assets/icon-foreground.png
+assets/splash-dark.png
+android/gradlew.bat
+android/settings.gradle
+android/app/src/main/AndroidManifest.xml
+src/App.jsx
+src/data/specialIdeas.js
+src/data/likeGestures.js
+src/data/presets.js
+src/data/ideas.js
+src/screens/Ideas.jsx
+src/screens/ItemDetail.jsx
+src/screens/Home.jsx
+android/app/src/main/res/drawable-port-mdpi/splash.png
+src/screens/PlanAI.jsx
+src/screens/SpecialEvent.jsx
+src/screens/PlanDate.jsx
+src/screens/BigDate.jsx
+src/screens/Onboarding.jsx
+src/screens/Profile.jsx
+src/screens/Streaks.jsx
+src/screens/Settings.jsx
+src/screens/Calendar.jsx
+src/screens/Journal.jsx
+src/screens/SwapPicker.jsx
+src/storage.js
+android/app/src/main/res/drawable-port-xxxhdpi/splash.png
+android/app/src/main/res/drawable-land-night-hdpi/splash.png
+src/lib/ai_sim.js
+src/lib/budget.js
+src/lib/specials.js
+src/lib/ai.js
+src/lib/notifications.js
+src/lib/aurora.jsx
+src/lib/platform.js
+src/lib/dates.js
+src/lib/scoring.js
+src/lib/cadence.js
+src/lib/schedule.js
+src/lib/spots.js
+src/lib/pronouns.js
+src/lib/dateFreq.js
+src/lib/streaks.js
+src/styles.css
+src/theme.js
+src/main.jsx
+android/app/src/main/res/drawable-port-hdpi/splash.png
+src/components/primitives.jsx
+src/components/EmptyScreen.jsx
+src/components/TabBar.jsx
+src/components/PhoneFrame.jsx
+README.md
+android/app/src/main/res/drawable-port-night-xhdpi/splash.png
+android/app/src/main/res/xml/file_paths.xml
+android/app/src/main/res/drawable-land-ldpi/splash.png
+android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml
+android/app/src/main/res/drawable-land-mdpi/splash.png
+android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_background.png
+android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png
+android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+android/app/src/main/res/mipmap-mdpi/ic_launcher_background.png
+android/app/src/main/res/mipmap-mdpi/ic_launcher_round.png
+android/app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png
+android/app/src/main/res/drawable-land-xxhdpi/splash.png
+android/app/src/main/res/drawable-land-xhdpi/splash.png
+android/app/src/main/res/drawable-port-night-mdpi/splash.png
+ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist
+ios/App/App.xcodeproj/project.pbxproj
+android/app/src/main/res/layout/activity_main.xml
+ios/App/App/AppViewController.swift
+ios/App/App/AppDelegate.swift
+ios/App/App/BetterBfNotificationsPlugin.swift
+ios/App/App/Info.plist
+android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+android/app/src/main/res/mipmap-hdpi/ic_launcher_background.png
+android/app/src/main/res/mipmap-hdpi/ic_launcher_round.png
+android/app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png
+android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+android/app/src/main/res/drawable-port-ldpi/splash.png
+ios/App/App/Assets.xcassets/Splash.imageset/Default@1x~universal~anyany.png
+android/app/src/main/res/drawable-land-night-xxxhdpi/splash.png
+ios/App/App/Assets.xcassets/Splash.imageset/Default@1x~universal~anyany-dark.png
+ios/App/App/Assets.xcassets/Splash.imageset/Default@2x~universal~anyany.png
+ios/App/App/Assets.xcassets/Splash.imageset/Default@3x~universal~anyany.png
+android/app/src/main/res/drawable-port-night-hdpi/splash.png
+ios/App/App/Assets.xcassets/Splash.imageset/Default@2x~universal~anyany-dark.png
+ios/App/App/Assets.xcassets/Splash.imageset/Contents.json
+ios/App/App/Assets.xcassets/Splash.imageset/Default@3x~universal~anyany-dark.png
+ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
+android/app/src/main/res/drawable-land-xxxhdpi/splash.png
+ios/App/App/Assets.xcassets/AppIcon.appiconset/Contents.json
+ios/App/App/Assets.xcassets/Contents.json
+android/app/src/main/res/drawable-port-xxhdpi/splash.png
+ios/App/App/Base.lproj/Main.storyboard
+ios/App/App/Base.lproj/LaunchScreen.storyboard
+android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+android/app/src/main/res/mipmap-xxhdpi/ic_launcher_background.png
+android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
+android/app/src/main/res/mipmap-xxhdpi/ic_launcher_foreground.png
+android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+android/app/src/main/res/mipmap-xhdpi/ic_launcher_background.png
+android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png
+android/app/src/main/res/mipmap-xhdpi/ic_launcher_foreground.png
+android/app/src/main/res/drawable/splash.png
+android/app/src/main/res/drawable/ic_notification.xml
+android/app/src/main/res/drawable/ic_launcher_background.xml
+android/app/src/main/res/drawable-port-night-xxhdpi/splash.png
+android/app/src/main/res/drawable-land-night-xxhdpi/splash.png
+android/app/src/main/res/drawable-land-night-xhdpi/splash.png
+android/app/src/main/res/values/colors.xml
+android/app/src/main/res/values/styles.xml
+android/app/src/main/res/values/ic_launcher_background.xml
+android/app/src/main/res/values/strings.xml
+android/app/src/main/res/drawable-port-xhdpi/splash.png
+android/app/src/main/res/drawable-land-night-ldpi/splash.png
+ios/App/CapApp-SPM/Package.swift
+ios/App/CapApp-SPM/README.md
+android/app/src/main/res/drawable-land-night-mdpi/splash.png
+android/app/src/main/res/drawable-land-hdpi/splash.png
+ios/App/CapApp-SPM/Sources/CapApp-SPM/CapApp-SPM.swift
+ios/debug.xcconfig
+android/app/src/main/res/drawable-night/splash.png
+vite.config.js
+STYLE_HomeAurora.md
+android/app/src/main/res/mipmap-ldpi/ic_launcher.png
+android/app/src/main/res/mipmap-ldpi/ic_launcher_background.png
+android/app/src/main/res/mipmap-ldpi/ic_launcher_round.png
+android/app/src/main/res/mipmap-ldpi/ic_launcher_foreground.png
+android/app/src/main/res/drawable-port-night-xxxhdpi/splash.png
+android/app/src/main/res/drawable-port-night-ldpi/splash.png
+scripts/sim-ai.js
+scripts/create-mobile-assets.mjs
+index.html
+public/manifest.webmanifest
+public/heart.svg
+android/variables.gradle
+android/gradle/wrapper/gradle-wrapper.properties
+android/gradle/wrapper/gradle-wrapper.jar
+android/gradle.properties
+android/gradlew
+android/capacitor.settings.gradle
+android/build.gradle
+android/app/proguard-rules.pro
+android/app/capacitor.build.gradle
+android/app/build.gradle
+android/app/src/main/java/com/betterbf/app/BetterBfNotificationsPlugin.java
+android/app/src/main/java/com/betterbf/app/BetterBfNotificationWorker.java
+android/app/src/main/java/com/betterbf/app/BetterBfNotificationConfig.java
+android/app/src/main/java/com/betterbf/app/MainActivity.java
+android/app/src/androidTest/java/com/getcapacitor/myapp/ExampleInstrumentedTest.java
+android/app/src/test/java/com/getcapacitor/myapp/ExampleUnitTest.java
+
+codex
+The repo has a Capacitor Android app plus generated splash/icon assets. I’m checking Android resource colors/styles and the web root CSS now, since transparent backgrounds can come from either the native launch theme or the WebView content.
+exec
+/bin/bash -lc "sed -n '1,220p' android/app/src/main/res/values/styles.xml" in /workspaces/Contracts/better-bf
+exec
+/bin/bash -lc "sed -n '1,220p' android/app/src/main/res/values/colors.xml" in /workspaces/Contracts/better-bf
+exec
+/bin/bash -lc "sed -n '1,220p' android/app/src/main/AndroidManifest.xml" in /workspaces/Contracts/better-bf
+exec
+/bin/bash -lc "sed -n '1,220p' src/styles.css" in /workspaces/Contracts/better-bf
+ succeeded in 721ms:
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Base application theme. -->
+    <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
+        <item name="colorAccent">@color/colorAccent</item>
+        <item name="android:windowBackground">@color/app_window_background</item>
+    </style>
+
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:windowFullscreen">false</item>
+        <item name="android:background">@color/app_window_background</item>
+        <item name="android:windowBackground">@color/app_window_background</item>
+        <item name="android:windowTranslucentStatus">false</item>
+        <item name="android:windowTranslucentNavigation">false</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@color/app_window_background</item>
+        <item name="android:navigationBarColor">@color/app_window_background</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+    </style>
+
+
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:background">@drawable/splash</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+        <item name="android:windowFullscreen">false</item>
+        <item name="android:windowTranslucentStatus">false</item>
+        <item name="android:windowTranslucentNavigation">false</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@color/app_window_background</item>
+        <item name="android:navigationBarColor">@color/app_window_background</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+    </style>
+</resources>
+
+ succeeded in 720ms:
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#FF7A5C</color>
+    <color name="colorPrimaryDark">#E85A3D</color>
+    <color name="colorAccent">#FF7A5C</color>
+    <color name="app_window_background">#FFF6EC</color>
+</resources>
+
+ succeeded in 725ms:
+<?xml version="1.0" encoding="utf-8" ?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme"
+        android:usesCleartextTraffic="true">
+        <activity
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
+            android:name=".MainActivity"
+            android:label="@string/title_activity_main"
+            android:theme="@style/AppTheme.NoActionBarLaunch"
+            android:launchMode="singleTask"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
+        </provider>
+    </application>
+
+    <!-- Permissions -->
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+</manifest>
+
+ succeeded in 706ms:
+/* Global polish — typography refinements, ambient texture, custom scrollbars,
+   entrance animations. Kept light so per-component inline styles still rule. */
+
+:root {
+  --bf-ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --bf-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "ss01", "ss02", "kern", "liga", "calt";
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: 'Nunito', system-ui, sans-serif;
+  font-synthesis: none;
+}
+
+/* DM Serif rendered slightly tighter for editorial feel */
+[style*="DM Serif Display"] {
+  letter-spacing: -0.012em;
+  font-feature-settings: "kern", "liga", "dlig", "swsh";
+}
+
+/* Soft custom scrollbar — themable via the surrounding context */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(61, 43, 61, 0.18);
+  border-radius: 3px;
+  transition: background 0.2s var(--bf-ease-soft);
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(61, 43, 61, 0.32); }
+
+/* Dark mode scrollbar — light thumb on dark bg, gated by .bf-dark on root. */
+.bf-dark ::-webkit-scrollbar-thumb { background: rgba(200, 215, 235, 0.14); }
+.bf-dark ::-webkit-scrollbar-thumb:hover { background: rgba(200, 215, 235, 0.28); }
+
+/* Hide horizontal scrollbar on chip strips */
+.bf-chip-strip::-webkit-scrollbar { display: none; }
+.bf-chip-strip { scrollbar-width: none; }
+
+/* ─── Ambient layers ───────────────────────────────────────── */
+
+/* Film grain — fixed overlay above the cream, beneath content. Uses an SVG
+   turbulence so it doesn't ship a binary asset. Subtle on light themes,
+   slightly more present on dark. */
+.bf-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.42;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.92' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.36  0 0 0 0 0.27  0 0 0 0 0.36  0 0 0 0.18 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/></svg>");
+}
+
+.bf-grain-dark {
+  opacity: 0.55;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 0.95  0 0 0 0 0.9  0 0 0 0.06 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+}
+
+/* ─── Entrance animation ──────────────────────────────────── */
+
+@keyframes bf-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+.bf-rise   { animation: bf-rise 0.55s var(--bf-ease-soft) both; }
+.bf-rise-1 { animation: bf-rise 0.55s var(--bf-ease-soft) 0.05s both; }
+.bf-rise-2 { animation: bf-rise 0.55s var(--bf-ease-soft) 0.10s both; }
+.bf-rise-3 { animation: bf-rise 0.55s var(--bf-ease-soft) 0.16s both; }
+.bf-rise-4 { animation: bf-rise 0.55s var(--bf-ease-soft) 0.22s both; }
+.bf-rise-5 { animation: bf-rise 0.55s var(--bf-ease-soft) 0.30s both; }
+
+@keyframes bf-shimmer {
+  0%, 100% { opacity: 0.7; transform: scale(1) rotate(0deg); }
+  50%      { opacity: 1;   transform: scale(1.08) rotate(8deg); }
+}
+.bf-shimmer { animation: bf-shimmer 3.6s var(--bf-ease-soft) infinite; transform-origin: center; }
+
+@keyframes bf-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 122, 92, 0.5); }
+  50%      { box-shadow: 0 0 0 10px rgba(255, 122, 92, 0); }
+}
+.bf-pulse { animation: bf-pulse 2.4s var(--bf-ease-soft) infinite; }
+
+/* ─── Refinement helpers ──────────────────────────────────── */
+
+/* Refined press feedback — applies to anything tagged */
+.bf-press {
+  transition: transform 0.12s var(--bf-ease-spring);
+}
+.bf-press:active { transform: scale(0.97); }
+
+/* Glass tab bar — soft backdrop blur over the cream */
+.bf-glass {
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+}
+
+/* Aurora token — used inline by screens. The shared token lives in
+   src/lib/aurora.js as `glass`; this class is a CSS twin for cases where we
+   prefer markup over inline styles. */
+.bf-aurora-glass {
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 24px;
+  box-shadow:
+    0 8px 32px -10px rgba(60, 30, 80, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+/* Slow drift animation for the aurora background blobs. CSS-only and uses
+   transform so it stays on the compositor. Frozen for reduced motion. */
+@keyframes bf-aurora-drift-1 {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50%      { transform: translate3d(20px, 14px, 0); }
+}
+@keyframes bf-aurora-drift-2 {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50%      { transform: translate3d(-22px, 16px, 0); }
+}
+@keyframes bf-aurora-drift-3 {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50%      { transform: translate3d(18px, -14px, 0); }
+}
+@keyframes bf-aurora-drift-4 {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50%      { transform: translate3d(-16px, -18px, 0); }
+}
+.bf-aurora-blob   { animation: bf-aurora-drift-1 32s var(--bf-ease-soft) infinite; will-change: transform; }
+.bf-aurora-blob-2 { animation: bf-aurora-drift-2 38s var(--bf-ease-soft) infinite; }
+.bf-aurora-blob-3 { animation: bf-aurora-drift-3 44s var(--bf-ease-soft) infinite; }
+.bf-aurora-blob-4 { animation: bf-aurora-drift-4 50s var(--bf-ease-soft) infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bf-aurora-blob, .bf-aurora-blob-2, .bf-aurora-blob-3, .bf-aurora-blob-4 {
+    animation: none;
+  }
+}
+
+/* Subtle gradient sweep used on hero cards */
+@keyframes bf-sweep {
+  0%   { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+.bf-sweep {
+  background-size: 200% 100%;
+  animation: bf-sweep 14s linear infinite;
+}
+
+/* Custom focus ring for keyboard users */
+:focus-visible {
+  outline: 2px solid rgba(255, 122, 92, 0.65);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+exec
+/bin/bash -lc 'rg -n "transparent|backgroundColor|background:|StatusBar|NavigationBar|SplashScreen|windowBackground|setBackground" src android capacitor.config.json package.json' in /workspaces/Contracts/better-bf
+exec
+/bin/bash -lc "sed -n '1,220p' android/app/src/main/java/com/betterbf/app/MainActivity.java" in /workspaces/Contracts/better-bf
+exec
+/bin/bash -lc "sed -n '1,220p' capacitor.config.json" in /workspaces/Contracts/better-bf
+exec
+/bin/bash -lc "sed -n '1,220p' src/main.jsx && sed -n '1,220p' src/App.jsx" in /workspaces/Contracts/better-bf
+ succeeded in 547ms:
+src/App.jsx:329:        background:
+src/App.jsx:330:          `radial-gradient(ellipse at 22% 14%, ${splashTheme.peach} 0%, transparent 58%), ` +
+src/App.jsx:331:          `radial-gradient(ellipse at 82% 86%, ${splashTheme.rose}88 0%, transparent 55%), ` +
+src/App.jsx:332:          `radial-gradient(ellipse at 50% 50%, ${splashTheme.butter}33 0%, transparent 65%), ` +
+src/App.jsx:438:    ? `radial-gradient(ellipse at 20% 10%, ${t.card} 0%, transparent 60%), radial-gradient(ellipse at 80% 80%, ${t.sand} 0%, transparent 60%), ${t.cream}`
+src/App.jsx:439:    : `radial-gradient(ellipse at 20% 10%, ${t.peach} 0%, transparent 55%), radial-gradient(ellipse at 80% 80%, ${t.rose}80 0%, transparent 55%), ${t.cream}`;
+src/App.jsx:460:          background: ${shellBackground};
+src/App.jsx:469:          -webkit-tap-highlight-color: transparent;
+src/App.jsx:475:        * { box-sizing: border-box; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+src/App.jsx:506:        background: shellBackground,
+src/screens/Ideas.jsx:169:              WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+src/screens/Ideas.jsx:177:            background: `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`,
+src/screens/Ideas.jsx:190:            background: mode === 'ai' ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})` : 'transparent',
+src/screens/Ideas.jsx:197:            background: mode === 'browse' ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})` : 'transparent',
+src/screens/Ideas.jsx:229:              background: 'rgba(255,255,255,0.55)',
+src/screens/Ideas.jsx:245:                background: active
+src/screens/Ideas.jsx:275:            background: tileGradient(theme, 'special'),
+src/screens/Ideas.jsx:297:            background: 'rgba(252,226,218,0.85)',
+src/screens/Ideas.jsx:321:                    background: tileGradient(theme, 'memory'),
+src/screens/Ideas.jsx:329:                      <div style={{ background: 'rgba(255,255,255,0.55)', borderRadius: 999, padding: '2px 8px', fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 700, color: theme.plumLight, border: '1px solid rgba(255,255,255,0.6)' }}>⏱ {idea.duration}</div>
+src/screens/Ideas.jsx:330:                      <div style={{ background: 'rgba(255,255,255,0.55)', borderRadius: 999, padding: '2px 8px', fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 700, color: theme.plumLight, border: '1px solid rgba(255,255,255,0.6)' }}>💰 {idea.cost}</div>
+src/screens/Ideas.jsx:332:                        <div key={t} style={{ background: 'rgba(255,255,255,0.55)', borderRadius: 999, padding: '2px 8px', fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 700, color: theme.coralDeep, border: '1px solid rgba(255,255,255,0.6)' }}>#{t}</div>
+src/screens/Ideas.jsx:340:                    background: `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`,
+src/screens/Ideas.jsx:347:                    background: 'rgba(255,255,255,0.55)',
+src/screens/Ideas.jsx:355:                    background: 'rgba(255,255,255,0.4)',
+src/screens/Ideas.jsx:397:                  background: `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`,
+src/screens/Ideas.jsx:404:                  background: 'rgba(255,255,255,0.55)',
+src/screens/Ideas.jsx:412:                  background: 'rgba(252,226,218,0.7)',
+src/screens/Ideas.jsx:478:          background: `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`,
+src/screens/Ideas.jsx:488:          background: 'rgba(255,255,255,0.7)',
+src/screens/Ideas.jsx:499:          background: 'rgba(255,255,255,0.7)',
+src/screens/Ideas.jsx:510:          background: tileGradient(theme, scope === 'big' ? 'big' : scope === 'biweekly' ? 'biweekly' : 'small'),
+src/screens/Ideas.jsx:529:          background: 'rgba(255,255,255,0.5)',
+src/screens/Ideas.jsx:539:          background: 'rgba(252,226,218,0.7)',
+src/screens/Ideas.jsx:578:    background: 'rgba(255,255,255,0.55)',
+src/screens/ItemDetail.jsx:113:          background: tileGradient(theme, kind === 'biweekly' ? 'biweekly' : 'small'),
+src/screens/ItemDetail.jsx:124:            WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+src/screens/ItemDetail.jsx:145:              background: 'rgba(255,255,255,0.6)',
+src/screens/ItemDetail.jsx:180:                  background: `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`,
+src/screens/ItemDetail.jsx:195:                        style={{ ...linkStyle, background: siteUrl ? `linear-gradient(135deg, ${theme.plum}, ${theme.plumLight})` : linkStyle.background }}>
+src/screens/ItemDetail.jsx:234:                  background: c.done ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})` : 'rgba(255,255,255,0.4)',
+src/screens/ItemDetail.jsx:270:            background: 'rgba(255,255,255,0.55)',
+src/screens/Home.jsx:141:              color: 'transparent',
+src/screens/Home.jsx:446:      border: '1px solid rgba(255,255,255,0.42)', background: kind === 'big'||kind === 'biweekly' ? tileGradient(theme, kind) : theme.card,
+src/screens/Home.jsx:467:    <div onClick={onOpen} className="bf-press" style={{...glass, padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 11, cursor: 'pointer', background: done ? theme.sage : tileGradient(theme, 'special'), color: done ? theme.plum : theme.card, border: '0px'}}>
+src/screens/Home.jsx:483:      background: bigDate.done
+src/screens/Home.jsx:494:        background: bigDate.done
+src/screens/Home.jsx:514:            background: 'rgba(255,255,255,0.25)',
+src/screens/Home.jsx:519:              background: 'rgba(255,255,255,0.92)', transition: 'width 0.4s ease',
+src/screens/Home.jsx:532:    <div className="bf-press" style={{...glass, padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 11, cursor: 'pointer', textOverflow: 'ellipsis', whiteSpace: 'nowrap', overflow: 'hidden',background: item.kind === 'biweekly' ? !done ? tileGradient(theme, 'biweekly') : theme.sage : done ? theme.sage : glass.background, color: item.kind === 'biweekly' ? theme.card : done ? theme.plum : theme.card,}}>
+src/screens/Home.jsx:555:      display: 'flex', alignItems: 'center', gap: 14, background: `linear-gradient(135deg, ${theme.rose}, ${theme.coral})`,
+src/screens/Home.jsx:559:        background: `linear-gradient(135deg, ${theme.butter}, ${theme.rose})`,
+src/screens/Home.jsx:605:            color: 'transparent',
+src/screens/Home.jsx:632:          : 'transparent';
+src/screens/Home.jsx:638:          : 'transparent';
+src/screens/Home.jsx:647:            background: cellBg,
+src/screens/Home.jsx:657:              background: dotColor, border: dotBorder, display: 'inline-block',
+src/screens/Home.jsx:661:                borderRadius: 3, background: theme.rose, display: 'inline-block',
+src/screens/Home.jsx:688:      background: item.kind === 'biweekly'
+src/screens/Home.jsx:716:            background: 'rgba(60,30,80,0.10)', borderRadius: 3, overflow: 'hidden',
+src/screens/Home.jsx:720:              background: done ? theme.sage : `${theme.card}50`,
+src/screens/Home.jsx:737:      background: done ? theme.sage : tileGradient(theme, 'special'),
+src/screens/Home.jsx:758:            background: 'rgba(60,30,80,0.10)', borderRadius: 3, overflow: 'hidden',
+src/screens/Home.jsx:762:              background: `linear-gradient(90deg, ${theme.butter}, ${theme.rose})`,
+src/screens/Home.jsx:783:      background: `linear-gradient(140deg, ${theme.coral} 0%, ${theme.coralDeep} 100%)`,
+src/screens/Home.jsx:794:        background: 'rgba(255,255,255,0.18)',
+src/screens/Home.jsx:829:            background: 'rgba(255,255,255,0.18)',
+src/screens/Home.jsx:844:            <div style={{ height: 5, background: 'rgba(255,255,255,0.25)', borderRadius: 3, overflow: 'hidden' }}>
+src/screens/Home.jsx:845:              <div style={{ width: `${prepPct}%`, height: '100%', background: '#fff', transition: 'width 0.4s ease' }}/>
+src/screens/Home.jsx:867:      background: 'rgba(255,255,255,0.22)',
+src/screens/Home.jsx:882:        background: `linear-gradient(140deg, ${theme.coral} 0%, ${theme.coralDeep} 100%)`,
+src/screens/Home.jsx:925:        background: `linear-gradient(135deg, ${theme.peach}, ${theme.rose})`,
+src/screens/Home.jsx:976:        background: done ? theme.sage : theme.card,
+src/screens/Home.jsx:984:        : <div style={{ width: 8, height: 8, borderRadius: 4, background: theme.plumLight, opacity: 0.4 }}/>
+src/screens/Home.jsx:992:  background: done ? theme.sage + 'aa' : theme.card + 'aa', color: done ? theme.sage : theme.plum,
+src/screens/Home.jsx:1003:  background: tileGradient(theme, kind),
+src/screens/Home.jsx:1027:  background: `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`,
+src/screens/PlanAI.jsx:175:              WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+src/screens/PlanAI.jsx:193:              background: tileGradient(theme, 'special'),
+src/screens/PlanAI.jsx:262:            background: 'linear-gradient(to top, rgba(255,255,255,0.4) 60%, transparent)',
+src/screens/PlanAI.jsx:297:            width: 10, height: 10, borderRadius: 5, background: theme.coral,
+src/screens/PlanAI.jsx:343:            background: `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`,
+src/screens/PlanAI.jsx:367:                background: tileGradient(theme, 'biweekly'), borderRadius: 13,
+src/screens/PlanAI.jsx:389:                    background: 'rgba(255,255,255,0.55)',
+src/screens/PlanAI.jsx:434:              background: on
+src/screens/PlanAI.jsx:496:      background: accent ? `${theme.coral}22` : 'rgba(255,255,255,0.6)',
+src/screens/SpecialEvent.jsx:135:              WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+src/screens/SpecialEvent.jsx:192:          background: `linear-gradient(140deg, ${accent}, ${theme.coralDeep})`,
+src/screens/SpecialEvent.jsx:199:            background: 'rgba(255,255,255,0.18)', filter: 'blur(36px)',
+src/screens/SpecialEvent.jsx:240:                  background: c.done ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})` : 'rgba(255,255,255,0.4)',
+src/screens/SpecialEvent.jsx:289:                  background: `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`,
+src/screens/SpecialEvent.jsx:304:                        style={{ ...linkStyle, background: siteUrl ? `linear-gradient(135deg, ${theme.plum}, ${theme.plumLight})` : linkStyle.background }}>
+src/screens/SpecialEvent.jsx:322:            background: 'rgba(255,255,255,0.55)',
+src/screens/SpecialEvent.jsx:374:        background: tileGradient(theme, featured ? 'big' : 'special'),
+src/screens/SpecialEvent.jsx:386:            background: `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`,
+src/screens/SpecialEvent.jsx:397:          <div style={{ background: 'rgba(255,255,255,0.55)', borderRadius: 999, padding: '3px 9px', fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 700, color: theme.plumLight, border: '1px solid rgba(255,255,255,0.6)' }}>⏱ {idea.duration}</div>
+src/screens/SpecialEvent.jsx:398:          <div style={{ background: 'rgba(255,255,255,0.55)', borderRadius: 999, padding: '3px 9px', fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 700, color: theme.plumLight, border: '1px solid rgba(255,255,255,0.6)' }}>💰 {idea.cost}</div>
+src/screens/SpecialEvent.jsx:400:            background: tight ? 'rgba(252,226,218,0.7)' : 'rgba(255,255,255,0.55)',
+src/screens/SpecialEvent.jsx:412:              <div key={w} style={{ background: 'rgba(255,255,255,0.55)', color: theme.coralDeep, borderRadius: 999, padding: '3px 9px', fontFamily: 'Nunito', fontSize: 10.5, fontWeight: 700, border: '1px solid rgba(255,255,255,0.6)' }}>
+src/screens/PlanDate.jsx:40:    background: 'rgba(255,255,255,0.55)',
+src/screens/PlanDate.jsx:216:              WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+src/screens/PlanDate.jsx:231:                background: tileGradient(theme, 'special'),
+src/screens/PlanDate.jsx:243:                        WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+src/screens/PlanDate.jsx:267:              background: 'rgba(252, 226, 218, 0.85)',
+src/screens/PlanDate.jsx:290:                      background: tileGradient(theme, 'biweekly'), borderRadius: 13,
+src/screens/PlanDate.jsx:305:                        <div style={{ ...pillStyle, background: 'rgba(255,255,255,0.65)', backdropFilter: 'blur(8px)', color: theme.plumLight, border: '1px solid rgba(255,255,255,0.7)' }}>⏱ {idea.duration}</div>
+src/screens/PlanDate.jsx:306:                        <div style={{ ...pillStyle, background: 'rgba(255,255,255,0.65)', backdropFilter: 'blur(8px)', color: theme.plumLight, border: '1px solid rgba(255,255,255,0.7)' }}>💰 {idea.cost}</div>
+src/screens/PlanDate.jsx:308:                          <div key={t} style={{ ...pillStyle, background: `${theme.coral}22`, color: theme.coralDeep }}>#{t}</div>
+src/screens/PlanDate.jsx:322:                                  background: on
+src/screens/PlanDate.jsx:406:                  background: on
+src/screens/PlanDate.jsx:452:                WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+src/screens/PlanDate.jsx:461:              background: 'rgba(255,255,255,0.45)',
+src/screens/PlanDate.jsx:473:                    background: c.done
+src/screens/PlanDate.jsx:486:                      flex: 1, background: 'transparent', border: 'none', outline: 'none',
+src/screens/PlanDate.jsx:518:                  background: 'rgba(255,255,255,0.55)',
+src/screens/BigDate.jsx:96:          background: `linear-gradient(140deg, ${theme.coral}, ${theme.coralDeep})`,
+src/screens/BigDate.jsx:101:            background: 'rgba(255,255,255,0.18)', filter: 'blur(40px)',
+src/screens/BigDate.jsx:105:            background: 'rgba(255,216,138,0.25)', filter: 'blur(36px)',
+src/screens/BigDate.jsx:132:              WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+src/screens/BigDate.jsx:152:                background: 'rgba(255,255,255,0.6)',
+src/screens/BigDate.jsx:186:                  background: `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`,
+src/screens/BigDate.jsx:201:                        style={{ ...linkStyle, background: siteUrl ? `linear-gradient(135deg, ${theme.plum}, ${theme.plumLight})` : linkStyle.background }}>
+src/screens/BigDate.jsx:237:                background: c.done ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})` : 'rgba(255,255,255,0.4)',
+src/screens/BigDate.jsx:272:            background: 'rgba(255,255,255,0.55)',
+src/screens/Onboarding.jsx:23:  background: 'rgba(255,255,255,0.55)',
+src/screens/Onboarding.jsx:32:  WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+src/screens/Onboarding.jsx:37:  background: on
+src/screens/Onboarding.jsx:117:            width: 36, height: 36, borderRadius: 18, background: 'rgba(255,255,255,0.7)',
+src/screens/Onboarding.jsx:123:        <div style={{ flex: 1, height: 8, background: 'rgba(255,255,255,0.6)', borderRadius: 4, overflow: 'hidden' }}>
+src/screens/Onboarding.jsx:124:          <div style={{ width: `${((step+1)/steps.length)*100}%`, height: '100%', background: theme.coral, borderRadius: 4, transition: 'width 0.4s' }}/>
+src/screens/Onboarding.jsx:273:          background: `linear-gradient(135deg, ${theme.rose} 0%, ${theme.blush} 50%, ${theme.butter} 100%)`,
+src/screens/Onboarding.jsx:292:              background: 'rgba(255,255,255,0.55)',
+src/screens/Onboarding.jsx:328:              background: active
+src/screens/Onboarding.jsx:340:                <div style={{ flex: 2, height: 28, borderRadius: 8, background: t.primary }}/>
+src/screens/Onboarding.jsx:341:                <div style={{ flex: 1, height: 28, borderRadius: 8, background: t.rose }}/>
+src/screens/Onboarding.jsx:342:                <div style={{ flex: 1, height: 28, borderRadius: 8, background: t.butter }}/>
+src/screens/Onboarding.jsx:541:        background: 'rgba(255,255,255,0.55)',
+src/screens/Onboarding.jsx:566:          <div style={{ flex: 1, height: 1, background: 'rgba(0,0,0,0.06)' }}/>
+src/screens/Onboarding.jsx:574:          const borderColor = isLove ? theme.coral : isDislike ? theme.plumLight : isLike ? theme.sage : 'transparent';
+src/screens/Onboarding.jsx:578:              background: 'rgba(255,255,255,0.55)',
+src/screens/Onboarding.jsx:583:              border: borderColor === 'transparent'
+src/screens/Onboarding.jsx:602:                  width: 20, height: 20, borderRadius: 10, background: 'transparent', color: theme.plumLight,
+src/screens/Onboarding.jsx:644:                background: isSel ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.05)',
+src/screens/Profile.jsx:88:            WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+src/screens/Profile.jsx:142:                      background: soon
+src/screens/Profile.jsx:162:                        background: 'rgba(255,255,255,0.85)', borderRadius: 999, padding: '5px 10px',
+src/screens/Profile.jsx:180:              background: active === id
+src/screens/Profile.jsx:215:                background: newKind === k ? theme.coral : theme.peach,
+src/screens/Profile.jsx:238:          <div style={{ flex: 1, height: 1, background: 'rgba(0,0,0,0.06)' }}/>
+src/screens/Profile.jsx:249:        <div style={{ flex: 1, height: 1, background: 'rgba(0,0,0,0.06)' }}/>
+src/screens/Profile.jsx:254:            background: 'rgba(255,255,255,0.6)',
+src/screens/Profile.jsx:263:              width: 18, height: 18, borderRadius: 9, background: 'rgba(0,0,0,0.06)', cursor: 'pointer',
+src/screens/Profile.jsx:284:          <div style={{ flex: 1, height: 1, background: 'rgba(0,0,0,0.06)' }}/>
+src/screens/Profile.jsx:292:          const borderColor = isLove ? theme.coral : isDislike ? theme.plumLight : isLike ? theme.sage : 'transparent';
+src/screens/Profile.jsx:296:              background: 'rgba(255,255,255,0.6)',
+src/screens/Profile.jsx:300:              border: `2px solid ${borderColor === 'transparent' ? 'rgba(255,255,255,0.55)' : borderColor}`,
+src/screens/Profile.jsx:317:                  width: 20, height: 20, borderRadius: 10, background: 'transparent', color: theme.plumLight,
+src/screens/Profile.jsx:374:                background: 'rgba(255,255,255,0.6)', border: '1px solid rgba(255,255,255,0.7)', borderRadius: 14,
+src/screens/Profile.jsx:386:                background: `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`,
+src/screens/Streaks.jsx:51:            WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+src/screens/Streaks.jsx:63:          background: `linear-gradient(140deg, ${theme.coral}, ${theme.coralDeep})`,
+src/screens/Streaks.jsx:69:            background: 'rgba(255,255,255,0.18)', filter: 'blur(30px)',
+src/screens/Streaks.jsx:105:              background: `linear-gradient(135deg, ${theme.butter}, ${theme.coral})`,
+src/screens/Streaks.jsx:111:            height: 11, background: 'rgba(61,43,61,0.08)', borderRadius: 999, overflow: 'hidden',
+src/screens/Streaks.jsx:116:              background: `linear-gradient(90deg, ${theme.coral}, ${theme.rose})`,
+src/screens/Streaks.jsx:186:      background: 'rgba(255,255,255,0.18)',
+src/screens/Settings.jsx:56:            WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+src/screens/Settings.jsx:80:                  background: active
+src/screens/Settings.jsx:116:              background: 'rgba(255,255,255,0.55)',
+src/screens/Settings.jsx:135:                  background: active
+src/screens/Settings.jsx:144:                    <div style={{ flex: 1, height: 22, borderRadius: 6, background: t.primary }}/>
+src/screens/Settings.jsx:145:                    <div style={{ flex: 1, height: 22, borderRadius: 6, background: t.rose }}/>
+src/screens/Settings.jsx:146:                    <div style={{ flex: 1, height: 22, borderRadius: 6, background: t.butter }}/>
+src/screens/Settings.jsx:166:                  background: active
+src/screens/Settings.jsx:211:                  background: active
+src/screens/Settings.jsx:251:                  background: active
+src/screens/Settings.jsx:305:                background: 'rgba(255,255,255,0.55)',
+src/screens/Settings.jsx:323:                    background: on ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})` : 'rgba(255,255,255,0.7)',
+src/screens/Settings.jsx:331:                      width: 18, height: 18, borderRadius: 9, background: '#fff',
+src/screens/Settings.jsx:357:                        background: 'rgba(255,255,255,0.7)',
+src/screens/Settings.jsx:383:              background: aiEnabled
+src/screens/Settings.jsx:393:                width: 24, height: 24, borderRadius: 12, background: '#fff',
+src/screens/Settings.jsx:408:              WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+src/screens/Settings.jsx:443:              WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+src/screens/Settings.jsx:499:                    background: 'rgba(255,255,255,0.55)',
+src/screens/Settings.jsx:511:                      background: `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`,
+src/screens/Settings.jsx:537:              <Btn size="sm" style={{ flex: 1, background: '#C55' }} onClick={async () => {
+src/screens/Calendar.jsx:99:              WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+src/screens/Calendar.jsx:125:                  background: active ? `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})` : 'transparent',
+src/screens/Calendar.jsx:162:              background: `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`,
+src/screens/Calendar.jsx:229:                background: cellBg,
+src/screens/Calendar.jsx:279:                  {hasBig && <div style={{ width: 8, height: 8, borderRadius: 4, background: isSelected ? '#fff' : theme.coral }}/>}
+src/screens/Calendar.jsx:280:                  {hasBi && <div style={{ width: 6, height: 6, borderRadius: 3, background: isSelected ? '#fff' : theme.rose }}/>}
+src/screens/Calendar.jsx:281:                  {hasPlanned && <div style={{ width: 7, height: 7, borderRadius: 3.5, background: isSelected ? '#fff' : theme.coralDeep, border: isSelected ? 'none' : `1.5px solid ${theme.cream}` }}/>}
+src/screens/Calendar.jsx:283:                    <div key={j} style={{ width: 4, height: 4, borderRadius: 2, background: isSelected ? '#fff' : theme.plumLight }}/>
+src/screens/Calendar.jsx:310:              background: `linear-gradient(135deg, ${theme.butter}, ${theme.rose})`,
+src/screens/Calendar.jsx:385:                        background: 'rgba(255,255,255,0.7)',
+src/screens/Calendar.jsx:396:                        background: done ? theme.sage : 'rgba(255,255,255,0.6)',
+src/screens/Calendar.jsx:432:      <div style={{ width: 8, height: 8, borderRadius: 4, background: color }}/>
+src/screens/Journal.jsx:30:            WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+src/screens/Journal.jsx:77:                    background: tileGradient(theme, tileKind),
+src/screens/Journal.jsx:87:                        background: `${theme.coral}1F`,
+src/screens/Journal.jsx:154:            background: type === t.id
+src/screens/SwapPicker.jsx:88:              WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
+src/screens/SwapPicker.jsx:109:              background: 'rgba(255,255,255,0.55)',
+src/screens/SwapPicker.jsx:189:        background: tileGradient(theme, scope === 'big' ? 'big' : scope === 'biweekly' ? 'biweekly' : 'small'),
+src/screens/SwapPicker.jsx:201:            background: `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`,
+src/screens/SwapPicker.jsx:214:          <div style={{ background: 'rgba(255,255,255,0.55)', borderRadius: 999, padding: '2px 9px', fontFamily: 'Nunito', fontSize: 10, fontWeight: 700, color: theme.plumLight, border: '1px solid rgba(255,255,255,0.6)' }}>⏱ {idea.duration}</div>
+src/screens/SwapPicker.jsx:215:          <div style={{ background: 'rgba(255,255,255,0.55)', borderRadius: 999, padding: '2px 9px', fontFamily: 'Nunito', fontSize: 10, fontWeight: 700, color: theme.plumLight, border: '1px solid rgba(255,255,255,0.6)' }}>💰 {idea.cost}</div>
+src/screens/SwapPicker.jsx:220:              <div key={w} style={{ background: 'rgba(255,255,255,0.55)', color: theme.coralDeep, borderRadius: 999, padding: '2px 9px', fontFamily: 'Nunito', fontSize: 10, fontWeight: 700, border: '1px solid rgba(255,255,255,0.6)' }}>
+src/screens/SwapPicker.jsx:229:            background: `linear-gradient(135deg, ${theme.coral}, ${theme.coralDeep})`,
+src/screens/SwapPicker.jsx:237:            background: 'rgba(255,255,255,0.55)',
+src/lib/aurora.jsx:6:  background: 'rgba(255,255,255,0.55)',
+src/lib/aurora.jsx:19:  background: 'rgba(38,44,68,0.58)',
+src/lib/aurora.jsx:80:          borderRadius: '50%', background: c1, filter: 'blur(80px)', opacity: 0.25,
+src/lib/aurora.jsx:87:          borderRadius: '50%', background: c2, filter: 'blur(80px)', opacity: 0.25,
+src/lib/aurora.jsx:94:          borderRadius: '50%', background: c3, filter: 'blur(70px)', opacity: 0.25,
+src/lib/aurora.jsx:101:          borderRadius: '50%', background: c4, filter: 'blur(80px)', opacity: 0.25,
+src/styles.css:18:  -webkit-tap-highlight-color: transparent;
+src/styles.css:34:::-webkit-scrollbar-track { background: transparent; }
+src/styles.css:36:  background: rgba(61, 43, 61, 0.18);
+src/styles.css:40:::-webkit-scrollbar-thumb:hover { background: rgba(61, 43, 61, 0.32); }
+src/styles.css:43:.bf-dark ::-webkit-scrollbar-thumb { background: rgba(200, 215, 235, 0.14); }
+src/styles.css:44:.bf-dark ::-webkit-scrollbar-thumb:hover { background: rgba(200, 215, 235, 0.28); }
+src/styles.css:114:  background: rgba(255, 255, 255, 0.55);
+src/components/primitives.jsx:47:    primary:   { background: theme.coral, color: '#fff',      boxShadow: `0 4px 0 ${theme.coralDeep}` },
+src/components/primitives.jsx:48:    secondary: { background: theme.card,      color: theme.plum,  boxShadow: `0 3px 0 ${theme.sand}`, border: `1.5px solid ${theme.sand}` },
+src/components/primitives.jsx:49:    ghost:     { background: 'transparent', color: theme.plum },
+src/components/primitives.jsx:50:    cream:     { background: theme.peach, color: theme.plum,  boxShadow: `0 3px 0 ${theme.sand}` },
+src/components/primitives.jsx:51:    dark:      { background: theme.plum,  color: '#fff',      boxShadow: `0 4px 0 ${theme.ink}` },
+src/components/primitives.jsx:78:      background: active ? theme.coral : (color || theme.peach),
+src/components/primitives.jsx:95:      background: active ? color : `${color}20`,
+src/components/primitives.jsx:108:      width: 38, height: 38, borderRadius: 19, background: theme.card,
+src/components/primitives.jsx:148:      background: theme.coral,
+src/components/primitives.jsx:166:      background: `linear-gradient(135deg, ${theme.mint} 0%, ${theme.sage} 100%)`,
+src/components/primitives.jsx:192:  background: 'var(--bf-input-bg, rgba(255,255,255,0.85))', border: 'var(--bf-input-border, none)', borderRadius: 14,
+src/components/primitives.jsx:198:  background: 'rgba(255,255,255,0.25)', borderRadius: 999, padding: '4px 10px',
+src/components/primitives.jsx:207:    <div style={{ flex: 1, background: 'rgba(255,255,255,0.12)', borderRadius: 12, padding: '8px 10px' }}>
+src/components/primitives.jsx:218:      flex: 1, background: theme.card, borderRadius: 16, padding: '10px 12px',
+src/components/TabBar.jsx:52:                background: isActive
+src/components/TabBar.jsx:54:                  : 'transparent',
+src/components/PhoneFrame.jsx:38:        background: shellBackground,
+src/components/PhoneFrame.jsx:51:          background: shellBackground,
+src/components/PhoneFrame.jsx:66:      background: 'linear-gradient(150deg, #1a1a1f 0%, #000 60%, #0a0a0d 100%)',
+src/components/PhoneFrame.jsx:81:        background: theme.cream, position: 'relative',
+src/components/PhoneFrame.jsx:87:          width: 120, height: 28, background: '#000', borderRadius: 14, zIndex: 50,
+android/app/src/main/res/values/styles.xml:11:        <item name="android:windowBackground">@color/app_window_background</item>
+android/app/src/main/res/values/styles.xml:19:        <item name="android:windowBackground">@color/app_window_background</item>
+android/app/src/main/res/values/styles.xml:25:        <item name="android:windowLightStatusBar">true</item>
+android/app/src/main/res/values/styles.xml:26:        <item name="android:windowLightNavigationBar">true</item>
+android/app/src/main/res/values/styles.xml:27:        <item name="android:enforceStatusBarContrast">false</item>
+android/app/src/main/res/values/styles.xml:28:        <item name="android:enforceNavigationBarContrast">false</item>
+android/app/src/main/res/values/styles.xml:32:    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+android/app/src/main/res/values/styles.xml:36:        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+android/app/src/main/res/values/styles.xml:43:        <item name="android:windowLightStatusBar">true</item>
+android/app/src/main/res/values/styles.xml:44:        <item name="android:windowLightNavigationBar">true</item>
+android/app/src/main/res/values/styles.xml:45:        <item name="android:enforceStatusBarContrast">false</item>
+android/app/src/main/res/values/styles.xml:46:        <item name="android:enforceNavigationBarContrast">false</item>
+android/app/src/main/java/com/betterbf/app/MainActivity.java:45:        window.setBackgroundDrawable(new ColorDrawable(APP_BACKGROUND_COLOR));
+android/app/src/main/java/com/betterbf/app/MainActivity.java:46:        decorView.setBackgroundColor(APP_BACKGROUND_COLOR);
+android/app/src/main/java/com/betterbf/app/MainActivity.java:48:            bridge.getWebView().setBackgroundColor(APP_BACKGROUND_COLOR);
+android/app/src/main/java/com/betterbf/app/MainActivity.java:50:        window.setStatusBarColor(SYSTEM_BAR_COLOR);
+android/app/src/main/java/com/betterbf/app/MainActivity.java:51:        window.setNavigationBarColor(SYSTEM_BAR_COLOR);
+android/app/src/main/java/com/betterbf/app/MainActivity.java:54:            window.setNavigationBarDividerColor(SYSTEM_BAR_COLOR);
+android/app/src/main/java/com/betterbf/app/MainActivity.java:58:            window.setStatusBarContrastEnforced(false);
+android/app/src/main/java/com/betterbf/app/MainActivity.java:59:            window.setNavigationBarContrastEnforced(false);
+android/app/src/main/java/com/betterbf/app/MainActivity.java:64:        controller.setAppearanceLightStatusBars(true);
+android/app/src/main/java/com/betterbf/app/MainActivity.java:65:        controller.setAppearanceLightNavigationBars(true);
+android/app/build.gradle:48:    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+android/variables.gradle:10:    coreSplashScreenVersion = '1.2.0'
+
+ succeeded in 602ms:
+package com.betterbf.app;
+
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
+
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
+
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+    private static final int APP_BACKGROUND_COLOR = Color.rgb(255, 246, 236);
+    private static final int SYSTEM_BAR_COLOR = APP_BACKGROUND_COLOR;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(BetterBfNotificationsPlugin.class);
+        super.onCreate(savedInstanceState);
+        configureWindow();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) configureWindow();
+    }
+
+    private void configureWindow() {
+        Window window = getWindow();
+        View decorView = window.getDecorView();
+
+        WindowCompat.setDecorFitsSystemWindows(window, false);
+
+        window.clearFlags(
+                WindowManager.LayoutParams.FLAG_FULLSCREEN
+                        | WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS
+                        | WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION);
+        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        window.setBackgroundDrawable(new ColorDrawable(APP_BACKGROUND_COLOR));
+        decorView.setBackgroundColor(APP_BACKGROUND_COLOR);
+        if (bridge != null && bridge.getWebView() != null) {
+            bridge.getWebView().setBackgroundColor(APP_BACKGROUND_COLOR);
+        }
+        window.setStatusBarColor(SYSTEM_BAR_COLOR);
+        window.setNavigationBarColor(SYSTEM_BAR_COLOR);
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.setNavigationBarDividerColor(SYSTEM_BAR_COLOR);
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.setStatusBarContrastEnforced(false);
+            window.setNavigationBarContrastEnforced(false);
+        }
+
+        WindowInsetsControllerCompat controller =
+                WindowCompat.getInsetsController(window, decorView);
+        controller.setAppearanceLightStatusBars(true);
+        controller.setAppearanceLightNavigationBars(true);
+        controller.show(WindowInsetsCompat.Type.systemBars());
+    }
+}
+
+ succeeded in 592ms:
+{
+  "appId": "me.keychain.betterrr",
+  "appName": "betterBF",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}
+
+ succeeded in 560ms:
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import App from './App.jsx';
+import './styles.css';
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);
+// App root: owns persistent state, updates the live theme before each render,
+// and routes to screens by a simple string key. The active theme is written
+// into a module-level ref in theme.js so every screen can grab it via
+// useTheme() without prop-drilling.
+
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { App as CapacitorApp } from '@capacitor/app';
+import {
+  useTheme, setThemeValue, C as themeFor,
+} from './theme.js';
+import {
+  DEFAULT_STATE, loadState, saveState,
+} from './storage.js';
+import {
+  generateSchedule,
+  canQueueNextSchedule,
+  getNextScheduleStartDate,
+  isScheduleExpired,
+} from './lib/schedule.js';
+import { isNativeShell, useFillsViewport } from './lib/platform.js';
+import { syncNotifications } from './lib/notifications.js';
+import { PhoneFrame } from './components/PhoneFrame.jsx';
+import { TabBar } from './components/TabBar.jsx';
+
+import { Onboarding }          from './screens/Onboarding.jsx';
+import { Home }                from './screens/Home.jsx';
+import { Calendar }            from './screens/Calendar.jsx';
+import { BigDateScreen }       from './screens/BigDate.jsx';
+import { SwapPicker }          from './screens/SwapPicker.jsx';
+import { SpecialEventScreen }  from './screens/SpecialEvent.jsx';
+import { ItemDetail }          from './screens/ItemDetail.jsx';
+import { IdeasScreen }         from './screens/Ideas.jsx';
+import { Streaks }             from './screens/Streaks.jsx';
+import { Profile }             from './screens/Profile.jsx';
+import { Journal }             from './screens/Journal.jsx';
+import { Settings }            from './screens/Settings.jsx';
+import { PlanDate }            from './screens/PlanDate.jsx';
+import { PlanAI }              from './screens/PlanAI.jsx';
+
+const NAV_STATE_KEY = '__betterBfRoute';
+const ROOT_SCREENS = new Set(['home', 'onboarding']);
+
+function makeRoute(screen, args = {}) {
+  return { screen, args: args || {} };
+}
+
+function sameRoute(a, b) {
+  return a?.screen === b?.screen
+    && JSON.stringify(a?.args || {}) === JSON.stringify(b?.args || {});
+}
+
+function routeFromHistoryState(state) {
+  const route = state?.[NAV_STATE_KEY];
+  if (!route?.screen) return null;
+  return {
+    screen: route.screen,
+    args: route.args || {},
+    depth: Number.isFinite(route.depth) ? route.depth : 0,
+  };
+}
+
+export default function App() {
+  const [state, setStateRaw] = useState(DEFAULT_STATE);
+  const [loaded, setLoaded] = useState(false);
+  const [screen, setScreen] = useState('home');
+  const [screenArgs, setScreenArgs] = useState({});
+  const firstSave = useRef(true);
+  const loadedRef = useRef(false);
+  const routeRef = useRef(makeRoute('home'));
+  const navDepthRef = useRef(0);
+
+  const applyRoute = useCallback((route) => {
+    const next = makeRoute(route.screen, route.args);
+    routeRef.current = next;
+    setScreenArgs(next.args);
+    setScreen(next.screen);
+  }, []);
+
+  const writeBrowserRoute = useCallback((route, { replace = false, depth } = {}) => {
+    if (typeof window === 'undefined') return;
+
+    const currentRoute = routeFromHistoryState(window.history.state);
+    const nextDepth = Number.isFinite(depth)
+      ? depth
+      : replace
+        ? (currentRoute?.depth ?? navDepthRef.current)
+        : (currentRoute?.depth ?? navDepthRef.current) + 1;
+
+    navDepthRef.current = Math.max(0, nextDepth);
+    const nextState = {
+      ...(window.history.state || {}),
+      [NAV_STATE_KEY]: { screen: route.screen, args: route.args || {}, depth: navDepthRef.current },
+    };
+
+    if (replace) window.history.replaceState(nextState, '', window.location.href);
+    else window.history.pushState(nextState, '', window.location.href);
+  }, []);
+
+  const go = useCallback((s, args = {}, options = {}) => {
+    const route = makeRoute(s, args);
+    const replacing = !!options.replace || sameRoute(routeRef.current, route);
+    applyRoute(route);
+    if (loadedRef.current) {
+      writeBrowserRoute(route, { replace: replacing });
+    }
+  }, [applyRoute, writeBrowserRoute]);
+
+  const goBack = useCallback((fallbackScreen = 'home', fallbackArgs = {}) => {
+    if (typeof window !== 'undefined' && navDepthRef.current > 0) {
+      window.history.back();
+      return;
+    }
+
+    if (!ROOT_SCREENS.has(routeRef.current.screen)) {
+      go(fallbackScreen, fallbackArgs, { replace: true });
+    }
+  }, [go]);
+
+  go.back = goBack;
+  go.replace = (s, args = {}) => go(s, args, { replace: true });
+
+  // Load persisted state once on mount
+  useEffect(() => {
+    (async () => {
+      const s = await loadState();
+      setStateRaw(s);
+      setLoaded(true);
+      setScreen(s.onboarded ? 'home' : 'onboarding');
+    })();
+  }, []);
+
+  useEffect(() => {
+    loadedRef.current = loaded;
+  }, [loaded]);
+
+  useEffect(() => {
+    if (!loaded) return;
+    const initialRoute = makeRoute(screen, screenArgs);
+    routeRef.current = initialRoute;
+    writeBrowserRoute(initialRoute, { replace: true, depth: 0 });
+  }, [loaded]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const onPopState = (event) => {
+      const route = routeFromHistoryState(event.state);
+      if (!route) return;
+      navDepthRef.current = Math.max(0, route.depth);
+      applyRoute(route);
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [applyRoute]);
+
+  useEffect(() => {
+    if (!loaded) return;
+
+    let cancelled = false;
+    let listenerHandle;
+
+    CapacitorApp.addListener('backButton', () => {
+      if (navDepthRef.current > 0) {
+        window.history.back();
+        return;
+      }
+
+      if (!ROOT_SCREENS.has(routeRef.current.screen)) {
+        go('home', {}, { replace: true });
+        return;
+      }
+
+      CapacitorApp.exitApp();
+    }).then((handle) => {
+      if (cancelled) handle.remove();
+      else listenerHandle = handle;
+    }).catch(() => {});
+
+    return () => {
+      cancelled = true;
+      listenerHandle?.remove?.();
+    };
+  }, [go, loaded]);
+
+  useEffect(() => {
+    if (!loaded || typeof window === 'undefined' || !isNativeShell()) return;
+
+    let tracking = false;
+    let startX = 0;
+    let startY = 0;
+
+    const onTouchStart = (event) => {
+      if (event.touches.length !== 1) return;
+      const touch = event.touches[0];
+      if (touch.clientX > 24) return;
+      if (ROOT_SCREENS.has(routeRef.current.screen) && navDepthRef.current <= 0) return;
+      if (event.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+
+      tracking = true;
+      startX = touch.clientX;
+      startY = touch.clientY;
+    };
+
+    const onTouchMove = (event) => {
+      if (!tracking) return;
+      const touch = event.touches[0];
+      const dx = touch.clientX - startX;
+      const dy = touch.clientY - startY;
+      if (dx > 8 && dx > Math.abs(dy)) event.preventDefault();
+    };
+
+    const onTouchEnd = (event) => {
+      if (!tracking) return;
+      tracking = false;
+      const touch = event.changedTouches[0];
+      const dx = touch.clientX - startX;
+      const dy = touch.clientY - startY;
+      if (dx > 70 && Math.abs(dy) < 60) goBack('home');
+    };
+
+exec
+/bin/bash -lc "sed -n '300,560p' src/App.jsx" in /workspaces/Contracts/better-bf
+ succeeded in 152ms:
+      if (!canQueueNextSchedule(prev.schedule) && !prev.nextSchedule) return prev;
+      const startDate = getNextScheduleStartDate(prev.schedule);
+      return {
+        ...prev,
+        nextSchedule: generateSchedule(prev.profile, prev.customIdeas, startDate, prev.blacklist || [], prev.settings?.budget, prev.settings?.smallCadence, prev.favorites || [], prev.settings?.dateFreq),
+      };
+    });
+  };
+
+  const finishOnboarding = (profile) => {
+    const useAI = profile.aiEnabled !== false;
+    setState(prev => ({
+      ...prev,
+      profile,
+      onboarded: true,
+      settings: { ...prev.settings, aiEnabled: useAI },
+      schedule: generateSchedule(profile, prev.customIdeas, new Date(), prev.blacklist || [], prev.settings?.budget, prev.settings?.smallCadence, prev.favorites || [], prev.settings?.dateFreq),
+      nextSchedule: null,
+    }));
+    go(useAI ? 'planAI' : 'home', {}, { replace: true });
+  };
+
+  // Splash while we wait for loadState()
+  if (!loaded) {
+    const splashTheme = themeFor('coral');
+    return (
+      <div style={{
+        minHeight: '100vh',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        background:
+          `radial-gradient(ellipse at 22% 14%, ${splashTheme.peach} 0%, transparent 58%), ` +
+          `radial-gradient(ellipse at 82% 86%, ${splashTheme.rose}88 0%, transparent 55%), ` +
+          `radial-gradient(ellipse at 50% 50%, ${splashTheme.butter}33 0%, transparent 65%), ` +
+          splashTheme.cream,
+        fontFamily: 'Nunito, system-ui',
+      }}>
+        <div className="bf-shimmer" style={{
+          fontSize: 32,
+          filter: `drop-shadow(0 4px 16px ${splashTheme.coral}66)`,
+        }}>💘</div>
+      </div>
+    );
+  }
+
+  const setTheme = (name) => setState(prev => ({
+    ...prev, settings: { ...prev.settings, theme: name },
+  }));
+  const setBudget = (id) => setState(prev => ({
+    ...prev, settings: { ...prev.settings, budget: id },
+  }));
+  const setCadence = (id) => setState(prev => ({
+    ...prev, settings: { ...prev.settings, smallCadence: id },
+  }));
+  const setDateFreq = (id) => setState(prev => ({
+    ...prev, settings: { ...prev.settings, dateFreq: id },
+  }));
+  const setAiEnabled = (on) => setState(prev => ({
+    ...prev, settings: { ...prev.settings, aiEnabled: !!on },
+  }));
+  const currentThemeName = state.settings?.theme || 'coral';
+  const currentBudgetId = state.settings?.budget || 'relaxed';
+  const currentCadenceId = state.settings?.smallCadence || 'light';
+  const currentDateFreqId = state.settings?.dateFreq || 'big_bw2';
+  const currentAiEnabled = state.settings?.aiEnabled !== false;
+
+  // ─── Routing ──────────────────────────────────────────────
+  let content;
+  if (screen === 'onboarding') {
+    content = <Onboarding onDone={finishOnboarding}
+      setTheme={setTheme} currentTheme={currentThemeName}
+      setBudget={setBudget} currentBudget={currentBudgetId}
+      setCadence={setCadence} currentCadence={currentCadenceId}
+      setDateFreq={setDateFreq} currentDateFreq={currentDateFreqId}
+      setAiEnabled={setAiEnabled} currentAiEnabled={currentAiEnabled}/>;
+  } else if (screen === 'onboarding_edit') {
+    content = <Onboarding initial={state}
+      setTheme={setTheme} currentTheme={currentThemeName}
+      setBudget={setBudget} currentBudget={currentBudgetId}
+      setCadence={setCadence} currentCadence={currentCadenceId}
+      setDateFreq={setDateFreq} currentDateFreq={currentDateFreqId}
+      setAiEnabled={setAiEnabled} currentAiEnabled={currentAiEnabled}
+      onDone={(profile) => {
+        setState(prev => ({
+          ...prev, profile,
+          settings: { ...prev.settings, aiEnabled: profile.aiEnabled !== false },
+          schedule: generateSchedule(profile, prev.customIdeas, new Date(), prev.blacklist || [], prev.settings?.budget, prev.settings?.smallCadence, prev.favorites || [], prev.settings?.dateFreq),
+          nextSchedule: null,
+        }));
+        go('profile', {}, { replace: true });
+      }}/>;
+  } else if (screen === 'home') {
+    content = <Home state={state} go={go} toggleDone={toggleDone}/>;
+  } else if (screen === 'calendar') {
+    content = <Calendar state={state} go={go} toggleDone={toggleDone} queueNextSeedPlan={queueNextSeedPlan}/>;
+  } else if (screen === 'bigdate') {
+    content = <BigDateScreen state={state} setState={setState} go={go}/>;
+  } else if (screen === 'swapPicker') {
+    content = <SwapPicker state={state} setState={setState} go={go}
+      scope={screenArgs.scope} currentIdeaId={screenArgs.currentIdeaId}
+      swapId={screenArgs.swapId} bigId={screenArgs.bigId}/>;
+  } else if (screen === 'specialEvent') {
+    content = <SpecialEventScreen state={state} setState={setState} go={go}
+      eventId={screenArgs.eventId} kind={screenArgs.kind}/>;
+  } else if (screen === 'biweeklyDetail') {
+    content = <ItemDetail state={state} setState={setState} go={go} itemId={screenArgs.id} kind="biweekly"/>;
+  } else if (screen === 'smallDetail') {
+    content = <ItemDetail state={state} setState={setState} go={go} itemId={screenArgs.id} kind="small"/>;
+  } else if (screen === 'ideas_big') {
+    content = <IdeasScreen state={state} setState={setState} go={go} scope="big"/>;
+  } else if (screen === 'ideas_biweekly') {
+    content = <IdeasScreen state={state} setState={setState} go={go} scope="biweekly" swapId={screenArgs.swapId}/>;
+  } else if (screen === 'ideas_small') {
+    content = <IdeasScreen state={state} setState={setState} go={go} scope="small" swapId={screenArgs.swapId}/>;
+  } else if (screen === 'ideas_small_ai') {
+    content = <IdeasScreen state={state} setState={setState} go={go} scope="small" aiMode/>;
+  } else if (screen === 'streaks') {
+    content = <Streaks state={state} go={go}/>;
+  } else if (screen === 'profile') {
+    content = <Profile state={state} setState={setState} go={go}/>;
+  } else if (screen === 'journal') {
+    content = <Journal state={state} setState={setState} go={go}/>;
+  } else if (screen === 'settings') {
+    content = <Settings state={state} setState={setState} go={go} regenerate={regenerate} queueNextSeedPlan={queueNextSeedPlan}/>;
+  } else if (screen === 'planDate') {
+    content = <PlanDate state={state} setState={setState} go={go} plannedId={screenArgs.plannedId}/>;
+  } else if (screen === 'planAI') {
+    content = <PlanAI state={state} setState={setState} go={go} queueNext={!!screenArgs.queueNext}/>;
+  } else {
+    content = <Home state={state} go={go} toggleDone={toggleDone}/>;
+  }
+
+  const showTabBar = [
+    'home', 'streaks', 'profile', 'journal',
+    'ideas_small', 'ideas_biweekly', 'ideas_big', 'ideas_small_ai',
+  ].includes(screen);
+
+  const isDarkTheme = currentThemeName === 'dark';
+  const stageBg = isDarkTheme
+    ? `radial-gradient(ellipse at 20% 10%, ${t.card} 0%, transparent 60%), radial-gradient(ellipse at 80% 80%, ${t.sand} 0%, transparent 60%), ${t.cream}`
+    : `radial-gradient(ellipse at 20% 10%, ${t.peach} 0%, transparent 55%), radial-gradient(ellipse at 80% 80%, ${t.rose}80 0%, transparent 55%), ${t.cream}`;
+  const inputBg = isDarkTheme ? t.cardElevated : 'rgba(255,255,255,0.85)';
+  const inputBorder = isDarkTheme ? `1px solid ${t.sand}` : 'none';
+  const shellBackground = t.cream;
+
+  return (
+    <>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Nunito:wght@400;600;700;800;900&family=Caveat:wght@400;600;700&display=swap');
+        :root {
+          --bf-input-bg: ${inputBg};
+          --bf-input-border: ${inputBorder};
+          --bf-input-color: ${t.plum};
+          --bf-safe-top: env(safe-area-inset-top, 0px);
+          --bf-safe-bottom: env(safe-area-inset-bottom, 0px);
+          --bf-safe-left: env(safe-area-inset-left, 0px);
+          --bf-safe-right: env(safe-area-inset-right, 0px);
+        }
+        html, body, #root {
+          min-height: 100%;
+          margin: 0;
+          background: ${shellBackground};
+          overscroll-behavior: none;
+          /* Prevent horizontal scroll from any stray absolute children */
+          overflow-x: hidden;
+          max-width: 100%;
+        }
+        body {
+          touch-action: manipulation;
+          -webkit-text-size-adjust: 100%;
+          -webkit-tap-highlight-color: transparent;
+          -webkit-user-select: none;
+          user-select: none;
+        }
+        /* Let users select actual text content where it matters */
+        input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
+        * { box-sizing: border-box; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+        input, textarea, select, button { font-family: 'Nunito', system-ui, sans-serif; }
+        /* 16px minimum on form controls prevents iOS from auto-zooming when focused */
+        input, textarea, select { font-size: 16px; }
+        ::-webkit-scrollbar { width: 0; height: 0; }
+        input[type="date"] { color: ${t.plum}; }
+        input::placeholder, textarea::placeholder { color: ${t.plumLight}; opacity: 0.75; }
+        /* Subtle press feedback on buttons */
+        button { transition: transform 0.08s ease, opacity 0.15s ease; }
+        button:active:not(:disabled) { transform: scale(0.97); }
+        /* iOS momentum scrolling on every scroll container in the app */
+        [style*="overflow-y: auto"], [style*="overflow-y:auto"],
+        [style*="overflow-x: auto"], [style*="overflow-x:auto"],
+        [style*="overflow: auto"],   [style*="overflow:auto"] {
+          -webkit-overflow-scrolling: touch;
+          overscroll-behavior: contain;
+        }
+        /* Ensure interactive primitives have minimum 44px tap area without
+           redesigning each screen — applied via small helper classes the
+           primitives can opt into. */
+        .bf-tap { min-width: 44px; min-height: 44px; }
+        /* Mobile type tweaks: keep long titles from wrapping into tight cards */
+        @media (max-width: 360px) {
+          h1, h2, h3 { word-break: break-word; }
+        }
+      `}</style>
+      <div style={{
+        minHeight: '100vh',
+        height: fillsViewport ? '100dvh' : undefined,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        padding: fillsViewport ? 0 : '24px 12px',
+        background: shellBackground,
+        overflow: fillsViewport ? 'hidden' : undefined,
+        fontFamily: 'Nunito, system-ui, sans-serif',
+      }}>
+        <PhoneFrame>
+          <div style={{ position: 'relative', height: '100%' }}>
+            {content}
+            {showTabBar && state.onboarded && <TabBar active={screen} go={go} profile={state.profile}/>}
+          </div>
+        </PhoneFrame>
+      </div>
+    </>
+  );
+}
+
+exec
+/bin/bash -lc "sed -n '1,180p' android/app/src/main/res/layout/activity_main.xml" in /workspaces/Contracts/better-bf
+exec
+/bin/bash -lc "sed -n '1,130p' src/components/PhoneFrame.jsx" in /workspaces/Contracts/better-bf
+exec
+/bin/bash -lc "sed -n '1,160p' src/lib/platform.js" in /workspaces/Contracts/better-bf
+exec
+/bin/bash -lc 'file android/app/src/main/res/drawable/splash.png android/app/src/main/res/drawable-night/splash.png assets/splash.png assets/splash-dark.png' in /workspaces/Contracts/better-bf
+ succeeded in 533ms:
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/app_window_background"
+    android:clipToPadding="false"
+    android:fitsSystemWindows="false"
+    tools:context=".MainActivity">
+
+    <WebView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/app_window_background"
+        android:clipToPadding="false"
+        android:fitsSystemWindows="false" />
+</androidx.coordinatorlayout.widget.CoordinatorLayout>
+
+ succeeded in 559ms:
+// iOS-style device frame that wraps the whole app. On desktop browsers we
+// render a 390×844 iPhone simulator frame. On mobile browsers (or a native
+// Capacitor shell) we fill the whole viewport so the app feels native and
+// doesn't waste screen space on fake device chrome.
+//
+// On mobile web we also expose the safe-area insets as CSS custom properties
+// so that fixed/absolute children (tab bar, back buttons) can respect notches
+// and home indicators without each screen re-implementing it.
+
+import { useFillsViewport } from '../lib/platform.js';
+import { useTheme } from '../theme.js';
+import { AuroraBackdrop } from '../lib/aurora.jsx';
+
+function AmbientLayers({ theme, dark }) {
+  return (
+    <>
+      <AuroraBackdrop theme={theme}/>
+      <div className={dark ? 'bf-grain bf-grain-dark' : 'bf-grain'}/>
+    </>
+  );
+}
+
+export function PhoneFrame({ children }) {
+  const fillsViewport = useFillsViewport();
+  const theme = useTheme();
+  // Dark themes ship a near-black cream — sniff that without threading the
+  // theme name through. Works for all current palettes.
+  const dark = /^#0/.test((theme.cream || '').toLowerCase());
+  const shellBackground = theme.cream;
+
+  if (fillsViewport) {
+    return (
+      <div className={dark ? 'bf-dark' : ''} style={{
+        width: '100%',
+        maxWidth: '100vw',
+        height: '100dvh',
+        minHeight: '100dvh',
+        background: shellBackground,
+        boxSizing: 'border-box',
+        overflow: 'hidden',
+        position: 'relative',
+        '--bf-safe-top': 'env(safe-area-inset-top, 0px)',
+        '--bf-safe-bottom': 'env(safe-area-inset-bottom, 0px)',
+        '--bf-safe-left': 'env(safe-area-inset-left, 0px)',
+        '--bf-safe-right': 'env(safe-area-inset-right, 0px)',
+      }}>
+        <div style={{
+          width: '100%',
+          height: '100%',
+          overflow: 'hidden',
+          background: shellBackground,
+          position: 'relative',
+        }}>
+          <AmbientLayers theme={theme} dark={dark}/>
+          <div style={{ position: 'relative', zIndex: 2, height: '100%' }}>
+            {children}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={dark ? 'bf-dark' : ''} style={{
+      width: 390, maxWidth: 'calc(100vw - 24px)', height: 'min(844px, calc(100vh - 48px))',
+      background: 'linear-gradient(150deg, #1a1a1f 0%, #000 60%, #0a0a0d 100%)',
+      borderRadius: 50, padding: 10,
+      boxShadow:
+        '0 40px 80px -20px rgba(0,0,0,0.45), ' +
+        '0 0 0 2px #1a1a1f inset, ' +
+        '0 1px 0 rgba(255,255,255,0.12) inset',
+      position: 'relative',
+      // No safe-area on desktop — zero the variables so shared children don't misbehave.
+      '--bf-safe-top': '0px',
+      '--bf-safe-bottom': '0px',
+      '--bf-safe-left': '0px',
+      '--bf-safe-right': '0px',
+    }}>
+      <div style={{
+        width: '100%', height: '100%', borderRadius: 42, overflow: 'hidden',
+        background: theme.cream, position: 'relative',
+        boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,0.12)',
+      }}>
+        {/* dynamic island */}
+        <div style={{
+          position: 'absolute', top: 10, left: '50%', transform: 'translateX(-50%)',
+          width: 120, height: 28, background: '#000', borderRadius: 14, zIndex: 50,
+          boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.06), 0 1px 3px rgba(0,0,0,0.4)',
+        }}/>
+        <AmbientLayers theme={theme} dark={dark}/>
+        <div style={{ position: 'relative', zIndex: 2, height: '100%' }}>
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ succeeded in 591ms:
+import { useEffect, useState } from 'react';
+
+export function isNativeShell() {
+  if (typeof window === 'undefined') return false;
+  const capacitor = window.Capacitor;
+  if (capacitor?.isNativePlatform?.()) return true;
+  return window.location?.protocol === 'capacitor:';
+}
+
+export function nativePlatform() {
+  if (typeof window === 'undefined') return 'web';
+
+  const capacitorPlatform = window.Capacitor?.getPlatform?.();
+  if (capacitorPlatform) return capacitorPlatform;
+
+  if (window.location?.protocol === 'capacitor:' && /Android/i.test(window.navigator?.userAgent || '')) {
+    return 'android';
+  }
+
+  return 'web';
+}
+
+export function isAndroidShell() {
+  return isNativeShell() && nativePlatform() === 'android';
+}
+
+// Portrait phones OR landscape phones (short viewport). Tablets / desktop
+// keep the phone-frame look.
+const MOBILE_VIEWPORT_QUERY = '(max-width: 500px), (max-height: 500px) and (orientation: landscape)';
+
+export function isMobileViewport() {
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  return window.matchMedia(MOBILE_VIEWPORT_QUERY).matches;
+}
+
+export function useIsMobileViewport() {
+  const [matches, setMatches] = useState(isMobileViewport);
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mql = window.matchMedia(MOBILE_VIEWPORT_QUERY);
+    const onChange = (e) => setMatches(e.matches);
+    if (mql.addEventListener) mql.addEventListener('change', onChange);
+    else mql.addListener(onChange);
+    return () => {
+      if (mql.removeEventListener) mql.removeEventListener('change', onChange);
+      else mql.removeListener(onChange);
+    };
+  }, []);
+  return matches;
+}
+
+export function useFillsViewport() {
+  const isMobile = useIsMobileViewport();
+  return isNativeShell() || isMobile;
+}
+
+ succeeded in 575ms:
+android/app/src/main/res/drawable/splash.png:       PNG image data, 320 x 480, 8-bit/color RGBA, non-interlaced
+android/app/src/main/res/drawable-night/splash.png: PNG image data, 320 x 480, 8-bit/color RGBA, non-interlaced
+assets/splash.png:                                  PNG image data, 2732 x 2732, 8-bit/color RGBA, non-interlaced
+assets/splash-dark.png:                             PNG image data, 2732 x 2732, 8-bit/color RGBA, non-interlaced
+

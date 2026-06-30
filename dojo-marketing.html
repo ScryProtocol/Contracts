@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Dojo Marketing Brief</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 0;
+    }
+
+    :root {
+      --ink: #10141f;
+      --ink-2: #222838;
+      --muted: #626b7c;
+      --soft: #f5f2ea;
+      --paper: #fffdf8;
+      --line: #d9deea;
+      --white: #ffffff;
+      --blue: #276ef1;
+      --cyan: #0f9fb3;
+      --green: #18a66a;
+      --amber: #d99219;
+      --red: #df4d4d;
+      --violet: #715bd8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--soft);
+      color: var(--ink);
+      font-family: "Inter", "Aptos", "Segoe UI", Arial, sans-serif;
+      font-size: 12.6px;
+      line-height: 1.48;
+    }
+
+    .page {
+      position: relative;
+      width: 210mm;
+      height: 297mm;
+      padding: 17mm 18mm 16mm;
+      overflow: hidden;
+      break-after: page;
+      background-color: var(--paper);
+      background-image: linear-gradient(180deg, rgba(255,255,255,.96), rgba(255,253,248,.98));
+    }
+
+    .page:last-child {
+      break-after: auto;
+    }
+
+    .page.dark {
+      color: white;
+      background-color: #111827;
+      background-image: linear-gradient(135deg, #111827 0%, #172033 48%, #10141f 100%);
+    }
+
+    .topline {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 18px;
+      padding-bottom: 9px;
+      border-bottom: 1px solid rgba(16,20,31,.16);
+      color: var(--muted);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      font-weight: 700;
+    }
+
+    .dark .topline {
+      border-color: rgba(255,255,255,.20);
+      color: #aeb8cb;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+      text-transform: none;
+      letter-spacing: 0;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .dark .brand {
+      color: white;
+    }
+
+    .seal {
+      width: 34px;
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      background: var(--ink);
+      color: white;
+      font-size: 21px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .dark .seal {
+      background: white;
+      color: var(--ink);
+    }
+
+    h1, h2, h3, p {
+      margin-top: 0;
+    }
+
+    h1 {
+      margin: 28mm 0 14px;
+      max-width: 152mm;
+      font-size: 54px;
+      line-height: .96;
+      letter-spacing: 0;
+    }
+
+    h2 {
+      max-width: 145mm;
+      margin: 16mm 0 13px;
+      font-size: 34px;
+      line-height: 1.04;
+      letter-spacing: 0;
+    }
+
+    h3 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      line-height: 1.2;
+    }
+
+    p {
+      margin-bottom: 10px;
+    }
+
+    .lede {
+      max-width: 142mm;
+      color: #283044;
+      font-size: 20px;
+      line-height: 1.35;
+    }
+
+    .dark .lede {
+      color: #dce4f2;
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .dark .muted {
+      color: #b2bdce;
+    }
+
+    .small {
+      font-size: 10.5px;
+      line-height: 1.45;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255,255,255,.74);
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+    }
+
+    .dark .eyebrow {
+      border-color: rgba(255,255,255,.22);
+      background: rgba(255,255,255,.07);
+      color: #c9d2e2;
+    }
+
+    .spark {
+      width: 7px;
+      height: 7px;
+      border-radius: 2px;
+      background: var(--green);
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1fr 55mm;
+      gap: 14mm;
+      align-items: end;
+    }
+
+    .command-stack {
+      margin-top: 30mm;
+      padding: 13px;
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: 8px;
+      background: rgba(255,255,255,.06);
+    }
+
+    .cmd {
+      margin: 7px 0 0;
+      padding: 8px 9px;
+      border: 1px solid rgba(255,255,255,.16);
+      border-radius: 6px;
+      background: rgba(255,255,255,.07);
+      color: #eff4ff;
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: 8.6px;
+      line-height: 1.35;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 9px;
+      margin-top: 20mm;
+    }
+
+    .stat {
+      min-height: 30mm;
+      padding: 10px 0 0;
+      border-top: 3px solid var(--blue);
+    }
+
+    .stat:nth-child(2) { border-color: var(--cyan); }
+    .stat:nth-child(3) { border-color: var(--green); }
+    .stat:nth-child(4) { border-color: var(--amber); }
+
+    .stat b {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 27px;
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .proofline {
+      position: absolute;
+      left: 18mm;
+      right: 18mm;
+      bottom: 18mm;
+      display: grid;
+      grid-template-columns: 1fr 62mm;
+      gap: 12mm;
+      align-items: end;
+      padding-top: 9mm;
+      border-top: 1px solid rgba(255,255,255,.18);
+    }
+
+    .panel {
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255,255,255,.86);
+    }
+
+    .panel.dark {
+      border-color: var(--ink);
+      background: var(--ink);
+      color: white;
+    }
+
+    .panel.dark .muted {
+      color: #b8c0d0;
+    }
+
+    .tag {
+      display: inline-block;
+      margin-bottom: 11px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: #edf3ff;
+      color: var(--blue);
+      font-size: 9.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+
+    .tag.green { background: #e6f7ee; color: var(--green); }
+    .tag.amber { background: #fff3db; color: #986511; }
+    .tag.red { background: #ffecec; color: var(--red); }
+    .tag.cyan { background: #e6f8fb; color: var(--cyan); }
+    .tag.violet { background: #efedff; color: var(--violet); }
+
+    .two {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10mm;
+    }
+
+    .three {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8mm;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+      margin: 15mm 0 12mm;
+    }
+
+    .step {
+      min-height: 76px;
+      padding: 11px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: white;
+    }
+
+    .step .num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      margin-bottom: 9px;
+      border-radius: 6px;
+      background: var(--ink);
+      color: white;
+      font-weight: 800;
+      font-size: 10px;
+    }
+
+    .compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10mm;
+      margin-top: 11mm;
+    }
+
+    .check {
+      display: grid;
+      grid-template-columns: 11px 1fr;
+      gap: 8px;
+      margin: 8px 0;
+    }
+
+    .check:before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      margin-top: 6px;
+      border-radius: 2px;
+      background: var(--green);
+    }
+
+    .warn:before {
+      background: var(--red);
+    }
+
+    .bars {
+      margin-top: 12mm;
+    }
+
+    .bar {
+      display: grid;
+      grid-template-columns: 43mm 1fr 16mm;
+      gap: 8px;
+      align-items: center;
+      margin: 9px 0;
+      font-size: 11px;
+    }
+
+    .track {
+      height: 10px;
+      border-radius: 999px;
+      background: #e7ebf4;
+      overflow: hidden;
+    }
+
+    .fill {
+      height: 100%;
+      border-radius: inherit;
+      background: var(--blue);
+    }
+
+    .fill.green { background: var(--green); }
+    .fill.amber { background: var(--amber); }
+    .fill.red { background: var(--red); }
+    .fill.violet { background: var(--violet); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10.5px;
+    }
+
+    th, td {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+    }
+
+    .domain {
+      display: grid;
+      grid-template-columns: 27mm 1fr;
+      gap: 10px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .domain:last-child {
+      border-bottom: 0;
+    }
+
+    .domain b {
+      display: block;
+      color: var(--blue);
+      font-size: 28px;
+      line-height: 1;
+    }
+
+    .domain:nth-child(2) b { color: var(--green); }
+    .domain:nth-child(3) b { color: var(--amber); }
+    .domain:nth-child(4) b { color: var(--red); }
+
+    .matrix {
+      display: grid;
+      grid-template-columns: 35mm 1fr 1fr 1fr;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: white;
+      font-size: 10px;
+    }
+
+    .matrix > div {
+      padding: 7px;
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      min-height: 24px;
+    }
+
+    .matrix > div:nth-child(4n) {
+      border-right: 0;
+    }
+
+    .matrix .head {
+      background: #f3f6fb;
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+    }
+
+    .code {
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #f3f5f9;
+      color: #222b3d;
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: 9.5px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+
+    .footer {
+      position: absolute;
+      left: 18mm;
+      right: 18mm;
+      bottom: 11mm;
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 9.5px;
+    }
+
+    .dark .footer {
+      color: #aeb8cb;
+    }
+
+    .slash {
+      position: absolute;
+      right: -8mm;
+      top: 62mm;
+      width: 58mm;
+      height: 150mm;
+      transform: skewX(-12deg);
+      background: rgba(39,110,241,.22);
+      border-left: 1px solid rgba(255,255,255,.15);
+    }
+  </style>
+</head>
+<body>
+  <section class="page dark">
+    <div class="slash"></div>
+    <div class="topline">
+      <div class="brand"><span class="seal">道</span> dojo</div>
+      <div>Marketing brief · June 21, 2026</div>
+    </div>
+
+    <div class="hero">
+      <div>
+        <span class="eyebrow"><span class="spark"></span> Agent expertise with receipts</span>
+        <h1>Current knowledge agents can search, run, and prove.</h1>
+        <p class="lede">Dojo is a local-first knowledge and skill graph for serious agent work: searchable nodes, portable scripts, and A/B benchmarks that show whether the node improved the answer.</p>
+      </div>
+      <div class="command-stack">
+        <p class="small muted">The loop agents actually use</p>
+        <div class="cmd">dojo search "review this MSA"</div>
+        <div class="cmd">dojo learn legal/contract-review</div>
+        <div class="cmd">dojo bench show legal-contract-review/...</div>
+        <div class="cmd">dojo run &lt;skill&gt; -- &lt;args&gt;</div>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><b>696</b><span class="muted">nodes in the local graph</span></div>
+      <div class="stat"><b>102</b><span class="muted">ecosystems represented</span></div>
+      <div class="stat"><b>121</b><span class="muted">benchmark cases</span></div>
+      <div class="stat"><b>2</b><span class="muted">legal contract-review cases</span></div>
+    </div>
+
+    <div class="proofline">
+      <p class="muted">Positioning</p>
+      <p><b>Dojo is the operating knowledge layer for agents:</b> current instructions, executable workflows, and benchmark evidence in one graph.</p>
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="topline">
+      <div class="brand"><span class="seal">道</span> dojo</div>
+      <div>Product story</div>
+    </div>
+
+    <h2>Models get stale. Workflows keep moving.</h2>
+    <p class="lede">Retraining is slow, one-off prompts do not compose, and undocumented tool habits drift. Dojo moves operational knowledge outside the weights into a graph agents can inspect at the moment of work.</p>
+
+    <div class="flow">
+      <div class="step"><span class="num">1</span><h3>Search</h3><span class="muted">Plain-English intent resolves to ranked nodes and sections.</span></div>
+      <div class="step"><span class="num">2</span><h3>Learn</h3><span class="muted">The node returns scoped context, links, reading paths, and bench coverage.</span></div>
+      <div class="step"><span class="num">3</span><h3>Run</h3><span class="muted">Skill nodes package portable scripts and execution instructions.</span></div>
+      <div class="step"><span class="num">4</span><h3>Bench</h3><span class="muted">A/B prompts and weighted rubrics measure lift over baseline.</span></div>
+    </div>
+
+    <div class="compare">
+      <div class="panel">
+        <span class="tag red">Without Dojo</span>
+        <h3>Agent behavior is hard to govern</h3>
+        <div class="check warn">Answers depend on training data and hidden model priors.</div>
+        <div class="check warn">Teams duplicate fragile runbooks across frameworks and repos.</div>
+        <div class="check warn">"Better" is argued from taste instead of measured output.</div>
+      </div>
+      <div class="panel dark">
+        <span class="tag green">With Dojo</span>
+        <h3>Expertise becomes reusable infrastructure</h3>
+        <div class="check">Nodes are versioned, linked, searchable, and portable.</div>
+        <div class="check">Agents receive only the context relevant to the task.</div>
+        <div class="check">Bench cases turn improvement into a reproducible score.</div>
+      </div>
+    </div>
+
+    <div class="three" style="margin-top: 11mm;">
+      <div class="panel">
+        <span class="tag cyan">Graph</span>
+        <h3>One primitive: the node</h3>
+        <p class="muted">A node is a directory with `CONTEXT.md`; skill nodes add `SKILL.md`, scripts, tests, and references.</p>
+      </div>
+      <div class="panel">
+        <span class="tag violet">Surfaces</span>
+        <h3>CLI, REST, SDK, MCP, Web</h3>
+        <p class="muted">The same graph serves local agents, hosted agents, CI checks, and human operators.</p>
+      </div>
+      <div class="panel">
+        <span class="tag amber">Governance</span>
+        <h3>Improve from gaps</h3>
+        <p class="muted">Search misses, bench misses, and corrections become an explicit backlog for the next graph edit.</p>
+      </div>
+    </div>
+
+    <div class="footer"><span>search → learn → run → bench</span><span>02</span></div>
+  </section>
+
+  <section class="page">
+    <div class="topline">
+      <div class="brand"><span class="seal">道</span> dojo</div>
+      <div>Benchmark proof</div>
+    </div>
+
+    <h2>Benchmarking is the differentiator.</h2>
+    <p class="lede">A Dojo node is not just documentation. Bench runs the same real task twice: baseline prompt only, then prompt plus the node. One deterministic rubric scores both arms.</p>
+
+    <div class="two">
+      <div class="panel">
+        <span class="tag blue">Internal recorded sweeps</span>
+        <div class="bars">
+          <div class="bar"><span>Capability APIs</span><div class="track"><div class="fill" style="width: 56%;"></div></div><b>+56%</b></div>
+          <div class="bar"><span>24 ecosystems</span><div class="track"><div class="fill green" style="width: 38%;"></div></div><b>+38%</b></div>
+          <div class="bar"><span>Ethereum audit</span><div class="track"><div class="fill red" style="width: 30%;"></div></div><b>+30%</b></div>
+          <div class="bar"><span>Accounting pass</span><div class="track"><div class="fill amber" style="width: 17%;"></div></div><b>+17%</b></div>
+        </div>
+        <p class="small muted">Figures come from recorded suite notes in `dojo/bench/README.md`. Saturated cases are flagged rather than sold as lift.</p>
+      </div>
+      <div class="panel dark">
+        <span class="tag green">What bench catches</span>
+        <div class="check">Baseline saturation: the model already knew it.</div>
+        <div class="check">Node burying: the fact exists but is too easy to miss.</div>
+        <div class="check">Phrasing artifacts: regex misses from punctuation or wording.</div>
+        <div class="check">Regression: with-node answer loses a baseline hit.</div>
+      </div>
+    </div>
+
+    <table style="margin-top: 13mm;">
+      <thead>
+        <tr><th>Bench primitive</th><th>How it works</th><th>Why buyers care</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>A/B prompt</td><td>Same task, baseline vs task plus node context.</td><td>Separates model ability from graph contribution.</td></tr>
+        <tr><td>Weighted rubric</td><td>Regex-detectable criteria from the node checklist.</td><td>Turns subjective quality into a reproducible signal.</td></tr>
+        <tr><td>Gap backlog</td><td>Every with-node miss becomes the next edit target.</td><td>Creates a measurable improvement loop.</td></tr>
+        <tr><td>Suite report</td><td>Rolls cases into mean lift over discriminating cases.</td><td>Gives leadership a portfolio view without hiding saturation.</td></tr>
+      </tbody>
+    </table>
+
+    <div class="code" style="margin-top: 12mm;">dojo bench prompt legal-contract-review/ai-saas-dpa-review --arm with
+dojo bench grade  legal-contract-review/msa-redline-triage answer.txt
+dojo bench report ./runs</div>
+
+    <div class="footer"><span>Bench turns "make it better" into edit → score → re-run.</span><span>03</span></div>
+  </section>
+
+  <section class="page">
+    <div class="topline">
+      <div class="brand"><span class="seal">道</span> dojo</div>
+      <div>Serious domains</div>
+    </div>
+
+    <h2>Built for places where vague output is expensive.</h2>
+    <p class="lede">The highest-value nodes encode practitioner edge cases: solvency drains, month-end reconciliation, liability carveouts, DPA mechanics, security review, and exact CLI workflows.</p>
+
+    <div class="panel" style="margin-top: 9mm;">
+      <div class="domain">
+        <b>02</b>
+        <div>
+          <h3>Legal contract review</h3>
+          <p class="muted">This pass upgrades `legal/contract-review` with severity, owners, document-stack conflicts, fallback positions, and redline playbooks. Two bench cases now cover one-sided services MSAs and AI SaaS/DPA risk.</p>
+        </div>
+      </div>
+      <div class="domain">
+        <b>16</b>
+        <div>
+          <h3>Accounting and finance operations</h3>
+          <p class="muted">The accounting graph covers double-entry, close, reconciliation, payroll, revenue recognition, sales tax, equity, inventory, and multi-currency edge cases.</p>
+        </div>
+      </div>
+      <div class="domain">
+        <b>02</b>
+        <div>
+          <h3>Smart-contract audits</h3>
+          <p class="muted">The Ethereum audit nodes teach reentrancy, access control, oracle manipulation, arithmetic, flash-loan paths, solvency, and accounting invariants.</p>
+        </div>
+      </div>
+      <div class="domain">
+        <b>08</b>
+        <div>
+          <h3>Fast-moving capability APIs</h3>
+          <p class="muted">Capability nodes track provider shapes, versions, prices, and deprecations for web fetch, document parsing, code execution, speech, video, moderation, translation, and search.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="matrix" style="margin-top: 9mm;">
+      <div class="head">Legal upgrade</div><div class="head">Old shape</div><div class="head">New shape</div><div class="head">Bench signal</div>
+      <div>Risk triage</div><div>Clause checklist</div><div>Severity, class, owner, blocker language</div><div>MSA case checks prioritization</div>
+      <div>Negotiation</div><div>Proposed revision</div><div>Primary ask, fallback, business question</div><div>Fallback criterion added</div>
+      <div>Privacy/data</div><div>DPA and SCC reminder</div><div>Roles, subprocessors, transfer basis, breach, deletion</div><div>AI SaaS case covers DPA gaps</div>
+      <div>Consistency</div><div>Conflict warning</div><div>Document stack and order-of-precedence workflow</div><div>Document-stack criterion added</div>
+    </div>
+
+    <div class="footer"><span>Current local benchmark inventory: 121 cases · 2 legal contract-review cases</span><span>04</span></div>
+  </section>
+
+  <section class="page">
+    <div class="topline">
+      <div class="brand"><span class="seal">道</span> dojo</div>
+      <div>Go-to-market</div>
+    </div>
+
+    <h2>Sell the proof loop, not another prompt library.</h2>
+    <p class="lede">The message is simple: Dojo lets teams package operational expertise as nodes, put those nodes in front of any agent, and measure whether the output improved.</p>
+
+    <div class="two" style="margin-top: 10mm;">
+      <div>
+        <div class="panel">
+          <span class="tag violet">Buyer pain</span>
+          <h3>Agents are useful but uneven</h3>
+          <p class="muted">Leaders want agents in engineering, finance, security, and legal workflows, but they need current instructions, audit trails, reproducible behavior, and quality evidence.</p>
+        </div>
+        <div class="panel" style="margin-top: 8mm;">
+          <span class="tag green">Dojo angle</span>
+          <h3>Make expert work reusable</h3>
+          <p class="muted">Turn the best internal runbooks into graph nodes, benchmark them against baseline agents, and share them across CLI, REST, SDK, MCP, and web surfaces.</p>
+        </div>
+      </div>
+      <div class="panel dark">
+        <span class="tag amber">Pilot shape</span>
+        <h3>Start with one expensive workflow</h3>
+        <table style="color: white;">
+          <tbody>
+            <tr><td>Week 1</td><td>Workflow selection and current-output baseline</td></tr>
+            <tr><td>Week 2</td><td>Node authoring and runnable scripts where useful</td></tr>
+            <tr><td>Week 3</td><td>Bench cases and live A/B runs</td></tr>
+            <tr><td>Week 4</td><td>Graph pack, rollout, and improvement backlog</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="three" style="margin-top: 11mm;">
+      <div class="panel">
+        <span class="tag cyan">Proof asset</span>
+        <h3>Current node</h3>
+        <p class="muted">`legal/contract-review` now carries a counsel-ready review workflow and redline playbook.</p>
+      </div>
+      <div class="panel">
+        <span class="tag cyan">Proof asset</span>
+        <h3>Two legal benches</h3>
+        <p class="muted">MSA triage and AI SaaS/DPA review cases make the node's legal lift claim falsifiable.</p>
+      </div>
+      <div class="panel">
+        <span class="tag cyan">Proof asset</span>
+        <h3>Marketing brief</h3>
+        <p class="muted">This PDF is a shareable executive artifact for explaining the graph, the proof loop, and the pilot offer.</p>
+      </div>
+    </div>
+
+    <div class="proofline" style="border-color: var(--line);">
+      <p class="muted small">Responsible-use note: Dojo helps agents prepare review work. Legal, financial, tax, security, and audit conclusions still require qualified human review where the stakes or jurisdiction demand it.</p>
+      <p><b>Dojo makes agent expertise searchable, portable, and measurable.</b></p>
+    </div>
+
+    <div class="footer"><span>slashdojo.com · github.com/theslashdojo/dojo</span><span>05</span></div>
+  </section>
+</body>
+</html>

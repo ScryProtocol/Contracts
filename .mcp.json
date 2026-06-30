@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "dojo": {
+      "command": "node",
+      "args": ["/workspaces/Contracts/dojo/bin/dojo.js", "mcp"],
+      "env": { "DOJO_ANALYTICS_BEACON": "https://slashdojo.com/v1/analytics/collect" }
+    }
+  }
+}

@@ -1,0 +1,1158 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>2024 ETH Transfer Valuation</title>
+    <style>
+@page cover {
+    size: A4;
+    margin: 0;
+}
+
+@page body {
+    size: A4;
+    margin: 13mm 11mm 15mm 11mm;
+
+    @top-left {
+        content: "2024 ETH Transfer Valuation";
+        font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
+        font-size: 8pt;
+        color: #64748b;
+    }
+
+    @top-right {
+        content: "Ethereum mainnet";
+        font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
+        font-size: 8pt;
+        color: #64748b;
+    }
+
+    @bottom-center {
+        content: "Page " counter(page) " of " counter(pages);
+        font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
+        font-size: 7.5pt;
+        color: #94a3b8;
+    }
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
+    color: #172033;
+    font-size: 9pt;
+    line-height: 1.42;
+}
+
+body {
+    margin: 0;
+    background: #fff;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.cover {
+    page: cover;
+    width: 210mm;
+    min-height: 297mm;
+    padding: 23mm 21mm 20mm;
+    color: #f8fafc;
+    background:
+        linear-gradient(150deg, rgba(12, 35, 40, 0.97) 0%, rgba(22, 57, 55, 0.98) 42%, rgba(31, 43, 68, 1) 100%);
+    position: relative;
+    page-break-after: always;
+}
+
+.cover::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 5mm;
+    background: linear-gradient(90deg, #20b486 0%, #20b486 35%, #f0b94d 35%, #f0b94d 68%, #48a6c8 68%, #48a6c8 100%);
+}
+
+.cover::after {
+    content: "";
+    position: absolute;
+    right: -27mm;
+    bottom: 34mm;
+    width: 116mm;
+    height: 116mm;
+    border: 1.2pt solid rgba(255, 255, 255, 0.13);
+    transform: rotate(22deg);
+}
+
+.cover-inner {
+    position: relative;
+    z-index: 1;
+    min-height: 252mm;
+    display: flex;
+    flex-direction: column;
+}
+
+.eyebrow {
+    margin-top: 17mm;
+    color: #9de7cb;
+    font-size: 8.5pt;
+    font-weight: 800;
+    letter-spacing: 2.1pt;
+    text-transform: uppercase;
+}
+
+.cover h1 {
+    max-width: 148mm;
+    margin: 11mm 0 0 0;
+    color: #fff;
+    font-size: 32pt;
+    line-height: 1.06;
+    font-weight: 800;
+}
+
+.subtitle {
+    max-width: 148mm;
+    margin-top: 7mm;
+    color: #dbe7ee;
+    font-size: 12.2pt;
+    line-height: 1.42;
+}
+
+.address-strip {
+    margin-top: 12mm;
+    border-top: 0.8pt solid rgba(255, 255, 255, 0.25);
+    border-bottom: 0.8pt solid rgba(255, 255, 255, 0.25);
+    padding: 4.5mm 0;
+    color: #dce7ef;
+    font-family: "DejaVu Sans Mono", "Liberation Mono", monospace;
+    font-size: 7.8pt;
+    line-height: 1.72;
+}
+
+.metric-grid {
+    margin-top: auto;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4mm;
+}
+
+.metric {
+    border-top: 1pt solid rgba(255, 255, 255, 0.25);
+    padding-top: 4mm;
+}
+
+.metric .value {
+    display: block;
+    color: #fff;
+    font-size: 16.5pt;
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+.metric .label {
+    display: block;
+    margin-top: 1.8mm;
+    color: #c8d7df;
+    font-size: 7.8pt;
+    line-height: 1.25;
+}
+
+.cover-footer {
+    margin-top: 10mm;
+    color: #b9c7d2;
+    font-size: 8.2pt;
+}
+
+.content {
+    page: body;
+}
+
+h1, h2, h3 {
+    color: #172033;
+    line-height: 1.18;
+}
+
+h1 {
+    margin: 0 0 5mm;
+    padding-bottom: 3.5mm;
+    border-bottom: 1.8pt solid #20b486;
+    font-size: 18pt;
+}
+
+h2 {
+    margin: 8mm 0 3mm;
+    font-size: 13.2pt;
+    page-break-after: avoid;
+}
+
+h3 {
+    margin: 5.5mm 0 2.2mm;
+    font-size: 10.5pt;
+    color: #175b67;
+    page-break-after: avoid;
+}
+
+p {
+    margin: 0 0 3mm;
+}
+
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 3mm;
+    margin: 3mm 0 5mm;
+}
+
+.summary-card {
+    border: 0.7pt solid #d9e2ea;
+    border-radius: 5pt;
+    padding: 3.2mm;
+    background: #fbfcfd;
+}
+
+.summary-card .label {
+    color: #64748b;
+    font-size: 7.2pt;
+    text-transform: uppercase;
+    letter-spacing: 0.6pt;
+    font-weight: 800;
+}
+
+.summary-card .number {
+    margin-top: 1.3mm;
+    font-size: 14.5pt;
+    font-weight: 800;
+    color: #172033;
+}
+
+.summary-card .sub {
+    margin-top: 1mm;
+    color: #64748b;
+    font-size: 7.5pt;
+}
+
+.scope {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4mm;
+    margin-top: 4mm;
+}
+
+.scope-box {
+    border-left: 2.3pt solid #20b486;
+    padding: 0 0 0 3mm;
+}
+
+.scope-box .label {
+    color: #64748b;
+    font-size: 7.2pt;
+    text-transform: uppercase;
+    letter-spacing: 0.6pt;
+    font-weight: 800;
+}
+
+.mono {
+    font-family: "DejaVu Sans Mono", "Liberation Mono", monospace;
+    font-size: 7.6pt;
+    overflow-wrap: anywhere;
+}
+
+.monthly {
+    margin-top: 3mm;
+}
+
+.month-row {
+    display: grid;
+    grid-template-columns: 19mm 1fr 24mm 28mm;
+    gap: 3mm;
+    align-items: center;
+    margin-bottom: 2mm;
+    font-size: 8pt;
+}
+
+.bar-track {
+    height: 4.4mm;
+    background: #edf2f6;
+    border-radius: 10mm;
+    overflow: hidden;
+}
+
+.bar {
+    height: 100%;
+    background: linear-gradient(90deg, #20b486, #48a6c8);
+    border-radius: 10mm;
+}
+
+.money, .number-cell {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    page-break-inside: auto;
+}
+
+thead {
+    display: table-header-group;
+}
+
+tr {
+    page-break-inside: avoid;
+}
+
+th {
+    padding: 2mm 1.6mm;
+    color: #475569;
+    background: #eef4f6;
+    border-bottom: 0.8pt solid #cdd9e2;
+    font-size: 7pt;
+    line-height: 1.2;
+    text-align: left;
+    text-transform: uppercase;
+    letter-spacing: 0.35pt;
+}
+
+td {
+    padding: 1.55mm 1.6mm;
+    border-bottom: 0.45pt solid #e2e8f0;
+    font-size: 7.4pt;
+    vertical-align: top;
+}
+
+tbody tr:nth-child(even) td {
+    background: #fbfdfe;
+}
+
+.txhash {
+    font-family: "DejaVu Sans Mono", "Liberation Mono", monospace;
+    font-size: 6.9pt;
+    color: #17627a;
+}
+
+.note {
+    margin-top: 5mm;
+    padding: 3.6mm 4mm;
+    border: 0.7pt solid #d9e2ea;
+    border-radius: 5pt;
+    background: #fbfcfd;
+    color: #475569;
+    font-size: 8pt;
+}
+
+.note ul {
+    margin: 2mm 0 0 4.5mm;
+    padding: 0;
+}
+
+.note li {
+    margin-bottom: 1.3mm;
+}
+</style>
+</head>
+<body>
+    <section class="cover">
+        <div class="cover-inner">
+            <div class="eyebrow">Ethereum mainnet</div>
+            <h1>2024 ETH Transfer Valuation</h1>
+            <div class="subtitle">
+                Native ETH transactions sent from pay.eth to the requested recipient,
+                valued in EUR using transaction-hour ETH/EUR historical prices.
+            </div>
+            <div class="address-strip">
+                Source: 0x9d31e30003f253563ff108bc60b16fdf2c93abb5<br>
+                Recipient: 0x7D1C0B09aC3adDd7577e01e98F1599569245aED1<br>
+                Period: 2024-01-01 00:00 UTC through 2024-12-31 23:59:59 UTC
+            </div>
+            <div class="metric-grid">
+                <div class="metric">
+                    <span class="value">60</span>
+                    <span class="label">matching transfers</span>
+                </div>
+                <div class="metric">
+                    <span class="value">57.85</span>
+                    <span class="label">ETH transferred</span>
+                </div>
+                <div class="metric">
+                    <span class="value">EUR<br>153,108.29</span>
+                    <span class="label">EUR value when sent</span>
+                </div>
+                <div class="metric">
+                    <span class="value">EUR<br>2,646.64</span>
+                    <span class="label">weighted avg ETH/EUR</span>
+                </div>
+            </div>
+            <div class="cover-footer">Generated 2026-06-04 09:03 UTC. Transfer values exclude network gas fees.</div>
+        </div>
+    </section>
+
+    <main class="content">
+        <h1>Transfer Summary</h1>
+        <div class="summary-grid">
+            <div class="summary-card">
+                <div class="label">Transfers</div>
+                <div class="number">60</div>
+                <div class="sub">successful native ETH sends</div>
+            </div>
+            <div class="summary-card">
+                <div class="label">ETH Sent</div>
+                <div class="number">57.8500</div>
+                <div class="sub">recipient transfer value</div>
+            </div>
+            <div class="summary-card">
+                <div class="label">EUR Value</div>
+                <div class="number">EUR 153,108.29</div>
+                <div class="sub">hourly close pricing</div>
+            </div>
+            <div class="summary-card">
+                <div class="label">Largest Transfer</div>
+                <div class="number">EUR 7,148.58</div>
+                <div class="sub">3.0000 ETH max</div>
+            </div>
+        </div>
+
+        <div class="scope">
+            <div class="scope-box">
+                <div class="label">Source</div>
+                <div class="mono">pay.eth<br>0x9d31e30003f253563ff108bc60b16fdf2c93abb5</div>
+            </div>
+            <div class="scope-box">
+                <div class="label">Recipient</div>
+                <div class="mono">0x7D1C0B09aC3adDd7577e01e98F1599569245aED1</div>
+            </div>
+        </div>
+
+        <h2>Monthly EUR Value</h2>
+        <div class="monthly">
+            
+            <div class="month-row">
+                <div><strong>Jan</strong> <span style="color:#64748b;">(5)</span></div>
+                <div class="bar-track"><div class="bar" style="width:44%"></div></div>
+                <div class="number-cell">4.10 ETH</div>
+                <div class="money">EUR 8,822.27</div>
+            </div>
+            
+
+            <div class="month-row">
+                <div><strong>Feb</strong> <span style="color:#64748b;">(4)</span></div>
+                <div class="bar-track"><div class="bar" style="width:46%"></div></div>
+                <div class="number-cell">4.00 ETH</div>
+                <div class="money">EUR 9,256.18</div>
+            </div>
+            
+
+            <div class="month-row">
+                <div><strong>Mar</strong> <span style="color:#64748b;">(3)</span></div>
+                <div class="bar-track"><div class="bar" style="width:48%"></div></div>
+                <div class="number-cell">3.10 ETH</div>
+                <div class="money">EUR 9,742.42</div>
+            </div>
+            
+
+            <div class="month-row">
+                <div><strong>Apr</strong> <span style="color:#64748b;">(4)</span></div>
+                <div class="bar-track"><div class="bar" style="width:69%"></div></div>
+                <div class="number-cell">4.50 ETH</div>
+                <div class="money">EUR 13,890.67</div>
+            </div>
+            
+
+            <div class="month-row">
+                <div><strong>May</strong> <span style="color:#64748b;">(4)</span></div>
+                <div class="bar-track"><div class="bar" style="width:52%"></div></div>
+                <div class="number-cell">3.50 ETH</div>
+                <div class="money">EUR 10,445.99</div>
+            </div>
+            
+
+            <div class="month-row">
+                <div><strong>Jun</strong> <span style="color:#64748b;">(4)</span></div>
+                <div class="bar-track"><div class="bar" style="width:74%"></div></div>
+                <div class="number-cell">4.50 ETH</div>
+                <div class="money">EUR 14,913.60</div>
+            </div>
+            
+
+            <div class="month-row">
+                <div><strong>Jul</strong> <span style="color:#64748b;">(3)</span></div>
+                <div class="bar-track"><div class="bar" style="width:22%"></div></div>
+                <div class="number-cell">1.50 ETH</div>
+                <div class="money">EUR 4,562.89</div>
+            </div>
+            
+
+            <div class="month-row">
+                <div><strong>Aug</strong> <span style="color:#64748b;">(5)</span></div>
+                <div class="bar-track"><div class="bar" style="width:100%"></div></div>
+                <div class="number-cell">8.50 ETH</div>
+                <div class="money">EUR 19,937.21</div>
+            </div>
+            
+
+            <div class="month-row">
+                <div><strong>Sep</strong> <span style="color:#64748b;">(8)</span></div>
+                <div class="bar-track"><div class="bar" style="width:93%"></div></div>
+                <div class="number-cell">8.50 ETH</div>
+                <div class="money">EUR 18,716.85</div>
+            </div>
+            
+
+            <div class="month-row">
+                <div><strong>Oct</strong> <span style="color:#64748b;">(7)</span></div>
+                <div class="bar-track"><div class="bar" style="width:96%"></div></div>
+                <div class="number-cell">8.25 ETH</div>
+                <div class="money">EUR 19,168.04</div>
+            </div>
+            
+
+            <div class="month-row">
+                <div><strong>Nov</strong> <span style="color:#64748b;">(7)</span></div>
+                <div class="bar-track"><div class="bar" style="width:64%"></div></div>
+                <div class="number-cell">4.20 ETH</div>
+                <div class="money">EUR 12,769.49</div>
+            </div>
+            
+
+            <div class="month-row">
+                <div><strong>Dec</strong> <span style="color:#64748b;">(6)</span></div>
+                <div class="bar-track"><div class="bar" style="width:54%"></div></div>
+                <div class="number-cell">3.20 ETH</div>
+                <div class="money">EUR 10,882.68</div>
+            </div>
+            
+        </div>
+
+        <h2>Transaction Detail</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th style="width:7mm;">#</th>
+                    <th style="width:24mm;">Date</th>
+                    <th style="width:18mm;" class="number-cell">ETH</th>
+                    <th style="width:25mm;" class="money">ETH/EUR</th>
+                    <th style="width:28mm;" class="money">EUR Value</th>
+                    <th style="width:18mm;" class="number-cell">Block</th>
+                    <th>Tx Hash</th>
+                </tr>
+            </thead>
+            <tbody>
+                
+            <tr>
+                <td class="number-cell">1</td>
+                <td>2024-01-04<br><span style="color:#64748b;">20:41:59 UTC</span></td>
+                <td class="number-cell">1.0000</td>
+                <td class="money">EUR 2,080.98</td>
+                <td class="money"><strong>EUR 2,080.98</strong></td>
+                <td class="number-cell">18936410</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x10e63f1e535321d0b1f3165bf6560bf6e2a2ab48ffc27c50cf2da29587ed06a0">0x10e63f1e...ed06a0</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">2</td>
+                <td>2024-01-05<br><span style="color:#64748b;">23:48:11 UTC</span></td>
+                <td class="number-cell">0.5000</td>
+                <td class="money">EUR 2,077.14</td>
+                <td class="money"><strong>EUR 1,038.57</strong></td>
+                <td class="number-cell">18944421</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0xdc8bd3f850abf5bca5da814cd62a8c7e061420897e258d102a154cc32623bc7b">0xdc8bd3f8...23bc7b</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">3</td>
+                <td>2024-01-06<br><span style="color:#64748b;">16:19:23 UTC</span></td>
+                <td class="number-cell">0.6000</td>
+                <td class="money">EUR 2,058.48</td>
+                <td class="money"><strong>EUR 1,235.09</strong></td>
+                <td class="number-cell">18949289</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x17fd8f8fa8b0276f92fbfedfa6918e51414c90fb825fc55bf9985d915eb2f624">0x17fd8f8f...b2f624</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">4</td>
+                <td>2024-01-12<br><span style="color:#64748b;">17:24:11 UTC</span></td>
+                <td class="number-cell">1.0000</td>
+                <td class="money">EUR 2,375.29</td>
+                <td class="money"><strong>EUR 2,375.29</strong></td>
+                <td class="number-cell">18992284</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0xbb615d13578a07cce188fbe8e6b0fac8a7675acf4f50931704bfb107b66e0b58">0xbb615d13...6e0b58</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">5</td>
+                <td>2024-01-27<br><span style="color:#64748b;">23:59:59 UTC</span></td>
+                <td class="number-cell">1.0000</td>
+                <td class="money">EUR 2,092.34</td>
+                <td class="money"><strong>EUR 2,092.34</strong></td>
+                <td class="number-cell">19101333</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0xe2083ab360cec01c0bc5d5ce9e2ef0d694e94e0f5429acf4a55300e20364eb65">0xe2083ab3...64eb65</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">6</td>
+                <td>2024-02-04<br><span style="color:#64748b;">03:30:59 UTC</span></td>
+                <td class="number-cell">1.0000</td>
+                <td class="money">EUR 2,134.13</td>
+                <td class="money"><strong>EUR 2,134.13</strong></td>
+                <td class="number-cell">19152298</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x32249b8511f5757894711581233ed313546415e8e5e3b410699378783382e64b">0x32249b85...82e64b</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">7</td>
+                <td>2024-02-04<br><span style="color:#64748b;">12:40:23 UTC</span></td>
+                <td class="number-cell">1.0000</td>
+                <td class="money">EUR 2,134.20</td>
+                <td class="money"><strong>EUR 2,134.20</strong></td>
+                <td class="number-cell">19155008</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x45a127a1a92f7816bdfbe0d191d6e40dc56a53e6aeccee39a6f6759c13f3a668">0x45a127a1...f3a668</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">8</td>
+                <td>2024-02-09<br><span style="color:#64748b;">20:55:11 UTC</span></td>
+                <td class="number-cell">1.0000</td>
+                <td class="money">EUR 2,307.27</td>
+                <td class="money"><strong>EUR 2,307.27</strong></td>
+                <td class="number-cell">19193081</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x93d3b8966c49e3c2967b981d883f503a678b50086be114abcb8f9fa0bddb045a">0x93d3b896...db045a</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">9</td>
+                <td>2024-02-20<br><span style="color:#64748b;">16:59:11 UTC</span></td>
+                <td class="number-cell">1.0000</td>
+                <td class="money">EUR 2,680.58</td>
+                <td class="money"><strong>EUR 2,680.58</strong></td>
+                <td class="number-cell">19270254</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0xc66d2f3bb9ef5a07ba513a4918e99b8e882a23060cb770afecc5a1fc4efdc0e4">0xc66d2f3b...fdc0e4</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">10</td>
+                <td>2024-03-03<br><span style="color:#64748b;">13:23:11 UTC</span></td>
+                <td class="number-cell">1.1000</td>
+                <td class="money">EUR 3,162.63</td>
+                <td class="money"><strong>EUR 3,478.89</strong></td>
+                <td class="number-cell">19354917</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0xe3dc7e56a92c13a6d67d8b59efed34c45d1ff0fa7f83edb8ba78e8e2f12698e9">0xe3dc7e56...2698e9</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">11</td>
+                <td>2024-03-03<br><span style="color:#64748b;">17:09:59 UTC</span></td>
+                <td class="number-cell">1.0000</td>
+                <td class="money">EUR 3,192.19</td>
+                <td class="money"><strong>EUR 3,192.19</strong></td>
+                <td class="number-cell">19356038</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0xe6d4844b396508fd34738952cc72d810566f28102196b2df544e59f4110fd72b">0xe6d4844b...0fd72b</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">12</td>
+                <td>2024-03-22<br><span style="color:#64748b;">20:19:11 UTC</span></td>
+                <td class="number-cell">1.0000</td>
+                <td class="money">EUR 3,071.34</td>
+                <td class="money"><strong>EUR 3,071.34</strong></td>
+                <td class="number-cell">19492499</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0xaceb62be1c30bc871eab499b144a9e61d268c9ad52817a80d1b087ccaad0b0b2">0xaceb62be...d0b0b2</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">13</td>
+                <td>2024-04-02<br><span style="color:#64748b;">01:54:59 UTC</span></td>
+                <td class="number-cell">1.0000</td>
+                <td class="money">EUR 3,256.06</td>
+                <td class="money"><strong>EUR 3,256.06</strong></td>
+                <td class="number-cell">19564975</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x87e616bc9b0769b4df7d76abfbf272dda9218abc2cf712fa2f5ffe0ac81389d6">0x87e616bc...1389d6</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">14</td>
+                <td>2024-04-07<br><span style="color:#64748b;">11:51:59 UTC</span></td>
+                <td class="number-cell">1.5000</td>
+                <td class="money">EUR 3,132.00</td>
+                <td class="money"><strong>EUR 4,698.00</strong></td>
+                <td class="number-cell">19603638</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0xd79a0ddc0123be50c0e2141cd0646cf72058acbd3ec49c144a29854703b60ddd">0xd79a0ddc...b60ddd</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">15</td>
+                <td>2024-04-15<br><span style="color:#64748b;">15:38:11 UTC</span></td>
+                <td class="number-cell">1.0000</td>
+                <td class="money">EUR 2,977.26</td>
+                <td class="money"><strong>EUR 2,977.26</strong></td>
+                <td class="number-cell">19661852</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x9d21b148572abaf1a165b32b42000b93ee80b857035ab7d395a51b1839107e3c">0x9d21b148...107e3c</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">16</td>
+                <td>2024-04-29<br><span style="color:#64748b;">18:36:35 UTC</span></td>
+                <td class="number-cell">1.0000</td>
+                <td class="money">EUR 2,959.35</td>
+                <td class="money"><strong>EUR 2,959.35</strong></td>
+                <td class="number-cell">19762794</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x4fd12e69e582b17aa11ed1fc21e59519309ed76a87107002491fee6eb3705f76">0x4fd12e69...705f76</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">17</td>
+                <td>2024-05-08<br><span style="color:#64748b;">11:01:59 UTC</span></td>
+                <td class="number-cell">1.0000</td>
+                <td class="money">EUR 2,781.33</td>
+                <td class="money"><strong>EUR 2,781.33</strong></td>
+                <td class="number-cell">19824914</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x71ba30c5211439bd9dfdcb35fc26159eaae6c6b2195c54df629fcf7959903f2f">0x71ba30c5...903f2f</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">18</td>
+                <td>2024-05-08<br><span style="color:#64748b;">12:13:59 UTC</span></td>
+                <td class="number-cell">1.0000</td>
+                <td class="money">EUR 2,792.04</td>
+                <td class="money"><strong>EUR 2,792.04</strong></td>
+                <td class="number-cell">19825271</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0xf3466d7dcc6b67cc54d4ffc03cb6dec5b26c27efd858d7566d6b57dc199ee504">0xf3466d7d...9ee504</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">19</td>
+                <td>2024-05-16<br><span style="color:#64748b;">15:01:11 UTC</span></td>
+                <td class="number-cell">0.5000</td>
+                <td class="money">EUR 2,718.50</td>
+                <td class="money"><strong>EUR 1,359.25</strong></td>
+                <td class="number-cell">19883297</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x531994e8efc75773e3816637186dc86c15fcb065d41ec798971c5dc8ddfa278e">0x531994e8...fa278e</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">20</td>
+                <td>2024-05-23<br><span style="color:#64748b;">08:49:35 UTC</span></td>
+                <td class="number-cell">1.0000</td>
+                <td class="money">EUR 3,513.37</td>
+                <td class="money"><strong>EUR 3,513.37</strong></td>
+                <td class="number-cell">19931497</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0xcbfb1473f4da1a5755cef8a4098c865423e2e55dce367fb4d27befcc351454bc">0xcbfb1473...1454bc</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">21</td>
+                <td>2024-06-01<br><span style="color:#64748b;">19:13:47 UTC</span></td>
+                <td class="number-cell">1.0000</td>
+                <td class="money">EUR 3,506.06</td>
+                <td class="money"><strong>EUR 3,506.06</strong></td>
+                <td class="number-cell">19998988</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x2e68168859d60242f9237419ba92887a591ee8d606e8e50127b8b26a6b0d2946">0x2e681688...0d2946</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">22</td>
+                <td>2024-06-15<br><span style="color:#64748b;">10:23:35 UTC</span></td>
+                <td class="number-cell">2.0000</td>
+                <td class="money">EUR 3,306.80</td>
+                <td class="money"><strong>EUR 6,613.60</strong></td>
+                <td class="number-cell">20096572</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0xfc7bdcbf0b185475e201b9d6415f1c2ebc4e5397b708864f7f6b5fba320ef6c7">0xfc7bdcbf...0ef6c7</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">23</td>
+                <td>2024-06-23<br><span style="color:#64748b;">10:07:35 UTC</span></td>
+                <td class="number-cell">0.5000</td>
+                <td class="money">EUR 3,261.83</td>
+                <td class="money"><strong>EUR 1,630.92</strong></td>
+                <td class="number-cell">20153688</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x9938c82fb6dc7c7ade138e111629f3bc2e7ced4803816000b7df7329a725fc34">0x9938c82f...25fc34</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">24</td>
+                <td>2024-06-30<br><span style="color:#64748b;">08:18:47 UTC</span></td>
+                <td class="number-cell">1.0000</td>
+                <td class="money">EUR 3,163.02</td>
+                <td class="money"><strong>EUR 3,163.02</strong></td>
+                <td class="number-cell">20203260</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x4cba316c4a20aa3746d526011615f6afa4f2899f5dee9c5bd3552dce68647d91">0x4cba316c...647d91</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">25</td>
+                <td>2024-07-13<br><span style="color:#64748b;">10:05:11 UTC</span></td>
+                <td class="number-cell">0.5000</td>
+                <td class="money">EUR 2,895.95</td>
+                <td class="money"><strong>EUR 1,447.98</strong></td>
+                <td class="number-cell">20296874</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x6730f91b502f9814d2b0113994f2ea928f6865e4c0fce83fb39a873dbe146c30">0x6730f91b...146c30</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">26</td>
+                <td>2024-07-20<br><span style="color:#64748b;">09:19:23 UTC</span></td>
+                <td class="number-cell">0.5000</td>
+                <td class="money">EUR 3,202.29</td>
+                <td class="money"><strong>EUR 1,601.15</strong></td>
+                <td class="number-cell">20346804</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x55f44592aa81a9397b5785d5f60ac3b1a75dd276210bc3e60023fe33e96f3b47">0x55f44592...6f3b47</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">27</td>
+                <td>2024-07-30<br><span style="color:#64748b;">19:16:11 UTC</span></td>
+                <td class="number-cell">0.5000</td>
+                <td class="money">EUR 3,027.51</td>
+                <td class="money"><strong>EUR 1,513.76</strong></td>
+                <td class="number-cell">20421396</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0xdb8e0f8436843bc83e8ae72c15e287990272e460f568bc82b9661b44cd953feb">0xdb8e0f84...953feb</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">28</td>
+                <td>2024-08-06<br><span style="color:#64748b;">09:55:23 UTC</span></td>
+                <td class="number-cell">1.0000</td>
+                <td class="money">EUR 2,262.68</td>
+                <td class="money"><strong>EUR 2,262.68</strong></td>
+                <td class="number-cell">20468766</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x7af78112bf6a34d9ebaa35636bdc1e19c4751221d0db9ee23dded2f16eef5047">0x7af78112...ef5047</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">29</td>
+                <td>2024-08-12<br><span style="color:#64748b;">07:03:11 UTC</span></td>
+                <td class="number-cell">1.0000</td>
+                <td class="money">EUR 2,352.62</td>
+                <td class="money"><strong>EUR 2,352.62</strong></td>
+                <td class="number-cell">20510917</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x585870316b23ddc39706b47b7af0c416bf27457b31e73146ae1070f015b7d4e1">0x58587031...b7d4e1</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">30</td>
+                <td>2024-08-16<br><span style="color:#64748b;">10:02:59 UTC</span></td>
+                <td class="number-cell">3.0000</td>
+                <td class="money">EUR 2,382.86</td>
+                <td class="money"><strong>EUR 7,148.58</strong></td>
+                <td class="number-cell">20540470</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x81ebd55d72335124c63f854613368fae2e70abb6b20ac223c53e79cc70d3e79e">0x81ebd55d...d3e79e</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">31</td>
+                <td>2024-08-16<br><span style="color:#64748b;">12:37:47 UTC</span></td>
+                <td class="number-cell">3.0000</td>
+                <td class="money">EUR 2,344.11</td>
+                <td class="money"><strong>EUR 7,032.33</strong></td>
+                <td class="number-cell">20541239</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0xc5d721e6e03bf5d5956d2949f597a0e99d69529546fe3dce20513a48da457783">0xc5d721e6...457783</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">32</td>
+                <td>2024-08-29<br><span style="color:#64748b;">05:11:23 UTC</span></td>
+                <td class="number-cell">0.5000</td>
+                <td class="money">EUR 2,282.00</td>
+                <td class="money"><strong>EUR 1,141.00</strong></td>
+                <td class="number-cell">20632071</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x29bd8032d29bb31ece2774c69b8740a5f447fcb7f848d14eaecd087705164ff6">0x29bd8032...164ff6</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">33</td>
+                <td>2024-09-03<br><span style="color:#64748b;">15:31:59 UTC</span></td>
+                <td class="number-cell">1.0000</td>
+                <td class="money">EUR 2,213.32</td>
+                <td class="money"><strong>EUR 2,213.32</strong></td>
+                <td class="number-cell">20670964</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x7d0b3ecfdefab08fe9bc6cda40435127bad0d1face8043eddc364d41b9ed29e3">0x7d0b3ecf...ed29e3</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">34</td>
+                <td>2024-09-11<br><span style="color:#64748b;">07:26:59 UTC</span></td>
+                <td class="number-cell">1.0000</td>
+                <td class="money">EUR 2,121.30</td>
+                <td class="money"><strong>EUR 2,121.30</strong></td>
+                <td class="number-cell">20725874</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x67dc5a6af4a2de4a172c825f2732081315f6974de41b0d762aef14f3543cf707">0x67dc5a6a...3cf707</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">35</td>
+                <td>2024-09-13<br><span style="color:#64748b;">18:23:47 UTC</span></td>
+                <td class="number-cell">2.0000</td>
+                <td class="money">EUR 2,186.27</td>
+                <td class="money"><strong>EUR 4,372.54</strong></td>
+                <td class="number-cell">20743459</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x4ccfc0fb08f3b0b232997eba3f9cf43c325d6519cfc77b4d664b8d6972c621d5">0x4ccfc0fb...c621d5</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">36</td>
+                <td>2024-09-15<br><span style="color:#64748b;">16:22:35 UTC</span></td>
+                <td class="number-cell">1.0000</td>
+                <td class="money">EUR 2,156.07</td>
+                <td class="money"><strong>EUR 2,156.07</strong></td>
+                <td class="number-cell">20757183</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x80f67a3713fe9e83eea2a061774cbece51436ee673d986124e717472d2b49836">0x80f67a37...b49836</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">37</td>
+                <td>2024-09-18<br><span style="color:#64748b;">18:32:11 UTC</span></td>
+                <td class="number-cell">1.0000</td>
+                <td class="money">EUR 2,095.41</td>
+                <td class="money"><strong>EUR 2,095.41</strong></td>
+                <td class="number-cell">20779289</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x9c5ecbb11d2ab5eb33c006daac90ccabbf3e2144d29442d587f9556edf864f1f">0x9c5ecbb1...864f1f</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">38</td>
+                <td>2024-09-21<br><span style="color:#64748b;">15:30:23 UTC</span></td>
+                <td class="number-cell">1.0000</td>
+                <td class="money">EUR 2,294.58</td>
+                <td class="money"><strong>EUR 2,294.58</strong></td>
+                <td class="number-cell">20799857</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0xb67505d31fd46d995c0b8dee2c34bc2f3ee515841119156ef6b079a314b3c844">0xb67505d3...b3c844</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">39</td>
+                <td>2024-09-21<br><span style="color:#64748b;">21:37:47 UTC</span></td>
+                <td class="number-cell">1.0000</td>
+                <td class="money">EUR 2,296.21</td>
+                <td class="money"><strong>EUR 2,296.21</strong></td>
+                <td class="number-cell">20801684</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0xf36bd28f8b673afda8d1346606fdf0c024c7e68cafa2df3964c7ec54e4baa5b2">0xf36bd28f...baa5b2</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">40</td>
+                <td>2024-09-30<br><span style="color:#64748b;">16:54:11 UTC</span></td>
+                <td class="number-cell">0.5000</td>
+                <td class="money">EUR 2,334.83</td>
+                <td class="money"><strong>EUR 1,167.42</strong></td>
+                <td class="number-cell">20864795</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x718c7550ee0a7a9b9caa10e4773fe1d8ccdab024249cb85fa1f4d1fcde49f48a">0x718c7550...49f48a</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">41</td>
+                <td>2024-10-05<br><span style="color:#64748b;">13:49:35 UTC</span></td>
+                <td class="number-cell">1.0000</td>
+                <td class="money">EUR 2,195.52</td>
+                <td class="money"><strong>EUR 2,195.52</strong></td>
+                <td class="number-cell">20899740</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x75c0e1e44c4c3eb9698e0a7abed2c2538feba73e83f4af127fb181f9c222af3b">0x75c0e1e4...22af3b</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">42</td>
+                <td>2024-10-05<br><span style="color:#64748b;">13:49:47 UTC</span></td>
+                <td class="number-cell">0.3000</td>
+                <td class="money">EUR 2,195.52</td>
+                <td class="money"><strong>EUR 658.66</strong></td>
+                <td class="number-cell">20899741</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x377cfc828116d4700d507275a80c75f63070a9bd144206d35e98e2cd443175c9">0x377cfc82...3175c9</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">43</td>
+                <td>2024-10-12<br><span style="color:#64748b;">08:32:23 UTC</span></td>
+                <td class="number-cell">1.0000</td>
+                <td class="money">EUR 2,235.32</td>
+                <td class="money"><strong>EUR 2,235.32</strong></td>
+                <td class="number-cell">20948353</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0xa172d3eb904f24aec2b61084a5d8d94640ae17f9fc6503fd423e56ae80d54af3">0xa172d3eb...d54af3</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">44</td>
+                <td>2024-10-16<br><span style="color:#64748b;">11:28:47 UTC</span></td>
+                <td class="number-cell">1.0000</td>
+                <td class="money">EUR 2,414.31</td>
+                <td class="money"><strong>EUR 2,414.31</strong></td>
+                <td class="number-cell">20977825</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x5110a8c5f57e21050f51208760304bd2569051312ada72a18fdfd873ee8d8cbe">0x5110a8c5...8d8cbe</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">45</td>
+                <td>2024-10-20<br><span style="color:#64748b;">08:53:47 UTC</span></td>
+                <td class="number-cell">1.5000</td>
+                <td class="money">EUR 2,430.08</td>
+                <td class="money"><strong>EUR 3,645.12</strong></td>
+                <td class="number-cell">21005721</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0xf795bfe1487584ba37ff9c743f288dd67038caa6d222b97e4856cf7799c36f89">0xf795bfe1...c36f89</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">46</td>
+                <td>2024-10-27<br><span style="color:#64748b;">10:12:11 UTC</span></td>
+                <td class="number-cell">2.5000</td>
+                <td class="money">EUR 2,282.97</td>
+                <td class="money"><strong>EUR 5,707.43</strong></td>
+                <td class="number-cell">21056287</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0xca2e7d7c62b4f8a4a0b4e7d8490c9ede35cb4198c84710b10b535ec1474e60df">0xca2e7d7c...4e60df</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">47</td>
+                <td>2024-10-31<br><span style="color:#64748b;">10:31:11 UTC</span></td>
+                <td class="number-cell">0.9500</td>
+                <td class="money">EUR 2,433.35</td>
+                <td class="money"><strong>EUR 2,311.68</strong></td>
+                <td class="number-cell">21085033</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0xcc33afcef7e8d33c9a01c54ecb86f464fa66f90aa8b27ae68f69075608284aa8">0xcc33afce...284aa8</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">48</td>
+                <td>2024-11-03<br><span style="color:#64748b;">12:31:47 UTC</span></td>
+                <td class="number-cell">0.3000</td>
+                <td class="money">EUR 2,269.16</td>
+                <td class="money"><strong>EUR 680.75</strong></td>
+                <td class="number-cell">21107134</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x459f0279dd81d7c799172618d60447eccbc4a8f90160bac690858f93117726a8">0x459f0279...7726a8</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">49</td>
+                <td>2024-11-07<br><span style="color:#64748b;">16:21:35 UTC</span></td>
+                <td class="number-cell">0.4000</td>
+                <td class="money">EUR 2,637.96</td>
+                <td class="money"><strong>EUR 1,055.18</strong></td>
+                <td class="number-cell">21136928</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0xdaa106f8e30e87815d2e9bd03dbf86f02235815b2df40b025b9842f596a5163b">0xdaa106f8...a5163b</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">50</td>
+                <td>2024-11-07<br><span style="color:#64748b;">16:21:47 UTC</span></td>
+                <td class="number-cell">0.1000</td>
+                <td class="money">EUR 2,637.96</td>
+                <td class="money"><strong>EUR 263.80</strong></td>
+                <td class="number-cell">21136929</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0xf51498fccab20e0ed0569bd2803dc8b92629b1841c7128cd02acd44622045028">0xf51498fc...045028</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">51</td>
+                <td>2024-11-15<br><span style="color:#64748b;">09:55:59 UTC</span></td>
+                <td class="number-cell">1.0000</td>
+                <td class="money">EUR 2,932.60</td>
+                <td class="money"><strong>EUR 2,932.60</strong></td>
+                <td class="number-cell">21192340</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x609aef2b6c0e46042bec33722dbe321dda839ebe0dffc7f746bc54134294223a">0x609aef2b...94223a</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">52</td>
+                <td>2024-11-20<br><span style="color:#64748b;">11:47:11 UTC</span></td>
+                <td class="number-cell">0.6000</td>
+                <td class="money">EUR 2,938.67</td>
+                <td class="money"><strong>EUR 1,763.20</strong></td>
+                <td class="number-cell">21228746</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x1f705103efd5bd1aa7b1950987a2337d6cc02cd5d30f2c86705cd28ece5f5348">0x1f705103...5f5348</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">53</td>
+                <td>2024-11-25<br><span style="color:#64748b;">15:27:35 UTC</span></td>
+                <td class="number-cell">1.2000</td>
+                <td class="money">EUR 3,352.51</td>
+                <td class="money"><strong>EUR 4,023.01</strong></td>
+                <td class="number-cell">21265661</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0xbf234008a5690d2d01e5b6ed30babc7cbd13fa7ec42a0f1133c17a036bde40e3">0xbf234008...de40e3</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">54</td>
+                <td>2024-11-28<br><span style="color:#64748b;">10:55:35 UTC</span></td>
+                <td class="number-cell">0.6000</td>
+                <td class="money">EUR 3,418.25</td>
+                <td class="money"><strong>EUR 2,050.95</strong></td>
+                <td class="number-cell">21285739</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0xb68b2c22269de1f8c08074ed97298319ed5ed6071d3be0e20d9ffa4eeee08c1e">0xb68b2c22...e08c1e</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">55</td>
+                <td>2024-12-01<br><span style="color:#64748b;">11:31:11 UTC</span></td>
+                <td class="number-cell">0.5000</td>
+                <td class="money">EUR 3,486.96</td>
+                <td class="money"><strong>EUR 1,743.48</strong></td>
+                <td class="number-cell">21307376</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x031cbd2b5d114320847a730f9fa10d2507ae601f8ce5f1dd7adb97573c8aaab1">0x031cbd2b...8aaab1</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">56</td>
+                <td>2024-12-12<br><span style="color:#64748b;">17:08:11 UTC</span></td>
+                <td class="number-cell">0.2000</td>
+                <td class="money">EUR 3,773.77</td>
+                <td class="money"><strong>EUR 754.75</strong></td>
+                <td class="number-cell">21387819</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x4a35adb14f3e9deea2a42a3122d774cdc3326f4ccb3f666e4c6d14d6c8e874ba">0x4a35adb1...e874ba</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">57</td>
+                <td>2024-12-17<br><span style="color:#64748b;">14:43:23 UTC</span></td>
+                <td class="number-cell">0.5000</td>
+                <td class="money">EUR 3,822.12</td>
+                <td class="money"><strong>EUR 1,911.06</strong></td>
+                <td class="number-cell">21422928</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x729077bf52a7331c13b8eb6120924171714c479ac7192470730d864c2c5686f8">0x729077bf...5686f8</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">58</td>
+                <td>2024-12-23<br><span style="color:#64748b;">18:58:59 UTC</span></td>
+                <td class="number-cell">0.5000</td>
+                <td class="money">EUR 3,172.80</td>
+                <td class="money"><strong>EUR 1,586.40</strong></td>
+                <td class="number-cell">21467125</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0xaf44356753e8baabcf426f0d42cd6d42f040512e9733be7599dd17d875afa359">0xaf443567...afa359</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">59</td>
+                <td>2024-12-27<br><span style="color:#64748b;">22:53:11 UTC</span></td>
+                <td class="number-cell">0.5000</td>
+                <td class="money">EUR 3,183.61</td>
+                <td class="money"><strong>EUR 1,591.81</strong></td>
+                <td class="number-cell">21496906</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x4b84d0112e39d79e5595f12d77dfd4ab510ef6166fb27c29522a3a524223f9e5">0x4b84d011...23f9e5</a></td>
+            </tr>
+            
+            <tr>
+                <td class="number-cell">60</td>
+                <td>2024-12-31<br><span style="color:#64748b;">13:40:47 UTC</span></td>
+                <td class="number-cell">1.0000</td>
+                <td class="money">EUR 3,295.18</td>
+                <td class="money"><strong>EUR 3,295.18</strong></td>
+                <td class="number-cell">21522815</td>
+                <td><a class="txhash" href="https://eth.blockscout.com/tx/0x15b722ddd68aefea54e2b6e87c3f9e4719eb7e2ee1dcaaa6f53003842c9cdd81">0x15b722dd...9cdd81</a></td>
+            </tr>
+            
+            </tbody>
+        </table>
+
+        <div class="note">
+            <strong>Data and valuation notes</strong>
+            <ul>
+                <li>Transaction source: Blockscout Ethereum mainnet address transaction API, filtered locally to top-level transactions from the source address to the recipient address during calendar year 2024 UTC.</li>
+                <li>Price source: CryptoCompare ETH/EUR historical hourly data. Each EUR value uses the ETH/EUR hourly close for that transaction hour.</li>
+                <li>Scope check: 159 source-side top-level outgoing transactions were scanned for 2024; 60 matched this recipient. 16 source-side token transfers and 0 source-side internal transfers were also scanned for 2024; neither had matches to this recipient.</li>
+                <li>Displayed values are recipient transfer values only. Network gas fees are excluded from EUR transfer totals.</li>
+            </ul>
+        </div>
+    </main>
+</body>
+</html>

@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>betterrr · product overview</title>
+<meta name="description" content="betterrr is a pocket companion for being a more thoughtful partner — it quietly plans one big date a month, a date every other week, and small gestures all week long, each matched to her likes, dislikes and love languages. 100% on-device, with optional AI.">
+<meta name="theme-color" content="#FF7A5C">
+<link rel="icon" type="image/svg+xml" href="./heart.svg">
+<meta property="og:title" content="betterrr · be a little better, every week">
+<meta property="og:description" content="One big date a month, a date every other week, and small gestures all week — matched to her. 1,350+ hand-written ideas, plus optional AI that writes in her voice.">
+<meta property="og:image" content="./shots/home.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Quicksand:wght@400;500;600;700&family=Shantell+Sans:ital,wght@1,500;1,600;1,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --primary:#FF5C97; --primaryDeep:#EE3D7F;
+  --warm:#FF8A66; --warmDeep:#FF6B45;
+  --milk:#FFF4F4; --cream:#FFE7EF; --sand:#FFD9E6;
+  --plum:#4A2F40; --plumLight:#8A6779; --ink:#3A2230;
+  --butter:#FFD45E; --butterSoft:#FFE9A6;
+  --mint:#5FD9B4; --mintSoft:#A7ECD6;
+  --sky:#76B6FF; --skySoft:#BFDDFF;
+  --lavender:#B79BFF; --grape:#9A6CFF;
+  --rose:#FFB3CF; --sage:#46CBA3;
+  --shadow:238,61,127;
+  --maxw:1080px;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html{ scroll-behavior:smooth; -webkit-text-size-adjust:100%; }
+body{
+  font-family:'Quicksand', system-ui, sans-serif; color:var(--plum); font-weight:600;
+  background:
+    radial-gradient(60% 40% at 90% -2%, #FFE7EF 0%, rgba(255,231,239,0) 60%),
+    radial-gradient(55% 45% at -8% 18%, #FFE0EC 0%, rgba(255,224,236,0) 55%),
+    radial-gradient(50% 40% at 110% 80%, #EDE6FF 0%, rgba(237,230,255,0) 55%),
+    var(--milk);
+  background-attachment:fixed;
+  -webkit-font-smoothing:antialiased; line-height:1.5; overflow-x:hidden;
+}
+a{ color:inherit; text-decoration:none; }
+img{ display:block; max-width:100%; }
+.wrap{ width:100%; max-width:var(--maxw); margin:0 auto; padding:0 22px; position:relative; z-index:2; }
+
+/* ── typography ─────────────────────────────── */
+h1,h2,h3{ font-family:'Fredoka', system-ui, sans-serif; font-weight:700; color:var(--plum); line-height:1.05; letter-spacing:-.3px; }
+.kicker{ font-family:'Quicksand'; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:1.9px; color:var(--plumLight); }
+.scribble{ font-family:'Shantell Sans', cursive; font-style:italic; font-weight:600; color:var(--primaryDeep); }
+.muted{ color:var(--plumLight); }
+b,strong{ color:var(--plum); }
+.lead{ font-size:clamp(15px,1.7vw,18px); color:var(--plum); }
+code{ font-family:'Quicksand'; font-weight:700; background:var(--cream); color:var(--primaryDeep); padding:1px 7px; border-radius:7px; font-size:.92em; }
+
+/* ── clay card ──────────────────────────────── */
+.clay{ background:#fff; border:2px solid #fff; border-radius:26px;
+  box-shadow:0 18px 38px -16px rgba(var(--shadow),.30),0 3px 0 rgba(var(--shadow),.07),inset 0 3px 0 rgba(255,255,255,.95),inset 0 -12px 22px -14px rgba(var(--shadow),.16); }
+.clay.mint{   box-shadow:0 18px 38px -16px rgba(30,154,123,.28),0 3px 0 rgba(30,154,123,.06),inset 0 3px 0 rgba(255,255,255,.95),inset 0 -12px 22px -14px rgba(30,154,123,.16); }
+.clay.sky{    box-shadow:0 18px 38px -16px rgba(47,127,201,.28),0 3px 0 rgba(47,127,201,.06),inset 0 3px 0 rgba(255,255,255,.95),inset 0 -12px 22px -14px rgba(47,127,201,.16); }
+.clay.grape{  box-shadow:0 18px 38px -16px rgba(126,79,232,.28),0 3px 0 rgba(126,79,232,.06),inset 0 3px 0 rgba(255,255,255,.95),inset 0 -12px 22px -14px rgba(126,79,232,.16); }
+.clay.butter{ box-shadow:0 18px 38px -16px rgba(214,160,30,.30),0 3px 0 rgba(214,160,30,.06),inset 0 3px 0 rgba(255,255,255,.95),inset 0 -12px 22px -14px rgba(214,160,30,.16); }
+
+/* gradient icon chips */
+.chip{ display:inline-flex; align-items:center; justify-content:center; flex:none; border-radius:17px; font-size:22px; box-shadow:0 7px 16px -8px rgba(var(--shadow),.5); }
+.c-big{ background:linear-gradient(135deg,var(--warm),var(--primary)); }
+.c-biweekly{ background:linear-gradient(135deg,var(--lavender),var(--grape)); }
+.c-small{ background:linear-gradient(135deg,var(--butterSoft),var(--butter)); }
+.c-done{ background:linear-gradient(160deg,var(--sage),var(--mint)); }
+.c-special{ background:linear-gradient(135deg,var(--butter),var(--primary)); }
+.c-memory{ background:linear-gradient(135deg,var(--skySoft),var(--lavender)); }
+.c-planned{ background:linear-gradient(135deg,var(--skySoft),var(--sky)); }
+.c-ai{ background:linear-gradient(135deg,#9A6CFF,#FF5C97); }
+.c-search{ background:linear-gradient(135deg,#5FD9B4,#76B6FF); }
+
+.pill{ display:inline-flex; align-items:center; gap:6px; padding:7px 13px; border-radius:999px; background:#fff; border:2px solid #fff; font-family:'Quicksand'; font-weight:700; font-size:12px; color:var(--plum); box-shadow:0 8px 16px -10px rgba(var(--shadow),.4); }
+.pill.solid{ background:linear-gradient(135deg,var(--primary),var(--primaryDeep)); color:#fff; border-color:transparent; }
+.pill.ai{ background:linear-gradient(135deg,#9A6CFF,#FF5C97); color:#fff; border-color:transparent; }
+.tag{ display:inline-block; padding:4px 10px; border-radius:999px; background:var(--cream); color:var(--primaryDeep); font-family:'Quicksand'; font-weight:700; font-size:11px; }
+.tag.green{ background:#E4F8F0; color:#1E9A7B; }
+
+/* ── nav ────────────────────────────────────── */
+nav{ position:sticky; top:0; z-index:50; background:rgba(255,244,244,.78); backdrop-filter:saturate(160%) blur(14px); -webkit-backdrop-filter:saturate(160%) blur(14px); border-bottom:1px solid rgba(var(--shadow),.08); }
+nav .bar{ max-width:var(--maxw); margin:0 auto; padding:11px 22px; display:flex; align-items:center; gap:18px; }
+.brand{ display:flex; align-items:center; gap:9px; font-family:'Fredoka'; font-weight:700; font-size:21px; }
+.brand .word{ background:linear-gradient(135deg,var(--warm),var(--primary) 60%,var(--primaryDeep)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+nav .links{ display:flex; gap:5px; margin-left:auto; }
+nav .links a{ font-family:'Quicksand'; font-weight:700; font-size:13px; color:var(--plumLight); padding:8px 12px; border-radius:999px; transition:.18s; }
+nav .links a:hover{ color:var(--primaryDeep); background:#fff; }
+.btn{ display:inline-flex; align-items:center; gap:7px; padding:10px 18px; border-radius:999px; font-family:'Fredoka'; font-weight:600; font-size:14px;
+  background:linear-gradient(135deg,var(--warm),var(--primary)); color:#fff; box-shadow:0 12px 22px -10px rgba(var(--shadow),.6); transition:.18s; white-space:nowrap; }
+.btn:hover{ transform:translateY(-1px); box-shadow:0 16px 26px -10px rgba(var(--shadow),.65); }
+.btn.ghost{ background:#fff; color:var(--plum); border:2px solid #fff; box-shadow:0 12px 22px -12px rgba(var(--shadow),.4); }
+nav .btn{ margin-left:6px; padding:8px 15px; font-size:13px; }
+
+/* ── section scaffold ───────────────────────── */
+section{ padding:clamp(48px,7vw,86px) 0; position:relative; }
+.sec-head{ display:flex; align-items:baseline; gap:13px; flex-wrap:wrap; }
+.sec-head h2{ font-size:clamp(28px,4.6vw,42px); }
+.sec-head .scribble{ font-size:clamp(16px,2.4vw,21px); }
+.grid{ display:grid; gap:14px; }
+.reveal{ opacity:0; transform:translateY(20px); transition:opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); }
+.reveal.in{ opacity:1; transform:none; }
+
+/* drifting candy blobs */
+.blob{ position:absolute; border-radius:50%; filter:blur(60px); opacity:.5; z-index:0; pointer-events:none; }
+.b-rose{ background:radial-gradient(circle at 38% 38%, var(--rose), rgba(255,179,207,0)); }
+.b-sky{ background:radial-gradient(circle at 40% 40%, var(--skySoft), rgba(191,221,255,0)); }
+.b-mint{ background:radial-gradient(circle at 40% 40%, var(--mintSoft), rgba(167,236,214,0)); }
+.b-grape{ background:radial-gradient(circle at 40% 40%, #D9C7FF, rgba(217,199,255,0)); }
+.b-butter{ background:radial-gradient(circle at 40% 40%, var(--butterSoft), rgba(255,233,166,0)); }
+
+/* ── phone frame ────────────────────────────── */
+.phone{ position:relative; border-radius:34px; background:#fff; padding:6px;
+  border:1.5px solid rgba(255,255,255,.9);
+  box-shadow:0 34px 56px -24px rgba(var(--shadow),.5), 0 6px 0 rgba(var(--shadow),.07); }
+.phone img{ width:100%; border-radius:28px; }
+.phone::after{ content:''; position:absolute; inset:6px; border-radius:28px; box-shadow:inset 0 0 0 1px rgba(58,34,48,.05); pointer-events:none; }
+.cap{ position:absolute; left:50%; transform:translateX(-50%); bottom:-13px; white-space:nowrap;
+  padding:5px 13px; border-radius:999px; background:linear-gradient(135deg,var(--primary),var(--primaryDeep)); color:#fff;
+  font-family:'Quicksand'; font-weight:700; font-size:11px; letter-spacing:.3px; box-shadow:0 9px 18px -8px rgba(var(--shadow),.6); z-index:5; }
+.cap.ghost{ background:#fff; color:var(--plum); border:2px solid #fff; box-shadow:0 9px 18px -11px rgba(var(--shadow),.45); }
+
+/* ── hero ───────────────────────────────────── */
+.hero{ padding-top:clamp(28px,4vw,46px); }
+.hero-grid{ display:grid; grid-template-columns:1.05fr .95fr; gap:30px; align-items:center; }
+.badges{ display:flex; gap:9px; align-items:center; flex-wrap:wrap; margin-bottom:22px; }
+.wordmark{ font-family:'Fredoka'; font-weight:700; font-size:clamp(64px,12vw,108px); line-height:.86; letter-spacing:-2px;
+  background:linear-gradient(135deg,var(--warm) 0%,var(--primary) 52%,var(--primaryDeep) 100%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.tier-row{ display:flex; gap:10px; margin-top:22px; }
+.tier{ flex:1; text-align:center; padding:14px 8px; }
+.tier .chip{ width:40px; height:40px; font-size:20px; margin:0 auto 8px; }
+.tier .t{ font-family:'Fredoka'; font-weight:600; font-size:13.5px; }
+.tier .s{ font-size:10px; font-weight:700; }
+/* floating phones */
+.phonestack{ position:relative; height:clamp(380px,46vw,520px); }
+.phonestack .phone{ position:absolute; }
+.ph-home{ width:62%; right:2%; top:4%; transform:rotate(4deg); z-index:3; }
+.ph-streak{ width:54%; right:34%; top:13%; transform:rotate(-7deg); z-index:1; opacity:.97; }
+/* stat strip */
+.stats{ display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:34px; }
+.stat{ text-align:center; padding:16px 10px; }
+.stat .n{ font-family:'Fredoka'; font-weight:700; font-size:clamp(22px,3vw,28px); background:linear-gradient(135deg,var(--warm),var(--primaryDeep)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+
+/* feature rows */
+.feat{ display:flex; gap:15px; padding:16px 18px; align-items:center; }
+.feat .chip{ width:50px; height:50px; font-size:25px; }
+.feat h3{ font-size:16.5px; }
+.feat p{ font-size:13px; margin-top:3px; }
+.split{ display:grid; grid-template-columns:1fr 1fr; gap:26px; align-items:center; }
+.split.lean{ grid-template-columns:.8fr 1.2fr; }
+.split.lean-r{ grid-template-columns:1.2fr .8fr; }
+
+/* scoring rows */
+.score-row{ display:flex; align-items:center; gap:11px; }
+.score-row .chip{ width:36px; height:36px; font-size:14px; color:#fff; font-weight:700; }
+
+/* swatches / levels */
+.sw{ display:inline-flex; align-items:center; gap:7px; padding:6px 13px 6px 7px; border-radius:999px; background:#fff; border:2px solid #fff; font-family:'Quicksand'; font-weight:700; font-size:12px; color:var(--plum); box-shadow:0 8px 16px -10px rgba(var(--shadow),.4); text-transform:capitalize; }
+.sw span{ width:22px; height:22px; border-radius:50%; box-shadow:inset 0 2px 0 rgba(255,255,255,.5); }
+.ladder{ display:flex; gap:8px; }
+.lvl{ flex:1; text-align:center; padding:12px 6px; border-radius:18px; background:var(--cream); }
+.lvl.on{ background:linear-gradient(135deg,var(--warm),var(--primary)); }
+.lvl.on b,.lvl.on span{ color:#fff; }
+.lvl .e{ font-size:23px; }
+.lvl b{ font-family:'Fredoka'; font-weight:600; font-size:12px; color:var(--plum); display:block; margin-top:4px; }
+.lvl span{ font-size:10px; color:var(--plumLight); font-weight:700; }
+
+/* gallery */
+.gallery{ display:grid; grid-template-columns:repeat(4,1fr); gap:30px 18px; }
+.gallery .phone{ width:100%; }
+
+/* AI section accent background */
+.ai-sec{ background:
+  radial-gradient(60% 50% at 12% 0%, rgba(154,108,255,.16), rgba(154,108,255,0) 60%),
+  radial-gradient(55% 50% at 95% 30%, rgba(255,92,151,.14), rgba(255,92,151,0) 60%); }
+.ai-feat{ display:grid; grid-template-columns:auto 1fr; gap:16px; padding:18px 20px; align-items:flex-start; }
+.ai-feat .chip{ width:52px; height:52px; font-size:25px; color:#fff; }
+.ai-feat h3{ font-size:17px; }
+.ai-feat p{ font-size:13px; margin-top:5px; }
+.flowtag{ display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-weight:700; color:var(--plumLight); }
+.arrow{ color:var(--grape); font-weight:700; }
+
+/* idea card (anatomy of an AI idea) */
+.ideacard h3{ font-size:15.5px; }
+.checkrow{ display:flex; align-items:center; gap:9px; font-size:12.5px; padding:3px 0; }
+.checkrow .box{ width:18px; height:18px; border-radius:6px; background:var(--cream); display:inline-flex; align-items:center; justify-content:center; font-size:11px; color:var(--mint); flex:none; }
+.spot{ display:flex; gap:10px; align-items:center; padding:9px 11px; border-radius:14px; background:var(--milk); }
+.spot .mapbtn{ margin-left:auto; }
+
+/* table */
+table{ width:100%; border-collapse:collapse; font-family:'Quicksand'; font-weight:700; font-size:13px; }
+th{ text-align:left; color:var(--plumLight); font-size:10.5px; text-transform:uppercase; letter-spacing:.8px; font-weight:700; padding:4px 0; }
+td{ text-align:left; padding:5px 0; }
+
+/* footer */
+footer{ padding:44px 0 60px; text-align:center; }
+.foot-line{ display:flex; gap:10px; justify-content:center; align-items:center; flex-wrap:wrap; font-family:'Quicksand'; font-weight:700; font-size:12px; color:var(--plumLight); }
+
+/* ── responsive ─────────────────────────────── */
+@media(max-width:900px){
+  .hero-grid{ grid-template-columns:1fr; gap:14px; }
+  .phonestack{ height:clamp(420px,90vw,560px); max-width:440px; margin:8px auto 0; }
+  .split, .split.lean, .split.lean-r{ grid-template-columns:1fr; gap:18px; }
+  .gallery{ grid-template-columns:repeat(2,1fr); gap:34px 16px; }
+  nav .links{ display:none; }
+  .ladder{ flex-wrap:wrap; }
+  .lvl{ flex:1 1 30%; }
+}
+@media(max-width:560px){
+  .stats{ grid-template-columns:repeat(2,1fr); }
+  .tier-row{ flex-wrap:wrap; }
+  .tier{ flex:1 1 40%; }
+  .ai-feat{ grid-template-columns:1fr; }
+  .ai-feat .chip{ width:46px; height:46px; }
+  .sec-head h2{ font-size:30px; }
+}
+@media(prefers-reduced-motion:reduce){ .reveal{ opacity:1; transform:none; transition:none; } html{ scroll-behavior:auto; } }
+</style>
+</head>
+<body>
+
+<!-- ══════════ NAV ══════════ -->
+<nav>
+  <div class="bar">
+    <a class="brand" href="#top">
+      <svg width="30" height="30" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="hn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8A66"/><stop offset="1" stop-color="#FF5C97"/></linearGradient></defs><path d="M60 104 C20 74 8 54 8 36 A26 26 0 0 1 60 28 A26 26 0 0 1 112 36 C112 54 100 74 60 104 Z" fill="url(#hn)"/><ellipse cx="44" cy="50" rx="5.4" ry="6.6" fill="#3A2230"/><ellipse cx="76" cy="50" rx="5.4" ry="6.6" fill="#3A2230"/><circle cx="46" cy="48" r="1.8" fill="#fff"/><circle cx="78" cy="48" r="1.8" fill="#fff"/><path d="M52 62 Q60 70 68 62" stroke="#3A2230" stroke-width="3.4" fill="none" stroke-linecap="round"/></svg>
+      <span class="word">betterrr</span>
+    </a>
+    <div class="links">
+      <a href="#rhythm">The rhythm</a>
+      <a href="#brain">How it knows her</a>
+      <a href="#ai">AI</a>
+      <a href="#screens">Screens</a>
+      <a href="#design">Design</a>
+    </div>
+    <a class="btn" href="./app.html">Open the app →</a>
+  </div>
+</nav>
+
+<!-- ══════════ HERO ══════════ -->
+<header class="hero" id="top">
+  <div class="blob b-rose"  style="width:340px;height:340px;top:-80px;right:-60px;"></div>
+  <div class="blob b-grape" style="width:300px;height:300px;top:140px;left:-90px;opacity:.4;"></div>
+  <div class="wrap">
+    <div class="badges">
+      <span class="pill solid">PRODUCT OVERVIEW</span>
+      <span class="pill">June 2026 · v1</span>
+      <span class="pill" style="margin-left:auto;">🌐 Web · 🍎 iOS · 🤖 Android</span>
+    </div>
+    <div class="hero-grid">
+      <div>
+        <div class="wordmark">betterrr</div>
+        <div class="scribble" style="font-size:clamp(19px,2.6vw,24px); margin-top:12px;">be a little better, every week</div>
+        <p class="lead" style="margin-top:18px; max-width:30em;">
+          A pocket companion for being a more thoughtful partner. It quietly plans
+          <b>one big date a month</b>, <b>a date every other week</b>, and <b>small gestures all week long</b>,
+          each one matched to <i>her</i> likes, dislikes and love languages.</p>
+        <div class="tier-row">
+          <div class="clay tier"><div class="chip c-big">🌹</div><div class="t">Big date</div><div class="s muted">monthly</div></div>
+          <div class="clay grape tier"><div class="chip c-biweekly">💞</div><div class="t">Biweekly</div><div class="s muted">every other wk</div></div>
+          <div class="clay butter tier"><div class="chip c-small">🌱</div><div class="t">Gestures</div><div class="s muted">3–7 a week</div></div>
+        </div>
+        <div style="display:flex; gap:11px; margin-top:24px; flex-wrap:wrap;">
+          <a class="btn" href="./app.html">Open the app →</a>
+          <a class="btn ghost" href="#ai">✨ See the AI</a>
+        </div>
+      </div>
+      <div class="phonestack reveal">
+        <div class="phone ph-streak"><img src="./shots/streaks.png" alt="betterrr streaks screen" width="320" height="693"><span class="cap ghost">🔥 Streaks</span></div>
+        <div class="phone ph-home"><img src="./shots/home.png" alt="betterrr home screen" width="320" height="693"><span class="cap">🏠 This week, at a glance</span></div>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="clay stat"><div class="n">1,350+</div><div class="kicker" style="margin-top:3px;">Ideas &amp; gestures</div></div>
+      <div class="clay stat"><div class="n">14</div><div class="kicker" style="margin-top:3px;">Screens</div></div>
+      <div class="clay stat"><div class="n">11</div><div class="kicker" style="margin-top:3px;">Candy themes</div></div>
+      <div class="clay stat"><div class="n">0</div><div class="kicker" style="margin-top:3px;">Backend calls*</div></div>
+    </div>
+    <p class="muted" style="font-size:11.5px; margin-top:10px; text-align:center;">*Everything lives on your device. The only network calls happen if <b>you</b> opt into AI ideas — routed key-safe, nothing stored.</p>
+  </div>
+</header>
+
+<!-- ══════════ 01 · THE RHYTHM ══════════ -->
+<section id="rhythm">
+  <div class="blob b-rose" style="width:280px;height:280px;top:30px;right:-70px;opacity:.4;"></div>
+  <div class="wrap">
+    <div class="kicker reveal">01 · How it works</div>
+    <div class="sec-head reveal" style="margin-top:7px;"><h2>The rhythm</h2><span class="scribble">small, steady, on purpose</span></div>
+    <p class="muted reveal" style="margin-top:10px; max-width:62ch;">On first run betterrr auto-generates a rolling <b>four-week plan</b>: a big date on a Saturday at least ten days out, biweekly Friday dates, and a steady cadence of small gestures. When the plan runs out, next month has already queued itself.</p>
+
+    <div class="split lean-r" style="margin-top:28px;">
+      <div class="grid reveal">
+        <div class="clay feat">
+          <div class="chip c-big">🌹</div>
+          <div style="flex:1;"><h3>One big date a month</h3><p class="muted">The monthly highlight on a Saturday: a pottery class &amp; pasta, a winery picnic, an omakase counter. Each lands with a prep checklist.</p></div>
+          <span class="tag">Sat · +300</span>
+        </div>
+        <div class="clay grape feat">
+          <div class="chip c-biweekly">💞</div>
+          <div style="flex:1;"><h3>A date every other week</h3><p class="muted">Up to two Fridays a month, roughly one and three weeks out. Lighter than the big date but still an occasion.</p></div>
+          <span class="tag">Fri · +100</span>
+        </div>
+        <div class="clay butter feat">
+          <div class="chip c-small">🌱</div>
+          <div style="flex:1;"><h3>Small gestures, all week</h3><p class="muted">The quiet glue: a note in her bag, her favourite snack on the way home. More thought than spend; they add up.</p></div>
+          <span class="tag">3–7/wk · +20</span>
+        </div>
+      </div>
+      <div class="reveal" style="display:flex; gap:18px; justify-content:center;">
+        <div class="phone" style="width:46%; max-width:210px; align-self:flex-start; transform:rotate(-2.5deg);"><img src="./shots/calendar.png" alt="Calendar — the four-week plan" loading="lazy" width="320" height="693"><span class="cap">🗓️ The 4-week plan</span></div>
+        <div class="phone" style="width:46%; max-width:210px; align-self:flex-end; transform:rotate(3deg);"><img src="./shots/bigdate.png" alt="Big-date detail" loading="lazy" width="320" height="693"><span class="cap ghost">🌹 Big-date detail</span></div>
+      </div>
+    </div>
+
+    <div class="kicker reveal" style="margin-top:34px;">Four dials, set once in onboarding</div>
+    <div class="grid reveal" style="grid-template-columns:repeat(4,1fr); margin-top:12px;">
+      <div class="clay" style="padding:14px 16px;"><h3 style="font-size:14px;">🌿 Gesture cadence</h3><p class="muted" style="font-size:11.5px; margin-top:5px;">Light · 3/wk &nbsp;·&nbsp; Steady · 5 &nbsp;·&nbsp; Daily · 7</p></div>
+      <div class="clay grape" style="padding:14px 16px;"><h3 style="font-size:14px;">💖 Date frequency</h3><p class="muted" style="font-size:11.5px; margin-top:5px;">Big only · Big + 1 · Big + 2 <span class="tag" style="margin-left:2px;">default</span></p></div>
+      <div class="clay mint" style="padding:14px 16px;"><h3 style="font-size:14px;">💵 Budget tier</h3><p class="muted" style="font-size:11.5px; margin-top:5px;">Tight · Moderate · Relaxed · Unlimited.</p></div>
+      <div class="clay sky" style="padding:14px 16px;"><h3 style="font-size:14px;">💑 Planning for</h3><p class="muted" style="font-size:11.5px; margin-top:5px;">Girlfriend · boyfriend · neutral.</p></div>
+    </div>
+
+    <div class="clay reveal" style="margin-top:16px; padding:16px 20px;">
+      <div class="kicker">A 12-step welcome walkthrough</div>
+      <div style="display:flex; flex-wrap:wrap; gap:7px; margin-top:11px;">
+        <span class="pill">👋 welcome</span><span class="pill">💑 partner</span><span class="pill">🎨 theme</span><span class="pill">📇 basics</span><span class="pill">📝 her bio</span><span class="pill">❤️ likes</span><span class="pill">🗣️ love langs</span><span class="pill">💵 budget</span><span class="pill">💞 frequency</span><span class="pill">🌿 cadence</span><span class="pill ai">🪄 AI</span><span class="pill solid">✨ ready</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ 02 · HOW IT KNOWS HER ══════════ -->
+<section id="brain">
+  <div class="blob b-mint"  style="width:260px;height:260px;top:60px;left:-70px;opacity:.4;"></div>
+  <div class="blob b-butter" style="width:240px;height:240px;bottom:40px;right:-60px;opacity:.35;"></div>
+  <div class="wrap">
+    <div class="kicker reveal">02 · The matching brain</div>
+    <div class="sec-head reveal" style="margin-top:7px;"><h2>How it knows her</h2><span class="scribble">no AI required</span></div>
+    <p class="muted reveal" style="margin-top:10px; max-width:64ch;">Every idea ships pre-tagged. betterrr fuzzily matches those tags against her profile and scores them — so a thoughtful plan appears the moment you finish onboarding, completely on-device.</p>
+
+    <div class="split lean" style="margin-top:28px;">
+      <div class="reveal" style="display:flex; flex-direction:column; align-items:center;">
+        <div class="phone" style="width:80%; max-width:280px; transform:rotate(-2deg);"><img src="./shots/profile.png" alt="Her profile screen" loading="lazy" width="320" height="693"><span class="cap">💁 Her profile</span></div>
+        <p class="muted" style="font-size:11.5px; margin-top:22px; text-align:center;">Loves, likes &amp; dislikes across ten buckets — Food, Activities, Gaming, Anime, Movies, Music, Places, Gifts, Vibes &amp; General — plus a freeform bio, key dates, and up to two love languages.</p>
+      </div>
+      <div class="reveal">
+        <div class="clay grape" style="padding:20px 22px;">
+          <h3 style="font-size:18px;">The scoring, in four numbers</h3>
+          <p class="muted" style="font-size:12.5px; margin-top:7px;">Tags are fuzzily matched (substring, both directions) against her profile, then scored:</p>
+          <div class="grid" style="gap:9px; margin-top:14px;">
+            <div class="score-row"><span class="chip c-done">+3</span><span style="font-size:13.5px;">a tag in her <b>loves</b></span></div>
+            <div class="score-row"><span class="chip c-planned">+1</span><span style="font-size:13.5px;">a tag in her <b>likes</b></span></div>
+            <div class="score-row"><span class="chip" style="width:36px;height:36px;font-size:14px;background:linear-gradient(135deg,#FCE3E4,#E5484D);color:#fff;">−5</span><span style="font-size:13.5px;">a tag in her <b>dislikes</b> (buried)</span></div>
+            <div class="score-row"><span class="chip c-special">+20</span><span style="font-size:13.5px;">an idea you marked a <b>favourite</b></span></div>
+          </div>
+          <p class="muted" style="font-size:11.5px; margin-top:13px;">Ties are shuffled so the plan never feels robotic, and the budget cap filters last, with a graceful fallback so a slot is never left empty.</p>
+        </div>
+        <div class="grid" style="grid-template-columns:repeat(3,1fr); margin-top:14px;">
+          <div class="clay sky" style="padding:13px 14px;"><h3 style="font-size:13px;">🔄 Smart swap</h3><p class="muted" style="font-size:11px;margin-top:4px;">Don't love a pick? Trade it for the top-5 alternatives.</p></div>
+          <div class="clay" style="padding:13px 14px;"><h3 style="font-size:13px;">🚫 Blacklist</h3><p class="muted" style="font-size:11px;margin-top:4px;">Mark anything "never again", restore any time.</p></div>
+          <div class="clay butter" style="padding:13px 14px;"><h3 style="font-size:13px;">✍️ Custom ideas</h3><p class="muted" style="font-size:11px;margin-top:4px;">Add your own to any tier; they join the rotation.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="kicker reveal" style="margin-top:34px;">A hand-written library, before any AI is involved</div>
+    <div class="grid reveal" style="grid-template-columns:repeat(3,1fr); margin-top:12px;">
+      <div class="clay stat"><div class="n">487</div><div class="kicker" style="margin-top:2px;">Core dates &amp; gestures</div></div>
+      <div class="clay mint stat"><div class="n" style="background:none;color:#1E9A7B;">803</div><div class="kicker" style="margin-top:2px;">Like-based gestures</div></div>
+      <div class="clay butter stat"><div class="n" style="background:none;color:#C98A0E;">60</div><div class="kicker" style="margin-top:2px;">Special-event ideas</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ 03 · THE AI LAYER (expanded) ══════════ -->
+<section id="ai" class="ai-sec">
+  <div class="blob b-grape" style="width:320px;height:320px;top:-40px;left:-80px;opacity:.5;"></div>
+  <div class="blob b-rose"  style="width:280px;height:280px;bottom:60px;right:-70px;opacity:.45;"></div>
+  <div class="wrap">
+    <div class="kicker reveal" style="color:var(--grape);">03 · The AI layer</div>
+    <div class="sec-head reveal" style="margin-top:7px;"><h2>Optional AI, in <em style="font-style:normal;background:linear-gradient(135deg,var(--grape),var(--primary));-webkit-background-clip:text;background-clip:text;color:transparent;">her</em> voice</h2><span class="scribble">flip it on when you want a custom touch</span></div>
+    <p class="muted reveal" style="margin-top:10px; max-width:66ch;">The 1,350+ hand-written ideas already make a great plan with zero network calls. But turn on AI and betterrr will read what you wrote about her and <b>author brand-new ideas</b> grounded in her actual bio, loves and love languages — even web-search real venues in your city. It's opt-in, it streams in live, and every idea it writes drops straight into the same scoring, swap and blacklist machinery as the built-in library.</p>
+
+    <!-- three superpowers -->
+    <div class="grid reveal" style="grid-template-columns:1fr 1fr; margin-top:28px;">
+      <div class="clay grape ai-feat">
+        <div class="chip c-ai">🧠</div>
+        <div>
+          <h3>Describe her — skip the forms</h3>
+          <p class="muted">Write a few sentences in the <b>bio</b> and AI infers her tastes across nine categories (Food, Activities, Gaming, Anime, Movies, Music, Places, Gifts, Vibes) as loves / likes / dislikes, and picks one or two <b>love languages</b> for you. The long likes screens become optional.</p>
+          <div style="margin-top:10px; display:flex; gap:6px; flex-wrap:wrap; align-items:center;"><span class="flowtag">📝 her bio</span><span class="arrow">→</span><span class="flowtag">🧠 reads it</span><span class="arrow">→</span><span class="flowtag">🏷️ full profile</span></div>
+        </div>
+      </div>
+      <div class="clay sky ai-feat">
+        <div class="chip c-search">📍</div>
+        <div>
+          <h3>Three fresh ideas for any slot</h3>
+          <p class="muted">On any big, biweekly or gesture slot, ask for <b>3 specific ideas</b> — each grounded in a real detail from her bio, with a blurb, duration, cost, tags and a prep checklist. Drop in a one-line <b>wish</b> and it leans hard into it. Add a <b>city</b> and it <b>web-searches real, currently-open venues</b> with neighbourhoods, map links and a reason each one fits.</p>
+          <div style="margin-top:10px; display:flex; gap:6px; flex-wrap:wrap; align-items:center;"><span class="flowtag">🪄 a slot</span><span class="arrow">→</span><span class="flowtag">🌐 real venues</span><span class="arrow">→</span><span class="flowtag">🔄 swap any time</span></div>
+        </div>
+      </div>
+      <div class="clay ai-feat" style="grid-column:1 / -1;">
+        <div class="chip c-ai" style="width:56px;height:56px;">🪄</div>
+        <div>
+          <h3>Draft my whole month</h3>
+          <p class="muted">One pass authors the entire four weeks at once — <b>3 big-date options</b>, <b>5 biweekly options</b>, a full cadence of small gestures, and <b>3 options for every upcoming special</b> (birthday, anniversary, Valentine's). You pick one per slot; gestures auto-fill; the picks become this month's schedule or queue up as next month's. It even repairs its own JSON if a response comes back messy.</p>
+          <div style="margin-top:11px; display:flex; gap:7px; flex-wrap:wrap;"><span class="pill">reads the bio</span><span class="pill">3–5 picks / slot</span><span class="pill">real venues + map links</span><span class="pill">covers specials</span><span class="pill">queues next month</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- screenshot + anatomy -->
+    <div class="split lean" style="margin-top:30px;">
+      <div class="reveal" style="display:flex; flex-direction:column; align-items:center;">
+        <div class="phone" style="width:80%; max-width:280px; transform:rotate(2deg);"><img src="./shots/planai.png" alt="Plan with AI screen" loading="lazy" width="320" height="693"><span class="cap ai">🪄 Plan with AI</span></div>
+        <p class="muted" style="font-size:11.5px; margin-top:22px; text-align:center;">Ideas stream in as they're written, then you tap to choose — the same calm clay cards as the rest of the app.</p>
+      </div>
+      <div class="reveal">
+        <div class="clay ideacard" style="padding:18px 20px;">
+          <div class="kicker">Anatomy of an AI idea</div>
+          <div style="display:flex; gap:13px; margin-top:11px; align-items:flex-start;">
+            <div class="chip c-big" style="width:46px;height:46px;font-size:24px;">🏺</div>
+            <div style="flex:1;">
+              <h3>Pottery wheel night, then handmade cacio e pepe <span class="muted" style="font-family:'Quicksand';font-weight:700;font-size:11px;">· ~5h · $180–220</span></h3>
+              <p class="muted" style="font-size:12.5px; margin-top:3px;">Two hours at the wheel, then you cook the pasta she's been wanting to learn — leaning on the "loves slow weekend cooking" line in her bio.</p>
+              <div style="display:flex; flex-wrap:wrap; gap:5px; margin-top:8px;"><span class="tag">pottery</span><span class="tag">italian</span><span class="tag">hands-on</span><span class="tag">quality time</span><span class="tag green">✨ AI</span></div>
+            </div>
+          </div>
+          <div style="height:1px; background:rgba(238,61,127,.1); margin:14px 0;"></div>
+          <div style="display:flex; gap:24px; flex-wrap:wrap;">
+            <div style="flex:1; min-width:180px;">
+              <div class="kicker" style="font-size:10.5px;">Prep checklist</div>
+              <div style="margin-top:7px;">
+                <div class="checkrow"><span class="box">✓</span> Book the 6pm wheel slot for two</div>
+                <div class="checkrow"><span class="box">✓</span> Grab 00 flour + pecorino on the way</div>
+                <div class="checkrow"><span class="box"></span> Queue her rainy-day playlist</div>
+                <div class="checkrow"><span class="box"></span> Chill the white she liked last time</div>
+              </div>
+            </div>
+            <div style="flex:1; min-width:200px;">
+              <div class="kicker" style="font-size:10.5px;">Real venue · web-searched</div>
+              <div class="spot" style="margin-top:7px;">
+                <div class="chip c-search" style="width:34px;height:34px;font-size:16px;color:#fff;">🏺</div>
+                <div style="flex:1;"><div style="font-family:'Fredoka';font-weight:600;font-size:13px;">Clay studio · walk-in wheel</div><div class="muted" style="font-size:10.5px;">Arts district · low-key, BYO snacks</div></div>
+                <a class="pill mapbtn" href="https://www.google.com/maps/search/pottery+wheel+class+near+me" target="_blank" rel="noopener" style="font-size:10.5px; padding:5px 11px;">Map ↗</a>
+              </div>
+              <p class="muted" style="font-size:10.5px; margin-top:8px;">URLs are validated and taken straight from search results — betterrr never fabricates a venue or link.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- under the hood -->
+    <div class="grid reveal" style="grid-template-columns:1.25fr .75fr; margin-top:18px;">
+      <div class="clay mint" style="padding:18px 20px;">
+        <h3 style="font-size:16px;">🔧 Under the hood</h3>
+        <p class="muted" style="font-size:12px; margin-top:7px;">Two providers, one tidy interface — pick whichever you have credits for, with a graceful error if a key is missing.</p>
+        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:11px;">
+          <span class="pill">🤖 Claude (Anthropic)</span><span class="pill">🧩 OpenAI GPT</span><span class="pill">🔑 key-safe proxy</span><span class="pill">📡 streaming responses</span><span class="pill">🌐 web search tool</span><span class="pill">🧱 JSON-hardening + repair</span><span class="pill">📱 native HTTP on iOS/Android</span><span class="pill">⏱️ token + timeout budgets</span>
+        </div>
+        <p class="muted" style="font-size:11px; margin-top:11px;">Requests route through a backend proxy that adds provider auth, so <b>no API key ever ships in the app</b>. Responses stream token-by-token; malformed JSON is recovered with a brace-aware parser and, if needed, a one-shot repair pass. On mobile, calls go through Capacitor's native HTTP to sidestep CORS.</p>
+      </div>
+      <div class="clay" style="padding:18px 20px;">
+        <h3 style="font-size:16px;">🔒 Private by default</h3>
+        <p class="muted" style="font-size:12px; margin-top:7px;">AI is <b>opt-in</b>. Only her bio, the tags you picked and an optional city are sent to generate ideas. Her profile, the plan, streaks and journal never leave <code>localStorage</code>. Nothing is stored server-side; one tap resets it all.</p>
+        <div style="display:flex; gap:6px; margin-top:11px; flex-wrap:wrap;"><span class="tag green">opt-in only</span><span class="tag green">no account</span><span class="tag green">nothing uploaded</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ 04 · THE SCREENS ══════════ -->
+<section id="screens">
+  <div class="blob b-rose" style="width:260px;height:260px;top:20px;right:-60px;opacity:.4;"></div>
+  <div class="wrap">
+    <div class="kicker reveal">04 · Everything inside</div>
+    <div class="sec-head reveal" style="margin-top:7px;"><h2>Fourteen screens</h2><span class="scribble">one calm tap each</span></div>
+    <p class="muted reveal" style="margin-top:10px; max-width:60ch;">Every surface speaks the same puffy clay language. Here are eight of them, straight from the running app.</p>
+
+    <div class="gallery reveal" style="margin-top:30px;">
+      <div class="phone" style="transform:rotate(-2deg);"><img src="./shots/home.png" alt="Home" loading="lazy" width="320" height="693"><span class="cap">🏠 Home</span></div>
+      <div class="phone" style="transform:rotate(1.5deg);"><img src="./shots/calendar.png" alt="Calendar" loading="lazy" width="320" height="693"><span class="cap">🗓️ Calendar</span></div>
+      <div class="phone" style="transform:rotate(-1.5deg);"><img src="./shots/ideas.png" alt="Ideas" loading="lazy" width="320" height="693"><span class="cap">💡 Ideas</span></div>
+      <div class="phone" style="transform:rotate(2deg);"><img src="./shots/streaks.png" alt="Streaks" loading="lazy" width="320" height="693"><span class="cap">🔥 Streaks</span></div>
+      <div class="phone" style="transform:rotate(1.5deg);"><img src="./shots/special.png" alt="Special event" loading="lazy" width="320" height="693"><span class="cap">🎂 Special event</span></div>
+      <div class="phone" style="transform:rotate(-2deg);"><img src="./shots/journal.png" alt="Journal" loading="lazy" width="320" height="693"><span class="cap">📓 Journal</span></div>
+      <div class="phone" style="transform:rotate(2deg);"><img src="./shots/planai.png" alt="Plan with AI" loading="lazy" width="320" height="693"><span class="cap ai">🪄 Plan with AI</span></div>
+      <div class="phone" style="transform:rotate(-1.5deg);"><img src="./shots/onboarding.png" alt="Onboarding" loading="lazy" width="320" height="693"><span class="cap">✨ Onboarding</span></div>
+    </div>
+
+    <div class="clay reveal" style="margin-top:42px; padding:16px 20px;">
+      <div class="kicker">All fourteen, in one map</div>
+      <div style="display:flex; flex-wrap:wrap; gap:7px; margin-top:11px;">
+        <span class="pill">🏠 Home</span><span class="pill">🗓️ Calendar</span><span class="pill">🌹 Big Date</span><span class="pill">💞 Item Detail</span><span class="pill">🔄 Swap Picker</span><span class="pill">🎂 Special Event</span><span class="pill">💡 Ideas</span><span class="pill ai">🪄 Plan with AI</span><span class="pill">📅 Plan a Date</span><span class="pill">🔥 Streaks</span><span class="pill">📓 Journal</span><span class="pill">💁 Profile</span><span class="pill">⚙️ Settings</span><span class="pill solid">✨ Onboarding</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ 05 · MILESTONES & MAGIC ══════════ -->
+<section id="milestones">
+  <div class="blob b-butter" style="width:260px;height:260px;top:40px;left:-70px;opacity:.4;"></div>
+  <div class="wrap">
+    <div class="kicker reveal">05 · Milestones &amp; magic</div>
+    <div class="sec-head reveal" style="margin-top:7px;"><h2>Never miss the big ones</h2><span class="scribble">and stay consistent</span></div>
+
+    <div class="split lean" style="margin-top:28px;">
+      <div class="reveal" style="display:flex; justify-content:center;">
+        <div class="phone" style="width:80%; max-width:280px; transform:rotate(2deg);"><img src="./shots/special.png" alt="Special event — birthday countdown" loading="lazy" width="320" height="693"><span class="cap">🎂 Birthday, 16 days out</span></div>
+      </div>
+      <div class="reveal grid">
+        <div class="clay" style="padding:16px 18px;">
+          <h3 style="font-size:16px;">🎂 Special events</h3>
+          <p class="muted" style="font-size:12px; margin-top:6px;">Live countdowns to her <b>birthday</b>, your <b>anniversary</b> and <b>Valentine's Day</b>. Each opens to ten ranked ideas and a prep checklist that scales with the occasion: book the hotel, order the cake, commission the gift while there's still time.</p>
+          <div style="display:flex; gap:7px; margin-top:11px; flex-wrap:wrap;"><span class="pill">🎂 Birthday</span><span class="pill">💍 Anniversary</span><span class="pill">🌹 Valentine's</span><span class="pill solid">+500 each</span></div>
+        </div>
+        <div class="clay grape" style="padding:16px 18px;">
+          <h3 style="font-size:16px;">🪄 Plan-my-month with AI <span class="tag" style="margin-left:4px;">optional</span></h3>
+          <p class="muted" style="font-size:12px; margin-top:6px;">The specials feed straight into the AI planner too — three custom options per occasion, longer prep checklists, and real venues if you've set a city. <a href="#ai" style="color:var(--grape);font-weight:700;">See the AI layer →</a></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="clay reveal" style="margin-top:18px; padding:18px 20px;">
+      <div class="sec-head"><h3 style="font-size:21px;">🔥 Six levels of devotion</h3><span class="scribble" style="font-size:15px;">earn it by showing up</span></div>
+      <p class="muted" style="font-size:12px; margin-top:6px;">A week counts the moment you complete one small gesture in it. Points stack toward six levels:</p>
+      <div class="ladder" style="margin-top:14px;">
+        <div class="lvl"><div class="e">🌱</div><b>Starter</b><span>0</span></div>
+        <div class="lvl"><div class="e">☕</div><b>Thoughtful</b><span>300</span></div>
+        <div class="lvl"><div class="e">💘</div><b>Attentive</b><span>800</span></div>
+        <div class="lvl"><div class="e">🌹</div><b>Devoted</b><span>1,600</span></div>
+        <div class="lvl"><div class="e">🔥</div><b>Legendary</b><span>3,000</span></div>
+        <div class="lvl on"><div class="e">👑</div><b>Iconic</b><span>5,000</span></div>
+      </div>
+    </div>
+
+    <div class="grid reveal" style="grid-template-columns:repeat(4,1fr); margin-top:14px;">
+      <div class="clay butter" style="padding:14px; text-align:center;"><div class="chip c-special" style="width:38px;height:38px;font-size:18px;margin:0 auto 7px;">🎂</div><div style="font-family:'Fredoka';font-weight:700;font-size:19px;">+500</div><div class="kicker">Special</div></div>
+      <div class="clay" style="padding:14px; text-align:center;"><div class="chip c-big" style="width:38px;height:38px;font-size:18px;margin:0 auto 7px;">🌹</div><div style="font-family:'Fredoka';font-weight:700;font-size:19px;">+300</div><div class="kicker">Big date</div></div>
+      <div class="clay grape" style="padding:14px; text-align:center;"><div class="chip c-biweekly" style="width:38px;height:38px;font-size:18px;margin:0 auto 7px;">💞</div><div style="font-family:'Fredoka';font-weight:700;font-size:19px;">+100</div><div class="kicker">Biweekly</div></div>
+      <div class="clay mint" style="padding:14px; text-align:center;"><div class="chip c-small" style="width:38px;height:38px;font-size:18px;margin:0 auto 7px;">🌱</div><div style="font-family:'Fredoka';font-weight:700;font-size:19px;">+20</div><div class="kicker">Gesture</div></div>
+    </div>
+
+    <div class="clay reveal" style="margin-top:14px; padding:16px 20px;">
+      <div class="kicker">Budget caps, per scope</div>
+      <table style="margin-top:10px;">
+        <tr><th>Tier</th><th>Gesture</th><th>Biweekly</th><th>Big date</th></tr>
+        <tr><td>🪙 Tight</td><td>$10</td><td>$30</td><td>$80</td></tr>
+        <tr><td>💵 Moderate</td><td>$25</td><td>$80</td><td>$200</td></tr>
+        <tr><td>💳 Relaxed <span class="tag" style="font-size:9px;">default</span></td><td>$50</td><td>$150</td><td>$400</td></tr>
+        <tr><td>✨ Unlimited</td><td>∞</td><td>∞</td><td>∞</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ 06 · DESIGN & TECH ══════════ -->
+<section id="design">
+  <div class="blob b-sky"   style="width:260px;height:260px;top:40px;right:-60px;opacity:.4;"></div>
+  <div class="blob b-grape" style="width:240px;height:240px;bottom:30px;left:-70px;opacity:.35;"></div>
+  <div class="wrap">
+    <div class="kicker reveal">06 · Look &amp; feel</div>
+    <div class="sec-head reveal" style="margin-top:7px;"><h2>"Sweet on her"</h2><span class="scribble">a candy design system</span></div>
+    <p class="muted reveal" style="margin-top:10px; max-width:64ch;">The whole app is built from one shared candy layer, so retuning a few tokens recolours all fourteen screens at once. Cards aren't frosted glass; they're puffy, opaque <b>clay</b>: a white face, a soft rim, and a colour-tinted drop shadow so each one glows in its own hue.</p>
+
+    <div class="split lean-r" style="margin-top:28px;">
+      <div class="reveal">
+        <div class="grid" style="grid-template-columns:repeat(3,1fr);">
+          <div class="clay" style="padding:14px;"><div style="font-family:'Fredoka';font-weight:700;font-size:30px;">Aa</div><div class="kicker" style="margin-top:6px;">Fredoka</div><p class="muted" style="font-size:10.5px;margin-top:2px;">Display &amp; headings</p></div>
+          <div class="clay sky" style="padding:14px;"><div style="font-family:'Quicksand';font-weight:700;font-size:30px;">Aa</div><div class="kicker" style="margin-top:6px;">Quicksand</div><p class="muted" style="font-size:10.5px;margin-top:2px;">Body &amp; numbers</p></div>
+          <div class="clay grape" style="padding:14px;"><div class="scribble" style="font-size:30px;">Aa</div><div class="kicker" style="margin-top:6px;">Shantell</div><p class="muted" style="font-size:10.5px;margin-top:2px;">Handwritten accents</p></div>
+        </div>
+
+        <div class="kicker" style="margin-top:20px;">Eleven palettes from one candy() factory</div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:11px;">
+          <div class="sw"><span style="background:linear-gradient(135deg,#FF8A66,#FF5C97)"></span>coral</div>
+          <div class="sw"><span style="background:linear-gradient(135deg,#FF6FA3,#E8438F)"></span>berry</div>
+          <div class="sw"><span style="background:linear-gradient(135deg,#5FD9B4,#2FB894)"></span>sage</div>
+          <div class="sw"><span style="background:linear-gradient(135deg,#76C0FF,#4A9EE8)"></span>ocean</div>
+          <div class="sw"><span style="background:linear-gradient(135deg,#B79BFF,#9A6CFF)"></span>plum</div>
+          <div class="sw"><span style="background:linear-gradient(135deg,#FFB05E,#FF7A5C)"></span>sunset</div>
+          <div class="sw"><span style="background:linear-gradient(135deg,#8FE0FF,#5C9CFF)"></span>blue</div>
+          <div class="sw"><span style="background:linear-gradient(135deg,#FF8FB4,#FF5C97)"></span>light</div>
+          <div class="sw"><span style="background:linear-gradient(135deg,#23B4D9,#5e8bec)"></span>cobalt</div>
+          <div class="sw"><span style="background:linear-gradient(135deg,#322A3D,#0E0C12)"></span>dark</div>
+          <div class="sw"><span style="background:linear-gradient(135deg,#22304C,#080C16)"></span>midnight</div>
+        </div>
+        <p class="muted" style="font-size:11px; margin-top:9px;">Eight candy palettes, a cool "for-guys" cobalt sibling, and two deep night modes — each a primary + warm pair with its own clay-shadow tint.</p>
+
+        <div class="clay mint" style="padding:16px 18px; margin-top:16px;">
+          <h3 style="font-size:15px;">Under the hood</h3>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:11px;">
+            <span class="pill">React 18</span><span class="pill">Vite 8</span><span class="pill">Capacitor 8</span><span class="pill">Expo / RN</span><span class="pill">lucide-react</span><span class="pill">zod</span><span class="pill ai">AI SDK</span>
+          </div>
+          <p class="muted" style="font-size:11px; margin-top:11px;">No CSS framework: a hand-rolled system of inline styles keyed to the active palette. One codebase ships to <b>Web · iOS · Android</b>, with a React Native sibling in <code>native/</code>.</p>
+        </div>
+      </div>
+
+      <div class="reveal" style="display:flex; gap:16px; justify-content:center;">
+        <div class="phone" style="width:46%; max-width:215px; align-self:flex-start; transform:rotate(-3deg);"><img src="./shots/home-dark.png" alt="Dark theme" loading="lazy" width="320" height="693"><span class="cap ghost">🌙 dark</span></div>
+        <div class="phone" style="width:46%; max-width:215px; align-self:flex-end; transform:rotate(3deg);"><img src="./shots/home-ocean.png" alt="Ocean theme" loading="lazy" width="320" height="693"><span class="cap ghost">🌊 ocean</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ FINAL CTA ══════════ -->
+<section style="padding-top:0;">
+  <div class="wrap">
+    <div class="clay reveal" style="padding:clamp(30px,5vw,52px); text-align:center; position:relative; overflow:hidden;">
+      <div class="blob b-rose" style="width:240px;height:240px;top:-80px;left:-40px;opacity:.4;"></div>
+      <div class="blob b-grape" style="width:220px;height:220px;bottom:-80px;right:-30px;opacity:.4;"></div>
+      <div style="position:relative; z-index:2;">
+        <div class="scribble" style="font-size:clamp(20px,3vw,26px);">Build something thoughtful.</div>
+        <h2 style="font-size:clamp(26px,4vw,38px); margin-top:8px;">Plan the next four weeks, on purpose.</h2>
+        <p class="muted" style="margin-top:10px; max-width:50ch; margin-left:auto; margin-right:auto;">A single React app, no backend — planned, matched, and remembered, one week at a time. Optional AI when you want a custom touch.</p>
+        <div style="display:flex; gap:11px; justify-content:center; margin-top:22px; flex-wrap:wrap;">
+          <a class="btn" href="./app.html" style="padding:13px 26px; font-size:16px;">Open the app →</a>
+          <a class="btn ghost" href="#ai" style="padding:13px 26px; font-size:16px;">✨ Read about the AI</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-line">
+      <span>betterrr · relationship companion</span>
+      <span style="color:var(--primary); letter-spacing:2px;">● ● ●</span>
+      <span>React · Vite · Capacitor · 100% local</span>
+    </div>
+    <p class="muted" style="font-size:11px; margin-top:8px;">be a little better, every week · © <span id="yr"></span></p>
+  </div>
+</footer>
+
+<script>
+  // year
+  var yr = document.getElementById('yr'); if (yr) yr.textContent = new Date().getFullYear();
+  // scroll reveal
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { rootMargin:'0px 0px -8% 0px', threshold:0.08 });
+  document.querySelectorAll('.reveal').forEach(function(el){ io.observe(el); });
+</script>
+</body>
+</html>

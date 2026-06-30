@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Pay DM — x402s</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0a0f;--bg2:#111118;--bg3:#1a1a24;--bg4:#22222f;
+  --t1:#f0f0f5;--t2:#a0a0b8;--t3:#666680;
+  --acc:#00e4a0;--acc2:#00c488;--acc-glow:rgba(0,228,160,.15);
+  --red:#ff4466;--amber:#ffaa22;
+  --r:10px;--r2:14px;--r3:20px;
+  --mono:'JetBrains Mono',monospace;--sans:'DM Sans',sans-serif;
+  --shadow:0 4px 24px rgba(0,0,0,.4);
+}
+html,body{height:100%;font-family:var(--sans);background:var(--bg);color:var(--t1);-webkit-font-smoothing:antialiased}
+
+/* ─── LAYOUT SHELL ─── */
+.shell{display:flex;flex-direction:column;height:100dvh;max-width:520px;margin:0 auto;position:relative}
+
+/* ─── HEADER ─── */
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.06);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);position:sticky;top:0;z-index:10;background:rgba(10,10,15,.85)}
+.hdr-brand{display:flex;align-items:center;gap:10px}
+.hdr-logo{width:32px;height:32px;background:linear-gradient(135deg,var(--acc),#00a8ff);border-radius:8px;display:flex;align-items:center;justify-content:center}
+.hdr-logo svg{width:18px;height:18px}
+.hdr-title{font-family:var(--mono);font-weight:700;font-size:15px;letter-spacing:-.3px}
+.hdr-title span{color:var(--acc)}
+.hdr-right{display:flex;gap:8px}
+.btn-icon{width:36px;height:36px;border-radius:var(--r);background:var(--bg3);border:1px solid rgba(255,255,255,.06);color:var(--t2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.btn-icon:hover{background:var(--bg4);color:var(--t1)}
+.btn-icon svg{width:18px;height:18px}
+
+/* ─── VIEWS ─── */
+.view{display:none;flex-direction:column;flex:1;overflow:hidden}
+.view.active{display:flex}
+
+/* ─── SETUP VIEW ─── */
+.setup{padding:24px 20px;overflow-y:auto;flex:1}
+.setup-hero{text-align:center;margin-bottom:32px}
+.setup-hero h2{font-family:var(--mono);font-size:22px;font-weight:700;margin-bottom:8px}
+.setup-hero h2 span{color:var(--acc)}
+.setup-hero p{color:var(--t2);font-size:14px;line-height:1.5}
+.field{margin-bottom:18px}
+.field label{display:block;font-size:12px;font-weight:600;color:var(--t2);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px;font-family:var(--mono)}
+.field input,.field select{width:100%;padding:12px 14px;background:var(--bg2);border:1px solid rgba(255,255,255,.08);border-radius:var(--r);color:var(--t1);font-size:14px;font-family:var(--sans);outline:none;transition:border-color .2s}
+.field input:focus,.field select:focus{border-color:var(--acc)}
+.field input::placeholder{color:var(--t3)}
+.field .hint{font-size:11px;color:var(--t3);margin-top:4px}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn-gen{width:100%;padding:14px;background:linear-gradient(135deg,var(--acc),#00c4ff);border:none;border-radius:var(--r);color:#000;font-weight:700;font-size:15px;cursor:pointer;font-family:var(--sans);margin-top:8px;transition:transform .15s,box-shadow .15s}
+.btn-gen:hover{transform:translateY(-1px);box-shadow:0 4px 20px var(--acc-glow)}
+.btn-gen:active{transform:translateY(0)}
+.link-output{margin-top:20px;display:none}
+.link-output.show{display:block}
+.link-box{background:var(--bg2);border:1px solid rgba(0,228,160,.2);border-radius:var(--r);padding:14px;position:relative}
+.link-box code{font-family:var(--mono);font-size:12px;color:var(--acc);word-break:break-all;line-height:1.6;display:block;padding-right:40px}
+.btn-copy{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:8px;background:var(--bg3);border:1px solid rgba(255,255,255,.08);color:var(--t2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.btn-copy:hover{background:var(--bg4);color:var(--acc)}
+.btn-copy svg{width:16px;height:16px}
+.btn-demo{display:block;text-align:center;margin-top:16px;color:var(--acc);font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;font-family:var(--mono);padding:8px}
+.btn-demo:hover{text-decoration:underline}
+
+/* ─── DM VIEW ─── */
+.dm-target{padding:20px;border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;gap:14px}
+.dm-avatar{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--acc),#0088ff);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;font-size:16px;color:#000;flex-shrink:0}
+.dm-info h3{font-size:15px;font-weight:700}
+.dm-info p{font-size:12px;color:var(--t3);font-family:var(--mono);margin-top:2px}
+.dm-badge{margin-left:auto;display:flex;align-items:center;gap:5px;padding:5px 10px;background:var(--bg3);border-radius:20px;font-size:11px;font-weight:600;color:var(--acc);font-family:var(--mono);flex-shrink:0}
+.dm-badge::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--acc);animation:pulse-dot 2s infinite}
+@keyframes pulse-dot{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* Messages area */
+.messages{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:10px}
+.msg-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--t3)}
+.msg-empty svg{width:48px;height:48px;opacity:.3}
+.msg-empty p{font-size:14px;text-align:center;line-height:1.5}
+.msg-empty .tag{font-family:var(--mono);font-size:12px;padding:4px 10px;background:var(--bg3);border-radius:6px;color:var(--t2)}
+.msg-bubble{align-self:flex-end;max-width:85%;background:linear-gradient(135deg,rgba(0,228,160,.12),rgba(0,180,255,.08));border:1px solid rgba(0,228,160,.15);border-radius:var(--r2) var(--r2) 4px var(--r2);padding:12px 16px;animation:msg-in .3s cubic-bezier(.16,1,.3,1)}
+@keyframes msg-in{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+.msg-text{font-size:14px;line-height:1.55;word-break:break-word}
+.msg-meta{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:11px;color:var(--t3)}
+.msg-paid{color:var(--acc);font-family:var(--mono);font-weight:600;display:flex;align-items:center;gap:3px}
+.msg-paid::before{content:'◆';font-size:9px}
+
+/* Composer */
+.composer{padding:12px 16px 20px;border-top:1px solid rgba(255,255,255,.06);background:rgba(10,10,15,.9);backdrop-filter:blur(12px)}
+.composer-box{background:var(--bg2);border:1px solid rgba(255,255,255,.08);border-radius:var(--r2);overflow:hidden;transition:border-color .2s}
+.composer-box:focus-within{border-color:rgba(0,228,160,.3)}
+.composer-ta{width:100%;padding:14px 16px 6px;background:transparent;border:none;color:var(--t1);font-size:14px;font-family:var(--sans);resize:none;outline:none;min-height:44px;max-height:120px;line-height:1.5}
+.composer-ta::placeholder{color:var(--t3)}
+.composer-foot{display:flex;align-items:center;justify-content:space-between;padding:6px 12px 10px}
+.composer-left{display:flex;align-items:center;gap:12px}
+.char-ct{font-family:var(--mono);font-size:11px;color:var(--t3)}
+.char-ct.warn{color:var(--amber)}
+.char-ct.danger{color:var(--red)}
+.cost-tag{display:flex;align-items:center;gap:4px;font-family:var(--mono);font-size:11px;font-weight:600;color:var(--acc);padding:3px 8px;background:var(--acc-glow);border-radius:6px}
+.btn-send{padding:8px 18px;background:var(--acc);border:none;border-radius:8px;color:#000;font-weight:700;font-size:13px;cursor:pointer;font-family:var(--sans);display:flex;align-items:center;gap:6px;transition:all .2s}
+.btn-send:disabled{opacity:.3;cursor:not-allowed}
+.btn-send:not(:disabled):hover{background:var(--acc2);transform:translateY(-1px)}
+.btn-send:not(:disabled):active{transform:translateY(0)}
+.btn-send svg{width:16px;height:16px}
+
+/* ─── PAY OVERLAY ─── */
+.pay-overlay{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.7);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:20px}
+.pay-overlay.open{display:flex}
+.pay-modal{width:100%;max-width:440px;max-height:90vh;background:var(--bg2);border:1px solid rgba(255,255,255,.08);border-radius:var(--r3);overflow:hidden;position:relative;box-shadow:var(--shadow)}
+.pay-modal-hdr{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.06)}
+.pay-modal-hdr span{font-family:var(--mono);font-weight:600;font-size:13px;color:var(--t2)}
+.pay-close{width:32px;height:32px;border-radius:8px;background:var(--bg3);border:1px solid rgba(255,255,255,.06);color:var(--t2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;transition:all .2s}
+.pay-close:hover{background:var(--bg4);color:var(--t1)}
+.pay-frame{width:100%;height:560px;border:none;background:var(--bg)}
+
+/* ─── TOAST ─── */
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(20px);padding:10px 20px;border-radius:var(--r);font-size:13px;font-weight:600;font-family:var(--sans);pointer-events:none;opacity:0;transition:all .3s cubic-bezier(.16,1,.3,1);z-index:200;white-space:nowrap}
+.toast.ok{background:var(--acc);color:#000}
+.toast.err{background:var(--red);color:#fff}
+.toast.visible{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ─── RESPONSIVE ─── */
+@media(max-width:440px){
+  .shell{max-width:100%}
+  .setup-hero h2{font-size:19px}
+  .field-row{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <!-- Header -->
+  <header class="hdr">
+    <div class="hdr-brand">
+      <div class="hdr-logo"><svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+      <div class="hdr-title">pay<span>DM</span></div>
+    </div>
+    <div class="hdr-right">
+      <button class="btn-icon" id="btnSetup" title="Setup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.32 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg></button>
+      <button class="btn-icon" id="btnShare" title="Share" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button>
+    </div>
+  </header>
+
+  <!-- SETUP VIEW -->
+  <div class="view active" id="viewSetup">
+    <div class="setup">
+      <div class="setup-hero">
+        <h2>Get <span>paid</span> for DMs</h2>
+        <p>Generate a shareable link. Anyone who opens it can send you a message — each one costs a micro-payment via x402s state channels.</p>
+      </div>
+      <div class="field">
+        <label>Display Name</label>
+        <input type="text" id="cfgName" placeholder="pr0" maxlength="32">
+      </div>
+      <div class="field">
+        <label>SCP Address</label>
+        <input type="text" id="cfgAddr" placeholder="pr0@statechannel.org">
+        <div class="hint">Your handle or address on the SCP network</div>
+      </div>
+      <div class="field">
+        <label>Server Endpoint</label>
+        <input type="url" id="cfgEndpoint" placeholder="https://pogchamp.tv">
+        <div class="hint">Must serve /chat and /pay endpoints</div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Price per DM</label>
+          <input type="text" id="cfgPrice" placeholder="0.01 USDC" value="0.01 USDC">
+        </div>
+        <div class="field">
+          <label>Network</label>
+          <select id="cfgNetwork">
+            <option value="base">Base</option>
+            <option value="sepolia">Sepolia</option>
+            <option value="base-sepolia">Base Sepolia</option>
+            <option value="ethereum">Ethereum</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>SCP Pay URL <span style="color:var(--t3);text-transform:none;font-weight:400">(optional)</span></label>
+        <input type="url" id="cfgScpPay" placeholder="https://statechannel.org/scppay/">
+        <div class="hint">Custom SCP Pay widget. Default: statechannel.org/scppay/</div>
+      </div>
+      <button class="btn-gen" id="btnGenerate">Generate My DM Link</button>
+      <div class="link-output" id="linkOutput">
+        <div class="link-box">
+          <code id="linkCode"></code>
+          <button class="btn-copy" id="btnCopyLink" title="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button>
+        </div>
+      </div>
+      <a class="btn-demo" id="btnDemo">Try the demo →</a>
+    </div>
+  </div>
+
+  <!-- DM VIEW -->
+  <div class="view" id="viewDM">
+    <div class="dm-target">
+      <div class="dm-avatar" id="dmAvatar">?</div>
+      <div class="dm-info">
+        <h3 id="dmName">—</h3>
+        <p id="dmAddr">—</p>
+      </div>
+      <div class="dm-badge" id="dmBadge">base</div>
+    </div>
+    <div class="messages" id="messagesArea">
+      <div class="msg-empty" id="emptyState">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+        <p>Send a paid message.<br>It'll cost a tiny fee via SCP.</p>
+        <span class="tag" id="emptyPrice">◆ 0.01 USDC per message</span>
+      </div>
+    </div>
+    <div class="composer">
+      <div class="composer-box">
+        <textarea class="composer-ta" id="msgInput" rows="1" maxlength="500" placeholder="Write your message..."></textarea>
+        <div class="composer-foot">
+          <div class="composer-left">
+            <span class="char-ct" id="charCount">0 / 500</span>
+            <span class="cost-tag" id="costTag">◆ 0.01 USDC</span>
+          </div>
+          <button class="btn-send" id="sendBtn" disabled>
+            Pay &amp; Send
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Payment Overlay -->
+<div class="pay-overlay" id="payOverlay">
+  <div class="pay-modal">
+    <div class="pay-modal-hdr">
+      <span>SCP Pay — Sign Payment</span>
+      <button class="pay-close" id="payClose">×</button>
+    </div>
+    <iframe class="pay-frame" id="payFrame" allow="clipboard-write"></iframe>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  // ─── CONFIG DEFAULTS ───
+  var SCPPAY_DEFAULT = "https://statechannel.org/scppay/";
+  var DEMO_CFG = {
+    name: "pr0",
+    to: "pr0@statechannel.org",
+    endpoint: "https://pogchamp.tv",
+    price: "0.01 USDC",
+    network: "base"
+  };
+
+  // ─── CURRENT STATE ───
+  var cfg = null;          // active DM config
+  var pendingMsg = null;   // message waiting for payment
+  var toastTimer = null;
+
+  // ─── DOM ───
+  var $viewSetup = document.getElementById("viewSetup");
+  var $viewDM    = document.getElementById("viewDM");
+  var $btnSetup  = document.getElementById("btnSetup");
+  var $btnShare  = document.getElementById("btnShare");
+  // setup fields
+  var $cfgName     = document.getElementById("cfgName");
+  var $cfgAddr     = document.getElementById("cfgAddr");
+  var $cfgEndpoint = document.getElementById("cfgEndpoint");
+  var $cfgPrice    = document.getElementById("cfgPrice");
+  var $cfgNetwork  = document.getElementById("cfgNetwork");
+  var $cfgScpPay   = document.getElementById("cfgScpPay");
+  var $btnGenerate = document.getElementById("btnGenerate");
+  var $linkOutput  = document.getElementById("linkOutput");
+  var $linkCode    = document.getElementById("linkCode");
+  var $btnCopyLink = document.getElementById("btnCopyLink");
+  var $btnDemo     = document.getElementById("btnDemo");
+  // dm view
+  var $dmAvatar    = document.getElementById("dmAvatar");
+  var $dmName      = document.getElementById("dmName");
+  var $dmAddr      = document.getElementById("dmAddr");
+  var $dmBadge     = document.getElementById("dmBadge");
+  var $msgs        = document.getElementById("messagesArea");
+  var $emptyState  = document.getElementById("emptyState");
+  var $emptyPrice  = document.getElementById("emptyPrice");
+  var $msgInput    = document.getElementById("msgInput");
+  var $sendBtn     = document.getElementById("sendBtn");
+  var $charCount   = document.getElementById("charCount");
+  var $costTag     = document.getElementById("costTag");
+  // pay overlay
+  var $payOverlay  = document.getElementById("payOverlay");
+  var $payFrame    = document.getElementById("payFrame");
+  var $payClose    = document.getElementById("payClose");
+  var $toast       = document.getElementById("toast");
+
+  // ─── URL PARAMS → auto-open DM view ───
+  function parseParams() {
+    var p = new URLSearchParams(window.location.search);
+    if (p.get("name") && p.get("to") && p.get("endpoint")) {
+      return {
+        name: p.get("name"),
+        to: p.get("to"),
+        endpoint: p.get("endpoint").replace(/\/+$/, ""),
+        price: p.get("price") || "0.01 USDC",
+        network: p.get("network") || "base",
+        scppay: p.get("scppay") || SCPPAY_DEFAULT
+      };
+    }
+    return null;
+  }
+
+  function showView(which) {
+    $viewSetup.classList.toggle("active", which === "setup");
+    $viewDM.classList.toggle("active", which === "dm");
+    $btnSetup.style.display = which === "dm" ? "flex" : "none";
+    $btnShare.style.display = which === "dm" ? "flex" : "none";
+  }
+
+  // ─── OPEN DM VIEW ───
+  function openDM(c) {
+    cfg = c;
+    var initials = c.name.slice(0, 2).toUpperCase();
+    $dmAvatar.textContent = initials;
+    $dmName.textContent = c.name;
+    $dmAddr.textContent = c.to;
+    $dmBadge.textContent = c.network;
+    $emptyPrice.textContent = "◆ " + c.price + " per message";
+    $costTag.textContent = "◆ " + c.price;
+    $msgInput.placeholder = "Write your message to " + c.name + "...";
+    // clear old msgs
+    while ($msgs.firstChild && $msgs.firstChild !== $emptyState) {
+      $msgs.removeChild($msgs.firstChild);
+    }
+    if ($emptyState) $emptyState.style.display = "flex";
+    showView("dm");
+    $msgInput.focus();
+  }
+
+  // ─── GENERATE LINK ───
+  $btnGenerate.addEventListener("click", function() {
+    var name = $cfgName.value.trim();
+    var to = $cfgAddr.value.trim();
+    var endpoint = $cfgEndpoint.value.trim().replace(/\/+$/, "");
+    if (!name || !to || !endpoint) {
+      showToast("Fill in name, address & endpoint", "err");
+      return;
+    }
+    var base = window.location.origin + window.location.pathname;
+    var params = new URLSearchParams({
+      name: name,
+      to: to,
+      endpoint: endpoint,
+      price: $cfgPrice.value.trim() || "0.01 USDC",
+      network: $cfgNetwork.value
+    });
+    var scppay = $cfgScpPay.value.trim();
+    if (scppay && scppay !== SCPPAY_DEFAULT) params.set("scppay", scppay);
+    var link = base + "?" + params.toString();
+    $linkCode.textContent = link;
+    $linkOutput.classList.add("show");
+  });
+
+  $btnCopyLink.addEventListener("click", function() {
+    navigator.clipboard.writeText($linkCode.textContent).then(function() {
+      showToast("Link copied!", "ok");
+    });
+  });
+
+  // ─── DEMO ───
+  $btnDemo.addEventListener("click", function(e) {
+    e.preventDefault();
+    openDM(Object.assign({}, DEMO_CFG, { scppay: SCPPAY_DEFAULT }));
+  });
+
+  // ─── NAV ───
+  $btnSetup.addEventListener("click", function() { showView("setup"); });
+  $btnShare.addEventListener("click", function() {
+    if (!cfg) return;
+    var base = window.location.origin + window.location.pathname;
+    var params = new URLSearchParams({ name: cfg.name, to: cfg.to, endpoint: cfg.endpoint, price: cfg.price, network: cfg.network });
+    if (cfg.scppay && cfg.scppay !== SCPPAY_DEFAULT) params.set("scppay", cfg.scppay);
+    var link = base + "?" + params.toString();
+    if (navigator.share) {
+      navigator.share({ title: "DM " + cfg.name, url: link });
+    } else {
+      navigator.clipboard.writeText(link).then(function() { showToast("Link copied!", "ok"); });
+    }
+  });
+
+  // ─── TEXTAREA AUTO-RESIZE ───
+  $msgInput.addEventListener("input", function() {
+    this.style.height = "auto";
+    this.style.height = Math.min(this.scrollHeight, 120) + "px";
+    var len = this.value.length;
+    $charCount.textContent = len + " / 500";
+    $charCount.className = "char-ct" + (len > 480 ? " danger" : len > 400 ? " warn" : "");
+    $sendBtn.disabled = !this.value.trim();
+  });
+
+  // ─── PAY & SEND FLOW ───
+  $sendBtn.addEventListener("click", function() {
+    if (!cfg || !$msgInput.value.trim()) return;
+    pendingMsg = $msgInput.value.trim();
+    $sendBtn.disabled = true;
+
+    // Build scppay iframe URL — point it at the /pay endpoint
+    // scppay handles wallet connect + signing the state channel payment
+    var payUrl = (cfg.scppay || SCPPAY_DEFAULT);
+    // Add target URL as query param so scppay knows who to pay
+    var sep = payUrl.indexOf("?") > -1 ? "&" : "?";
+    payUrl += sep + "target=" + encodeURIComponent(cfg.endpoint + "/pay");
+    payUrl += "&network=" + encodeURIComponent(cfg.network);
+    payUrl += "&autoConfirm=1";
+
+    $payFrame.src = payUrl;
+    $payOverlay.classList.add("open");
+  });
+
+  $payClose.addEventListener("click", function() {
+    closePay();
+    if (pendingMsg) {
+      $sendBtn.disabled = !$msgInput.value.trim();
+      pendingMsg = null;
+    }
+  });
+
+  function closePay() {
+    $payOverlay.classList.remove("open");
+    $payFrame.src = "about:blank";
+  }
+
+  // ─── LISTEN FOR SCPPAY postMessage ───
+  // scppay emits:
+  //   { type: "x402:payment:success", paymentId, asset, amount, payer, signature, ... }
+  //   { type: "x402:payment:error", error }
+  window.addEventListener("message", function(ev) {
+    if (!ev.data || typeof ev.data !== "object") return;
+    var d = ev.data;
+
+    if (d.type === "x402:payment:success" && pendingMsg) {
+      closePay();
+      deliverMessage(pendingMsg, d);
+      pendingMsg = null;
+    }
+
+    if (d.type === "x402:payment:error") {
+      closePay();
+      showToast("Payment failed: " + (d.error || "unknown"), "err");
+      $sendBtn.disabled = !$msgInput.value.trim();
+      pendingMsg = null;
+    }
+  });
+
+  // ─── DELIVER MESSAGE TO CHAT SERVER ───
+  function deliverMessage(text, payData) {
+    // Construct the Payment-Signature header (credit scheme)
+    // Format: credit paymentId=<id>,asset=<asset>,amount=<amount>,payer=<addr>
+    var sigParts = ["credit"];
+    if (payData.paymentId) sigParts.push("paymentId=" + payData.paymentId);
+    if (payData.asset) sigParts.push("asset=" + payData.asset);
+    if (payData.amount) sigParts.push("amount=" + payData.amount);
+    if (payData.payer) sigParts.push("payer=" + payData.payer);
+    var paymentSig = sigParts.join(",");
+
+    // If scppay returned a raw signature blob, use it directly
+    if (payData.signature) paymentSig = payData.signature;
+
+    var chatUrl = cfg.endpoint + "/chat";
+    var xhr = new XMLHttpRequest();
+    xhr.open("POST", chatUrl, true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.setRequestHeader("Payment-Signature", paymentSig);
+
+    xhr.onload = function() {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        showToast("Message delivered!", "ok");
+        addBubble(text, payData);
+        clearInput();
+      } else {
+        showToast("Send failed (" + xhr.status + ")", "err");
+        // Still show locally — payment already went through
+        addBubble(text, payData);
+        clearInput();
+      }
+    };
+
+    xhr.onerror = function() {
+      showToast("Network error — payment went through, delivery uncertain", "err");
+      addBubble(text, payData);
+      clearInput();
+    };
+
+    xhr.send(JSON.stringify({
+      message: text,
+      to: cfg.to,
+      from: payData.payer || "anon",
+      paymentId: payData.paymentId || ""
+    }));
+  }
+
+  function addBubble(text, payData) {
+    if ($emptyState) $emptyState.style.display = "none";
+    var div = document.createElement("div");
+    div.className = "msg-bubble";
+    var time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    var pid = (payData.paymentId || "").slice(0, 10);
+    div.innerHTML =
+      '<div class="msg-text">' + escapeHtml(text) + '</div>' +
+      '<div class="msg-meta">' +
+        '<span>' + time + '</span>' +
+        '<span class="msg-paid">paid' + (pid ? " · " + pid + "…" : "") + '</span>' +
+      '</div>';
+    $msgs.appendChild(div);
+    $msgs.scrollTop = $msgs.scrollHeight;
+  }
+
+  function clearInput() {
+    $msgInput.value = "";
+    $msgInput.style.height = "auto";
+    $charCount.textContent = "0 / 500";
+    $charCount.className = "char-ct";
+    $sendBtn.disabled = true;
+  }
+
+  function escapeHtml(s) {
+    var d = document.createElement("div");
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  function showToast(text, type) {
+    clearTimeout(toastTimer);
+    $toast.textContent = text;
+    $toast.className = "toast " + (type || "ok") + " visible";
+    toastTimer = setTimeout(function() { $toast.classList.remove("visible"); }, 3500);
+  }
+
+  // ─── INIT ───
+  var auto = parseParams();
+  if (auto) {
+    auto.scppay = auto.scppay || SCPPAY_DEFAULT;
+    openDM(auto);
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+./src/screens/Calendar.jsx:234:                boxShadow: isSelected ? `0 8px 18px -8px ${theme.coral}aa, inset 0 1px 0 rgba(255,255,255,0.4)` : 'inset 0 1px 0 rgba(255,255,255,0.5)',
+./src/screens/Calendar.jsx:239:                  color: isSelected ? '#fff' : isToday ? theme.coralDeep : theme.plum,
+./src/screens/Calendar.jsx:264:                        color: isSelected ? '#fff' : theme.coralDeep, lineHeight: 1,
+./src/screens/Calendar.jsx:279:                  {hasBig && <div style={{ width: 8, height: 8, borderRadius: 4, background: isSelected ? '#fff' : theme.coral }}/>}
+./src/screens/Calendar.jsx:280:                  {hasBi && <div style={{ width: 6, height: 6, borderRadius: 3, background: isSelected ? '#fff' : theme.rose }}/>}
+./src/screens/Calendar.jsx:281:                  {hasPlanned && <div style={{ width: 7, height: 7, borderRadius: 3.5, background: isSelected ? '#fff' : theme.coralDeep, border: isSelected ? 'none' : `1.5px solid ${theme.cream}` }}/>}
+./src/screens/Calendar.jsx:283:                    <div key={j} style={{ width: 4, height: 4, borderRadius: 2, background: isSelected ? '#fff' : theme.plumLight }}/>
+./src/screens/Calendar.jsx:288:                  <div style={{ position: 'absolute', top: 2, right: 4, fontSize: 9, color: theme.coralDeep }}>✓</div>
+./src/screens/Calendar.jsx:300:          <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 20, color: theme.plum, margin: 0, lineHeight: 1.1 }}>
+./src/screens/Calendar.jsx:303:              <span style={{ fontFamily: 'Nunito', fontSize: 11, color: theme.coralDeep, fontWeight: 800, marginLeft: 8, textTransform: 'uppercase', letterSpacing: 1 }}>· today</span>
+./src/screens/Calendar.jsx:310:              background: `linear-gradient(135deg, ${theme.butter}, ${theme.rose})`,
+./src/screens/Calendar.jsx:318:                <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 16, color: theme.plum, lineHeight: 1.15 }}>
+./src/screens/Calendar.jsx:322:                  fontFamily: 'Nunito', fontSize: 11, color: theme.coralDeep, fontWeight: 800, marginTop: 3, cursor: 'pointer', letterSpacing: 0.4,
+./src/screens/Calendar.jsx:334:              <div style={{ fontFamily: 'Nunito', fontSize: 13, color: theme.plumLight, fontStyle: 'italic', fontWeight: 600 }}>
+./src/screens/Calendar.jsx:338:                <div style={{ fontFamily: 'Nunito', fontSize: 11.5, color: theme.plumLight, marginTop: 4 }}>
+./src/screens/Calendar.jsx:370:                        fontFamily: 'Nunito', fontSize: 9.5, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 1, color: theme.plumLight,
+./src/screens/Calendar.jsx:377:                        fontFamily: '"DM Serif Display", serif', fontSize: 17, color: theme.plum,
+./src/screens/Calendar.jsx:385:                        background: 'rgba(255,255,255,0.7)',
+./src/screens/Calendar.jsx:386:                        color: theme.coralDeep,
+./src/screens/Calendar.jsx:396:                        background: done ? theme.sage : 'rgba(255,255,255,0.6)',
+./src/screens/Calendar.jsx:398:                        color: done ? '#fff' : theme.plumLight,
+./src/screens/Calendar.jsx:432:      <div style={{ width: 8, height: 8, borderRadius: 4, background: color }}/>
+./src/styles.css:18:  -webkit-tap-highlight-color: transparent;
+./src/styles.css:34:::-webkit-scrollbar-track { background: transparent; }
+./src/styles.css:36:  background: rgba(61, 43, 61, 0.18);
+./src/styles.css:38:  transition: background 0.2s var(--bf-ease-soft);
+./src/styles.css:40:::-webkit-scrollbar-thumb:hover { background: rgba(61, 43, 61, 0.32); }
+./src/styles.css:43:.bf-dark ::-webkit-scrollbar-thumb { background: rgba(200, 215, 235, 0.14); }
+./src/styles.css:44:.bf-dark ::-webkit-scrollbar-thumb:hover { background: rgba(200, 215, 235, 0.28); }
+./src/styles.css:53:   turbulence so it doesn't ship a binary asset. Subtle on light themes,
+./src/styles.css:62:  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.92' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.36  0 0 0 0 0.27  0 0 0 0 0.36  0 0 0 0.18 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/></svg>");
+./src/styles.css:68:  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 0.95  0 0 0 0 0.9  0 0 0 0.06 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+./src/styles.css:114:  background: rgba(255, 255, 255, 0.55);
+./src/styles.css:124:/* Slow drift animation for the aurora background blobs. CSS-only and uses
+./src/styles.css:155:  0%   { background-position: 0% 50%; }
+./src/styles.css:156:  100% { background-position: 200% 50%; }
+./src/styles.css:159:  background-size: 200% 100%;
+./src/theme.js:1:// Color palettes + theme ref shared across the app.
+./src/theme.js:3:// active theme via `useTheme()` without having to thread it through props.
+./src/theme.js:43:export const C = (theme) => {
+./src/theme.js:44:  const themeObj = THEMES[theme] || THEMES.coral;
+./src/theme.js:46:    ...BASE, ...themeObj,
+./src/theme.js:47:    coral: themeObj.primary,
+./src/theme.js:48:    coralDeep: themeObj.primaryDeep,
+./src/components/primitives.jsx:5:// All of them read the active color palette via `useTheme()` from theme.js,
+./src/components/primitives.jsx:6:// so changing the theme instantly recolors every screen.
+./src/components/primitives.jsx:8:import { useTheme } from '../theme.js';
+./src/components/primitives.jsx:40:  const theme = useTheme();
+./src/components/primitives.jsx:47:    primary:   { background: theme.coral, color: '#fff',      boxShadow: `0 4px 0 ${theme.coralDeep}` },
+./src/components/primitives.jsx:48:    secondary: { background: theme.card,      color: theme.plum,  boxShadow: `0 3px 0 ${theme.sand}`, border: `1.5px solid ${theme.sand}` },
+./src/components/primitives.jsx:49:    ghost:     { background: 'transparent', color: theme.plum },
+./src/components/primitives.jsx:50:    cream:     { background: theme.peach, color: theme.plum,  boxShadow: `0 3px 0 ${theme.sand}` },
+./src/components/primitives.jsx:51:    dark:      { background: theme.plum,  color: '#fff',      boxShadow: `0 4px 0 ${theme.ink}` },
+./src/components/primitives.jsx:74:  const theme = useTheme();
+./src/components/primitives.jsx:78:      background: active ? theme.coral : (color || theme.peach),
+./src/components/primitives.jsx:79:      color: active ? '#fff' : (textColor || theme.plum),
+./src/components/primitives.jsx:95:      background: active ? color : `${color}20`,
+./src/components/primitives.jsx:105:  const theme = useTheme();
+./src/components/primitives.jsx:108:      width: 38, height: 38, borderRadius: 19, background: theme.card,
+./src/components/primitives.jsx:111:      border: `1px solid ${theme.sand}`,
+./src/components/primitives.jsx:114:        <path d="M8 2 L2 8 L8 14" stroke={theme.plum} strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+./src/components/primitives.jsx:143:  const theme = useTheme();
+./src/components/primitives.jsx:148:      background: theme.coral,
+./src/components/primitives.jsx:151:      boxShadow: `0 2px 0 ${theme.coralDeep}`, ...style,
+./src/components/primitives.jsx:161:  const theme = useTheme();
+./src/components/primitives.jsx:166:      background: `linear-gradient(135deg, ${theme.mint} 0%, ${theme.sage} 100%)`,
+./src/components/primitives.jsx:169:      <span style={{ fontFamily: '"DM Serif Display", serif', fontSize: size * 0.5, color: theme.plum }}>
+./src/components/primitives.jsx:179:  const theme = useTheme();
+./src/components/primitives.jsx:183:        fontFamily: 'Nunito', fontSize: 11, fontWeight: 700, color: theme.plumLight,
+./src/components/primitives.jsx:192:  background: 'var(--bf-input-bg, rgba(255,255,255,0.85))', border: 'var(--bf-input-border, none)', borderRadius: 14,
+./src/components/primitives.jsx:198:  background: 'rgba(255,255,255,0.25)', borderRadius: 999, padding: '4px 10px',
+./src/components/primitives.jsx:205:  const theme = useTheme();
+./src/components/primitives.jsx:207:    <div style={{ flex: 1, background: 'rgba(255,255,255,0.12)', borderRadius: 12, padding: '8px 10px' }}>
+./src/components/primitives.jsx:208:      <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 20, lineHeight: 1, color: theme.cream }}>{n}</div>
+./src/components/primitives.jsx:215:  const theme = useTheme();
+./src/components/primitives.jsx:218:      flex: 1, background: theme.card, borderRadius: 16, padding: '10px 12px',
+./src/components/primitives.jsx:219:      boxShadow: `0 3px 0 ${theme.peach}`, borderTop: `3px solid ${color}`,
+./src/components/primitives.jsx:221:      <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 20, color: theme.plum, lineHeight: 1 }}>{n}</div>
+./src/components/primitives.jsx:222:      <div style={{ fontFamily: 'Nunito', fontSize: 10.5, color: theme.plumLight, fontWeight: 700, marginTop: 3 }}>{label}</div>
+./src/components/EmptyScreen.jsx:4:import { useTheme } from '../theme.js';
+./src/components/EmptyScreen.jsx:8:  const theme = useTheme();
+./src/components/EmptyScreen.jsx:14:        <div style={{ fontFamily: '"DM Serif Display", serif', fontSize: 22, color: theme.plum }}>{msg}</div>
+./src/components/TabBar.jsx:5:import { useTheme } from '../theme.js';
+./src/components/TabBar.jsx:10:  const theme = useTheme();
+./src/components/TabBar.jsx:11:  const glass = getGlass(theme);
+./src/components/TabBar.jsx:52:                background: isActive
+./src/components/TabBar.jsx:53:                  ? `linear-gradient(160deg, ${theme.coral}, ${theme.coralDeep})`
+./src/components/TabBar.jsx:54:                  : 'transparent',
+./src/components/TabBar.jsx:55:                boxShadow: isActive ? `0 6px 18px -8px ${theme.coral}aa, inset 0 1px 0 rgba(255,255,255,0.4)` : 'none',
+./src/components/TabBar.jsx:57:                transition: 'background 0.2s, transform 0.08s',
+./src/components/TabBar.jsx:70:                color: isActive ? '#fff' : theme.plumLight,
+./src/components/PhoneFrame.jsx:11:import { useTheme } from '../theme.js';
+./src/components/PhoneFrame.jsx:14:function AmbientLayers({ theme, dark }) {
+./src/components/PhoneFrame.jsx:17:      <AuroraBackdrop theme={theme}/>
+./src/components/PhoneFrame.jsx:25:  const theme = useTheme();
+./src/components/PhoneFrame.jsx:26:  // Dark themes ship a near-black cream — sniff that without threading the
+./src/components/PhoneFrame.jsx:27:  // theme name through. Works for all current palettes.
+./src/components/PhoneFrame.jsx:28:  const dark = /^#0/.test((theme.cream || '').toLowerCase());
+./src/components/PhoneFrame.jsx:29:  const shellBackground = isAndroidShell() ? 'transparent' : theme.cream;
+./src/components/PhoneFrame.jsx:38:        background: shellBackground,
+./src/components/PhoneFrame.jsx:51:          background: shellBackground,
+./src/components/PhoneFrame.jsx:54:          <AmbientLayers theme={theme} dark={dark}/>
+./src/components/PhoneFrame.jsx:66:      background: 'linear-gradient(150deg, #1a1a1f 0%, #000 60%, #0a0a0d 100%)',
+./src/components/PhoneFrame.jsx:81:        background: theme.cream, position: 'relative',
+./src/components/PhoneFrame.jsx:87:          width: 120, height: 28, background: '#000', borderRadius: 14, zIndex: 50,
+./src/components/PhoneFrame.jsx:90:        <AmbientLayers theme={theme} dark={dark}/>
+./README.md:20:- 🎨 **6 color themes** — coral / berry / sage / ocean / plum / sunset, previewable during onboarding and switchable anytime
+./README.md:80:A React Native/Expo version lives in `native/`. It shares the existing planner, scoring, theme, idea, budget, cadence, and streak logic from `src/`, with its own native UI and AsyncStorage persistence.
+./README.md:114:- **No CSS framework** — inline styles, custom design system keyed to a theme palette
+./README.md:130:    ├── theme.js            # palettes + useTheme()
+./README.md:158:        └── Settings.jsx         # theme picker, replan, blacklist, reset
+./ios/App/App/AppDelegate.swift:15:        // Sent when the application is about to move from active to inactive state. This can occur for certain types of temporary interruptions (such as an incoming phone call or SMS message) or when the user quits the application and it begins the transition to the background state.
+./ios/App/App/AppDelegate.swift:21:        // If your application supports background execution, this method is called instead of applicationWillTerminate: when the user quits.
+./ios/App/App/AppDelegate.swift:25:        // Called as part of the transition from the background to the active state; here you can undo many of the changes made on entering the background.
+./ios/App/App/AppDelegate.swift:29:        // Restart any tasks that were paused (or not yet started) while the application was inactive. If the application was previously in the background, optionally refresh the user interface.
+./ios/App/App/Info.plist:48:    <key>UIViewControllerBasedStatusBarAppearance</key>
+./ios/App/App/Base.lproj/LaunchScreen.storyboard:15:                    <imageView key="view" userInteractionEnabled="NO" contentMode="scaleAspectFill" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="Splash" id="snD-IY-ifK">
+./ios/App/App/Base.lproj/LaunchScreen.storyboard:18:                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+./ios/App/App/Base.lproj/LaunchScreen.storyboard:27:        <image name="Splash" width="1366" height="1366"/>
+

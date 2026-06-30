@@ -1,0 +1,1294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>betterrr — a quarterly for being a thoughtful partner</title>
+<meta name="description" content="A personal periodical for the relationship you keep meaning to tend to. One big date a month, a date every other week, three small gestures a week. Tailored to her." />
+<meta name="theme-color" content="#FFF6EC" />
+<link rel="icon" type="image/svg+xml" href="/heart.svg" />
+<link rel="apple-touch-icon" href="/heart.svg" />
+
+<meta property="og:title" content="betterrr — a quarterly for being a thoughtful partner" />
+<meta property="og:description" content="One big date a month. A date every other week. Three small gestures a week. Tailored to her. Lives on your phone." />
+<meta property="og:type" content="website" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Nunito:wght@400;500;600;700;800;900&family=Caveat:wght@500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&display=swap" rel="stylesheet" />
+
+<style>
+  :root{
+    --coral:#FF7A5C;
+    --coral-deep:#E85A3D;
+    --coral-soft:#FFAA94;
+    --rose:#F8A5B8;
+    --peach:#FFE4CC;
+    --cream:#FFF6EC;
+    --cream-2:#FBEFE0;
+    --butter:#FFD88A;
+    --sand:#F4E8D8;
+    --mint:#C9E4D3;
+    --sage:#B8D4B8;
+    --lavender:#D4C1E8;
+    --berry:#D94A79;
+    --ocean:#4A8FB8;
+    --plum:#3D2B3D;
+    --plum-soft:#6B4F6B;
+    --plum-faint:rgba(61,43,61,.5);
+    --ink:#221621;
+    --line:rgba(61,43,61,.12);
+    --line-strong:rgba(61,43,61,.32);
+    --rule:rgba(61,43,61,.85);
+    --ease:cubic-bezier(.22,1,.36,1);
+    --spring:cubic-bezier(.34,1.56,.64,1);
+  }
+
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{margin:0;padding:0;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Fraunces','Nunito',serif;
+    font-weight:400;
+    color:var(--plum);
+    background:var(--cream);
+    overflow-x:hidden;
+    line-height:1.6;
+    font-feature-settings:"ss01","kern","liga";
+  }
+  ::selection{background:var(--coral);color:#fff}
+  img,svg{display:block;max-width:100%}
+  button{font-family:inherit;border:none;cursor:pointer;background:none;color:inherit}
+  a{color:inherit;text-decoration:none}
+
+  /* ─── paper grain ─────────────────────────────────────── */
+  .grain{
+    position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.35;
+    mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .36  0 0 0 0 .27  0 0 0 0 .36  0 0 0 .22 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  }
+  /* coral haze behind it all */
+  .glow{
+    position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;
+  }
+  .glow::before, .glow::after{
+    content:'';position:absolute;border-radius:50%;
+    filter:blur(120px) saturate(140%);
+  }
+  .glow::before{
+    top:-220px;right:-200px;width:680px;height:680px;
+    background:var(--coral);opacity:.36;
+    animation:drift 28s var(--ease) infinite;
+  }
+  .glow::after{
+    top:55vh;left:-260px;width:580px;height:580px;
+    background:var(--butter);opacity:.42;
+    animation:drift 32s var(--ease) infinite reverse;
+  }
+  @keyframes drift{
+    0%,100%{transform:translate(0,0) scale(1)}
+    50%{transform:translate(50px,40px) scale(1.06)}
+  }
+
+  .wrap{max-width:1240px;margin:0 auto;padding:0 36px;position:relative;z-index:2}
+  @media(max-width:680px){.wrap{padding:0 22px}}
+
+  /* ─── masthead ────────────────────────────────────────── */
+  .masthead{
+    border-bottom:1.5px solid var(--rule);
+    padding-top:22px;
+    position:relative;z-index:5;
+  }
+  .masthead-top{
+    display:flex;align-items:center;justify-content:space-between;
+    font-family:'Nunito',sans-serif;font-size:11px;font-weight:800;
+    letter-spacing:.22em;text-transform:uppercase;
+    color:var(--plum-soft);padding-bottom:12px;
+    border-bottom:1px solid var(--line);
+  }
+  .masthead-top .left, .masthead-top .right{display:flex;gap:22px;align-items:center}
+  .masthead-top em{font-style:normal;color:var(--coral-deep);font-family:'Fraunces',serif;font-weight:600;text-transform:none;letter-spacing:0;font-size:13px}
+  @media(max-width:780px){.masthead-top .left .hide{display:none}}
+
+  .masthead-title{
+    display:flex;align-items:flex-end;justify-content:space-between;
+    padding:18px 0 22px;gap:30px;
+  }
+  .lockup{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
+  .lockup .name{
+    font-family:'DM Serif Display',serif;
+    font-size:clamp(56px,9vw,128px);
+    line-height:.9;letter-spacing:-.04em;color:var(--ink);
+    margin:0;position:relative;
+  }
+  .lockup .name .dot{
+    display:inline-block;width:.18em;height:.18em;border-radius:50%;
+    background:var(--coral);transform:translateY(-.08em);margin-left:.04em;
+    box-shadow:0 0 0 4px rgba(255,122,92,.18);
+    animation:pulse 2.4s var(--ease) infinite;
+  }
+  @keyframes pulse{0%,100%{transform:translateY(-.08em) scale(1);box-shadow:0 0 0 4px rgba(255,122,92,.18)}50%{transform:translateY(-.08em) scale(1.18);box-shadow:0 0 0 12px rgba(255,122,92,0)}}
+  .lockup .tag{
+    font-family:'Caveat',cursive;font-weight:600;font-size:34px;
+    color:var(--coral-deep);transform:rotate(-3deg) translateY(-12px);
+    white-space:nowrap;
+  }
+  .masthead-meta{
+    text-align:right;font-family:'Nunito',sans-serif;font-size:12px;
+    color:var(--plum-soft);font-weight:700;letter-spacing:.04em;line-height:1.5;
+  }
+  .masthead-meta strong{display:block;color:var(--plum);font-size:13px;letter-spacing:.16em;text-transform:uppercase}
+  @media(max-width:780px){.masthead-meta{display:none}}
+
+  .masthead-nav{
+    display:flex;align-items:center;justify-content:space-between;gap:24px;
+    padding:14px 0;border-top:1.5px solid var(--rule);
+    font-family:'Nunito',sans-serif;
+  }
+  .masthead-nav .nav-links{display:flex;gap:28px}
+  .masthead-nav a{
+    font-size:13px;font-weight:700;letter-spacing:.04em;color:var(--plum);
+    padding-bottom:2px;border-bottom:1.5px solid transparent;
+    transition:border-color .25s var(--ease), color .2s var(--ease);
+  }
+  .masthead-nav a:hover{border-color:var(--coral);color:var(--coral-deep)}
+  .subscribe{
+    background:var(--ink);color:var(--cream)!important;
+    padding:11px 20px;border-radius:999px;
+    font-size:11px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;
+    transition:background .25s var(--ease), transform .25s var(--spring);
+    border-bottom-color:transparent!important;
+  }
+  .subscribe:hover{background:var(--coral-deep);transform:translateY(-2px)}
+  @media(max-width:780px){.masthead-nav .nav-links a:nth-child(n+3){display:none}}
+
+  /* ─── hero spread ─────────────────────────────────────── */
+  .hero{
+    padding:60px 0 100px;position:relative;
+  }
+  .hero-grid{
+    display:grid;grid-template-columns:1.6fr 1fr;gap:60px;align-items:start;
+  }
+  @media(max-width:980px){.hero-grid{grid-template-columns:1fr;gap:40px}}
+
+  .chapter-mark{
+    font-family:'Nunito',sans-serif;font-size:11px;font-weight:900;
+    letter-spacing:.32em;text-transform:uppercase;color:var(--plum-soft);
+    display:inline-flex;align-items:center;gap:14px;margin-bottom:24px;
+    opacity:0;animation:rise .9s var(--ease) .1s forwards;
+  }
+  .chapter-mark .num{
+    width:36px;height:36px;border-radius:50%;
+    border:1.5px solid var(--rule);
+    display:inline-flex;align-items:center;justify-content:center;
+    font-family:'DM Serif Display',serif;font-weight:400;
+    font-size:18px;color:var(--coral-deep);letter-spacing:0;
+  }
+  .chapter-mark .rule{flex:1;height:1.5px;background:var(--rule);min-width:30px}
+
+  h1.headline{
+    font-family:'DM Serif Display',serif;font-weight:400;
+    font-size:clamp(58px,8vw,138px);
+    line-height:.88;letter-spacing:-.025em;color:var(--ink);
+    margin:0 0 36px;
+  }
+  h1.headline .italic{font-style:italic;color:var(--coral-deep);position:relative;display:inline-block}
+  h1.headline .italic::after{
+    content:'';position:absolute;left:-2%;right:-2%;bottom:.04em;height:.12em;
+    background:var(--butter);opacity:.5;z-index:-1;border-radius:999px;
+  }
+  h1.headline .scribble{
+    font-family:'Caveat',cursive;font-weight:700;color:var(--coral);
+    font-size:.52em;display:inline-block;font-style:normal;
+    transform:rotate(-3deg) translateY(-.18em);margin:0 .08em;
+  }
+  h1.headline .w{display:inline-block;opacity:0;animation:rise .9s var(--ease) forwards}
+  h1.headline .w:nth-child(1){animation-delay:.14s}
+  h1.headline .w:nth-child(2){animation-delay:.24s}
+  h1.headline .w:nth-child(3){animation-delay:.34s}
+  h1.headline .w:nth-child(4){animation-delay:.44s}
+  h1.headline .w:nth-child(5){animation-delay:.54s}
+  h1.headline .w:nth-child(6){animation-delay:.64s}
+  h1.headline .w:nth-child(7){animation-delay:.74s}
+  @keyframes rise{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
+
+  .hero-actions{
+    display:flex;gap:16px;align-items:center;flex-wrap:wrap;
+    margin-top:38px;
+    opacity:0;animation:rise .9s var(--ease) 1s forwards;
+  }
+  .btn-primary{
+    display:inline-flex;align-items:center;gap:11px;
+    background:linear-gradient(135deg,var(--coral),var(--coral-deep));
+    color:#fff;padding:18px 30px;border-radius:999px;
+    font-family:'Nunito',sans-serif;font-weight:800;font-size:14px;letter-spacing:.04em;
+    box-shadow:0 16px 36px -10px rgba(255,122,92,.65), inset 0 -3px 0 rgba(0,0,0,.1), inset 0 1px 0 rgba(255,255,255,.32);
+    transition:transform .25s var(--spring), box-shadow .25s var(--ease);
+    position:relative;overflow:hidden;
+  }
+  .btn-primary::after{
+    content:'';position:absolute;inset:0;
+    background:linear-gradient(120deg,transparent,rgba(255,255,255,.4) 50%,transparent);
+    transform:translateX(-120%);transition:transform .7s var(--ease);
+  }
+  .btn-primary:hover{transform:translateY(-2px) scale(1.02);box-shadow:0 22px 44px -10px rgba(255,122,92,.7)}
+  .btn-primary:hover::after{transform:translateX(120%)}
+  .btn-primary svg{position:relative;z-index:2;transition:transform .3s var(--ease)}
+  .btn-primary:hover svg{transform:translateX(4px)}
+
+  .btn-ghost{
+    display:inline-flex;align-items:center;gap:10px;font-family:'Nunito',sans-serif;
+    color:var(--plum);font-weight:800;font-size:14px;letter-spacing:.02em;
+    padding:14px 4px;border-bottom:1.5px solid var(--plum);
+    transition:color .2s var(--ease), border-color .2s var(--ease);
+  }
+  .btn-ghost:hover{color:var(--coral-deep);border-color:var(--coral-deep)}
+
+  /* ─── editor's note (side column) ─────────────────────── */
+  .side{
+    position:relative;padding-top:6px;
+    opacity:0;animation:rise .9s var(--ease) .6s forwards;
+  }
+  .side .stamp{
+    position:absolute;top:-14px;right:-8px;
+    width:108px;height:108px;border-radius:50%;
+    border:1.5px dashed var(--coral-deep);
+    display:flex;align-items:center;justify-content:center;
+    text-align:center;
+    transform:rotate(-9deg);
+    color:var(--coral-deep);
+    font-family:'Nunito',sans-serif;font-size:9.5px;font-weight:900;
+    letter-spacing:.16em;text-transform:uppercase;line-height:1.35;
+    background:rgba(255,246,236,.4);
+  }
+  .side .stamp span{display:block}
+  .side .stamp .big{
+    font-family:'DM Serif Display',serif;font-style:italic;
+    font-size:22px;font-weight:400;letter-spacing:-.02em;
+    text-transform:none;line-height:1;margin:4px 0;color:var(--coral-deep);
+  }
+  @media(max-width:540px){.side .stamp{width:90px;height:90px;font-size:8.5px}.side .stamp .big{font-size:18px}}
+
+  .side .label{
+    font-family:'Nunito',sans-serif;font-size:11px;font-weight:900;
+    letter-spacing:.28em;text-transform:uppercase;color:var(--coral-deep);
+    margin-bottom:14px;
+  }
+  .lede{
+    font-family:'Fraunces',serif;font-weight:400;
+    font-size:clamp(20px,1.8vw,25px);line-height:1.45;letter-spacing:-.005em;
+    color:var(--plum);margin:0 0 22px;
+  }
+  .lede strong{font-weight:600;color:var(--ink);font-style:italic;background:linear-gradient(180deg,transparent 62%,var(--butter) 62%,var(--butter) 92%,transparent 92%);padding:0 .08em}
+  .byline{
+    border-top:1px solid var(--line);padding-top:18px;
+    font-family:'Nunito',sans-serif;font-size:12px;color:var(--plum-soft);
+    letter-spacing:.04em;line-height:1.7;
+  }
+  .byline em{font-family:'Fraunces',serif;font-style:italic;color:var(--plum);font-size:13px}
+
+  /* ─── breaker (the three acts) ───────────────────────── */
+  .section{padding:90px 0;position:relative}
+  .section + .section{padding-top:30px}
+  .section-head{
+    display:flex;align-items:flex-end;justify-content:space-between;
+    gap:30px;margin-bottom:60px;
+    border-bottom:1.5px solid var(--rule);padding-bottom:18px;
+  }
+  .section-head .title{
+    font-family:'DM Serif Display',serif;font-weight:400;
+    font-size:clamp(38px,5vw,62px);line-height:.95;letter-spacing:-.022em;
+    color:var(--ink);margin:0;
+  }
+  .section-head .title .it{font-style:italic;color:var(--coral-deep)}
+  .section-head .kicker{
+    font-family:'Nunito',sans-serif;font-size:11px;font-weight:900;
+    letter-spacing:.28em;text-transform:uppercase;color:var(--plum-soft);
+    text-align:right;line-height:1.7;
+  }
+  .section-head .kicker em{font-family:'Fraunces',serif;font-style:italic;color:var(--coral-deep);font-size:14px;text-transform:none;letter-spacing:0}
+  @media(max-width:680px){.section-head{flex-direction:column;align-items:flex-start;gap:14px}.section-head .kicker{text-align:left}}
+
+  .acts{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:0;
+    border-top:1.5px solid var(--rule);
+  }
+  @media(max-width:880px){.acts{grid-template-columns:1fr}}
+  .act{
+    padding:42px 36px 50px;border-right:1px solid var(--line);
+    position:relative;background:transparent;
+    transition:background .35s var(--ease);
+  }
+  .act:last-child{border-right:none}
+  .act:hover{background:rgba(255,255,255,.45)}
+  @media(max-width:880px){.act{border-right:none;border-bottom:1px solid var(--line);padding:36px 0}}
+
+  .act .num{
+    font-family:'DM Serif Display',serif;font-style:italic;font-weight:400;
+    font-size:64px;line-height:1;color:var(--coral-deep);
+    letter-spacing:-.04em;margin-bottom:18px;
+    display:flex;align-items:baseline;gap:8px;
+  }
+  .act .num .pop{
+    font-family:'Caveat',cursive;font-size:18px;color:var(--plum-soft);
+    font-style:normal;transform:translateY(-26px) rotate(-6deg);
+  }
+  .act .kind{
+    font-family:'Nunito',sans-serif;font-size:11px;font-weight:900;
+    letter-spacing:.24em;text-transform:uppercase;color:var(--plum-soft);
+    margin-bottom:12px;
+  }
+  .act h3{
+    font-family:'DM Serif Display',serif;font-weight:400;
+    font-size:30px;line-height:1.05;letter-spacing:-.02em;
+    color:var(--ink);margin:0 0 18px;
+  }
+  .act h3 .it{font-style:italic;color:var(--coral-deep)}
+  .act p{
+    font-family:'Fraunces',serif;font-weight:400;
+    font-size:16px;line-height:1.55;color:var(--plum);margin:0 0 22px;
+  }
+  .act .clip{
+    display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;
+  }
+  .act .clip span{
+    font-family:'Nunito',sans-serif;font-size:11px;font-weight:700;
+    color:var(--plum);padding:6px 12px;border-radius:999px;
+    background:var(--peach);border:1px solid rgba(0,0,0,.04);
+  }
+
+  /* ─── feature: a typical month (calendar) ─────────── */
+  .feature{
+    display:grid;grid-template-columns:.8fr 1.2fr;gap:64px;align-items:start;
+  }
+  @media(max-width:980px){.feature{grid-template-columns:1fr;gap:40px}}
+
+  .feature-copy h2{
+    font-family:'DM Serif Display',serif;font-weight:400;
+    font-size:clamp(38px,4.6vw,58px);line-height:.96;letter-spacing:-.022em;
+    color:var(--ink);margin:0 0 22px;
+  }
+  .feature-copy h2 .it{font-style:italic;color:var(--coral-deep)}
+  .feature-copy p{
+    font-family:'Fraunces',serif;font-size:18px;line-height:1.55;
+    color:var(--plum);margin:0 0 18px;max-width:42ch;
+  }
+  .feature-copy p strong{font-weight:600;color:var(--ink);background:linear-gradient(180deg,transparent 62%,var(--butter) 62%,var(--butter) 92%,transparent 92%);padding:0 .08em}
+  .pull{
+    margin-top:32px;padding:24px 0 6px;border-top:1.5px solid var(--rule);
+    font-family:'DM Serif Display',serif;font-style:italic;font-weight:400;
+    font-size:24px;line-height:1.3;color:var(--coral-deep);letter-spacing:-.012em;
+    position:relative;
+  }
+  .pull::before{
+    content:'“';position:absolute;left:-14px;top:8px;
+    font-size:60px;color:var(--coral);opacity:.4;line-height:1;
+  }
+  .pull cite{
+    display:block;margin-top:14px;
+    font-family:'Nunito',sans-serif;font-style:normal;
+    font-size:11px;font-weight:900;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--plum-soft);
+  }
+
+  /* the calendar card */
+  .cal{
+    background:rgba(255,255,255,.62);
+    border:1px solid rgba(255,255,255,.7);
+    border-radius:28px;padding:30px;
+    box-shadow:0 24px 56px -22px rgba(60,30,80,.28), inset 0 1px 0 rgba(255,255,255,.6);
+    backdrop-filter:blur(18px) saturate(140%);
+    -webkit-backdrop-filter:blur(18px) saturate(140%);
+    position:relative;transform:rotate(.6deg);
+  }
+  .cal::before{
+    content:'May · 2026';position:absolute;top:-14px;left:30px;
+    background:var(--ink);color:var(--cream);padding:6px 14px;border-radius:999px;
+    font-family:'Nunito',sans-serif;font-size:11px;font-weight:800;
+    letter-spacing:.18em;text-transform:uppercase;
+  }
+  .cal::after{
+    content:'';position:absolute;top:-8px;right:24px;
+    width:84px;height:14px;
+    background:repeating-linear-gradient(90deg,var(--butter) 0 8px,transparent 8px 14px);
+    opacity:.6;border-radius:2px;transform:rotate(-2deg);
+  }
+  .cal-head{
+    display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:10px;
+    font-family:'Nunito',sans-serif;font-size:10px;font-weight:900;
+    letter-spacing:.16em;text-transform:uppercase;color:var(--plum-soft);text-align:center;
+  }
+  .cal-grid{
+    display:grid;grid-template-columns:repeat(7,1fr);gap:8px;
+  }
+  .cell{
+    aspect-ratio:1;border-radius:14px;
+    background:rgba(255,255,255,.5);border:1px solid rgba(61,43,61,.06);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    font-family:'Nunito',sans-serif;font-size:12px;font-weight:700;color:var(--plum);
+    position:relative;transition:transform .2s var(--spring);
+  }
+  .cell:hover{transform:translateY(-2px)}
+  .cell.muted{color:var(--plum-faint);background:transparent;border:1px dashed rgba(61,43,61,.06)}
+  .cell.big{
+    background:linear-gradient(160deg,var(--coral),var(--coral-deep));
+    color:#fff;border:none;
+    box-shadow:0 8px 22px -8px rgba(255,122,92,.7);
+  }
+  .cell.biweekly{
+    background:linear-gradient(160deg,var(--rose),var(--coral-soft));
+    color:#fff;border:none;
+  }
+  .cell.small{
+    background:linear-gradient(160deg,var(--butter),var(--peach));
+    color:var(--plum);border:none;
+  }
+  .cell.done{
+    background:linear-gradient(160deg,var(--sage),var(--mint));
+    color:#fff;border:none;
+  }
+  .cell.special{
+    background:linear-gradient(160deg,var(--lavender),var(--rose));
+    color:#fff;border:none;
+  }
+  .cell .ico{font-size:14px;margin-bottom:2px}
+  .cell .dnum{font-size:10.5px;opacity:.85}
+  .cell.big .dnum, .cell.done .dnum, .cell.biweekly .dnum, .cell.special .dnum{opacity:.95}
+
+  .cal-legend{
+    display:flex;flex-wrap:wrap;gap:16px;margin-top:24px;
+    padding-top:18px;border-top:1px dashed rgba(61,43,61,.18);
+    font-family:'Nunito',sans-serif;font-size:11px;color:var(--plum);font-weight:700;
+  }
+  .cal-legend span{display:inline-flex;align-items:center;gap:7px}
+  .cal-legend i{width:12px;height:12px;border-radius:4px;display:inline-block}
+  .swatch-big{background:linear-gradient(160deg,var(--coral),var(--coral-deep))}
+  .swatch-bw{background:linear-gradient(160deg,var(--rose),var(--coral-soft))}
+  .swatch-sm{background:linear-gradient(160deg,var(--butter),var(--peach))}
+  .swatch-dn{background:linear-gradient(160deg,var(--sage),var(--mint))}
+  .swatch-sp{background:linear-gradient(160deg,var(--lavender),var(--rose))}
+
+  .note-pin{
+    position:absolute;right:-10px;top:48%;transform:rotate(8deg);
+    background:#fff;padding:14px 16px 16px;border-radius:6px;
+    box-shadow:0 12px 24px -10px rgba(0,0,0,.22), 0 2px 4px rgba(0,0,0,.06);
+    font-family:'Caveat',cursive;font-weight:600;font-size:18px;color:var(--plum);
+    line-height:1.2;max-width:140px;
+    border-left:3px solid var(--coral);
+  }
+  .note-pin::before{
+    content:'';position:absolute;top:-7px;left:50%;transform:translateX(-50%);
+    width:14px;height:14px;border-radius:50%;background:var(--coral);
+    box-shadow:0 2px 4px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.3);
+  }
+  @media(max-width:980px){.note-pin{display:none}}
+
+  /* ─── ideas: filing cards strip ─────────────────────── */
+  .library{
+    margin-top:40px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px;
+  }
+  @media(max-width:980px){.library{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:520px){.library{grid-template-columns:1fr}}
+  .card-idea{
+    background:#fff;border-radius:16px;padding:22px 22px 20px;
+    border:1px solid var(--line);
+    box-shadow:0 4px 14px -6px rgba(60,30,80,.16);
+    position:relative;display:flex;flex-direction:column;gap:10px;
+    transition:transform .3s var(--spring), box-shadow .3s var(--ease);
+  }
+  .card-idea:hover{transform:translateY(-4px) rotate(-.6deg);box-shadow:0 18px 30px -12px rgba(60,30,80,.22)}
+  .card-idea .stamp-id{
+    position:absolute;top:14px;right:14px;
+    font-family:'Nunito',sans-serif;font-size:9.5px;font-weight:900;
+    letter-spacing:.16em;color:var(--plum-faint);
+  }
+  .card-idea .ico{
+    font-size:28px;line-height:1;margin-bottom:4px;
+  }
+  .card-idea h4{
+    font-family:'DM Serif Display',serif;font-weight:400;
+    font-size:21px;line-height:1.1;letter-spacing:-.012em;color:var(--ink);
+    margin:0;
+  }
+  .card-idea p{
+    font-family:'Fraunces',serif;font-size:14px;line-height:1.5;
+    color:var(--plum-soft);margin:0;
+  }
+  .card-idea .meta{
+    display:flex;gap:10px;margin-top:auto;padding-top:10px;
+    border-top:1px dashed var(--line);
+    font-family:'Nunito',sans-serif;font-size:11px;font-weight:800;
+    color:var(--plum-soft);letter-spacing:.04em;
+  }
+  .card-idea .meta strong{color:var(--coral-deep)}
+  .card-idea .tag-row{display:flex;flex-wrap:wrap;gap:6px}
+  .card-idea .tag-row span{
+    font-family:'Nunito',sans-serif;font-size:10.5px;font-weight:700;
+    color:var(--plum);background:var(--peach);padding:3px 9px;border-radius:999px;
+  }
+
+  /* ─── classifieds (features grid) ─────────────────── */
+  .classifieds{
+    column-count:3;column-gap:36px;
+    border-top:1.5px solid var(--rule);padding-top:36px;
+  }
+  @media(max-width:880px){.classifieds{column-count:2}}
+  @media(max-width:560px){.classifieds{column-count:1}}
+  .classifieds .ent{
+    break-inside:avoid;padding-bottom:30px;display:block;
+  }
+  .ent h4{
+    font-family:'DM Serif Display',serif;font-weight:400;
+    font-size:22px;line-height:1.05;letter-spacing:-.015em;
+    color:var(--ink);margin:0 0 8px;
+  }
+  .ent h4 .lead{
+    font-family:'Nunito',sans-serif;font-size:10.5px;font-weight:900;
+    letter-spacing:.22em;text-transform:uppercase;color:var(--coral-deep);
+    display:block;margin-bottom:6px;
+  }
+  .ent p{
+    font-family:'Fraunces',serif;font-size:15px;line-height:1.55;
+    color:var(--plum-soft);margin:0;
+  }
+  .ent p strong{color:var(--plum);font-weight:600}
+
+  /* ─── journal (polaroid + entry) ──────────────────── */
+  .journal-spread{
+    display:grid;grid-template-columns:1fr 1.2fr;gap:60px;align-items:center;
+  }
+  @media(max-width:980px){.journal-spread{grid-template-columns:1fr;gap:40px}}
+
+  .polaroid{
+    background:#fff;padding:16px 16px 60px;border-radius:4px;
+    box-shadow:0 24px 50px -18px rgba(0,0,0,.32), 0 6px 12px rgba(0,0,0,.08);
+    transform:rotate(-3deg);max-width:340px;margin:0 auto;position:relative;
+    transition:transform .4s var(--spring);
+  }
+  .polaroid:hover{transform:rotate(-1.5deg) scale(1.02)}
+  .polaroid .photo{
+    aspect-ratio:1;border-radius:2px;
+    background:
+      radial-gradient(circle at 30% 40%, var(--butter), transparent 55%),
+      radial-gradient(circle at 70% 70%, var(--rose), transparent 55%),
+      linear-gradient(160deg,var(--peach),var(--coral-soft));
+    position:relative;overflow:hidden;
+  }
+  .polaroid .photo::after{
+    content:'';position:absolute;inset:0;
+    background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/></svg>");
+    mix-blend-mode:overlay;opacity:.5;
+  }
+  .polaroid .photo svg{
+    position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    width:46%;height:46%;opacity:.85;
+  }
+  .polaroid .caption{
+    font-family:'Caveat',cursive;font-size:22px;color:var(--plum);
+    text-align:center;margin-top:14px;line-height:1.1;
+  }
+  .polaroid .date-stamp{
+    position:absolute;bottom:14px;right:18px;
+    font-family:'Nunito',sans-serif;font-size:9.5px;font-weight:800;
+    letter-spacing:.18em;text-transform:uppercase;color:var(--plum-faint);
+  }
+  .polaroid .tape{
+    position:absolute;top:-14px;left:50%;transform:translateX(-50%) rotate(-2deg);
+    width:90px;height:26px;
+    background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,.3));
+    border:1px solid rgba(255,255,255,.5);
+    backdrop-filter:blur(2px);
+  }
+
+  .entry{
+    background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.7);
+    border-radius:26px;padding:34px 34px 30px;
+    box-shadow:0 18px 36px -16px rgba(60,30,80,.18);
+    backdrop-filter:blur(18px) saturate(140%);
+    -webkit-backdrop-filter:blur(18px) saturate(140%);
+    position:relative;
+  }
+  .entry .date{
+    font-family:'Nunito',sans-serif;font-size:11px;font-weight:900;
+    letter-spacing:.24em;text-transform:uppercase;color:var(--coral-deep);
+    margin-bottom:10px;
+  }
+  .entry h3{
+    font-family:'DM Serif Display',serif;font-weight:400;
+    font-size:32px;line-height:1.05;letter-spacing:-.018em;
+    color:var(--ink);margin:0 0 18px;
+  }
+  .entry h3 .it{font-style:italic;color:var(--coral-deep)}
+  .entry p{
+    font-family:'Fraunces',serif;font-size:17px;line-height:1.6;
+    color:var(--plum);margin:0 0 14px;
+  }
+  .entry .sig{
+    font-family:'Caveat',cursive;font-size:30px;color:var(--coral-deep);
+    margin-top:14px;
+  }
+  .entry .streak{
+    margin-top:24px;padding-top:18px;border-top:1px dashed var(--line);
+    display:flex;gap:24px;align-items:center;flex-wrap:wrap;
+    font-family:'Nunito',sans-serif;font-size:12px;color:var(--plum-soft);font-weight:700;
+  }
+  .entry .streak .badge{
+    background:linear-gradient(135deg,var(--coral),var(--coral-deep));
+    color:#fff;padding:8px 14px;border-radius:999px;
+    font-size:11px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;
+    box-shadow:0 6px 14px -4px rgba(255,122,92,.5);
+  }
+
+  /* ─── color story (paint chips) ──────────────────── */
+  .palette{
+    display:grid;grid-template-columns:repeat(6,1fr);gap:0;
+    border-radius:18px;overflow:hidden;border:1.5px solid rgba(0,0,0,.05);
+    box-shadow:0 14px 30px -14px rgba(60,30,80,.22);
+  }
+  @media(max-width:780px){.palette{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:420px){.palette{grid-template-columns:repeat(2,1fr)}}
+  .chip{
+    aspect-ratio:.85;padding:18px;position:relative;
+    display:flex;flex-direction:column;justify-content:space-between;
+    transition:transform .35s var(--spring);
+  }
+  .chip:hover{transform:scale(1.02);z-index:2;box-shadow:0 18px 30px -12px rgba(60,30,80,.32)}
+  .chip .nm{
+    font-family:'DM Serif Display',serif;font-style:italic;font-weight:400;
+    font-size:22px;letter-spacing:-.015em;line-height:1;
+  }
+  .chip .hex{
+    font-family:'Nunito',monospace,sans-serif;font-size:10.5px;font-weight:800;
+    letter-spacing:.16em;opacity:.7;
+  }
+  .chip.c-coral{background:#FF7A5C;color:#fff}
+  .chip.c-coral .hex{color:rgba(255,255,255,.85)}
+  .chip.c-berry{background:#D94A79;color:#fff}
+  .chip.c-berry .hex{color:rgba(255,255,255,.85)}
+  .chip.c-sage{background:#5FA779;color:#fff}
+  .chip.c-sage .hex{color:rgba(255,255,255,.85)}
+  .chip.c-ocean{background:#4A8FB8;color:#fff}
+  .chip.c-ocean .hex{color:rgba(255,255,255,.85)}
+  .chip.c-plum{background:#8B5AA8;color:#fff}
+  .chip.c-plum .hex{color:rgba(255,255,255,.85)}
+  .chip.c-sunset{background:linear-gradient(160deg,#FF6B6B,#FFD66A);color:#fff}
+  .chip.c-sunset .hex{color:rgba(255,255,255,.92)}
+
+  /* ─── ledger / by the numbers ─────────────────────── */
+  .ledger{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:0;
+    border-top:1.5px solid var(--rule);border-bottom:1.5px solid var(--rule);
+    margin-top:50px;
+  }
+  @media(max-width:780px){.ledger{grid-template-columns:repeat(2,1fr)}}
+  .num-card{
+    padding:32px 22px;border-right:1px solid var(--line);
+    text-align:left;
+  }
+  .num-card:last-child{border-right:none}
+  @media(max-width:780px){.num-card:nth-child(2){border-right:none}.num-card:nth-child(-n+2){border-bottom:1px solid var(--line)}}
+  .num-card .big{
+    font-family:'DM Serif Display',serif;font-style:italic;font-weight:400;
+    font-size:62px;line-height:1;letter-spacing:-.032em;color:var(--coral-deep);
+    margin-bottom:8px;
+  }
+  .num-card .lbl{
+    font-family:'Nunito',sans-serif;font-size:11px;font-weight:900;
+    letter-spacing:.22em;text-transform:uppercase;color:var(--plum-soft);
+    margin-bottom:4px;
+  }
+  .num-card .sub{
+    font-family:'Fraunces',serif;font-size:14px;line-height:1.45;color:var(--plum);
+  }
+
+  /* ─── closing call ────────────────────────────────── */
+  .closer{
+    margin:80px 0 60px;padding:64px 50px;border-radius:34px;
+    background:linear-gradient(160deg, var(--ink) 0%, #3A2536 55%, var(--coral-deep) 130%);
+    color:var(--cream);position:relative;overflow:hidden;
+  }
+  @media(max-width:680px){.closer{padding:48px 28px}}
+  .closer::before{
+    content:'';position:absolute;top:-100px;right:-100px;
+    width:380px;height:380px;border-radius:50%;
+    background:radial-gradient(circle,var(--coral),transparent 70%);opacity:.55;
+    filter:blur(40px);
+  }
+  .closer::after{
+    content:'';position:absolute;bottom:-120px;left:-80px;
+    width:340px;height:340px;border-radius:50%;
+    background:radial-gradient(circle,var(--butter),transparent 70%);opacity:.4;
+    filter:blur(50px);
+  }
+  .closer .inner{position:relative;z-index:2;max-width:680px}
+  .closer .eyebrow{
+    font-family:'Nunito',sans-serif;font-size:11px;font-weight:900;
+    letter-spacing:.28em;text-transform:uppercase;color:var(--butter);
+    margin-bottom:18px;display:inline-flex;align-items:center;gap:12px;
+  }
+  .closer .eyebrow .dot{width:8px;height:8px;border-radius:50%;background:var(--butter);box-shadow:0 0 0 4px rgba(255,216,138,.18)}
+  .closer h2{
+    font-family:'DM Serif Display',serif;font-weight:400;
+    font-size:clamp(40px,5.5vw,72px);line-height:.95;letter-spacing:-.022em;
+    margin:0 0 22px;color:#fff;
+  }
+  .closer h2 .it{font-style:italic;color:var(--coral-soft)}
+  .closer p{
+    font-family:'Fraunces',serif;font-size:19px;line-height:1.55;
+    color:rgba(255,246,236,.85);margin:0 0 32px;max-width:560px;
+  }
+  .closer .row{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+  .closer .btn-primary{background:var(--cream);color:var(--ink);}
+  .closer .btn-primary:hover{background:#fff}
+  .closer .btn-line{
+    display:inline-flex;align-items:center;gap:8px;
+    color:var(--cream);font-family:'Nunito',sans-serif;font-weight:800;font-size:14px;
+    padding:14px 4px;border-bottom:1.5px solid rgba(255,246,236,.5);
+  }
+  .closer .btn-line:hover{border-color:#fff}
+
+  /* ─── colophon / footer ───────────────────────────── */
+  .colophon{
+    border-top:1.5px solid var(--rule);padding:40px 0 60px;
+    display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:30px;
+    font-family:'Nunito',sans-serif;font-size:12.5px;color:var(--plum-soft);
+    line-height:1.7;
+  }
+  @media(max-width:780px){.colophon{grid-template-columns:1fr;gap:24px}}
+  .colophon h5{
+    font-family:'DM Serif Display',serif;font-weight:400;font-style:italic;
+    font-size:18px;color:var(--ink);margin:0 0 8px;letter-spacing:-.012em;
+  }
+  .colophon a{display:block;font-weight:700;color:var(--plum);padding:3px 0;
+    border-bottom:1px solid transparent;transition:border-color .2s var(--ease);
+    width:fit-content;
+  }
+  .colophon a:hover{border-color:var(--coral-deep);color:var(--coral-deep)}
+  .colophon .small{font-size:11px;letter-spacing:.04em;color:var(--plum-faint);margin-top:18px}
+  .colophon .small em{font-family:'Fraunces',serif;font-style:italic;color:var(--plum-soft);font-size:12px}
+
+  /* ─── reveal on scroll ───────────────────────────── */
+  .reveal{opacity:0;transform:translateY(24px);transition:opacity .8s var(--ease), transform .8s var(--ease)}
+  .reveal.in{opacity:1;transform:none}
+
+</style>
+</head>
+<body>
+
+<div class="glow"></div>
+<div class="grain"></div>
+
+<!-- ━━━━━━━━━━━━━━ MASTHEAD ━━━━━━━━━━━━━━ -->
+<header class="masthead">
+  <div class="wrap">
+    <div class="masthead-top">
+      <div class="left">
+        <span>Vol. 01 / Issue 24</span>
+        <span class="hide">She Notices the Effort</span>
+      </div>
+      <div class="right">
+        <em>“thoughtful by design”</em>
+      </div>
+    </div>
+
+    <div class="masthead-title">
+      <div class="lockup">
+        <h1 class="name">betterrr<span class="dot"></span></h1>
+        <span class="tag">be the partner she felt</span>
+      </div>
+      <div class="masthead-meta">
+        <strong>The Monthly</strong>
+        24 May 2026<br/>
+        Tailored to her · No.&nbsp;024
+      </div>
+    </div>
+
+    <nav class="masthead-nav">
+      <div class="nav-links">
+        <a href="#cadence">The Cadence</a>
+        <a href="#month">A Typical Month</a>
+        <a href="#library">The Library</a>
+        <a href="#features">Features</a>
+        <a href="#palette">Color Story</a>
+      </div>
+      <a href="#get" class="subscribe">Open the app →</a>
+    </nav>
+  </div>
+</header>
+
+<!-- ━━━━━━━━━━━━━━ HERO ━━━━━━━━━━━━━━ -->
+<section class="hero">
+  <div class="wrap">
+
+    <div class="chapter-mark">
+      <span class="num">i</span>
+      <span>From the Editor</span>
+      <span class="rule"></span>
+      <span>03·min read</span>
+    </div>
+
+    <div class="hero-grid">
+      <div>
+        <h1 class="headline">
+          <span class="w">Tend to</span>
+          <span class="w italic">her</span>
+          <span class="w">like</span>
+          <span class="w">it</span>
+          <span class="w scribble">actually</span>
+          <span class="w">means</span>
+          <span class="w italic">everything.</span>
+        </h1>
+
+        <div class="hero-actions">
+          <a href="https://betterrr.me" class="btn-primary">
+            Open betterrr
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 5l7 7-7 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <a href="#cadence" class="btn-ghost">
+            Read the issue
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M7 13l5 5 5-5M12 18V4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+        </div>
+      </div>
+
+      <aside class="side">
+        <div class="stamp">
+          <span>No backend</span>
+          <span class="big">Just&nbsp;her</span>
+          <span>Lives on phone</span>
+        </div>
+        <div class="label">Editor's note</div>
+        <p class="lede">
+          You love her. You also forget. Birthdays sneak up, weeks blur, the
+          last <strong>real</strong> date was — when? betterrr keeps a quiet, careful
+          rhythm in the background, so the gestures land before she has to ask
+          for them.
+        </p>
+        <div class="byline">
+          <em>One big date a month. A date every other week. Three small gestures a week.</em><br/>
+          All tailored to her likes, dislikes and love languages.
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ━━━━━━━━━━━━━━ LEDGER ━━━━━━━━━━━━━━ -->
+<section class="wrap">
+  <div class="ledger reveal">
+    <div class="num-card">
+      <div class="lbl">Per Month</div>
+      <div class="big">1</div>
+      <div class="sub">Big date — saved for a Saturday, planned ahead</div>
+    </div>
+    <div class="num-card">
+      <div class="lbl">Per Fortnight</div>
+      <div class="big">1</div>
+      <div class="sub">Date night — Friday, low-lift, tailored</div>
+    </div>
+    <div class="num-card">
+      <div class="lbl">Per Week</div>
+      <div class="big">3</div>
+      <div class="sub">Small gestures — Mon · Wed · Sat</div>
+    </div>
+    <div class="num-card">
+      <div class="lbl">In Stock</div>
+      <div class="big">112</div>
+      <div class="sub">Seed ideas, ranked by overlap with her profile</div>
+    </div>
+  </div>
+</section>
+
+<!-- ━━━━━━━━━━━━━━ THREE ACTS ━━━━━━━━━━━━━━ -->
+<section class="section" id="cadence">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 class="title">The <span class="it">Cadence</span></h2>
+      <div class="kicker">
+        Feature · Three Acts<br/>
+        <em>Every month, on rhythm.</em>
+      </div>
+    </div>
+
+    <div class="acts">
+      <article class="act reveal">
+        <div class="num">i. <span class="pop">monthly</span></div>
+        <div class="kind">Act One · The Big Date</div>
+        <h3>One <span class="it">unforgettable</span> Saturday.</h3>
+        <p>Planned weeks in advance, with a prep checklist that adapts as the day approaches — reservations, surprises, an outfit she'll remember.</p>
+        <div class="clip">
+          <span>🌸 secret garden</span>
+          <span>🎻 jazz cellar</span>
+          <span>🚂 day-trip city</span>
+        </div>
+      </article>
+
+      <article class="act reveal">
+        <div class="num">ii. <span class="pop">biweekly</span></div>
+        <div class="kind">Act Two · Date Night</div>
+        <h3>A <span class="it">low-lift</span> Friday, every other week.</h3>
+        <p>The cadence of a couple who still chooses each other — pottery, ramen, a film at the indie. Ranked against her loves and love languages.</p>
+        <div class="clip">
+          <span>🍜 ramen + walk</span>
+          <span>🍷 wine class</span>
+          <span>🎬 movie night</span>
+        </div>
+      </article>
+
+      <article class="act reveal">
+        <div class="num">iii. <span class="pop">weekly</span></div>
+        <div class="kind">Act Three · Small Gestures</div>
+        <h3>Three <span class="it">tiny</span> things that say <em>you</em>.</h3>
+        <p>Mon, Wed, Sat — the espresso she's been mentioning, the playlist she's been hearing, the note tucked under her keys.</p>
+        <div class="clip">
+          <span>☕ her coffee</span>
+          <span>💌 a note</span>
+          <span>🌿 fresh stems</span>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ━━━━━━━━━━━━━━ A TYPICAL MONTH ━━━━━━━━━━━━━━ -->
+<section class="section" id="month">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 class="title">A typical <span class="it">month.</span></h2>
+      <div class="kicker">
+        Feature · 04<br/>
+        <em>Auto-planned. Hand-feel.</em>
+      </div>
+    </div>
+
+    <div class="feature">
+      <div class="feature-copy reveal">
+        <h2>It writes the <span class="it">month</span> for you, in her language.</h2>
+        <p>
+          Open the app. Tell it her name, her birthday, your anniversary, what
+          she <strong>loves and won't touch</strong>, and her top two love languages.
+        </p>
+        <p>
+          It assembles four weeks of plans — staggered, varied, never the same
+          thing twice. Don't like a suggestion? <strong>Swap</strong> for one of the top
+          five next-best matches. Mark anything <strong>"never suggest again."</strong>
+        </p>
+        <div class="pull">
+          The best partner isn't spontaneous. He's prepared.
+          <cite>— From the editor's note</cite>
+        </div>
+      </div>
+
+      <div style="position:relative">
+        <div class="cal reveal">
+          <div class="cal-head">
+            <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+          </div>
+          <div class="cal-grid">
+            <div class="cell muted"><span class="dnum">27</span></div>
+            <div class="cell muted"><span class="dnum">28</span></div>
+            <div class="cell muted"><span class="dnum">29</span></div>
+            <div class="cell muted"><span class="dnum">30</span></div>
+            <div class="cell small"><span class="ico">☕</span><span class="dnum">1</span></div>
+            <div class="cell done"><span class="ico">✓</span><span class="dnum">2</span></div>
+            <div class="cell"><span class="dnum">3</span></div>
+
+            <div class="cell small"><span class="ico">💌</span><span class="dnum">4</span></div>
+            <div class="cell"><span class="dnum">5</span></div>
+            <div class="cell small"><span class="ico">🌿</span><span class="dnum">6</span></div>
+            <div class="cell"><span class="dnum">7</span></div>
+            <div class="cell biweekly"><span class="ico">🍜</span><span class="dnum">8</span></div>
+            <div class="cell"><span class="dnum">9</span></div>
+            <div class="cell"><span class="dnum">10</span></div>
+
+            <div class="cell small"><span class="ico">☕</span><span class="dnum">11</span></div>
+            <div class="cell"><span class="dnum">12</span></div>
+            <div class="cell small"><span class="ico">📷</span><span class="dnum">13</span></div>
+            <div class="cell"><span class="dnum">14</span></div>
+            <div class="cell"><span class="dnum">15</span></div>
+            <div class="cell big"><span class="ico">🌸</span><span class="dnum">16</span></div>
+            <div class="cell"><span class="dnum">17</span></div>
+
+            <div class="cell small"><span class="ico">💌</span><span class="dnum">18</span></div>
+            <div class="cell"><span class="dnum">19</span></div>
+            <div class="cell small"><span class="ico">🍫</span><span class="dnum">20</span></div>
+            <div class="cell"><span class="dnum">21</span></div>
+            <div class="cell biweekly"><span class="ico">🎬</span><span class="dnum">22</span></div>
+            <div class="cell"><span class="dnum">23</span></div>
+            <div class="cell special"><span class="ico">🎂</span><span class="dnum">24</span></div>
+
+            <div class="cell small"><span class="ico">☕</span><span class="dnum">25</span></div>
+            <div class="cell"><span class="dnum">26</span></div>
+            <div class="cell small"><span class="ico">🌿</span><span class="dnum">27</span></div>
+            <div class="cell"><span class="dnum">28</span></div>
+            <div class="cell"><span class="dnum">29</span></div>
+            <div class="cell"><span class="dnum">30</span></div>
+            <div class="cell muted"><span class="dnum">31</span></div>
+          </div>
+
+          <div class="cal-legend">
+            <span><i class="swatch-big"></i> Big date</span>
+            <span><i class="swatch-bw"></i> Biweekly</span>
+            <span><i class="swatch-sm"></i> Small gesture</span>
+            <span><i class="swatch-dn"></i> Done</span>
+            <span><i class="swatch-sp"></i> Her birthday</span>
+          </div>
+        </div>
+
+        <div class="note-pin">book the secret garden — she said yes!</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ━━━━━━━━━━━━━━ THE LIBRARY ━━━━━━━━━━━━━━ -->
+<section class="section" id="library">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 class="title">The <span class="it">Library.</span></h2>
+      <div class="kicker">
+        Filed Under · Ideas<br/>
+        <em>112 to start. Add your own.</em>
+      </div>
+    </div>
+
+    <div class="library">
+      <article class="card-idea reveal">
+        <div class="stamp-id">№ BD·07</div>
+        <div class="ico">🌸</div>
+        <h4>Secret garden dinner</h4>
+        <p>Reserve the corner table at the place she keeps screenshotting. Bring the camera.</p>
+        <div class="tag-row"><span>italian</span><span>romantic</span><span>quality time</span></div>
+        <div class="meta"><strong>3h</strong><span>· $$$</span><span>· big date</span></div>
+      </article>
+
+      <article class="card-idea reveal">
+        <div class="stamp-id">№ BW·14</div>
+        <div class="ico">🍜</div>
+        <h4>Ramen + side-street walk</h4>
+        <p>Tonkotsu at the loud spot, then loop through the quiet streets you both like best.</p>
+        <div class="tag-row"><span>cozy</span><span>cheap</span><span>weeknight</span></div>
+        <div class="meta"><strong>2h</strong><span>· $$</span><span>· biweekly</span></div>
+      </article>
+
+      <article class="card-idea reveal">
+        <div class="stamp-id">№ SM·22</div>
+        <div class="ico">☕</div>
+        <h4>Her exact coffee order</h4>
+        <p>Oat milk, light ice, the place she walks past on Tuesday. On the desk before she sits down.</p>
+        <div class="tag-row"><span>thoughtful</span><span>morning</span><span>acts of service</span></div>
+        <div class="meta"><strong>15m</strong><span>· $</span><span>· small</span></div>
+      </article>
+
+      <article class="card-idea reveal">
+        <div class="stamp-id">№ SP·03</div>
+        <div class="ico">🎂</div>
+        <h4>Her birthday, prepped 14 days out</h4>
+        <p>Cake commissioned. Friends synced. A speech you've actually rehearsed. The night begins on time.</p>
+        <div class="tag-row"><span>milestone</span><span>celebration</span><span>family</span></div>
+        <div class="meta"><strong>full day</strong><span>· $$$$</span><span>· special</span></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ━━━━━━━━━━━━━━ JOURNAL SPREAD ━━━━━━━━━━━━━━ -->
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 class="title">A <span class="it">page</span> from the journal.</h2>
+      <div class="kicker">
+        Memory · Logged<br/>
+        <em>What you'll forget. What she won't.</em>
+      </div>
+    </div>
+
+    <div class="journal-spread">
+      <div class="reveal">
+        <div class="polaroid">
+          <div class="tape"></div>
+          <div class="photo">
+            <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="rgba(255,255,255,.85)"/></svg>
+          </div>
+          <div class="caption">the rooftop · she stayed for the second song</div>
+          <div class="date-stamp">16·05·26</div>
+        </div>
+      </div>
+
+      <div class="entry reveal">
+        <div class="date">Sat · May 16 · Big Date · ✓ done</div>
+        <h3>The night she said <span class="it">"don't end yet."</span></h3>
+        <p>
+          Took her to the rooftop place she'd bookmarked back in March. The
+          string lights, the corner table, the second bottle. She left her phone
+          face-down the entire time.
+        </p>
+        <p>
+          Logged in the app for next year. The cake place got booked for her
+          birthday on Sunday. Streak holding.
+        </p>
+        <div class="sig">— you, doing better</div>
+
+        <div class="streak">
+          <span class="badge">12 weeks · streak</span>
+          <span>level <strong style="color:var(--plum)">Devoted</strong></span>
+          <span>points <strong style="color:var(--plum)">1,840</strong></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ━━━━━━━━━━━━━━ FEATURES (CLASSIFIEDS) ━━━━━━━━━━━━━━ -->
+<section class="section" id="features">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 class="title">What's <span class="it">inside.</span></h2>
+      <div class="kicker">
+        Classifieds · Brief listings<br/>
+        <em>The whole shape of the app.</em>
+      </div>
+    </div>
+
+    <div class="classifieds">
+      <article class="ent reveal">
+        <h4><span class="lead">№ 01 · Onboarding</span>Six-step walkthrough.</h4>
+        <p>Captures her name, key dates, likes &amp; dislikes across <strong>Food / Activities / Gifts / Vibes</strong>, and her top two love languages. Takes four minutes.</p>
+      </article>
+
+      <article class="ent reveal">
+        <h4><span class="lead">№ 02 · The Planner</span>Auto 4-week schedule.</h4>
+        <p>Big date on a Saturday, two biweekly Fridays, three small gestures per week. Re-plans on demand from Settings.</p>
+      </article>
+
+      <article class="ent reveal">
+        <h4><span class="lead">№ 03 · AI Ranking</span>Tag-overlap matching.</h4>
+        <p>Loves ×3, likes ×1, love languages ×2, dislikes ×−5. Out of 112 seed ideas plus anything you've added.</p>
+      </article>
+
+      <article class="ent reveal">
+        <h4><span class="lead">№ 04 · Smart Swap</span>Don't like the suggestion?</h4>
+        <p>Pick from the top five next-best matches. Promote her custom ideas into the rotation; bury the misses with one tap.</p>
+      </article>
+
+      <article class="ent reveal">
+        <h4><span class="lead">№ 05 · Special Events</span>Birthday &amp; anniversary.</h4>
+        <p>A live countdown, ten tailored ideas each, and a prep checklist that adapts — book hotels at 30 days, order cakes at 14, commission gifts at 21.</p>
+      </article>
+
+      <article class="ent reveal">
+        <h4><span class="lead">№ 06 · Streaks &amp; Points</span>Six levels, real badges.</h4>
+        <p>From <strong>Starter</strong> to <strong>Iconic</strong>. Weekly streak counter, points for every gesture marked done. Quiet motivation, not nagging.</p>
+      </article>
+
+      <article class="ent reveal">
+        <h4><span class="lead">№ 07 · Journal</span>The receipts.</h4>
+        <p>Drop a photo, a sentence, a memory. Timeline view. Search for "rooftop" or "her birthday" a year from now and find every one.</p>
+      </article>
+
+      <article class="ent reveal">
+        <h4><span class="lead">№ 08 · Bring-your-own</span>Custom ideas.</h4>
+        <p>Add yours to any tier — they get mixed into the rotation with the same ranking. Her favorites surface; her dislikes never do.</p>
+      </article>
+
+      <article class="ent reveal">
+        <h4><span class="lead">№ 09 · No backend</span>Lives on her phone.</h4>
+        <p>Everything in <strong>localStorage</strong>. No accounts, no cloud, no telemetry. Export her profile anytime. Delete it with one tap.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ━━━━━━━━━━━━━━ PALETTE ━━━━━━━━━━━━━━ -->
+<section class="section" id="palette">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 class="title">Her <span class="it">color story.</span></h2>
+      <div class="kicker">
+        Color · Six themes<br/>
+        <em>Pick the one she'd pick.</em>
+      </div>
+    </div>
+
+    <div class="palette reveal">
+      <div class="chip c-coral"><span class="nm">Coral</span><span class="hex">#FF7A5C</span></div>
+      <div class="chip c-berry"><span class="nm">Berry</span><span class="hex">#D94A79</span></div>
+      <div class="chip c-sage"><span class="nm">Sage</span><span class="hex">#5FA779</span></div>
+      <div class="chip c-ocean"><span class="nm">Ocean</span><span class="hex">#4A8FB8</span></div>
+      <div class="chip c-plum"><span class="nm">Plum</span><span class="hex">#8B5AA8</span></div>
+      <div class="chip c-sunset"><span class="nm">Sunset</span><span class="hex">#FF6B6B</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ━━━━━━━━━━━━━━ CLOSER ━━━━━━━━━━━━━━ -->
+<section class="wrap" id="get">
+  <div class="closer reveal">
+    <div class="inner">
+      <div class="eyebrow"><span class="dot"></span> Subscription · free, forever</div>
+      <h2>Start the rhythm. <span class="it">Tonight.</span></h2>
+      <p>
+        Four minutes of onboarding. A month of plans before you put the phone
+        down. The first small gesture lands tomorrow morning, on time, in her
+        language.
+      </p>
+      <div class="row">
+        <a href="https://betterrr.me" class="btn-primary">
+          Open betterrr
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 5l7 7-7 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <a href="#cadence" class="btn-line">or revisit the cadence ↑</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ━━━━━━━━━━━━━━ COLOPHON ━━━━━━━━━━━━━━ -->
+<footer class="wrap">
+  <div class="colophon">
+    <div>
+      <h5>betterrr · The Monthly</h5>
+      A personal periodical for the relationship you keep meaning to tend to.<br/>
+      Built as a single React app — no backend, no telemetry, no accounts. All
+      data lives on her phone, in <em>localStorage</em>. Wrapped with Capacitor
+      for iOS &amp; Android.
+      <div class="small">
+        Set in <em>DM Serif Display</em>, <em>Fraunces</em>, <em>Nunito</em> &amp; <em>Caveat</em>. Pressed locally, with love.
+      </div>
+    </div>
+
+    <div>
+      <h5>Sections</h5>
+      <a href="#cadence">The Cadence</a>
+      <a href="#month">A Typical Month</a>
+      <a href="#library">The Library</a>
+      <a href="#features">Features</a>
+      <a href="#palette">Color Story</a>
+    </div>
+
+    <div>
+      <h5>The shop</h5>
+      <a href="https://betterrr.me">Open the web app →</a>
+      <a href="#">Get it on iOS</a>
+      <a href="#">Get it on Android</a>
+      <a href="#">Source on GitHub</a>
+      <div class="small">© 2026 · MIT licensed · Build something thoughtful.</div>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // gentle reveal on scroll
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (e.isIntersecting) {
+        e.target.classList.add('in');
+        io.unobserve(e.target);
+      }
+    }
+  }, { rootMargin: '-8% 0px -4% 0px', threshold: 0.05 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+</script>
+
+</body>
+</html>

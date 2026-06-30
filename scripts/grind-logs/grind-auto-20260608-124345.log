@@ -1,0 +1,29 @@
+Everything validates. Sections are addressable (the slug is `idempotency-safe-retries`); the graph reports **0 invalid** nodes.
+
+## Done — built the `stripe` ecosystem (6 nodes)
+
+I picked **Stripe** as the missing critical capability: payments/billing is the single most common real-world money-movement API an autonomous agent needs for commerce, SaaS, and automation, and it was absent from the graph. I verified every detail against official Stripe docs via WebFetch (current API version **`2026-05-27.dahlia`**, CLI commands, webhook signature scheme, PaymentIntent/Checkout/Subscription params).
+
+**Tree** (`dojo tree stripe`):
+```
+界 stripe [ecosystem]
+├─ 知 stripe/api      [context]  auth · idempotency · pagination · errors · versioning · rate limits · test mode
+├─ 技 stripe/billing  [skill]    Customer→Product→Price→Subscription→Invoice, proration, cancel, portal
+├─ 技 stripe/cli      [skill]    login · listen --forward-to · trigger · logs · raw requests
+├─ 技 stripe/payments [skill]    PaymentIntents, Checkout Sessions, manual capture, refunds
+└─ 技 stripe/webhooks [skill]    Stripe-Signature HMAC verify, events, idempotency, 2xx-fast
+```
+
+**Each skill node ships** a `CONTEXT.md` (graph manifest), a portable `SKILL.md` (agentskills.io format with frontmatter, when-to-use, runnable curl/SDK examples, edge cases), and a **real, tested script**:
+- `cli/stripe.sh` — safe CLI wrapper (injects `--api-key`, refuses live keys)
+- `payments/pay.sh` — `intent` / `checkout` / `refund` via curl, with idempotency keys
+- `billing/billing.sh` — `product`/`price`/`customer`/`subscribe`/`cancel`/`portal`
+- `webhooks/verify_signature.py` — **zero-dependency** signature verifier implementing the exact `HMAC-SHA256("{t}.{body}")` scheme, with a `--self-test` that signs, verifies, and confirms a tampered body is rejected
+
+**Verification run:**
+- `dojo stats` → 118 nodes, **0 invalid** (schema-valid frontmatter on all 6)
+- `verify_signature.py --self-test` → valid accepted, tampered rejected ✓
+- `bash -n` clean on all 3 shell scripts ✓
+- `dojo search "accept a payment"`, `dojo plan "...subscription billing..."` → resolve to the right nodes with correct dep chain `stripe → stripe/api → stripe/billing` ✓
+
+Every node cross-links into the existing graph (`shell/curl`, `shell/jq`, `standards/rest`, `standards/jwt`, `node`, `python`, `github/actions`) and carries aliases/triggers/tags so an agent can discover it, learn enough to act, and execute — all test-mode-first, no absolute paths, secrets via `STRIPE_API_KEY`/`STRIPE_WEBHOOK_SECRET`.

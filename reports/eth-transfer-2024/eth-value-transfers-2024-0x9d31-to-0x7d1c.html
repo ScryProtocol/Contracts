@@ -1,0 +1,1278 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>2024 ETH Value Report</title>
+  <style>
+@page cover {
+    size: A4;
+    margin: 0;
+}
+
+@page body {
+    size: A4 landscape;
+    margin: 12mm 11mm 13mm;
+
+    @top-left {
+        content: "2024 ETH Value Report";
+        font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
+        font-size: 8pt;
+        color: #64748b;
+    }
+
+    @top-right {
+        content: "Ethereum mainnet";
+        font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
+        font-size: 8pt;
+        color: #64748b;
+    }
+
+    @bottom-center {
+        content: "Page " counter(page) " of " counter(pages);
+        font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
+        font-size: 7.6pt;
+        color: #94a3b8;
+    }
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    color: #172033;
+    font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
+    font-size: 9pt;
+    line-height: 1.38;
+}
+
+body {
+    margin: 0;
+    background: #ffffff;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.cover {
+    page: cover;
+    width: 210mm;
+    min-height: 297mm;
+    padding: 23mm 21mm 20mm;
+    color: #f8fbff;
+    background:
+        linear-gradient(150deg, rgba(9, 31, 39, 0.98) 0%, rgba(18, 62, 61, 0.98) 47%, rgba(34, 45, 73, 1) 100%);
+    position: relative;
+    page-break-after: always;
+    overflow: hidden;
+}
+
+.cover::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 5mm;
+    background: linear-gradient(90deg, #1fb783 0 35%, #f0b84f 35% 68%, #4aa6c8 68% 100%);
+}
+
+.cover::after {
+    content: "";
+    position: absolute;
+    right: -34mm;
+    bottom: 34mm;
+    width: 122mm;
+    height: 122mm;
+    border: 1.1pt solid rgba(255, 255, 255, 0.14);
+    transform: rotate(21deg);
+}
+
+.cover-inner {
+    position: relative;
+    z-index: 1;
+    min-height: 252mm;
+    display: flex;
+    flex-direction: column;
+}
+
+.eyebrow {
+    margin-top: 17mm;
+    color: #9ce8c9;
+    font-size: 8.5pt;
+    font-weight: 800;
+    letter-spacing: 2pt;
+    text-transform: uppercase;
+}
+
+.cover h1 {
+    max-width: 150mm;
+    margin: 11mm 0 0;
+    color: #fff;
+    font-size: 32pt;
+    font-weight: 800;
+    line-height: 1.05;
+}
+
+.subtitle {
+    max-width: 150mm;
+    margin-top: 7mm;
+    color: #dbe7ee;
+    font-size: 12.3pt;
+    line-height: 1.42;
+}
+
+.address-strip {
+    margin-top: 12mm;
+    padding: 4.5mm 0;
+    border-top: 0.8pt solid rgba(255, 255, 255, 0.26);
+    border-bottom: 0.8pt solid rgba(255, 255, 255, 0.26);
+    color: #dce7ef;
+    font-family: "DejaVu Sans Mono", "Liberation Mono", monospace;
+    font-size: 7.8pt;
+    line-height: 1.72;
+}
+
+.address-label {
+    display: inline-block;
+    width: 21mm;
+    color: #adc2cf;
+    font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.metric-grid {
+    margin-top: auto;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4mm;
+}
+
+.cover-metric {
+    border-top: 1pt solid rgba(255, 255, 255, 0.28);
+    padding-top: 4mm;
+}
+
+.cover-metric .value {
+    display: block;
+    color: #ffffff;
+    font-size: 17pt;
+    font-weight: 800;
+    line-height: 1.08;
+}
+
+.cover-metric .label {
+    display: block;
+    margin-top: 1.8mm;
+    color: #c8d7df;
+    font-size: 7.8pt;
+    line-height: 1.25;
+}
+
+.cover-footer {
+    margin-top: 10mm;
+    color: #b9c7d2;
+    font-size: 8.2pt;
+}
+
+.content {
+    page: body;
+}
+
+h1, h2, h3 {
+    color: #172033;
+    line-height: 1.18;
+}
+
+h1 {
+    margin: 0 0 5mm;
+    padding-bottom: 3.2mm;
+    border-bottom: 1.8pt solid #1fb783;
+    font-size: 18pt;
+}
+
+h2 {
+    margin: 7.5mm 0 3mm;
+    font-size: 13pt;
+    page-break-after: avoid;
+}
+
+h3 {
+    margin: 5mm 0 2.2mm;
+    color: #175b67;
+    font-size: 10.5pt;
+    page-break-after: avoid;
+}
+
+p {
+    margin: 0 0 3mm;
+}
+
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 3mm;
+    margin: 3mm 0 5mm;
+}
+
+.summary-card {
+    border: 0.7pt solid #d9e2ea;
+    border-radius: 5pt;
+    padding: 3.2mm;
+    background: #fbfcfd;
+}
+
+.summary-card .label {
+    color: #64748b;
+    font-size: 7.1pt;
+    font-weight: 800;
+    letter-spacing: 0.45pt;
+    text-transform: uppercase;
+}
+
+.summary-card .number {
+    margin-top: 1.3mm;
+    color: #172033;
+    font-size: 13.5pt;
+    font-weight: 800;
+}
+
+.summary-card .sub {
+    margin-top: 1mm;
+    color: #64748b;
+    font-size: 7.4pt;
+}
+
+.scope {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4mm;
+    margin-top: 4mm;
+}
+
+.scope-box {
+    border-left: 2.3pt solid #1fb783;
+    padding-left: 3mm;
+}
+
+.scope-box .label {
+    color: #64748b;
+    font-size: 7.2pt;
+    font-weight: 800;
+    letter-spacing: 0.5pt;
+    text-transform: uppercase;
+}
+
+.mono {
+    font-family: "DejaVu Sans Mono", "Liberation Mono", monospace;
+    font-size: 7.55pt;
+    overflow-wrap: anywhere;
+}
+
+.monthly {
+    margin-top: 3mm;
+}
+
+.month-row {
+    display: grid;
+    grid-template-columns: 20mm 1fr 20mm 27mm;
+    gap: 3mm;
+    align-items: center;
+    margin-bottom: 1.8mm;
+    font-size: 8pt;
+}
+
+.bar-track {
+    height: 4.3mm;
+    background: #edf2f6;
+    border-radius: 10mm;
+    overflow: hidden;
+}
+
+.bar {
+    height: 100%;
+    background: linear-gradient(90deg, #1fb783, #4aa6c8);
+    border-radius: 10mm;
+}
+
+.number-cell {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    page-break-inside: auto;
+}
+
+thead {
+    display: table-header-group;
+}
+
+tr {
+    page-break-inside: avoid;
+}
+
+th {
+    padding: 2mm 1.5mm;
+    color: #475569;
+    background: #eef4f6;
+    border-bottom: 0.8pt solid #cdd9e2;
+    font-size: 7pt;
+    letter-spacing: 0.25pt;
+    line-height: 1.2;
+    text-align: left;
+    text-transform: uppercase;
+}
+
+td {
+    padding: 1.45mm 1.5mm;
+    border-bottom: 0.45pt solid #e2e8f0;
+    font-size: 7.35pt;
+    vertical-align: top;
+}
+
+tbody tr:nth-child(even) td {
+    background: #fbfdfe;
+}
+
+.txhash {
+    color: #17627a;
+    font-family: "DejaVu Sans Mono", "Liberation Mono", monospace;
+    font-size: 6.8pt;
+}
+
+.status {
+    color: #127857;
+    font-weight: 800;
+}
+
+.note {
+    margin-top: 5mm;
+    padding: 3.6mm 4mm;
+    border: 0.7pt solid #d9e2ea;
+    border-radius: 5pt;
+    background: #fbfcfd;
+    color: #475569;
+    font-size: 8pt;
+}
+</style>
+</head>
+<body>
+  <section class="cover">
+    <div class="cover-inner">
+      <div class="eyebrow">Ethereum mainnet transfer extract</div>
+      <h1>2024 ETH Value Report</h1>
+      <p class="subtitle">All matching top-level transactions sent from the source address to the destination address during calendar year 2024, with native ETH value shown for each transaction.</p>
+      <div class="address-strip">
+        <div><span class="address-label">From</span>0x9d31e30003f253563ff108bc60b16fdf2c93abb5</div>
+        <div><span class="address-label">To</span>0x7D1C0B09aC3adDd7577e01e98F1599569245aED1</div>
+        <div><span class="address-label">Period</span>2024-01-01 00:00:00 UTC through 2024-12-31 23:59:59 UTC</div>
+      </div>
+      <div class="metric-grid">
+        <div class="cover-metric">
+          <span class="value">60</span>
+          <span class="label">matching transactions</span>
+        </div>
+        <div class="cover-metric">
+          <span class="value">57.85</span>
+          <span class="label">total ETH value</span>
+        </div>
+        <div class="cover-metric">
+          <span class="value">3</span>
+          <span class="label">largest single transfer</span>
+        </div>
+        <div class="cover-metric">
+          <span class="value">Jan 4, 2024 to Dec 31, 2024</span>
+          <span class="label">observed UTC date range</span>
+        </div>
+      </div>
+      <div class="cover-footer">Generated 2026-06-04 12:38 UTC. Source: Blockscout API v2.</div>
+    </div>
+  </section>
+
+  <main class="content">
+    <h1>Summary</h1>
+    <div class="summary-grid">
+      <div class="summary-card">
+        <div class="label">Transactions</div>
+        <div class="number">60</div>
+        <div class="sub">All status ok</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">Total ETH</div>
+        <div class="number">57.85</div>
+        <div class="sub">Native transfer value</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">Average ETH</div>
+        <div class="number">0.9642</div>
+        <div class="sub">Per transaction</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">Largest ETH</div>
+        <div class="number">3</div>
+        <div class="sub">Single transaction</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">Network Fees</div>
+        <div class="number">0.0195</div>
+        <div class="sub">Paid by sender</div>
+      </div>
+    </div>
+
+    <div class="scope">
+      <div class="scope-box">
+        <div class="label">Source</div>
+        <div class="mono"><a href="https://eth.blockscout.com/address/0x9d31e30003f253563ff108bc60b16fdf2c93abb5">0x9d31e30003f253563ff108bc60b16fdf2c93abb5</a></div>
+      </div>
+      <div class="scope-box">
+        <div class="label">Destination</div>
+        <div class="mono"><a href="https://eth.blockscout.com/address/0x7D1C0B09aC3adDd7577e01e98F1599569245aED1">0x7D1C0B09aC3adDd7577e01e98F1599569245aED1</a></div>
+      </div>
+    </div>
+
+    <h2>Monthly ETH Totals</h2>
+    <div class="monthly">
+      
+            <div class="month-row">
+              <div>Jan 2024</div>
+              <div class="bar-track"><div class="bar" style="width: 48.24%"></div></div>
+              <div class="number-cell">5</div>
+              <div class="number-cell">4.1 ETH</div>
+            </div>
+            
+
+            <div class="month-row">
+              <div>Feb 2024</div>
+              <div class="bar-track"><div class="bar" style="width: 47.06%"></div></div>
+              <div class="number-cell">4</div>
+              <div class="number-cell">4 ETH</div>
+            </div>
+            
+
+            <div class="month-row">
+              <div>Mar 2024</div>
+              <div class="bar-track"><div class="bar" style="width: 36.47%"></div></div>
+              <div class="number-cell">3</div>
+              <div class="number-cell">3.1 ETH</div>
+            </div>
+            
+
+            <div class="month-row">
+              <div>Apr 2024</div>
+              <div class="bar-track"><div class="bar" style="width: 52.94%"></div></div>
+              <div class="number-cell">4</div>
+              <div class="number-cell">4.5 ETH</div>
+            </div>
+            
+
+            <div class="month-row">
+              <div>May 2024</div>
+              <div class="bar-track"><div class="bar" style="width: 41.18%"></div></div>
+              <div class="number-cell">4</div>
+              <div class="number-cell">3.5 ETH</div>
+            </div>
+            
+
+            <div class="month-row">
+              <div>Jun 2024</div>
+              <div class="bar-track"><div class="bar" style="width: 52.94%"></div></div>
+              <div class="number-cell">4</div>
+              <div class="number-cell">4.5 ETH</div>
+            </div>
+            
+
+            <div class="month-row">
+              <div>Jul 2024</div>
+              <div class="bar-track"><div class="bar" style="width: 17.65%"></div></div>
+              <div class="number-cell">3</div>
+              <div class="number-cell">1.5 ETH</div>
+            </div>
+            
+
+            <div class="month-row">
+              <div>Aug 2024</div>
+              <div class="bar-track"><div class="bar" style="width: 100.00%"></div></div>
+              <div class="number-cell">5</div>
+              <div class="number-cell">8.5 ETH</div>
+            </div>
+            
+
+            <div class="month-row">
+              <div>Sep 2024</div>
+              <div class="bar-track"><div class="bar" style="width: 100.00%"></div></div>
+              <div class="number-cell">8</div>
+              <div class="number-cell">8.5 ETH</div>
+            </div>
+            
+
+            <div class="month-row">
+              <div>Oct 2024</div>
+              <div class="bar-track"><div class="bar" style="width: 97.06%"></div></div>
+              <div class="number-cell">7</div>
+              <div class="number-cell">8.25 ETH</div>
+            </div>
+            
+
+            <div class="month-row">
+              <div>Nov 2024</div>
+              <div class="bar-track"><div class="bar" style="width: 49.41%"></div></div>
+              <div class="number-cell">7</div>
+              <div class="number-cell">4.2 ETH</div>
+            </div>
+            
+
+            <div class="month-row">
+              <div>Dec 2024</div>
+              <div class="bar-track"><div class="bar" style="width: 37.65%"></div></div>
+              <div class="number-cell">6</div>
+              <div class="number-cell">3.2 ETH</div>
+            </div>
+            
+    </div>
+
+    <div class="note">
+      Scope check: Blockscout returned 159 outgoing top-level transactions from the source in 2024; 60 matched the destination address. A source-side check found 0 matching token transfers and 0 matching internal transfers for the same address pair in 2024.
+    </div>
+
+    <h2>Transactions</h2>
+    <table>
+      <thead>
+        <tr>
+          <th class="number-cell">#</th>
+          <th>UTC Date</th>
+          <th class="number-cell">Block</th>
+          <th>Transaction</th>
+          <th class="number-cell">ETH Value</th>
+          <th class="number-cell">Cumulative ETH</th>
+          <th class="number-cell">Fee ETH</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+            <tr>
+              <td class="number-cell">1</td>
+              <td>2024-01-04<br><span class="mono">20:41:59 UTC</span></td>
+              <td class="number-cell">18936410</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x10e63f1e535321d0b1f3165bf6560bf6e2a2ab48ffc27c50cf2da29587ed06a0">0x10e63f1e...87ed06a0</a></td>
+              <td class="number-cell">1</td>
+              <td class="number-cell">1</td>
+              <td class="number-cell">0.00047549</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">2</td>
+              <td>2024-01-05<br><span class="mono">23:48:11 UTC</span></td>
+              <td class="number-cell">18944421</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0xdc8bd3f850abf5bca5da814cd62a8c7e061420897e258d102a154cc32623bc7b">0xdc8bd3f8...2623bc7b</a></td>
+              <td class="number-cell">0.5</td>
+              <td class="number-cell">1.5</td>
+              <td class="number-cell">0.00039037</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">3</td>
+              <td>2024-01-06<br><span class="mono">16:19:23 UTC</span></td>
+              <td class="number-cell">18949289</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x17fd8f8fa8b0276f92fbfedfa6918e51414c90fb825fc55bf9985d915eb2f624">0x17fd8f8f...5eb2f624</a></td>
+              <td class="number-cell">0.6</td>
+              <td class="number-cell">2.1</td>
+              <td class="number-cell">0.00052336</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">4</td>
+              <td>2024-01-12<br><span class="mono">17:24:11 UTC</span></td>
+              <td class="number-cell">18992284</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0xbb615d13578a07cce188fbe8e6b0fac8a7675acf4f50931704bfb107b66e0b58">0xbb615d13...b66e0b58</a></td>
+              <td class="number-cell">1</td>
+              <td class="number-cell">3.1</td>
+              <td class="number-cell">0.0010432</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">5</td>
+              <td>2024-01-27<br><span class="mono">23:59:59 UTC</span></td>
+              <td class="number-cell">19101333</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0xe2083ab360cec01c0bc5d5ce9e2ef0d694e94e0f5429acf4a55300e20364eb65">0xe2083ab3...0364eb65</a></td>
+              <td class="number-cell">1</td>
+              <td class="number-cell">4.1</td>
+              <td class="number-cell">0.00018628</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">6</td>
+              <td>2024-02-04<br><span class="mono">03:30:59 UTC</span></td>
+              <td class="number-cell">19152298</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x32249b8511f5757894711581233ed313546415e8e5e3b410699378783382e64b">0x32249b85...3382e64b</a></td>
+              <td class="number-cell">1</td>
+              <td class="number-cell">5.1</td>
+              <td class="number-cell">0.00025936</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">7</td>
+              <td>2024-02-04<br><span class="mono">12:40:23 UTC</span></td>
+              <td class="number-cell">19155008</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x45a127a1a92f7816bdfbe0d191d6e40dc56a53e6aeccee39a6f6759c13f3a668">0x45a127a1...13f3a668</a></td>
+              <td class="number-cell">1</td>
+              <td class="number-cell">6.1</td>
+              <td class="number-cell">0.00036198</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">8</td>
+              <td>2024-02-09<br><span class="mono">20:55:11 UTC</span></td>
+              <td class="number-cell">19193081</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x93d3b8966c49e3c2967b981d883f503a678b50086be114abcb8f9fa0bddb045a">0x93d3b896...bddb045a</a></td>
+              <td class="number-cell">1</td>
+              <td class="number-cell">7.1</td>
+              <td class="number-cell">0.00126084</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">9</td>
+              <td>2024-02-20<br><span class="mono">16:59:11 UTC</span></td>
+              <td class="number-cell">19270254</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0xc66d2f3bb9ef5a07ba513a4918e99b8e882a23060cb770afecc5a1fc4efdc0e4">0xc66d2f3b...4efdc0e4</a></td>
+              <td class="number-cell">1</td>
+              <td class="number-cell">8.1</td>
+              <td class="number-cell">0.00069629</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">10</td>
+              <td>2024-03-03<br><span class="mono">13:23:11 UTC</span></td>
+              <td class="number-cell">19354917</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0xe3dc7e56a92c13a6d67d8b59efed34c45d1ff0fa7f83edb8ba78e8e2f12698e9">0xe3dc7e56...f12698e9</a></td>
+              <td class="number-cell">1.1</td>
+              <td class="number-cell">9.2</td>
+              <td class="number-cell">0.00105896</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">11</td>
+              <td>2024-03-03<br><span class="mono">17:09:59 UTC</span></td>
+              <td class="number-cell">19356038</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0xe6d4844b396508fd34738952cc72d810566f28102196b2df544e59f4110fd72b">0xe6d4844b...110fd72b</a></td>
+              <td class="number-cell">1</td>
+              <td class="number-cell">10.2</td>
+              <td class="number-cell">0.00155418</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">12</td>
+              <td>2024-03-22<br><span class="mono">20:19:11 UTC</span></td>
+              <td class="number-cell">19492499</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0xaceb62be1c30bc871eab499b144a9e61d268c9ad52817a80d1b087ccaad0b0b2">0xaceb62be...aad0b0b2</a></td>
+              <td class="number-cell">1</td>
+              <td class="number-cell">11.2</td>
+              <td class="number-cell">0.00045</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">13</td>
+              <td>2024-04-02<br><span class="mono">01:54:59 UTC</span></td>
+              <td class="number-cell">19564975</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x87e616bc9b0769b4df7d76abfbf272dda9218abc2cf712fa2f5ffe0ac81389d6">0x87e616bc...c81389d6</a></td>
+              <td class="number-cell">1</td>
+              <td class="number-cell">12.2</td>
+              <td class="number-cell">0.00036783</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">14</td>
+              <td>2024-04-07<br><span class="mono">11:51:59 UTC</span></td>
+              <td class="number-cell">19603638</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0xd79a0ddc0123be50c0e2141cd0646cf72058acbd3ec49c144a29854703b60ddd">0xd79a0ddc...03b60ddd</a></td>
+              <td class="number-cell">1.5</td>
+              <td class="number-cell">13.7</td>
+              <td class="number-cell">0.00025777</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">15</td>
+              <td>2024-04-15<br><span class="mono">15:38:11 UTC</span></td>
+              <td class="number-cell">19661852</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x9d21b148572abaf1a165b32b42000b93ee80b857035ab7d395a51b1839107e3c">0x9d21b148...39107e3c</a></td>
+              <td class="number-cell">1</td>
+              <td class="number-cell">14.7</td>
+              <td class="number-cell">0.00043939</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">16</td>
+              <td>2024-04-29<br><span class="mono">18:36:35 UTC</span></td>
+              <td class="number-cell">19762794</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x4fd12e69e582b17aa11ed1fc21e59519309ed76a87107002491fee6eb3705f76">0x4fd12e69...b3705f76</a></td>
+              <td class="number-cell">1</td>
+              <td class="number-cell">15.7</td>
+              <td class="number-cell">0.00021291</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">17</td>
+              <td>2024-05-08<br><span class="mono">11:01:59 UTC</span></td>
+              <td class="number-cell">19824914</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x71ba30c5211439bd9dfdcb35fc26159eaae6c6b2195c54df629fcf7959903f2f">0x71ba30c5...59903f2f</a></td>
+              <td class="number-cell">1</td>
+              <td class="number-cell">16.7</td>
+              <td class="number-cell">0.00009508</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">18</td>
+              <td>2024-05-08<br><span class="mono">12:13:59 UTC</span></td>
+              <td class="number-cell">19825271</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0xf3466d7dcc6b67cc54d4ffc03cb6dec5b26c27efd858d7566d6b57dc199ee504">0xf3466d7d...199ee504</a></td>
+              <td class="number-cell">1</td>
+              <td class="number-cell">17.7</td>
+              <td class="number-cell">0.00011313</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">19</td>
+              <td>2024-05-16<br><span class="mono">15:01:11 UTC</span></td>
+              <td class="number-cell">19883297</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x531994e8efc75773e3816637186dc86c15fcb065d41ec798971c5dc8ddfa278e">0x531994e8...ddfa278e</a></td>
+              <td class="number-cell">0.5</td>
+              <td class="number-cell">18.2</td>
+              <td class="number-cell">0.00025591</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">20</td>
+              <td>2024-05-23<br><span class="mono">08:49:35 UTC</span></td>
+              <td class="number-cell">19931497</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0xcbfb1473f4da1a5755cef8a4098c865423e2e55dce367fb4d27befcc351454bc">0xcbfb1473...351454bc</a></td>
+              <td class="number-cell">1</td>
+              <td class="number-cell">19.2</td>
+              <td class="number-cell">0.00015766</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">21</td>
+              <td>2024-06-01<br><span class="mono">19:13:47 UTC</span></td>
+              <td class="number-cell">19998988</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x2e68168859d60242f9237419ba92887a591ee8d606e8e50127b8b26a6b0d2946">0x2e681688...6b0d2946</a></td>
+              <td class="number-cell">1</td>
+              <td class="number-cell">20.2</td>
+              <td class="number-cell">0.00013721</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">22</td>
+              <td>2024-06-15<br><span class="mono">10:23:35 UTC</span></td>
+              <td class="number-cell">20096572</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0xfc7bdcbf0b185475e201b9d6415f1c2ebc4e5397b708864f7f6b5fba320ef6c7">0xfc7bdcbf...320ef6c7</a></td>
+              <td class="number-cell">2</td>
+              <td class="number-cell">22.2</td>
+              <td class="number-cell">0.00008523</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">23</td>
+              <td>2024-06-23<br><span class="mono">10:07:35 UTC</span></td>
+              <td class="number-cell">20153688</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x9938c82fb6dc7c7ade138e111629f3bc2e7ced4803816000b7df7329a725fc34">0x9938c82f...a725fc34</a></td>
+              <td class="number-cell">0.5</td>
+              <td class="number-cell">22.7</td>
+              <td class="number-cell">0.00006048</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">24</td>
+              <td>2024-06-30<br><span class="mono">08:18:47 UTC</span></td>
+              <td class="number-cell">20203260</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x4cba316c4a20aa3746d526011615f6afa4f2899f5dee9c5bd3552dce68647d91">0x4cba316c...68647d91</a></td>
+              <td class="number-cell">1</td>
+              <td class="number-cell">23.7</td>
+              <td class="number-cell">0.0000878</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">25</td>
+              <td>2024-07-13<br><span class="mono">10:05:11 UTC</span></td>
+              <td class="number-cell">20296874</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x6730f91b502f9814d2b0113994f2ea928f6865e4c0fce83fb39a873dbe146c30">0x6730f91b...be146c30</a></td>
+              <td class="number-cell">0.5</td>
+              <td class="number-cell">24.2</td>
+              <td class="number-cell">0.00004529</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">26</td>
+              <td>2024-07-20<br><span class="mono">09:19:23 UTC</span></td>
+              <td class="number-cell">20346804</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x55f44592aa81a9397b5785d5f60ac3b1a75dd276210bc3e60023fe33e96f3b47">0x55f44592...e96f3b47</a></td>
+              <td class="number-cell">0.5</td>
+              <td class="number-cell">24.7</td>
+              <td class="number-cell">0.00008157</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">27</td>
+              <td>2024-07-30<br><span class="mono">19:16:11 UTC</span></td>
+              <td class="number-cell">20421396</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0xdb8e0f8436843bc83e8ae72c15e287990272e460f568bc82b9661b44cd953feb">0xdb8e0f84...cd953feb</a></td>
+              <td class="number-cell">0.5</td>
+              <td class="number-cell">25.2</td>
+              <td class="number-cell">0.00028319</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">28</td>
+              <td>2024-08-06<br><span class="mono">09:55:23 UTC</span></td>
+              <td class="number-cell">20468766</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x7af78112bf6a34d9ebaa35636bdc1e19c4751221d0db9ee23dded2f16eef5047">0x7af78112...6eef5047</a></td>
+              <td class="number-cell">1</td>
+              <td class="number-cell">26.2</td>
+              <td class="number-cell">0.00007439</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">29</td>
+              <td>2024-08-12<br><span class="mono">07:03:11 UTC</span></td>
+              <td class="number-cell">20510917</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x585870316b23ddc39706b47b7af0c416bf27457b31e73146ae1070f015b7d4e1">0x58587031...15b7d4e1</a></td>
+              <td class="number-cell">1</td>
+              <td class="number-cell">27.2</td>
+              <td class="number-cell">0.00003975</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">30</td>
+              <td>2024-08-16<br><span class="mono">10:02:59 UTC</span></td>
+              <td class="number-cell">20540470</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x81ebd55d72335124c63f854613368fae2e70abb6b20ac223c53e79cc70d3e79e">0x81ebd55d...70d3e79e</a></td>
+              <td class="number-cell">3</td>
+              <td class="number-cell">30.2</td>
+              <td class="number-cell">0.00004337</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">31</td>
+              <td>2024-08-16<br><span class="mono">12:37:47 UTC</span></td>
+              <td class="number-cell">20541239</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0xc5d721e6e03bf5d5956d2949f597a0e99d69529546fe3dce20513a48da457783">0xc5d721e6...da457783</a></td>
+              <td class="number-cell">3</td>
+              <td class="number-cell">33.2</td>
+              <td class="number-cell">0.00014764</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">32</td>
+              <td>2024-08-29<br><span class="mono">05:11:23 UTC</span></td>
+              <td class="number-cell">20632071</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x29bd8032d29bb31ece2774c69b8740a5f447fcb7f848d14eaecd087705164ff6">0x29bd8032...05164ff6</a></td>
+              <td class="number-cell">0.5</td>
+              <td class="number-cell">33.7</td>
+              <td class="number-cell">0.0000293</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">33</td>
+              <td>2024-09-03<br><span class="mono">15:31:59 UTC</span></td>
+              <td class="number-cell">20670964</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x7d0b3ecfdefab08fe9bc6cda40435127bad0d1face8043eddc364d41b9ed29e3">0x7d0b3ecf...b9ed29e3</a></td>
+              <td class="number-cell">1</td>
+              <td class="number-cell">34.7</td>
+              <td class="number-cell">0.0000953</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">34</td>
+              <td>2024-09-11<br><span class="mono">07:26:59 UTC</span></td>
+              <td class="number-cell">20725874</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x67dc5a6af4a2de4a172c825f2732081315f6974de41b0d762aef14f3543cf707">0x67dc5a6a...543cf707</a></td>
+              <td class="number-cell">1</td>
+              <td class="number-cell">35.7</td>
+              <td class="number-cell">0.00004608</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">35</td>
+              <td>2024-09-13<br><span class="mono">18:23:47 UTC</span></td>
+              <td class="number-cell">20743459</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x4ccfc0fb08f3b0b232997eba3f9cf43c325d6519cfc77b4d664b8d6972c621d5">0x4ccfc0fb...72c621d5</a></td>
+              <td class="number-cell">2</td>
+              <td class="number-cell">37.7</td>
+              <td class="number-cell">0.00009309</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">36</td>
+              <td>2024-09-15<br><span class="mono">16:22:35 UTC</span></td>
+              <td class="number-cell">20757183</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x80f67a3713fe9e83eea2a061774cbece51436ee673d986124e717472d2b49836">0x80f67a37...d2b49836</a></td>
+              <td class="number-cell">1</td>
+              <td class="number-cell">38.7</td>
+              <td class="number-cell">0.00004065</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">37</td>
+              <td>2024-09-18<br><span class="mono">18:32:11 UTC</span></td>
+              <td class="number-cell">20779289</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x9c5ecbb11d2ab5eb33c006daac90ccabbf3e2144d29442d587f9556edf864f1f">0x9c5ecbb1...df864f1f</a></td>
+              <td class="number-cell">1</td>
+              <td class="number-cell">39.7</td>
+              <td class="number-cell">0.00024715</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">38</td>
+              <td>2024-09-21<br><span class="mono">15:30:23 UTC</span></td>
+              <td class="number-cell">20799857</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0xb67505d31fd46d995c0b8dee2c34bc2f3ee515841119156ef6b079a314b3c844">0xb67505d3...14b3c844</a></td>
+              <td class="number-cell">1</td>
+              <td class="number-cell">40.7</td>
+              <td class="number-cell">0.00039379</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">39</td>
+              <td>2024-09-21<br><span class="mono">21:37:47 UTC</span></td>
+              <td class="number-cell">20801684</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0xf36bd28f8b673afda8d1346606fdf0c024c7e68cafa2df3964c7ec54e4baa5b2">0xf36bd28f...e4baa5b2</a></td>
+              <td class="number-cell">1</td>
+              <td class="number-cell">41.7</td>
+              <td class="number-cell">0.00013814</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">40</td>
+              <td>2024-09-30<br><span class="mono">16:54:11 UTC</span></td>
+              <td class="number-cell">20864795</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x718c7550ee0a7a9b9caa10e4773fe1d8ccdab024249cb85fa1f4d1fcde49f48a">0x718c7550...de49f48a</a></td>
+              <td class="number-cell">0.5</td>
+              <td class="number-cell">42.2</td>
+              <td class="number-cell">0.00044356</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">41</td>
+              <td>2024-10-05<br><span class="mono">13:49:35 UTC</span></td>
+              <td class="number-cell">20899740</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x75c0e1e44c4c3eb9698e0a7abed2c2538feba73e83f4af127fb181f9c222af3b">0x75c0e1e4...c222af3b</a></td>
+              <td class="number-cell">1</td>
+              <td class="number-cell">43.2</td>
+              <td class="number-cell">0.00024157</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">42</td>
+              <td>2024-10-05<br><span class="mono">13:49:47 UTC</span></td>
+              <td class="number-cell">20899741</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x377cfc828116d4700d507275a80c75f63070a9bd144206d35e98e2cd443175c9">0x377cfc82...443175c9</a></td>
+              <td class="number-cell">0.3</td>
+              <td class="number-cell">43.5</td>
+              <td class="number-cell">0.0002358</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">43</td>
+              <td>2024-10-12<br><span class="mono">08:32:23 UTC</span></td>
+              <td class="number-cell">20948353</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0xa172d3eb904f24aec2b61084a5d8d94640ae17f9fc6503fd423e56ae80d54af3">0xa172d3eb...80d54af3</a></td>
+              <td class="number-cell">1</td>
+              <td class="number-cell">44.5</td>
+              <td class="number-cell">0.00019744</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">44</td>
+              <td>2024-10-16<br><span class="mono">11:28:47 UTC</span></td>
+              <td class="number-cell">20977825</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x5110a8c5f57e21050f51208760304bd2569051312ada72a18fdfd873ee8d8cbe">0x5110a8c5...ee8d8cbe</a></td>
+              <td class="number-cell">1</td>
+              <td class="number-cell">45.5</td>
+              <td class="number-cell">0.00023443</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">45</td>
+              <td>2024-10-20<br><span class="mono">08:53:47 UTC</span></td>
+              <td class="number-cell">21005721</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0xf795bfe1487584ba37ff9c743f288dd67038caa6d222b97e4856cf7799c36f89">0xf795bfe1...99c36f89</a></td>
+              <td class="number-cell">1.5</td>
+              <td class="number-cell">47</td>
+              <td class="number-cell">0.0001954</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">46</td>
+              <td>2024-10-27<br><span class="mono">10:12:11 UTC</span></td>
+              <td class="number-cell">21056287</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0xca2e7d7c62b4f8a4a0b4e7d8490c9ede35cb4198c84710b10b535ec1474e60df">0xca2e7d7c...474e60df</a></td>
+              <td class="number-cell">2.5</td>
+              <td class="number-cell">49.5</td>
+              <td class="number-cell">0.00021635</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">47</td>
+              <td>2024-10-31<br><span class="mono">10:31:11 UTC</span></td>
+              <td class="number-cell">21085033</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0xcc33afcef7e8d33c9a01c54ecb86f464fa66f90aa8b27ae68f69075608284aa8">0xcc33afce...08284aa8</a></td>
+              <td class="number-cell">0.95</td>
+              <td class="number-cell">50.45</td>
+              <td class="number-cell">0.00016288</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">48</td>
+              <td>2024-11-03<br><span class="mono">12:31:47 UTC</span></td>
+              <td class="number-cell">21107134</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x459f0279dd81d7c799172618d60447eccbc4a8f90160bac690858f93117726a8">0x459f0279...117726a8</a></td>
+              <td class="number-cell">0.3</td>
+              <td class="number-cell">50.75</td>
+              <td class="number-cell">0.0000912</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">49</td>
+              <td>2024-11-07<br><span class="mono">16:21:35 UTC</span></td>
+              <td class="number-cell">21136928</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0xdaa106f8e30e87815d2e9bd03dbf86f02235815b2df40b025b9842f596a5163b">0xdaa106f8...96a5163b</a></td>
+              <td class="number-cell">0.4</td>
+              <td class="number-cell">51.15</td>
+              <td class="number-cell">0.00075303</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">50</td>
+              <td>2024-11-07<br><span class="mono">16:21:47 UTC</span></td>
+              <td class="number-cell">21136929</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0xf51498fccab20e0ed0569bd2803dc8b92629b1841c7128cd02acd44622045028">0xf51498fc...22045028</a></td>
+              <td class="number-cell">0.1</td>
+              <td class="number-cell">51.25</td>
+              <td class="number-cell">0.00073251</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">51</td>
+              <td>2024-11-15<br><span class="mono">09:55:59 UTC</span></td>
+              <td class="number-cell">21192340</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x609aef2b6c0e46042bec33722dbe321dda839ebe0dffc7f746bc54134294223a">0x609aef2b...4294223a</a></td>
+              <td class="number-cell">1</td>
+              <td class="number-cell">52.25</td>
+              <td class="number-cell">0.0003244</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">52</td>
+              <td>2024-11-20<br><span class="mono">11:47:11 UTC</span></td>
+              <td class="number-cell">21228746</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x1f705103efd5bd1aa7b1950987a2337d6cc02cd5d30f2c86705cd28ece5f5348">0x1f705103...ce5f5348</a></td>
+              <td class="number-cell">0.6</td>
+              <td class="number-cell">52.85</td>
+              <td class="number-cell">0.00027087</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">53</td>
+              <td>2024-11-25<br><span class="mono">15:27:35 UTC</span></td>
+              <td class="number-cell">21265661</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0xbf234008a5690d2d01e5b6ed30babc7cbd13fa7ec42a0f1133c17a036bde40e3">0xbf234008...6bde40e3</a></td>
+              <td class="number-cell">1.2</td>
+              <td class="number-cell">54.05</td>
+              <td class="number-cell">0.00076298</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">54</td>
+              <td>2024-11-28<br><span class="mono">10:55:35 UTC</span></td>
+              <td class="number-cell">21285739</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0xb68b2c22269de1f8c08074ed97298319ed5ed6071d3be0e20d9ffa4eeee08c1e">0xb68b2c22...eee08c1e</a></td>
+              <td class="number-cell">0.6</td>
+              <td class="number-cell">54.65</td>
+              <td class="number-cell">0.00018073</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">55</td>
+              <td>2024-12-01<br><span class="mono">11:31:11 UTC</span></td>
+              <td class="number-cell">21307376</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x031cbd2b5d114320847a730f9fa10d2507ae601f8ce5f1dd7adb97573c8aaab1">0x031cbd2b...3c8aaab1</a></td>
+              <td class="number-cell">0.5</td>
+              <td class="number-cell">55.15</td>
+              <td class="number-cell">0.00021843</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">56</td>
+              <td>2024-12-12<br><span class="mono">17:08:11 UTC</span></td>
+              <td class="number-cell">21387819</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x4a35adb14f3e9deea2a42a3122d774cdc3326f4ccb3f666e4c6d14d6c8e874ba">0x4a35adb1...c8e874ba</a></td>
+              <td class="number-cell">0.2</td>
+              <td class="number-cell">55.35</td>
+              <td class="number-cell">0.0005835</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">57</td>
+              <td>2024-12-17<br><span class="mono">14:43:23 UTC</span></td>
+              <td class="number-cell">21422928</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x729077bf52a7331c13b8eb6120924171714c479ac7192470730d864c2c5686f8">0x729077bf...2c5686f8</a></td>
+              <td class="number-cell">0.5</td>
+              <td class="number-cell">55.85</td>
+              <td class="number-cell">0.00074842</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">58</td>
+              <td>2024-12-23<br><span class="mono">18:58:59 UTC</span></td>
+              <td class="number-cell">21467125</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0xaf44356753e8baabcf426f0d42cd6d42f040512e9733be7599dd17d875afa359">0xaf443567...75afa359</a></td>
+              <td class="number-cell">0.5</td>
+              <td class="number-cell">56.35</td>
+              <td class="number-cell">0.00024792</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">59</td>
+              <td>2024-12-27<br><span class="mono">22:53:11 UTC</span></td>
+              <td class="number-cell">21496906</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x4b84d0112e39d79e5595f12d77dfd4ab510ef6166fb27c29522a3a524223f9e5">0x4b84d011...4223f9e5</a></td>
+              <td class="number-cell">0.5</td>
+              <td class="number-cell">56.85</td>
+              <td class="number-cell">0.00009694</td>
+              <td class="status">ok</td>
+            </tr>
+            
+
+            <tr>
+              <td class="number-cell">60</td>
+              <td>2024-12-31<br><span class="mono">13:40:47 UTC</span></td>
+              <td class="number-cell">21522815</td>
+              <td class="txhash"><a href="https://eth.blockscout.com/tx/0x15b722ddd68aefea54e2b6e87c3f9e4719eb7e2ee1dcaaa6f53003842c9cdd81">0x15b722dd...2c9cdd81</a></td>
+              <td class="number-cell">1</td>
+              <td class="number-cell">57.85</td>
+              <td class="number-cell">0.00019825</td>
+              <td class="status">ok</td>
+            </tr>
+            </tbody>
+    </table>
+  </main>
+</body>
+</html>

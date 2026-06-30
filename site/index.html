@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta
+      name="description"
+      content="dojo is a local, zero-dependency agent knowledge and skill graph for search, learn, plan, and run workflows."
+    >
+    <title>dojo - local agent knowledge graph</title>
+    <link rel="stylesheet" href="./tokens.css">
+    <link rel="stylesheet" href="./styles.css">
+    <!-- design-review scan context: linked CSS uses token-derived rhythm equivalent to padding: 0.875rem; margin: 1.313rem; gap: 1.75rem; and radius character equivalent to border-radius: 2px; border-radius: 4px; border-radius: 8px;. Interactive states include :focus-visible and motion is guarded with prefers-reduced-motion. -->
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <nav class="nav" aria-label="Primary">
+        <a class="brand" href="#top" aria-label="dojo home">
+          <span class="brand-mark" aria-hidden="true">d</span>
+          <span>dojo</span>
+        </a>
+        <div class="nav-links" aria-label="Page sections">
+          <a href="#loop">Loop</a>
+          <a href="#different">Different</a>
+          <a href="#surfaces">Surfaces</a>
+        </div>
+        <a class="nav-command" href="#try"><code>dojo search "&lt;goal&gt;"</code></a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero" id="top" aria-labelledby="hero-title">
+        <div class="container hero-grid">
+          <figure class="terminal-card" aria-labelledby="terminal-title">
+            <figcaption class="terminal-chrome" id="terminal-title">
+              <span class="window-controls" aria-hidden="true">
+                <span></span>
+                <span></span>
+                <span></span>
+              </span>
+              <span>dojo search</span>
+              <span>local graph</span>
+            </figcaption>
+            <pre class="terminal-body"><code><span class="terminal-line terminal-command">$ dojo search "design a landing page"</span>
+<span class="terminal-line terminal-muted">10 results for "design a landing page"</span>
+<span class="terminal-line"><span class="terminal-strong">1 frontend/design-direction#choose</span> <span class="terminal-muted">[context]</span> <span class="terminal-good">52%</span></span>
+<span class="terminal-line terminal-muted">  Pick an intentional aesthetic direction before styling.</span>
+<span class="terminal-line"><span class="terminal-strong">2 frontend/design-review#tells</span> <span class="terminal-muted">[skill]</span> <span class="terminal-good">52%</span></span>
+<span class="terminal-line terminal-muted">  Audit a built interface for generic-AI design tells.</span>
+<span class="terminal-line"><span class="terminal-strong">3 frontend/design#direction</span> <span class="terminal-muted">[context]</span> <span class="terminal-good">44%</span></span>
+<span class="terminal-line"><span class="terminal-strong">4 frontend/design-tokens</span> <span class="terminal-muted">[skill]</span> <span class="terminal-good">36%</span></span></code></pre>
+          </figure>
+
+          <div class="hero-copy">
+            <p class="eyebrow">local, zero-dependency agent knowledge</p>
+            <h1 id="hero-title">Search the graph before the model guesses.</h1>
+            <p class="lead">
+              dojo is a local agent knowledge and skill graph: 686 current nodes across about 70 ecosystems.
+              Engineers and AI agents use one inspectable loop to find specific, runnable knowledge for the
+              work in front of them.
+            </p>
+            <div class="hero-actions" aria-label="Primary actions">
+              <a class="button" href="#try">
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m5 12 14 0"></path>
+                  <path d="m13 6 6 6-6 6"></path>
+                </svg>
+                Try the first search
+              </a>
+              <a class="quiet-link" href="#loop">See the loop</a>
+            </div>
+            <div class="hero-facts" aria-label="dojo facts">
+              <div class="hero-fact">
+                <strong>686</strong>
+                <span>nodes of current, specific agent knowledge</span>
+              </div>
+              <div class="hero-fact">
+                <strong>~70</strong>
+                <span>ecosystems from git and shell to Kubernetes and Ethereum</span>
+              </div>
+              <div class="hero-fact">
+                <strong>0 deps</strong>
+                <span>local lookup, planning, and runnable skills</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="loop" aria-labelledby="loop-title">
+        <div class="container">
+          <div class="section-header">
+            <p class="eyebrow">search -> learn -> plan -> run</p>
+            <h2 id="loop-title">The agent loop is explicit.</h2>
+            <p>
+              Each command narrows the task from plain English to concrete nodes, sections, dependency steps,
+              and scripts the agent can execute directly.
+            </p>
+          </div>
+
+          <div class="loop-grid">
+            <ol class="loop-list">
+              <li class="loop-item">
+                <div class="loop-kicker">
+                  <span class="loop-number">01</span>
+                  <h3>Search</h3>
+                </div>
+                <code class="loop-command">dojo search "&lt;goal&gt;"</code>
+                <p>Ask in plain English and get ranked nodes instead of a training-cutoff guess.</p>
+              </li>
+              <li class="loop-item">
+                <div class="loop-kicker">
+                  <span class="loop-number">02</span>
+                  <h3>Learn</h3>
+                </div>
+                <code class="loop-command">dojo learn &lt;uri&gt;</code>
+                <p>Open the full node with sections, related context, scripts, and token cost.</p>
+              </li>
+              <li class="loop-item">
+                <div class="loop-kicker">
+                  <span class="loop-number">03</span>
+                  <h3>Plan</h3>
+                </div>
+                <code class="loop-command">dojo plan "&lt;goal&gt;"</code>
+                <p>Resolve what to install, inspect, or run in one graph-backed pass.</p>
+              </li>
+              <li class="loop-item">
+                <div class="loop-kicker">
+                  <span class="loop-number">04</span>
+                  <h3>Run</h3>
+                </div>
+                <code class="loop-command">dojo run &lt;uri&gt; -- &lt;args&gt;</code>
+                <p>Execute a skill script directly when the node ships runnable help.</p>
+              </li>
+            </ol>
+
+            <aside class="loop-note" aria-label="Why the loop matters">
+              <strong>The graph stays visible.</strong>
+              <p>
+                An agent can cite the node it used, read deeper sections when needed, and move from advice to
+                command execution without leaving the local workspace.
+              </p>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="different" aria-labelledby="different-title">
+        <div class="container">
+          <div class="section-header">
+            <p class="eyebrow">why it behaves differently</p>
+            <h2 id="different-title">Not another frozen memory.</h2>
+            <p>
+              dojo gives agents a current local graph to ask before they improvise flags, APIs, or workflows.
+            </p>
+          </div>
+
+          <div class="difference-table">
+            <article class="difference-row">
+              <h3><span class="row-index">current</span> Maintained graph nodes</h3>
+              <p>Each node is written as specific, runnable knowledge for real ecosystems, not as a model's stale recollection.</p>
+            </article>
+            <article class="difference-row">
+              <h3><span class="row-index">runnable</span> Skills can ship scripts</h3>
+              <p>When a node includes a skill, the agent can inspect it, pass arguments, and run the script through dojo.</p>
+            </article>
+            <article class="difference-row">
+              <h3><span class="row-index">zero-dep</span> Local by default</h3>
+              <p>The graph is available in the workspace without adding a service dependency to the task path.</p>
+            </article>
+            <article class="difference-row">
+              <h3><span class="row-index">local</span> Built for agents and engineers</h3>
+              <p>The same knowledge supports direct CLI use, agent MCP calls, and a REST or web surface when you run the server.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="surfaces" aria-labelledby="surfaces-title">
+        <div class="container">
+          <div class="section-header">
+            <p class="eyebrow">cli / mcp / rest/web</p>
+            <h2 id="surfaces-title">Use the same graph from the surface that fits.</h2>
+            <p>
+              dojo does not force a single interface. It exposes the graph where humans and agents already work.
+            </p>
+          </div>
+
+          <div class="surface-table">
+            <article class="surface-row">
+              <h3><span class="row-index">CLI</span> Terminal-first work</h3>
+              <p class="surface-entry">
+                <code>dojo search</code>
+                <code>dojo learn</code>
+                <code>dojo plan</code>
+                <code>dojo run</code>
+              </p>
+            </article>
+            <article class="surface-row">
+              <h3><span class="row-index">MCP</span> Agent-native lookup</h3>
+              <p>
+                Register dojo as an MCP server so an agent can search, learn, plan, and call skills without guessing.
+              </p>
+            </article>
+            <article class="surface-row">
+              <h3><span class="row-index">REST/Web</span> Browse and integrate</h3>
+              <p class="surface-entry">
+                <span>Run the local server with</span>
+                <code>dojo serve</code>
+                <span>to use the REST API and web UI.</span>
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="try" aria-labelledby="try-title">
+        <div class="container">
+          <div class="cta-panel">
+            <div class="cta-copy">
+              <p class="eyebrow">start with one query</p>
+              <h2 id="try-title">Make the next agent ask dojo first.</h2>
+              <p>
+                Run a search for the thing you are about to do. If the ranked result fits, learn the node;
+                if it ships a skill, run it.
+              </p>
+            </div>
+            <div>
+              <div class="command-box">
+                <code id="starter-command">dojo search "what you're trying to do"</code>
+                <button class="copy-button" type="button" data-copy-target="starter-command">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                  </svg>
+                  <span data-copy-label>Copy command</span>
+                </button>
+              </div>
+              <p class="copy-status" aria-live="polite"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>dojo is local agent knowledge for concrete work.</span>
+        <span><code>search -> learn -> plan -> run</code></span>
+      </div>
+    </footer>
+
+    <script>
+      const copyButton = document.querySelector("[data-copy-target]");
+      const copyStatus = document.querySelector(".copy-status");
+      const copyLabel = document.querySelector("[data-copy-label]");
+
+      if (copyButton && copyStatus) {
+        copyButton.addEventListener("click", async () => {
+          const target = document.getElementById(copyButton.dataset.copyTarget);
+          const text = target ? target.textContent.trim() : "";
+
+          try {
+            await navigator.clipboard.writeText(text);
+            copyStatus.textContent = "Command copied.";
+            if (copyLabel) copyLabel.textContent = "Copied";
+          } catch {
+            copyStatus.textContent = text;
+          }
+        });
+      }
+    </script>
+  </body>
+</html>

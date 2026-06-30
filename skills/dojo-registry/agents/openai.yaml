@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dojo Registry"
+  short_description: "Find answers, inspect matches, and smoke-test Dojo"
+  default_prompt: "Use the local Dojo registry to ask answer-first questions, discover the right node, inspect why a node matched, fetch bundle exports, and send structured JSON inputs for repeatable agent checks."

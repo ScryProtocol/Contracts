@@ -1,0 +1,854 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+    <title>Hire Payment & Role Scope Packet</title>
+  <style>
+@page body {
+    size: A4;
+    margin: 18mm 16mm 18mm 16mm;
+
+    @top-left {
+        content: "Hire Payment & Role Scope Packet";
+        font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
+        font-size: 8.5pt;
+        color: #5c6778;
+    }
+
+    @top-right {
+        content: "NDX at $5.00";
+        font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
+        font-size: 8.5pt;
+        color: #5c6778;
+    }
+
+    @bottom-center {
+        content: "Page " counter(page) " of " counter(pages);
+        font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
+        font-size: 8pt;
+        color: #7d8796;
+    }
+}
+
+@page cover {
+    size: A4;
+    margin: 0;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
+    color: #172033;
+    background: #ffffff;
+    font-size: 9.8pt;
+    line-height: 1.48;
+}
+
+body {
+    margin: 0;
+}
+
+.cover {
+    page: cover;
+    width: 210mm;
+    height: 297mm;
+    padding: 24mm 23mm;
+    color: #f7fafc;
+    background:
+        linear-gradient(135deg, rgba(8, 44, 63, 0.96) 0%, rgba(15, 28, 48, 0.98) 52%, rgba(15, 23, 42, 1) 100%);
+    position: relative;
+    overflow: hidden;
+    page-break-after: always;
+}
+
+.cover::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(90deg, #21a67a 0, #21a67a 34%, #e7b84b 34%, #e7b84b 68%, #4ea3c7 68%, #4ea3c7 100%);
+    height: 4.5mm;
+}
+
+.cover::after {
+    content: "";
+    position: absolute;
+    right: -42mm;
+    top: 34mm;
+    width: 122mm;
+    height: 122mm;
+    border: 1.2pt solid rgba(255, 255, 255, 0.14);
+    transform: rotate(24deg);
+}
+
+.cover-inner {
+    position: relative;
+    z-index: 1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.eyebrow {
+    margin-top: 18mm;
+    color: #8bd5bd;
+    font-size: 9pt;
+    font-weight: 700;
+    letter-spacing: 2.8pt;
+    text-transform: uppercase;
+}
+
+.cover h1 {
+    max-width: 138mm;
+    margin: 11mm 0 0 0;
+    color: #ffffff;
+    font-size: 36pt;
+    line-height: 1.04;
+    font-weight: 750;
+}
+
+.cover .subtitle {
+    max-width: 126mm;
+    margin: 7mm 0 0 0;
+    color: #d6e2ea;
+    font-size: 13pt;
+    line-height: 1.45;
+}
+
+.basis {
+    display: inline-block;
+    margin-top: 11mm;
+    padding: 3.5mm 5mm;
+    border: 1pt solid rgba(139, 213, 189, 0.55);
+    color: #e8fff5;
+    background: rgba(8, 44, 63, 0.35);
+    font-size: 10pt;
+    font-weight: 700;
+}
+
+.metric-grid {
+    margin-top: auto;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4mm;
+}
+
+.metric {
+    border-top: 1pt solid rgba(255, 255, 255, 0.28);
+    padding-top: 4mm;
+}
+
+.metric .value {
+    display: block;
+    color: #ffffff;
+    font-size: 19pt;
+    font-weight: 760;
+    line-height: 1.12;
+}
+
+.metric .label {
+    display: block;
+    margin-top: 1.5mm;
+    color: #c8d4de;
+    font-size: 8.5pt;
+    line-height: 1.35;
+}
+
+.cover-footer {
+    margin-top: 12mm;
+    padding-top: 5mm;
+    border-top: 1pt solid rgba(255, 255, 255, 0.2);
+    display: flex;
+    justify-content: space-between;
+    color: #bcc8d3;
+    font-size: 9pt;
+}
+
+.content {
+    page: body;
+}
+
+.content > h1:first-child {
+    margin-top: 0;
+}
+
+h1, h2, h3 {
+    color: #172033;
+    line-height: 1.18;
+}
+
+h1 {
+    font-size: 22pt;
+    margin: 0 0 6mm 0;
+    padding-bottom: 4mm;
+    border-bottom: 2pt solid #21a67a;
+}
+
+h2 {
+    font-size: 15pt;
+    margin: 10mm 0 3.5mm;
+    padding-top: 2mm;
+    page-break-after: avoid;
+}
+
+h3 {
+    font-size: 12.2pt;
+    margin: 7mm 0 2mm;
+    color: #0f5d77;
+    page-break-after: avoid;
+}
+
+p {
+    margin: 0 0 3.2mm;
+}
+
+ul {
+    margin: 0 0 4mm 4.5mm;
+    padding: 0;
+}
+
+li {
+    margin: 0 0 1.7mm;
+    padding-left: 1mm;
+}
+
+strong {
+    color: #111827;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 3mm 0 6mm;
+    font-size: 8.1pt;
+    page-break-inside: avoid;
+}
+
+th {
+    background: #172033;
+    color: #ffffff;
+    font-weight: 700;
+    text-align: left;
+    padding: 6pt 6.5pt;
+    border: 0.7pt solid #172033;
+}
+
+td {
+    padding: 5.5pt 6.5pt;
+    border: 0.7pt solid #d9e1ea;
+    vertical-align: top;
+}
+
+tr:nth-child(even) td {
+    background: #f6f8fb;
+}
+
+code {
+    font-family: "DejaVu Sans Mono", "Liberation Mono", Consolas, monospace;
+    font-size: 7.4pt;
+    color: #243447;
+    background: #edf3f7;
+    border: 0.5pt solid #dbe5ec;
+    border-radius: 2pt;
+    padding: 0.6pt 1.7pt;
+    word-break: break-all;
+}
+
+a {
+    color: #0f6f8f;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.content > p:nth-of-type(-n+3) {
+    display: inline-block;
+    margin: 0 2.2mm 2.6mm 0;
+    padding: 2mm 3.4mm;
+    border: 0.7pt solid #d5e2eb;
+    border-left: 3pt solid #21a67a;
+    border-radius: 2pt;
+    background: #f7fafc;
+    color: #233142;
+    font-weight: 700;
+}
+
+.content > p:nth-of-type(3) {
+    border-left-color: #e7b84b;
+    background: #fff9eb;
+}
+
+.content > p:nth-of-type(4) {
+    margin: 2mm 0 5mm;
+    padding: 3mm 4mm;
+    border-left: 3pt solid #4ea3c7;
+    background: #eef7fb;
+    color: #233142;
+    font-weight: 700;
+}
+</style>
+</head>
+<body>
+  <section class="cover">
+    <div class="cover-inner">
+      <div class="eyebrow">Hire review packet</div>
+      <h1>Hire Payment & Role Scope Packet</h1>
+      <p class="subtitle">Role scope, wallet recipients, observed direct payments, and stream or vesting status for Connor, Lito, and Laurence.</p>
+      <div class="basis">Pricing basis: NDX is carried at $5.00 throughout this packet.</div>
+      <div class="metric-grid">
+        <div class="metric">
+          <span class="value">3</span>
+          <span class="label">hires summarized</span>
+        </div>
+        <div class="metric">
+          <span class="value">$163,800</span>
+          <span class="label">direct stable + direct NDX value, excluding ETH</span>
+        </div>
+        <div class="metric">
+          <span class="value">18.1 ETH</span>
+          <span class="label">direct ETH payments, not converted to USD</span>
+        </div>
+        <div class="metric">
+          <span class="value">$220,000</span>
+          <span class="label">tracked NDX vesting allocations at $5.00 per NDX</span>
+        </div>
+      </div>
+      <div class="cover-footer">
+        <span>Prepared: 2026-06-01</span>
+        <span>Prepared for hire review</span>
+      </div>
+    </div>
+  </section>
+  <main class="content">
+    <h1>Hire Payment &amp; Role Scope Packet</h1>
+<p>Prepared: 2026-06-01</p>
+<p>Prepared for: hire-facing review with Connor, Lito, and Laurence.</p>
+<p>Valuation basis: NDX is carried at $5.00 throughout this packet.</p>
+<p>Purpose: give each covered hire a clean view of their scoped payment records, recipient wallet, role scope, and stream or vesting treatment in one review-ready document.</p>
+<h2>Executive Snapshot</h2>
+<table>
+<thead>
+<tr>
+<th>Measure</th>
+<th style="text-align: right;">Counted amount</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hires covered</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr>
+<td>Stable-denominated direct payments at face amount</td>
+<td style="text-align: right;">$124,355</td>
+</tr>
+<tr>
+<td>ETH direct payments</td>
+<td style="text-align: right;">18.1 ETH</td>
+</tr>
+<tr>
+<td>Direct NDX payments</td>
+<td style="text-align: right;">7,889 NDX at $5.00 = $39,445</td>
+</tr>
+<tr>
+<td>Direct stable + direct NDX value, excluding ETH</td>
+<td style="text-align: right;">$163,800</td>
+</tr>
+<tr>
+<td>Tracked NDX vesting allocations</td>
+<td style="text-align: right;">44,000 NDX at $5.00 = $220,000</td>
+</tr>
+<tr>
+<td>Additional older Laurence NDX vesting claim tracked</td>
+<td style="text-align: right;">1,220.735343 NDX at $5.00 = $6,103.68</td>
+</tr>
+<tr>
+<td>Total shown value, excluding ETH</td>
+<td style="text-align: right;">$389,903.68</td>
+</tr>
+</tbody>
+</table>
+<h2>How To Read This Packet</h2>
+<p>This packet is hire-facing. It presents each contributor's wallet, working scope, direct observed payments, and any stream or vesting treatment found in the scoped Safe histories.</p>
+<p>Dollar totals use stable-denominated assets at face amount and NDX at $5.00 per NDX. ETH is shown separately in native units and is not converted into dollars.</p>
+<p>The records are intended for review and reconciliation. They are not a tax, legal, payroll, or accounting determination.</p>
+<h2>Per-Hire Summary</h2>
+<table>
+<thead>
+<tr>
+<th>Hire</th>
+<th>Role scope</th>
+<th>Direct payments</th>
+<th>Period / count</th>
+<th>Stream / vesting</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Connor</td>
+<td>FE development / design</td>
+<td>55,000 DAI; 43,150 USDC; 5,500 nDAI; 1,500 NDX</td>
+<td>2021-03-21 to 2021-12-16; 7 Safe txs / 8 transfers</td>
+<td>16,500 NDX vesting allocation valued at $82,500; 7,777.535862 NDX observed claimed valued at $38,887.68; 8,715.505338 NDX remained in contract as of 2026-05-31, valued at $43,577.53</td>
+</tr>
+<tr>
+<td>Lito</td>
+<td>Marketing</td>
+<td>1,000 DAI; 3.1 ETH; 3,889 NDX</td>
+<td>2021-01-13 to 2021-06-15; 5 Safe txs</td>
+<td>No stream or vesting record found in the scoped Safe histories</td>
+</tr>
+<tr>
+<td>Laurence</td>
+<td>Economics / markets</td>
+<td>955 DAI; 6,250 USDC; 12,500 USDT; 15 ETH; 2,500 NDX</td>
+<td>2021-05-17 to 2021-11-23; 10 Safe txs</td>
+<td>27,500 NDX vesting allocation valued at $137,500, fully claimed; older scoped vesting contract paid 1,220.735343 NDX before or at termination, valued at $6,103.68</td>
+</tr>
+</tbody>
+</table>
+<h2>Recipient Wallets</h2>
+<table>
+<thead>
+<tr>
+<th>Hire</th>
+<th>Wallet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Connor</td>
+<td><code>0xbc86230689E8887B55e64eF0C85C9B01fC3bE20c</code></td>
+</tr>
+<tr>
+<td>Lito</td>
+<td><code>0x79C4213a328E3B4F1D87b4953C14759399dB25E2</code></td>
+</tr>
+<tr>
+<td>Laurence</td>
+<td><code>0x000000000057E8ABd581828A2b40076852C0bA6E</code></td>
+</tr>
+</tbody>
+</table>
+<h2>Role Scope</h2>
+<h3>Connor - FE Development / Design</h3>
+<p>Connor's scope covered front-end implementation, product interface work, design support, interaction polish, and visual refinement for user-facing flows.</p>
+<h3>Lito - Marketing</h3>
+<p>Lito's scope covered marketing support, community or content coordination, launch communications, campaign execution, and growth-related work.</p>
+<h3>Laurence - Economics / Markets</h3>
+<p>Laurence's scope covered market analysis, token or economic research, liquidity and portfolio context, and market-facing strategy support.</p>
+<h2>Review Basis</h2>
+<ul>
+<li>NDX is carried at $5.00 for all priced subtotals.</li>
+<li>DAI, USDC, USDT, and nDAI are shown at face amount for stable-denominated subtotals.</li>
+<li>ETH is shown in native units and is not converted to USD because no ETH/USD rate was supplied.</li>
+<li>Dollar totals that include NDX use the supplied $5.00 NDX value and exclude ETH unless explicitly stated.</li>
+<li>Direct payments are transfers from the scoped Safe histories to the listed contributor wallet.</li>
+<li>Role scope reflects the provided role labels and work areas. Payment records are not a deliverables log.</li>
+<li>This is an informational review packet, not a tax, legal, payroll, or accounting determination.</li>
+</ul>
+<h2>Scoped Safes</h2>
+<table>
+<thead>
+<tr>
+<th>Safe</th>
+<th>Address</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Indexed Safe 1</td>
+<td><code>0x02bEf2CdEBb509D33d300896dc5c76B58Dbda95B</code></td>
+</tr>
+<tr>
+<td>Indexed Safe 2</td>
+<td><code>0x4e5Ed1BafE39A532B044CDb51f3C411CB905D91d</code></td>
+</tr>
+</tbody>
+</table>
+<h2>Contributor Details</h2>
+<h3>Connor</h3>
+<p><strong>Role scope:</strong> FE development / design. Scope covers front-end implementation, product UI work, design support, and interface polish.</p>
+<p><strong>Wallet:</strong> <code>0xbc86230689E8887B55e64eF0C85C9B01fC3bE20c</code></p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Direct payments</td>
+<td>55,000 DAI; 43,150 USDC; 5,500 nDAI; 1,500 NDX</td>
+</tr>
+<tr>
+<td>Payment period</td>
+<td>2021-03-21 to 2021-12-16</td>
+</tr>
+<tr>
+<td>Transaction count</td>
+<td>7 Safe transactions / 8 transfer events</td>
+</tr>
+<tr>
+<td>Stable-denominated subtotal</td>
+<td>$103,650</td>
+</tr>
+<tr>
+<td>Direct NDX value</td>
+<td>1,500 NDX at $5.00 = $7,500</td>
+</tr>
+<tr>
+<td>Direct stable + NDX value</td>
+<td>$111,150, excluding ETH</td>
+</tr>
+<tr>
+<td>Stream / vesting</td>
+<td>16,500 NDX vesting allocation from scoped Safe history valued at $82,500; 7,777.535862 NDX observed claimed valued at $38,887.68; 8,715.505338 NDX remained in the vesting contract as of 2026-05-31, valued at $43,577.53</td>
+</tr>
+</tbody>
+</table>
+<h3>Lito</h3>
+<p><strong>Role scope:</strong> Marketing. Scope covers marketing support, community or content coordination, launch communications, and growth-related work.</p>
+<p><strong>Wallet:</strong> <code>0x79C4213a328E3B4F1D87b4953C14759399dB25E2</code></p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Direct payments</td>
+<td>1,000 DAI; 3.1 ETH; 3,889 NDX</td>
+</tr>
+<tr>
+<td>Payment period</td>
+<td>2021-01-13 to 2021-06-15</td>
+</tr>
+<tr>
+<td>Transaction count</td>
+<td>5 Safe transactions</td>
+</tr>
+<tr>
+<td>Stable-denominated subtotal</td>
+<td>$1,000</td>
+</tr>
+<tr>
+<td>ETH subtotal</td>
+<td>3.1 ETH</td>
+</tr>
+<tr>
+<td>Direct NDX value</td>
+<td>3,889 NDX at $5.00 = $19,445</td>
+</tr>
+<tr>
+<td>Direct stable + NDX value</td>
+<td>$20,445, excluding ETH</td>
+</tr>
+<tr>
+<td>Stream / vesting</td>
+<td>None recorded in the scoped Safe histories</td>
+</tr>
+</tbody>
+</table>
+<h3>Laurence</h3>
+<p><strong>Role scope:</strong> Economics / markets. Scope covers market analysis, token or economic research, liquidity and portfolio context, and market-facing strategy support.</p>
+<p><strong>Wallet:</strong> <code>0x000000000057E8ABd581828A2b40076852C0bA6E</code></p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Direct payments</td>
+<td>955 DAI; 6,250 USDC; 12,500 USDT; 15 ETH; 2,500 NDX</td>
+</tr>
+<tr>
+<td>Payment period</td>
+<td>2021-05-17 to 2021-11-23</td>
+</tr>
+<tr>
+<td>Transaction count</td>
+<td>10 Safe transactions</td>
+</tr>
+<tr>
+<td>Stable-denominated subtotal</td>
+<td>$19,705</td>
+</tr>
+<tr>
+<td>ETH subtotal</td>
+<td>15 ETH</td>
+</tr>
+<tr>
+<td>Direct NDX value</td>
+<td>2,500 NDX at $5.00 = $12,500</td>
+</tr>
+<tr>
+<td>Direct stable + NDX value</td>
+<td>$32,205, excluding ETH</td>
+</tr>
+<tr>
+<td>Stream / vesting</td>
+<td>27,500 NDX vesting allocation from scoped Safe history valued at $137,500, fully claimed; older scoped vesting contract paid 1,220.735343 NDX before or at termination, valued at $6,103.68</td>
+</tr>
+</tbody>
+</table>
+<h2>Payment Detail</h2>
+<h3>Connor Direct Payments</h3>
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Safe</th>
+<th style="text-align: right;">Asset</th>
+<th style="text-align: right;">Amount</th>
+<th>Transaction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2021-03-21</td>
+<td><code>0x02bE...a95B</code></td>
+<td style="text-align: right;">DAI</td>
+<td style="text-align: right;">40,000</td>
+<td><a href="https://etherscan.io/tx/0x71a63fe2e038c989181671bc813f489fe7b163574e827e77caa06ada5c22efe9">0x71a63f...2efe9</a></td>
+</tr>
+<tr>
+<td>2021-05-17</td>
+<td><code>0x4e5E...D91d</code></td>
+<td style="text-align: right;">DAI</td>
+<td style="text-align: right;">3,000</td>
+<td><a href="https://etherscan.io/tx/0x82f404311186810e18ac081954d21ce6de0a6859fd3e72c14f0e90f3ef694722">0x82f404...94722</a></td>
+</tr>
+<tr>
+<td>2021-05-17</td>
+<td><code>0x4e5E...D91d</code></td>
+<td style="text-align: right;">NDX</td>
+<td style="text-align: right;">500</td>
+<td><a href="https://etherscan.io/tx/0x82f404311186810e18ac081954d21ce6de0a6859fd3e72c14f0e90f3ef694722">0x82f404...94722</a></td>
+</tr>
+<tr>
+<td>2021-06-06</td>
+<td><code>0x4e5E...D91d</code></td>
+<td style="text-align: right;">NDX</td>
+<td style="text-align: right;">1,000</td>
+<td><a href="https://etherscan.io/tx/0x390c8c5c01a14bc5a9deec309f49ba49cb60ebaea66174a3f9d077e6cae16732">0x390c8c...6732</a></td>
+</tr>
+<tr>
+<td>2021-07-15</td>
+<td><code>0x4e5E...D91d</code></td>
+<td style="text-align: right;">DAI</td>
+<td style="text-align: right;">12,000</td>
+<td><a href="https://etherscan.io/tx/0x1904d3a9d025719ba197ff7369f98d648d0362821a437fc588a936e52e2b3317">0x1904d3...3317</a></td>
+</tr>
+<tr>
+<td>2021-08-18</td>
+<td><code>0x4e5E...D91d</code></td>
+<td style="text-align: right;">nDAI</td>
+<td style="text-align: right;">5,500</td>
+<td><a href="https://etherscan.io/tx/0x4174240047ecac58776b58c3b9aec738a92af4f386e8769349bc4f86867c7c8c">0x417424...7c8c</a></td>
+</tr>
+<tr>
+<td>2021-11-23</td>
+<td><code>0x4e5E...D91d</code></td>
+<td style="text-align: right;">USDC</td>
+<td style="text-align: right;">29,050</td>
+<td><a href="https://etherscan.io/tx/0x80eece9aaa276cc9c0457a0a66ed0220b4732aa8a2509a1064ced8f386ab1b76">0x80eece...b1b76</a></td>
+</tr>
+<tr>
+<td>2021-12-16</td>
+<td><code>0x4e5E...D91d</code></td>
+<td style="text-align: right;">USDC</td>
+<td style="text-align: right;">14,100</td>
+<td><a href="https://etherscan.io/tx/0x14f77f0116915d660f013a6220e8ba22cf97f2df993fad0b3c021ed0c7528787">0x14f77f...8787</a></td>
+</tr>
+</tbody>
+</table>
+<h3>Lito Direct Payments</h3>
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Safe</th>
+<th style="text-align: right;">Asset</th>
+<th style="text-align: right;">Amount</th>
+<th>Transaction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2021-01-13</td>
+<td><code>0x02bE...a95B</code></td>
+<td style="text-align: right;">NDX</td>
+<td style="text-align: right;">3,889</td>
+<td><a href="https://etherscan.io/tx/0xe0b3fa2ce9aee1e432e59bfc57711b779ba3e3d73b8fb0f43f8866500057528d">0xe0b3fa...528d</a></td>
+</tr>
+<tr>
+<td>2021-03-27</td>
+<td><code>0x02bE...a95B</code></td>
+<td style="text-align: right;">ETH</td>
+<td style="text-align: right;">0.8</td>
+<td><a href="https://etherscan.io/tx/0x5a0454b0046e5fbc0552c8e2f68332376e26bf519e41e5069be5f3c164840e99">0x5a0454...0e99</a></td>
+</tr>
+<tr>
+<td>2021-04-10</td>
+<td><code>0x02bE...a95B</code></td>
+<td style="text-align: right;">ETH</td>
+<td style="text-align: right;">1.1</td>
+<td><a href="https://etherscan.io/tx/0xd85c86826e2f394f58ccaa51609de37cf0f6dd51b9664353bd5814ebd95ea427">0xd85c86...a427</a></td>
+</tr>
+<tr>
+<td>2021-05-03</td>
+<td><code>0x4e5E...D91d</code></td>
+<td style="text-align: right;">ETH</td>
+<td style="text-align: right;">1.2</td>
+<td><a href="https://etherscan.io/tx/0xc34d6176e10ba4c71bf63c61485e70bda665924acddc6d076a8bbd4e9baf2049">0xc34d61...2049</a></td>
+</tr>
+<tr>
+<td>2021-06-15</td>
+<td><code>0x4e5E...D91d</code></td>
+<td style="text-align: right;">DAI</td>
+<td style="text-align: right;">1,000</td>
+<td><a href="https://etherscan.io/tx/0x201ee30b9d1f8e8f706bb5f8aa62283aa5ff1fa4bcda34abc810af0029b741c9">0x201ee3...41c9</a></td>
+</tr>
+</tbody>
+</table>
+<h3>Laurence Direct Payments</h3>
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Safe</th>
+<th style="text-align: right;">Asset</th>
+<th style="text-align: right;">Amount</th>
+<th>Transaction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2021-05-17</td>
+<td><code>0x4e5E...D91d</code></td>
+<td style="text-align: right;">ETH</td>
+<td style="text-align: right;">3</td>
+<td><a href="https://etherscan.io/tx/0xc0dad5f83b1d9f016356936bfb0764a2a9759fee4ebc05e9e254243b7e20be66">0xc0dad5...be66</a></td>
+</tr>
+<tr>
+<td>2021-05-20</td>
+<td><code>0x4e5E...D91d</code></td>
+<td style="text-align: right;">ETH</td>
+<td style="text-align: right;">7</td>
+<td><a href="https://etherscan.io/tx/0xfce41c191435860041de5e135f57b69ae585a84a995f97f1a2f8ca598b31626f">0xfce41c...26f</a></td>
+</tr>
+<tr>
+<td>2021-06-06</td>
+<td><code>0x4e5E...D91d</code></td>
+<td style="text-align: right;">NDX</td>
+<td style="text-align: right;">2,500</td>
+<td><a href="https://etherscan.io/tx/0x390c8c5c01a14bc5a9deec309f49ba49cb60ebaea66174a3f9d077e6cae16732">0x390c8c...6732</a></td>
+</tr>
+<tr>
+<td>2021-07-15</td>
+<td><code>0x4e5E...D91d</code></td>
+<td style="text-align: right;">DAI</td>
+<td style="text-align: right;">955</td>
+<td><a href="https://etherscan.io/tx/0x2853480403f4619ecc38b3fab40915a77d9867fcb15924e64bc7c5770bc89ef4">0x285348...9ef4</a></td>
+</tr>
+<tr>
+<td>2021-08-16</td>
+<td><code>0x4e5E...D91d</code></td>
+<td style="text-align: right;">ETH</td>
+<td style="text-align: right;">2</td>
+<td><a href="https://etherscan.io/tx/0x904e4df0ada9377539ca4764ffcf41f6c1de0a7d6843cb952e704444ceb602b7">0x904e4d...02b7</a></td>
+</tr>
+<tr>
+<td>2021-09-10</td>
+<td><code>0x4e5E...D91d</code></td>
+<td style="text-align: right;">USDT</td>
+<td style="text-align: right;">6,250</td>
+<td><a href="https://etherscan.io/tx/0xf677970813efc24b860f90d8614bcce4b5369e26dd32c73059ebeb43f81af8e3">0xf67797...f8e3</a></td>
+</tr>
+<tr>
+<td>2021-09-26</td>
+<td><code>0x4e5E...D91d</code></td>
+<td style="text-align: right;">ETH</td>
+<td style="text-align: right;">1</td>
+<td><a href="https://etherscan.io/tx/0x93c257d68345be45c498d9d99e3b68491c2df0f52208e50219cbec166cddaf2c">0x93c257...b22c</a></td>
+</tr>
+<tr>
+<td>2021-10-07</td>
+<td><code>0x4e5E...D91d</code></td>
+<td style="text-align: right;">ETH</td>
+<td style="text-align: right;">2</td>
+<td><a href="https://etherscan.io/tx/0xd408a3f846c87441d7272308cc7f40b9fd218fb8b572e5d24d4eadee5168b1ec">0xd408a3...b1ec</a></td>
+</tr>
+<tr>
+<td>2021-10-24</td>
+<td><code>0x4e5E...D91d</code></td>
+<td style="text-align: right;">USDT</td>
+<td style="text-align: right;">6,250</td>
+<td><a href="https://etherscan.io/tx/0xf06c9e4b092271943efcaa30a7713c01f4f4bbd049b352381f56c38813d1537b">0xf06c9e...537b</a></td>
+</tr>
+<tr>
+<td>2021-11-23</td>
+<td><code>0x4e5E...D91d</code></td>
+<td style="text-align: right;">USDC</td>
+<td style="text-align: right;">6,250</td>
+<td><a href="https://etherscan.io/tx/0x7fe85d62feca3b1bfee87f3ed906c63f427e91453b46814d19e2ce8fbd4fb23f">0x7fe85d...b23f</a></td>
+</tr>
+</tbody>
+</table>
+<h2>Stream / Vesting Detail</h2>
+<table>
+<thead>
+<tr>
+<th>Contributor</th>
+<th>Vesting contract</th>
+<th style="text-align: right;">Amount / value</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Connor</td>
+<td><a href="https://etherscan.io/address/0xa01090f7351F55566a31cb3E31986cAAecA193ab"><code>0xa01090f7351F55566a31cb3E31986cAAecA193ab</code></a></td>
+<td style="text-align: right;">16,500 NDX = $82,500</td>
+<td>Funded 2021-06-06 by scoped Safe history. Vesting period 2021-06-06 to 2022-05-07. 7,777.535862 NDX observed claimed, valued at $38,887.68; 8,715.505338 NDX remained in contract as of 2026-05-31, valued at $43,577.53.</td>
+</tr>
+<tr>
+<td>Lito</td>
+<td>-</td>
+<td style="text-align: right;">-</td>
+<td>No stream or vesting record found in the scoped Safe histories.</td>
+</tr>
+<tr>
+<td>Laurence</td>
+<td><a href="https://etherscan.io/address/0x3Af415151297aFC77F0A22087A545067518a536b"><code>0x3Af415151297aFC77F0A22087A545067518a536b</code></a></td>
+<td style="text-align: right;">27,500 NDX = $137,500</td>
+<td>Funded 2021-06-06 by scoped Safe history. Vesting period 2021-06-06 to 2022-05-07. Fully claimed across observed transfer events.</td>
+</tr>
+<tr>
+<td>Laurence older vesting</td>
+<td><a href="https://etherscan.io/address/0x7EE00F6407a260cff67475da36Dab038b9c57193"><code>0x7EE00F6407a260cff67475da36Dab038b9c57193</code></a></td>
+<td style="text-align: right;">1,220.735343 NDX claimed = $6,103.68</td>
+<td>Controlled or terminated by scoped Safe <code>0x02bE...a95B</code>; initial funding came from <code>0x236ECcAB8cdcfEDb099dE85c4060024bA3cE4d46</code>, not from either scoped Safe.</td>
+</tr>
+</tbody>
+</table>
+<h2>Sources</h2>
+<ul>
+<li>Safe app history, Safe <code>0x02bEf2CdEBb509D33d300896dc5c76B58Dbda95B</code>: <a href="https://app.safe.global/transactions/history?safe=eth:0x02bEf2CdEBb509D33d300896dc5c76B58Dbda95B">https://app.safe.global/transactions/history?safe=eth:0x02bEf2CdEBb509D33d300896dc5c76B58Dbda95B</a></li>
+<li>Safe app history, Safe <code>0x4e5Ed1BafE39A532B044CDb51f3C411CB905D91d</code>: <a href="https://app.safe.global/transactions/history?safe=eth:0x4e5Ed1BafE39A532B044CDb51f3C411CB905D91d">https://app.safe.global/transactions/history?safe=eth:0x4e5Ed1BafE39A532B044CDb51f3C411CB905D91d</a></li>
+<li>Safe Transaction Service transfers endpoint for <code>0x02bE...a95B</code>: <a href="https://api.safe.global/tx-service/eth/api/v1/safes/0x02bEf2CdEBb509D33d300896dc5c76B58Dbda95B/transfers/">https://api.safe.global/tx-service/eth/api/v1/safes/0x02bEf2CdEBb509D33d300896dc5c76B58Dbda95B/transfers/</a></li>
+<li>Safe Transaction Service transfers endpoint for <code>0x4e5E...D91d</code>: <a href="https://api.safe.global/tx-service/eth/api/v1/safes/0x4e5Ed1BafE39A532B044CDb51f3C411CB905D91d/transfers/">https://api.safe.global/tx-service/eth/api/v1/safes/0x4e5Ed1BafE39A532B044CDb51f3C411CB905D91d/transfers/</a></li>
+<li>Verified vesting contract source, <code>CancelableDelegatingVester</code>: <a href="https://repo.sourcify.dev/contracts/full_match/1/0xa01090f7351F55566a31cb3E31986cAAecA193ab/sources/temp-contracts/distribution/CancelableDelegatingVester.sol">https://repo.sourcify.dev/contracts/full_match/1/0xa01090f7351F55566a31cb3E31986cAAecA193ab/sources/temp-contracts/distribution/CancelableDelegatingVester.sol</a></li>
+</ul>
+  </main>
+</body>
+</html>
