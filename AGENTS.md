@@ -28,16 +28,17 @@ session `dojo flow next` (a ~1–2K-token briefing of exactly where the run is)
 artifacts, gates, and the append-only journal survive between sessions. How it
 works: `dojo learn dojo/flows`.
 
-**Leave it better than you found it.** Dojo learns from use. When a search
-misses, a node is wrong, or you wished a node existed, take two seconds to say so
-— it becomes the backlog for the next agent (and `sync` spreads fixes to others):
+**Leave it better than you found it.** Dojo learns from use — a search that
+misses **auto-files a gap capture** (content-hashed; the same miss anywhere
+folds into one item). Your part is what automation can't know, plus the
+end-of-session ritual:
 
 ```bash
 dojo capture <uri> "<correction>" --correction   # fix a node you found wrong/thin
-dojo capture --gap "<query that found nothing>"   # knowledge dojo should have had
 dojo capture --request "<uri>" --note "<what>"    # a node that should exist
 dojo gaps                                         # the standing make-it-better backlog
 dojo apply <capture-id>                           # fold a note into its node (then commit)
+dojo wrap [--apply] [--push <remote>]             # END EVERY SESSION: usage → backlog → fold + publish
 ```
 
 - Every command takes `--json` for machine output.
@@ -45,14 +46,19 @@ dojo apply <capture-id>                           # fold a note into its node (t
   follow the suggestion, don't re-guess.
 - MCP: registered in `.mcp.json` as `dojo` — `dojo_start` (the on-ramp) +
   discovery (`dojo_search`, `dojo_learn`, `dojo_plan`, `dojo_skill`, …) plus the
-  feedback loop (`dojo_gaps`, `dojo_capture`, `dojo_apply`) and sharing
-  (`dojo_pack`, `dojo_sync`, `dojo_push`, `dojo_remotes` — sync/push dry-run by default).
-- Share/sync graphs (`dojo learn dojo/sharing`): `dojo remote add <name> <source>`
-  once, then bare `dojo sync` pulls every remote and `dojo push <name>` publishes
-  back. Sources: git urls, dirs, pack files, or a running dojo's `/v1/pack` URL.
-  Merges are semver/content-aware — `--dry-run` previews; conflicts via
-  `--prefer incoming` / `--take a,b` / `--force`. `dojo pack --captures` ships the
-  open backlog with the nodes; `dojo apply --all` sweeps it into the graph.
+  feedback loop (`dojo_gaps`, `dojo_capture`, `dojo_apply`, `dojo_wrap` read-only)
+  and sharing (`dojo_pack`, `dojo_sync`, `dojo_push`, `dojo_follow`,
+  `dojo_remotes` — sync/push/follow dry-run by default).
+- Share/sync graphs (`dojo learn dojo/sharing`): follow dojos by handle —
+  `dojo follow @owner[/repo]` (→ github.com/owner/repo, repo defaults `dojo`;
+  `DOJO_HANDLE_HOST` rebases onto another https host or a dir of bare repos) —
+  or `dojo remote add <name> <source>` for any source. Bare `dojo sync` pulls
+  every remote (`dojo sync @a @b …` pulls a bunch one-off) and
+  `dojo push <name|@handle>` publishes back. Sources: @handles, git urls, dirs,
+  pack files, or a running dojo's `/v1/pack` URL. Merges are semver/content-aware
+  — `--dry-run` previews; conflicts via `--prefer incoming` / `--take a,b` /
+  `--force`. `dojo pack --captures` ships the open backlog with the nodes;
+  `dojo apply --all` sweeps it into the graph.
 - Onboarding a **new** repo to dojo? `dojo init [dir]` writes this block (the loop
   + the make-better habit) into its `AGENTS.md`/`CLAUDE.md`, between
   `<!-- dojo:start -->` markers so re-running refreshes it in place. MCP/REST agents
