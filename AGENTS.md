@@ -17,7 +17,15 @@ dojo search "what you're trying to do"   # ranked nodes (on PATH; else: node doj
 dojo learn <uri>                         # full node · --section <s> · --question "<q>"
 dojo plan "<goal>"                       # one-shot: search → learn → what to install/run
 dojo run <uri> -- <args>                 # execute a skill's script
+dojo flow start <uri> · dojo flow next   # multi-session deep work 流 over a durable run ledger
 ```
+
+Work too big for one sitting (deep research, diligence over a data room, a
+month-end close) runs as a **flow**: `dojo flow start <uri>` once, then each
+session `dojo flow next` (a ~1–2K-token briefing of exactly where the run is)
+→ work → `dojo flow done <stage>` → `dojo flow handoff --note "…"`. Facts,
+artifacts, gates, and the append-only journal survive between sessions. How it
+works: `dojo learn dojo/flows`.
 
 **Leave it better than you found it.** Dojo learns from use. When a search
 misses, a node is wrong, or you wished a node existed, take two seconds to say so
