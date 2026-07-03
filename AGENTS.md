@@ -3,8 +3,9 @@
 ## dojo — look up how, then do
 
 This workspace ships a local, zero-dependency knowledge + skill graph at
-`dojo/` — 693 nodes across 100+ ecosystems (git, shell, python, node, sql,
-kubernetes, docker, github, anthropic, ethereum, rust, go, java, aws, …).
+`dojo/` — 770+ nodes across 100+ ecosystems (git, shell, python, node, sql,
+kubernetes, docker, github, anthropic, ethereum, rust, go, java, aws, legal,
+accounting, …; live count: `dojo stats`).
 Each node is current, specific, runnable knowledge. Before guessing at flags,
 APIs, or workflows, ask it.
 
@@ -44,9 +45,14 @@ dojo apply <capture-id>                           # fold a note into its node (t
   follow the suggestion, don't re-guess.
 - MCP: registered in `.mcp.json` as `dojo` — `dojo_start` (the on-ramp) +
   discovery (`dojo_search`, `dojo_learn`, `dojo_plan`, `dojo_skill`, …) plus the
-  feedback loop (`dojo_gaps`, `dojo_capture`) and sharing (`dojo_pack`).
-- Share/sync graphs: `dojo pack [uris…] --out <f>` · `dojo import <pack>` ·
-  `dojo sync <git-url|dir|pack>` (semver/content-aware merge; `--dry-run` first).
+  feedback loop (`dojo_gaps`, `dojo_capture`, `dojo_apply`) and sharing
+  (`dojo_pack`, `dojo_sync`, `dojo_push`, `dojo_remotes` — sync/push dry-run by default).
+- Share/sync graphs (`dojo learn dojo/sharing`): `dojo remote add <name> <source>`
+  once, then bare `dojo sync` pulls every remote and `dojo push <name>` publishes
+  back. Sources: git urls, dirs, pack files, or a running dojo's `/v1/pack` URL.
+  Merges are semver/content-aware — `--dry-run` previews; conflicts via
+  `--prefer incoming` / `--take a,b` / `--force`. `dojo pack --captures` ships the
+  open backlog with the nodes; `dojo apply --all` sweeps it into the graph.
 - Onboarding a **new** repo to dojo? `dojo init [dir]` writes this block (the loop
   + the make-better habit) into its `AGENTS.md`/`CLAUDE.md`, between
   `<!-- dojo:start -->` markers so re-running refreshes it in place. MCP/REST agents
