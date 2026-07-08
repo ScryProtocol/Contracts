@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --paper: #fff7ec;
+  --ink: #2b2337;
+  --pink: #ff5d8f;
+  --teal: #2ec4b6;
+  --sun: #ffd447;
+  --grape: #7c5cff;
+  --sky: #4cc9f0;
+  --page-bg:
+    radial-gradient(circle at 12% 8%, rgba(255, 93, 143, 0.14), transparent 30%),
+    radial-gradient(circle at 88% 12%, rgba(76, 201, 240, 0.16), transparent 32%),
+    radial-gradient(circle at 80% 90%, rgba(255, 212, 71, 0.18), transparent 34%),
+    var(--paper);
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background: var(--page-bg);
+  color: var(--ink);
+  font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+#root { min-height: 100vh; }
+
+.card {
+  background: #fff;
+  border: 3px solid var(--ink);
+  border-radius: 1.5rem;
+  box-shadow: 6px 6px 0 rgba(43, 35, 55, 0.9);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 3px solid var(--ink);
+  border-radius: 1rem;
+  padding: 0.6rem 1.2rem;
+  font-weight: 700;
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 4px 4px 0 rgba(43, 35, 55, 0.9);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+.btn:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 rgba(43, 35, 55, 0.9); }
+.btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 rgba(43, 35, 55, 0.9); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.btn:focus-visible { outline: 3px solid var(--grape); outline-offset: 2px; }
+.btn-primary { background: var(--pink); color: #fff; }
+.btn-teal { background: var(--teal); color: #fff; }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+  font-weight: 700;
+  font-size: 0.85rem;
+  background: #fff;
+}
+
+input[type="text"], input[type="password"] {
+  border: 3px solid var(--ink);
+  border-radius: 0.9rem;
+  padding: 0.55rem 0.9rem;
+  font: inherit;
+  width: 100%;
+  background: #fff;
+}
+input[type="text"]:focus-visible, input[type="password"]:focus-visible {
+  outline: 3px solid var(--grape);
+  outline-offset: 1px;
+}
