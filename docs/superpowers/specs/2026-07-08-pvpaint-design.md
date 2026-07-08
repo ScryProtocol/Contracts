@@ -234,7 +234,7 @@ Active rooms/matches/queues kept in server memory only (ephemeral across restart
   - `identify`, `queue:join` (role: 'drawer'|'critic')
   - `queue:status`
   - `match:start` (with role, prompt, side, matchId)
-  - `stroke` (while drawing — though blind, can be used for future live opponent preview opt-in)
+  - `stroke` (optional; in blind MVP drawers do not receive opponent's strokes. Reserved for future "live preview" toggle.)
   - `submit` { imageDataUrl }
   - `reveal` { images }
   - `rate` { scoreA, scoreB, comment? }
@@ -289,3 +289,11 @@ This spec is intentionally detailed enough to hand to an implementer (or execute
 
 ---
 **Status:** Design complete pending user review.
+
+## Self-Review Notes (2026-07-08)
+- No unresolved TBDs.
+- Consistent across matchmaking, blind drawing, rating, dual-Elo, house fallback.
+- Minor future items clearly marked in Open/Future.
+- House critics explicitly do not affect leaderboards/Elo.
+- Image transport via dataURL on submit keeps things simple and reliable for critics.
+- Implementation order provided as guidance.
