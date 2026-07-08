@@ -10,7 +10,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "start": "node server.js",
-    "test": "node --test server/"
+    "test": "node --test server/*.test.js"
   },
   "dependencies": {
     "express": "^4.21.2",

@@ -181,20 +181,130 @@ export function createGame({
     match.timers.cap.unref?.();
   }
 
-  // ---- Task 6 implements: fillCritics, fillAllCritics, onRateTimer, rate, finalize ----
-  function fillCritics() {}
-  function fillAllCritics() {}
+  function ratingsDone(match) {
+    return match.critics.filter((c) => c.rating);
+  }
+
+  function broadcastProgress(match) {
+    const msg = {
+      type: "rating:progress",
+      count: ratingsDone(match).length,
+      needed: 3,
+      ratingEndsAt: match.ratingEndsAt,
+    };
+    for (const uid of roomUsers(match)) send(uid, msg);
+  }
+
+  function fillCritics(match) {
+    if (match.phase !== "rating") return;
+    let added = false;
+    while (match.critics.length < 3 && criticQueue.length) {
+      const uid = criticQueue.shift();
+      if (uid === match.a.userId || uid === match.b.userId) continue;
+      match.critics.push({ userId: uid, rating: null });
+      byUser.set(uid, match.id);
+      send(uid, revealPayload(match, { role: "critic" }));
+      added = true;
+    }
+    if (added) {
+      broadcastQueueStatus("critic");
+      broadcastProgress(match);
+    }
+  }
+
+  function fillAllCritics() {
+    for (const match of matches.values()) {
+      if (match.phase === "rating" && match.critics.length < 3) fillCritics(match);
+    }
+  }
+
   function onRateTimer(match) {
-    if (match.phase === "rating") finalize(match);
+    if (match.phase !== "rating") return;
+    if (ratingsDone(match).length >= 1) return finalize(match);
+    match.ratingEndsAt = match.capAt; // extend to hard cap, wait for critics
+    broadcastProgress(match);
   }
-  function rate(userId) {
-    err(userId, "Rating not implemented");
+
+  function rate(userId, { scoreA, scoreB, commentA, commentB } = {}) {
+    const match = matchOf(userId);
+    if (!match || match.phase !== "rating") return err(userId, "Not rating a match");
+    const critic = match.critics.find((c) => c.userId === userId);
+    if (!critic) return err(userId, "Not a critic of this match");
+    if (critic.rating) return err(userId, "Already rated");
+    if (!isValidScore(scoreA) || !isValidScore(scoreB))
+      return err(userId, "Scores must be 0-10 in 0.5 steps");
+    critic.rating = {
+      scoreA, scoreB,
+      commentA: typeof commentA === "string" ? commentA.slice(0, 120) : "",
+      commentB: typeof commentB === "string" ? commentB.slice(0, 120) : "",
+    };
+    broadcastProgress(match);
+    if (ratingsDone(match).length >= 3) finalize(match);
   }
+
   function finalize(match) {
-    // placeholder until Task 6: end without Elo so drawing-phase tests stay green
-    clearTimeout(match.timers.rate);
-    clearTimeout(match.timers.cap);
+    if (match.phase === "done") return;
     match.phase = "done";
+
+    const done = ratingsDone(match);
+    const final = matchScores(done.map((c) => c.rating));
+
+    const uA = user(match.a.userId);
+    const uB = user(match.b.userId);
+    let aDelta = 0;
+    let bDelta = 0;
+    if (final.winner !== "unrated") {
+      const { dA, dB } = drawerDeltas(uA.drawerElo, uB.drawerElo, final.winner);
+      aDelta = dA;
+      bDelta = dB;
+      uA.drawerElo = applyElo(uA.drawerElo, dA);
+      uB.drawerElo = applyElo(uB.drawerElo, dB);
+      uA.drawerMatches++;
+      uB.drawerMatches++;
+      if (final.winner === "A") uA.drawerWins++;
+      if (final.winner === "B") uB.drawerWins++;
+    }
+
+    const criticResults = done.map((c) => {
+      const cu = user(c.userId);
+      const acc = criticAccuracy(c.rating, final);
+      let delta = 0;
+      if (done.length >= 2) {
+        delta = acc.delta;
+        cu.criticElo = applyElo(cu.criticElo, delta);
+      }
+      cu.criticMatches++;
+      return {
+        userId: c.userId, username: cu.username,
+        scoreA: c.rating.scoreA, scoreB: c.rating.scoreB,
+        commentA: c.rating.commentA, commentB: c.rating.commentB,
+        err: acc.err, pick: acc.pick, correctPick: acc.correctPick,
+        eloDelta: delta, eloAfter: cu.criticElo,
+      };
+    });
+
+    const base = {
+      type: "results",
+      matchId: match.id, prompt: match.prompt,
+      images: { A: match.a.image, B: match.b.image },
+      scoreA: final.scoreA, scoreB: final.scoreB, winner: final.winner,
+      a: { userId: uA.id, username: uA.username, eloDelta: aDelta, eloAfter: uA.drawerElo },
+      b: { userId: uB.id, username: uB.username, eloDelta: bDelta, eloAfter: uB.drawerElo },
+      critics: criticResults,
+    };
+    for (const uid of roomUsers(match)) {
+      const side = sideOf(match, uid);
+      send(uid, { ...base, you: { role: side ? "drawer" : "critic", side } });
+    }
+
+    store.addMatch({
+      id: match.id, prompt: match.prompt, endedAt: new Date(now()).toISOString(),
+      winner: final.winner, scoreA: final.scoreA, scoreB: final.scoreB,
+      a: base.a, b: base.b,
+      critics: criticResults.map(({ commentA, commentB, ...keep }) => keep),
+    });
+    store.save();
+
     cleanupMatch(match);
   }
 
