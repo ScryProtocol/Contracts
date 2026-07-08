@@ -12,13 +12,12 @@
 - Persistent, separate Elo for **Drawer** skill and **Critic** accuracy.
 - Critics are incentivized to be accurate and calibrated ("mid rate when deserved") via the accuracy model.
 - Playable quickly via matchmaking queues. Real-time feel with WebSockets.
-- Self-contained in `catpaint-pvp/` (or `pvpaint/`). Follows patterns from other workspace apps (Vite + React frontend + Node server).
+- Self-contained in `pvpaint/`. Follows patterns from other workspace apps (Vite + React frontend + Node server).
 
 ## Non-Goals (MVP)
-- No logins/passwords (guest identity via localStorage id + name).
+- simple logins/passwords.
 - No persistent stroke replays beyond current match (images saved for results/history).
-- No mobile-first (desktop + tablet comfortable).
-- No AI image gen or auto-draw bots for main play (house critics only as fallback).
+- No AI
 - No complex anti-cheat (trust + simple rate limits).
 
 ## Core Gameplay Loop
@@ -26,11 +25,11 @@
 1. **Home/Lobby**
    - Display current user's **Drawer Elo** and **Critic Elo** (1500 base).
    - Big CTAs: "Queue as Drawer" | "Queue as Critic".
-   - Mini live leaderboards (top 5 drawers + top 5 critics).
+   - Mini live leaderboards (top 10 drawers + top 10 critics).
    - Recent match ticker or list.
 
 2. **Matchmaking (real-time)**
-   - Drawer queue: wait for 1 other → matched instantly when possible.
+   - Drawer queue: wait for 1 other → matched instantly when possible, close elo.
    - Critic queue: wait until needed.
    - On match found for drawers:
      - Server picks a prompt from curated list (or custom if we add later).
@@ -54,7 +53,7 @@
    - Each critic independently rates **both** drawings with 0-10 sliders (or clicky numbers + fine slider).
    - Optional 1-line comment per drawing.
    - Live status "2/3 critics have rated".
-   - 75 second timer.
+   - 60 second timer.
    - When all 3 (real or house) have submitted ratings, or on timeout:
      - Server computes averages, winner (or tie), Elo changes.
      - Broadcasts full results + per-critic accuracy notes.
@@ -67,11 +66,7 @@
    - "Queue again" buttons (as drawer or critic).
    - Option to view in history.
 
-6. **House Critics (fallback)**
-   - If after ~20s in rating phase fewer than 3 real critics are assigned, fill remaining slots with house critics.
-   - House names: "Artbot 3000", "WhiskerJudge", "PixelPat".
-   - House ratings: slightly noisy around the mean of submitted real ratings (or 5.0-7.5 band). House **do not** appear on leaderboards or earn Elo.
-   - Goal: matches always complete and give feedback fast.
+   - If after ~120s in rating phase fewer than 3 real critics are assigned, use av.
 
 ## Prompts (Curated Starter List)
 Varied, visual, fun, and easy to compare quality:
@@ -151,15 +146,8 @@ After 3 ratings collected:
    - Winner = higher (tie if within 0.05)
 
 2. **Critic Accuracy (for Elo)**
-   - For each critic, compute **leave-one-out consensus**:
-     - `consensusA = mean of the other two critics' A ratings`
-     - Same for B.
-   - `error = ( |myA - consensusA| + |myB - consensusB| ) / 2`
-   - Prediction bonus: +1.5 if `(myA > myB) === (scoreA > scoreB)` (or handle ties).
-   - Calibration / mid-rate incentive:
-     - If `|myAvg - 5|` is high while the consensus avg is near 5 and scores close, apply small error penalty (encourages not spamming 0/10 when drawings are similar quality).
-   - Final performance for critic: `perf = 5 - error + predictionBonus - calibrationPenalty`
-     - Map to delta roughly: perf > 3 → +18..+25, perf 0 → 0, perf < -2 → -10..-18. Clamp reasonable.
+   - For each critic, compute **mid**:
+   - Prediction bonus: + if within 1, - if more than 2
 
 3. **Drawer Elo**
    - Classic:
@@ -251,7 +239,7 @@ Active rooms/matches/queues kept in server memory only (ephemeral across restart
 - On startup load or seed defaults.
 
 ## UI/UX Polish Goals
-- Cute + colorful (pastel + saturated accents, cat ear flourishes in chrome, paint drips).
+- Cute + colorful (pastel + saturated accents, paint drips).
 - Clear turn/phase awareness.
 - Satisfying submit + reveal (nice transition, perhaps brief "judges assembling" animation).
 - Elo changes feel impactful (animated number changes, "+23" flying).
@@ -266,7 +254,6 @@ Active rooms/matches/queues kept in server memory only (ephemeral across restart
 - Spectator mode.
 - Sound design (subtle brush sounds, ding on rating submit, fanfare).
 - Anti-spam / rate limits per IP or simple.
-- Better house critic simulation (use simple heuristics on stroke count + color variety if we raster analyze before house rating).
 
 ## Success Metrics (for later)
 - Matches completed per day.
@@ -282,7 +269,7 @@ Active rooms/matches/queues kept in server memory only (ephemeral across restart
 5. Rating UI + collection.
 6. Elo math + results broadcast + persistence.
 7. Leaderboards + history.
-8. House critics + timers + polish.
+8. timers + polish.
 9. Test with multiple tabs, error paths.
 
 This spec is intentionally detailed enough to hand to an implementer (or execute-plan) while leaving small decisions (exact swatches, timer values) flexible during build.
@@ -292,8 +279,7 @@ This spec is intentionally detailed enough to hand to an implementer (or execute
 
 ## Self-Review Notes (2026-07-08)
 - No unresolved TBDs.
-- Consistent across matchmaking, blind drawing, rating, dual-Elo, house fallback.
+- Consistent across matchmaking, blind drawing, rating, dual-Elo.
 - Minor future items clearly marked in Open/Future.
-- House critics explicitly do not affect leaderboards/Elo.
 - Image transport via dataURL on submit keeps things simple and reliable for critics.
 - Implementation order provided as guidance.
