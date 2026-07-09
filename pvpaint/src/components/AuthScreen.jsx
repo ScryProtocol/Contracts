@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { api, setToken } from "../lib/api.js";
-import { Tape, Wordmark, Splat } from "./studio.jsx";
+import { StudioStamp, Wordmark } from "./studio.jsx";
 
 export default function AuthScreen({ onAuth }) {
   const [mode, setMode] = useState("login");
@@ -25,42 +26,42 @@ export default function AuthScreen({ onAuth }) {
   }
 
   return (
-    <div className="min-h-screen grid place-items-center p-6 relative overflow-hidden">
-      <div className="w-full max-w-sm relative">
-        <div className="text-center relative z-10">
-          <h1 className="inline-block">
-            <Wordmark big />
-          </h1>
-          <p className="mt-6 text-pink-500/80 font-bold tracking-tight">
-            blind duels · cute canvases · happy juries ✨
-          </p>
-          <div className="flex justify-center gap-2 mt-3">
-            <Splat size={19} color="#ffd93d" />
-            <Splat size={25} color="#6bcb77" />
-            <Splat size={16} color="#4d96ff" />
-            <Splat size={20} color="#ff7f6b" />
+    <main className="auth-shell">
+      <div className="auth-layout">
+        <section className="auth-visual" aria-label="Two easels waiting in a colorful art studio">
+          <img className="studio-art" src="/art/studio-duel.png" alt="A sunlit paint studio with two blank easels and colorful art supplies" />
+          <div className="auth-hero-copy">
+            <div className="auth-kicker">live creative duels</div>
+            <h1>Same prompt. Different magic.</h1>
+            <p>Two artists, three minutes, one friendly jury. Make something only you could make.</p>
           </div>
-        </div>
+        </section>
 
-        <div className="card relative mt-7 p-7 pt-9 tilt-r border-[#ffe0ec]">
-          <Tape pos="c" />
-          <div className="flex gap-2 mb-1" role="tablist" aria-label="Log in or sign up">
-            {["login", "register"].map((m) => (
+        <section className="auth-panel">
+          <Wordmark />
+          <h2>{mode === "login" ? "Your easel is waiting." : "Pull up an easel."}</h2>
+          <p className="auth-panel-copy">
+            {mode === "login" ? "Step back into the studio and keep climbing." : "Choose a studio name and join your first duel."}
+          </p>
+
+          <div className="auth-tabs" role="tablist" aria-label="Account access">
+            {["login", "register"].map((tab) => (
               <button
-                key={m}
+                key={tab}
                 type="button"
                 role="tab"
-                aria-selected={mode === m}
-                className={`btn flex-1 text-sm py-2.5 ${mode === m ? "btn-ink" : "btn-line"}`}
-                onClick={() => { setMode(m); setError(null); }}
+                aria-selected={mode === tab}
+                className="btn"
+                onClick={() => { setMode(tab); setError(null); }}
               >
-                {m === "login" ? "✨ Log in" : "🌈 Sign up"}
+                {tab === "login" ? "Log in" : "Sign up"}
               </button>
             ))}
           </div>
-          <form onSubmit={submit} className="mt-6 grid gap-4">
-            <label className="grid gap-1.5">
-              <span className="eyebrow">your cute artist name</span>
+
+          <form className="auth-form" onSubmit={submit}>
+            <label className="field">
+              <span className="eyebrow">Studio name</span>
               <input
                 type="text"
                 value={username}
@@ -69,11 +70,11 @@ export default function AuthScreen({ onAuth }) {
                 required
                 minLength={3}
                 maxLength={20}
-                placeholder="artlover42"
+                placeholder="paintbandit"
               />
             </label>
-            <label className="grid gap-1.5">
-              <span className="eyebrow">secret password</span>
+            <label className="field">
+              <span className="eyebrow">Password</span>
               <input
                 type="password"
                 value={password}
@@ -81,24 +82,20 @@ export default function AuthScreen({ onAuth }) {
                 autoComplete={mode === "login" ? "current-password" : "new-password"}
                 required
                 minLength={4}
-                placeholder="••••••"
+                placeholder="4+ characters"
               />
             </label>
-            {error && (
-              <p role="alert" className="text-sm font-bold text-pink-600">
-                {error} 😢
-              </p>
-            )}
-            <button className="btn btn-primary text-lg mt-1 py-[14px]" disabled={busy}>
-              {busy ? "🎨 mixing colors…" : mode === "login" ? "Enter the studio →" : "Join the fun!"}
+            {error && <p role="alert" className="form-error">Hmm—{error}</p>}
+            <button className="btn btn-primary btn-wide" disabled={busy}>
+              {busy ? "Mixing your colors…" : mode === "login" ? "Enter the studio" : "Make my account"}
+              {!busy && <ArrowRight size={18} />}
             </button>
           </form>
-        </div>
 
-        <div className="text-center mt-6 text-xs opacity-60 flex items-center justify-center gap-1.5">
-          <span>no ai.</span> <span className="text-pink-500">just paint + friends.</span>
-        </div>
+          <p className="auth-foot"><Sparkles size={12} className="inline mr-1" /> human-made art · human judges · no AI</p>
+          <div className="absolute -right-5 bottom-12 hidden xl:block"><StudioStamp>mess welcome</StudioStamp></div>
+        </section>
       </div>
-    </div>
+    </main>
   );
 }

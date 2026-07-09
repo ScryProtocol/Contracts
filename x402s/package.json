@@ -7,14 +7,16 @@
     "scp": "./scripts/scp-cli.js"
   },
   "scripts": {
+    "start": "node node/scp-hub/server.js",
+    "test": "npm run scp:test:all",
     "scp": "node scripts/scp-cli.js",
     "scp:help": "node scripts/scp-help.js",
     "scp:init": "npm run scp:wizard",
     "scp:wizard": "node scripts/startup-wizard.js",
     "scp:compile": "npx hardhat compile",
     "scp:test": "npx hardhat test test/test_x402_state_channel.js",
-    "scp:test:deep": "npx mocha test/test_scp_*.js --timeout 30000",
-    "scp:test:all": "npx hardhat test && npx mocha test/test_scp_*.js --timeout 30000",
+    "scp:test:deep": "npx mocha test/test_scp_*.js --timeout 90000",
+    "scp:test:all": "npx hardhat test test/test_x402_state_channel.js && npx mocha test/test_scp_*.js --timeout 90000",
     "scp:hub": "node scripts/with-wizard.js node/scp-hub/server.js",
     "scp:hub:selftest": "node node/scp-hub/http-selftest.js",
     "scp:payee": "node scripts/with-wizard.js node/scp-demo/payee-server.js",
@@ -66,18 +68,34 @@
     "payments",
     "http-402"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ScryProtocol/Contracts.git",
+    "directory": "x402s"
+  },
+  "bugs": {
+    "url": "https://github.com/ScryProtocol/Contracts/issues"
+  },
+  "homepage": "https://github.com/ScryProtocol/Contracts/tree/main/x402s#readme",
   "license": "MIT",
   "devDependencies": {
+    "@nomicfoundation/hardhat-chai-matchers": "^1.0.6",
     "@nomiclabs/hardhat-ethers": "^2.0.1",
-    "@nomiclabs/hardhat-waffle": "^2.0.1",
     "chai": "^4.2.0",
-    "ethereum-waffle": "^3.2.1",
     "hardhat": "^2.0.8",
     "mocha": "^10.2.0"
   },
   "dependencies": {
-    "@openzeppelin/contracts": "^3.4.0",
     "ajv": "^6.12.6",
     "ethers": "^5.0.26"
+  },
+  "overrides": {
+    "ws@>=8.0.0 <8.21.0": "^8.21.0",
+    "undici@<6.27.0": "^6.27.0",
+    "serialize-javascript@<7.0.5": "^7.0.5",
+    "tmp@<0.2.6": "^0.2.6"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }

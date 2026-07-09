@@ -121,16 +121,19 @@ describe("SCP Deep Stack", function () {
 
   async function payeeAuthHeaders(pathname, body) {
     const timestamp = Math.floor(Date.now() / 1000);
+    const nonce = `pa_${timestamp}_${Math.floor(Math.random() * 1e9).toString(36)}`;
     const sig = await signPayeeAuth({
       method: "POST",
       path: pathname,
       payee: PAYEE_ADDRESS,
       timestamp,
+      nonce,
       body
     }, payeeWallet);
     return {
       "x-scp-payee-signature": sig,
-      "x-scp-payee-timestamp": String(timestamp)
+      "x-scp-payee-timestamp": String(timestamp),
+      "x-scp-payee-nonce": nonce
     };
   }
 
@@ -230,6 +233,13 @@ describe("SCP Deep Stack", function () {
     process.env.DEFAULT_ASSET = ethers.constants.AddressZero;
     process.env.PAYEE_ENABLE_DIRECT = "1";
     process.env.HUB_ADMIN_TOKEN = "deep-test-admin";
+    // Pin the fee policy this suite depends on. Other suites in the same mocha
+    // process (hub_settlement, hub_credit_assets) set FEE_BASE=0 and env is
+    // process-global; without this, the "enforces maxFee policy" test inherits a
+    // zero fee and the maxFee=1 quote is (incorrectly) accepted.
+    process.env.FEE_BASE = "10";
+    process.env.FEE_BPS = "30";
+    process.env.GAS_SURCHARGE = "0";
     delete process.env.MAX_AMOUNT_ETH;
     delete process.env.MAX_AMOUNT_USDC;
     delete process.env.MAX_AMOUNT_USDT;
@@ -1112,9 +1122,28 @@ describe("SCP Deep Stack", function () {
   });
 
   it("requires payee signature auth on payee-channel admin routes", async function () {
+    // Open a REAL payee<->hub channel on-chain: the hub verifies registration
+    // against chain state (it will not trust a caller-supplied totalDeposit),
+    // so the channelId must exist with the payee and hub as participants.
+    const deposit = ethers.BigNumber.from("1000");
+    const nowTs = (await chain.provider.getBlock("latest")).timestamp;
+    const salt = ethers.utils.hexlify(crypto.randomBytes(32));
+    const openTx = await contract.connect(payeeWallet).openChannel(
+      hubOnChain.address,           // participantB = hub
+      ethers.constants.AddressZero, // ETH
+      deposit,
+      300,
+      nowTs + 86400,
+      salt,
+      2,                            // hubFlags: B (hub) is the hub
+      { value: deposit }
+    );
+    const openRc = await openTx.wait(1);
+    const realChannelId = openRc.events.find((e) => e.event === "ChannelOpened").args.channelId;
+
     const registerBody = {
       payee: PAYEE_ADDRESS,
-      channelId: ethers.utils.hexlify(crypto.randomBytes(32)),
+      channelId: realChannelId,
       asset: ethers.constants.AddressZero,
       totalDeposit: "1000"
     };
@@ -1124,12 +1153,14 @@ describe("SCP Deep Stack", function () {
     expect(noAuth.body.errorCode).to.eq("SCP_012_UNAUTHORIZED");
 
     const ts = Math.floor(Date.now() / 1000);
+    const regNonce = `pa_reg_${ts}`;
     const payeeSigner = new ethers.Wallet(process.env.PAYEE_PRIVATE_KEY);
     const sig = await signPayeeAuth({
       method: "POST",
       path: "/v1/hub/register-payee-channel",
       payee: PAYEE_ADDRESS,
       timestamp: ts,
+      nonce: regNonce,
       body: registerBody
     }, payeeSigner);
 
@@ -1139,10 +1170,28 @@ describe("SCP Deep Stack", function () {
       registerBody,
       {
         "x-scp-payee-signature": sig,
-        "x-scp-payee-timestamp": String(ts)
+        "x-scp-payee-timestamp": String(ts),
+        "x-scp-payee-nonce": regNonce
       }
     );
     expect(yesAuth.statusCode).to.eq(200);
     expect(String(yesAuth.body.payee || "").toLowerCase()).to.eq(PAYEE_ADDRESS.toLowerCase());
+    // totalDeposit must reflect on-chain truth (1000), regardless of caller input.
+    expect(String(yesAuth.body.totalDeposit)).to.eq("1000");
+
+    // Replaying the identical signed request (same nonce) is rejected — the
+    // payee-auth nonce is one-time, closing the ±skew replay window.
+    const replay = await reqJson(
+      "POST",
+      `${HUB_URL}/v1/hub/register-payee-channel`,
+      registerBody,
+      {
+        "x-scp-payee-signature": sig,
+        "x-scp-payee-timestamp": String(ts),
+        "x-scp-payee-nonce": regNonce
+      }
+    );
+    expect(replay.statusCode).to.eq(409);
+    expect(String(replay.body.message || "")).to.contain("nonce already used");
   });
 });

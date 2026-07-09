@@ -97,6 +97,7 @@ describe("SCP Hub Settlement", function () {
     process.env.FEE_BASE = "0";
     process.env.FEE_BPS = "0";
     process.env.GAS_SURCHARGE = "0";
+    process.env.HUB_ADMIN_TOKEN = "settlement-suite-admin-token";
 
     delete require.cache[require.resolve("../node/scp-hub/server")];
     ({ createServer: createHubServer } = require("../node/scp-hub/server"));
@@ -166,16 +167,19 @@ describe("SCP Hub Settlement", function () {
       mode: "direct"
     };
     const timestamp = now();
+    const nonce = `pa_${Date.now().toString(36)}`;
     const sig = await signPayeeAuth({
       method: "POST",
       path: "/v1/payee/settle",
       payee: payeeWallet.address,
       timestamp,
+      nonce,
       body
     }, payeeWallet);
 
     const res = await reqJson("POST", `${HUB_URL}/v1/payee/settle`, body, {
       "x-scp-payee-timestamp": String(timestamp),
+      "x-scp-payee-nonce": nonce,
       "x-scp-payee-signature": sig
     });
 
@@ -186,5 +190,138 @@ describe("SCP Hub Settlement", function () {
     const store = readStore();
     expect(store.payeeLedger[payee][0].status).to.eq("issued");
     expect(store.payeeLedger[payee][0].settleTx).to.eq(undefined);
+  });
+
+  const ADMIN_HDR = { "x-scp-admin-token": "settlement-suite-admin-token" };
+
+  function strandedStore(payee, settlement, entryOverrides = {}) {
+    return {
+      quotes: {},
+      payments: {},
+      payeeLedger: {
+        [payee]: [
+          {
+            seq: 1,
+            createdAt: now() - 7200,
+            paymentId: "pay_stranded_1",
+            invoiceId: "inv_stranded_1",
+            ticketId: "tkt_stranded_1",
+            amount: "1000",
+            asset: ZERO_ADDR,
+            status: "settling",
+            settlementId: settlement.settlementId,
+            ...entryOverrides
+          }
+        ]
+      },
+      payerCredits: {},
+      settlements: { [settlement.settlementId]: settlement },
+      settlementsByIdempotency: {},
+      nextSeq: 2,
+      channels: {},
+      hubChannels: {}
+    };
+  }
+
+  it("recovery finalizes a stranded settlement whose tx actually mined", async function () {
+    this.timeout(60000);
+    const payee = payeeWallet.address.toLowerCase();
+    // A real mined tx stands in for the settlement transfer that the crashed
+    // process never got to confirm.
+    const tx = await hubWallet.sendTransaction({ to: payeeWallet.address, value: 1000 });
+    const receipt = await tx.wait(1);
+    expect(Number(receipt.status)).to.eq(1);
+
+    writeStore(strandedStore(payee, {
+      settlementId: "stl_recover_mined",
+      payee,
+      asset: ZERO_ADDR,
+      mode: "direct",
+      status: "broadcast",
+      amount: "1000",
+      settledCount: 1,
+      creditReserved: "400",
+      txHash: tx.hash,
+      txNonce: tx.nonce,
+      createdAt: now() - 3600
+    }));
+
+    const res = await reqJson("POST", `${HUB_URL}/v1/admin/settlements/recover`, {}, ADMIN_HDR);
+    expect(res.statusCode).to.eq(200);
+    expect(res.body.count).to.eq(1);
+    expect(res.body.results[0].action).to.eq("finalize");
+
+    const store = readStore();
+    expect(store.payeeLedger[payee][0].status).to.eq("settled");
+    expect(store.payeeLedger[payee][0].settleTx).to.eq(tx.hash);
+    expect(store.settlements.stl_recover_mined.status).to.eq("completed");
+    // The pre-send credit debit stands — the money went out on-chain.
+    expect((store.payerCredits[payee] || {})[ZERO_ADDR.toLowerCase()] || "0").to.eq("0");
+
+    // Recovery is idempotent: a completed record is no longer a candidate.
+    const again = await reqJson("POST", `${HUB_URL}/v1/admin/settlements/recover`,
+      { settlementId: "stl_recover_mined" }, ADMIN_HDR);
+    expect(again.statusCode).to.eq(200);
+    expect(again.body.count).to.eq(0);
+  });
+
+  it("recovery reverts a stranded settlement whose tx can never mine", async function () {
+    this.timeout(60000);
+    const payee = payeeWallet.address.toLowerCase();
+    const phantomHash = ethers.utils.hexlify(crypto.randomBytes(32));
+
+    writeStore(strandedStore(payee, {
+      settlementId: "stl_recover_phantom",
+      payee,
+      asset: ZERO_ADDR,
+      mode: "direct",
+      status: "broadcast",
+      amount: "1000",
+      settledCount: 1,
+      creditReserved: "400",
+      txHash: phantomHash,
+      txNonce: 0, // hub's confirmed nonce is already past 0 — can never mine
+      createdAt: now() - 3600
+    }));
+
+    const res = await reqJson("POST", `${HUB_URL}/v1/admin/settlements/recover`, {}, ADMIN_HDR);
+    expect(res.statusCode).to.eq(200);
+    expect(res.body.results[0].action).to.eq("revert");
+
+    const store = readStore();
+    expect(store.payeeLedger[payee][0].status).to.eq("issued");
+    expect(store.payeeLedger[payee][0].settlementId).to.eq(undefined);
+    expect(store.settlements.stl_recover_phantom.status).to.eq("failed");
+    // The reserved credit is restored — nothing was paid out.
+    expect(store.payerCredits[payee][ZERO_ADDR.toLowerCase()]).to.eq("400");
+  });
+
+  it("recovery refuses to guess a hashless direct settlement unless forced", async function () {
+    this.timeout(60000);
+    const payee = payeeWallet.address.toLowerCase();
+    const seed = () => strandedStore(payee, {
+      settlementId: "stl_recover_nohash",
+      payee,
+      asset: ZERO_ADDR,
+      mode: "direct",
+      status: "pending",
+      amount: "1000",
+      settledCount: 1,
+      creditReserved: "0",
+      txHash: null,
+      createdAt: now() - 3600
+    });
+
+    writeStore(seed());
+    const unforced = await reqJson("POST", `${HUB_URL}/v1/admin/settlements/recover`, {}, ADMIN_HDR);
+    expect(unforced.statusCode).to.eq(200);
+    expect(unforced.body.results[0].action).to.eq("none");
+    expect(String(unforced.body.results[0].reason)).to.contain("force");
+    expect(readStore().payeeLedger[payee][0].status).to.eq("settling");
+
+    const forced = await reqJson("POST", `${HUB_URL}/v1/admin/settlements/recover`, { force: true }, ADMIN_HDR);
+    expect(forced.statusCode).to.eq(200);
+    expect(forced.body.results[0].action).to.eq("revert");
+    expect(readStore().payeeLedger[payee][0].status).to.eq("issued");
   });
 });

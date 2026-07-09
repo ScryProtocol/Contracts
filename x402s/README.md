@@ -195,12 +195,31 @@ If you want other apps to make paid calls through your agent:
 
 ```bash
 npm run scp:agent:server
-# Listening on port 4060
+# Listening on 127.0.0.1:4060 (loopback-only, CORS closed)
 
-# Other apps can now POST:
+# Other apps on localhost can now POST:
 curl -s http://127.0.0.1:4060/v1/call-api \
   -H 'content-type: application/json' \
   -d '{"url":"https://api.example.com/v1/data","route":"hub"}'
+```
+
+**This API spends funds**, so it is locked down by default:
+
+- Binds to `127.0.0.1` only. It **refuses to bind to a non-loopback address**
+  (`AGENT_HOST`) unless `AGENT_API_TOKEN` is set.
+- Set `AGENT_API_TOKEN` (or `AGENT_API_TOKEN_FILE`) to require
+  `Authorization: Bearer <token>` on every endpoint except `/health` — required
+  before exposing it beyond localhost.
+- CORS is **closed by default** (no `Access-Control-Allow-Origin`). Set
+  `AGENT_CORS_ORIGIN` to an exact origin to opt browsers in.
+- A Host-header allowlist blocks DNS-rebinding; add trusted names via
+  `AGENT_ALLOWED_HOSTS` when behind a reverse proxy.
+
+```bash
+# Exposed / tokened deployment:
+AGENT_API_TOKEN=$(openssl rand -hex 24) AGENT_HOST=0.0.0.0 npm run scp:agent:server
+curl -s http://host:4060/v1/call-api -H "authorization: Bearer $AGENT_API_TOKEN" \
+  -H 'content-type: application/json' -d '{"url":"https://api.example.com/v1/data"}'
 ```
 
 ### Agent Dashboard
@@ -407,6 +426,10 @@ STORE_PATH=./data/store.json  # File storage (default)
 # Security
 HUB_ADMIN_TOKEN=secrettoken   # Protect admin endpoints
 PAYEE_AUTH_MAX_SKEW_SEC=60    # Clock skew tolerance
+HUB_MIN_CHALLENGE_SEC=3600    # Refuse channels whose challenge window is too
+                              # short for the watcher to dispute a bad close
+CONFIRM_CLOSE_SCAN_BLOCKS=50000  # How far back confirm-close scans for the
+                                 # ChannelClosed event (fold accounting)
 ```
 
 ### Step 2: Start the Hub
@@ -503,13 +526,17 @@ balance = expected_calls × (price_per_call + fee_per_call)
 
 ### Rebalance (Hub Fund Transfer)
 
-Hubs can move earned funds from one channel to another without closing:
+Hubs can move earned funds from one channel to another without closing. This is
+a **contract-level operator action** (there is no bundled `npm` sub-command) —
+call `rebalance()` directly from your hub operator tooling with ethers:
 
-```bash
-npm run scp:channel:rebalance -- 0xFromChannelId 0xToChannelId 1000000
+```js
+// from = source channel where the hub earned funds (hub is a participant);
+// `state` is the latest counterparty-co-signed state proving the earned split.
+await contract.connect(hubSigner).rebalance(state, toChannelId, amount, sigCounterparty);
 ```
 
-This calls the contract's `rebalance()` function, which:
+`rebalance()` on the contract:
 
 1. Takes the latest signed state from the source channel (proving the hub's earned balance).
 2. Deducts the specified amount from the hub's side.
@@ -526,7 +553,7 @@ Requirements: caller must be flagged as hub in the source channel (`hubFlags`), 
 npm run scp:channel:close -- 0xChannelId
 ```
 
-This attempts a cooperative close first (instant, both parties agree on final balances). If that fails, it falls back to unilateral close (starts a challenge period, then finalizes).
+This attempts a cooperative close first (instant, both parties agree on final balances). If that fails, it falls back to unilateral close (starts a challenge period, then finalizes). If no counterparty signature exists at all — the counterparty vanished before ever co-signing — and the channel is past its `channelExpiry`, it falls back to `expiryClose`: a unilateral timeout exit at the funded split, protected by the same challenge window (the counterparty's watcher can still enforce the true latest state against it, even with an expired state — expiry limits *initiating* a close, not challenge *evidence*).
 
 ### Channel Lifecycle
 
@@ -796,6 +823,8 @@ Optional tuning:
 ```bash
 POLL_MS=5000           # How often to check (default: 5s)
 SAFETY_BUFFER_SEC=2    # Submit challenge this many seconds before deadline
+EXPIRY_CLOSE=1         # Also start expiryClose on expired, non-closing channels
+                       # (recovers funds from vanished counterparties)
 ```
 
 ### Webhooks
@@ -936,6 +965,9 @@ Both use CREATE2 for deterministic addresses. The canonical address is `0x07ECA6
 - [ ] `MAX_AMOUNT` and `MAX_FEE` are set to reasonable safety caps
 - [ ] Channel is open and funded for expected volume
 - [ ] Watcher is running for your channel(s)
+- [ ] If running the agent HTTP service beyond localhost: `AGENT_API_TOKEN` set
+      (startup refuses a non-loopback bind without it) and `AGENT_CORS_ORIGIN`
+      set only if a browser must call it
 
 ### Payee
 
@@ -950,14 +982,40 @@ Both use CREATE2 for deterministic addresses. The canonical address is `0x07ECA6
 ### Hub
 
 - [ ] `HUB_PRIVATE_KEY` is set and backed up
-- [ ] `HUB_ADMIN_TOKEN` is set
+- [ ] `HUB_ADMIN_TOKEN` is set (≥16 chars; startup refuses shorter in production)
 - [ ] `PAYEE_AUTH_MAX_SKEW_SEC` is set (recommended: 60)
 - [ ] Fee policy is configured (`FEE_BASE`, `FEE_BPS`)
-- [ ] Redis is configured for multi-instance operation
+- [ ] `NODE_ENV=production` (enables read-auth default, storage guard, config validation)
+- [ ] Storage: `REDIS_URL` set — or explicitly accept single-instance file storage
+      with `ALLOW_UNSAFE_PROD_STORAGE=1`
+- [ ] `CORS_ORIGIN` restricted to your frontend origins (default `*` is dev-only)
+- [ ] `TRUST_PROXY=1` if (and only if) behind a reverse proxy that sets `X-Forwarded-For`
 - [ ] HTTPS/TLS termination is in place (reverse proxy)
+- [ ] Load balancer health checks target `/healthz` (liveness) and `/readyz`
+      (readiness: storage, plus RPC when `READYZ_CHECK_RPC=1`) — neither consumes
+      rate-limit budget
+- [ ] `METRICS_ENABLED=1` + `METRICS_TOKEN` set; Prometheus scrapes `/metrics`
 - [ ] `/.well-known/x402` returns correct metadata
-- [ ] Monitoring is set up for hub health and channel events
-- [ ] Watcher is running for hub-side channels
+- [ ] Credit liability reconciled periodically: `GET /v1/admin/credits` (admin
+      token) vs. the hub wallet's on-chain balances
+- [ ] `HUB_MIN_CHALLENGE_SEC` set (recommend 3600+) — with `expiryClose` in the
+      protocol, the challenge window is the watcher's only defense against a
+      funded-split rollback
+- [ ] Watcher is running for hub-side channels (it challenges stale AND
+      expiry closes; expired states are valid evidence)
+- [ ] After any crash: `POST /v1/admin/settlements/recover` with `{"dryRun":true}`
+      (admin token) — resolves settlements stranded mid-broadcast against the
+      chain instead of guessing
+- [ ] SIGTERM drains gracefully (verify once: `kill -TERM <pid>` → "shutdown complete")
+
+Or deploy the container, which bakes in the production defaults:
+
+```bash
+cd x402s
+cp .env.example .env   # set HUB_PRIVATE_KEY, RPC_URL, CONTRACT_ADDRESS, REDIS_URL…
+docker compose up -d
+curl -s http://127.0.0.1:4021/healthz
+```
 
 ---
 
@@ -969,7 +1027,11 @@ A single-file browser app for making SCP payments without a CLI. Located at `scp
 
 - Create or import an agent wallet (private key stored in localStorage)
 - Auto-discover 402 offers from any URL
-- Open/fund channels on-chain from the browser
+- Open/fund channels on-chain from the browser — first open/fund to a new hub
+  endpoint asks for explicit approval (per-endpoint, persisted), so a 402
+  response can never silently route funds into an attacker-chosen hub
+- Hub ticket acks are verified (nonce + state digest + counter-signature
+  recovers to the channel counterparty) before a payment counts as made
 - Sign EIP-712 state updates and issue tickets
 - Payment history fetched from hub
 - Credit-based payments (no channel needed if hub credits are available)
@@ -1002,7 +1064,7 @@ The browser Agent class implements the full SCP protocol:
 
 State is persisted to `localStorage` keyed by `wallet:network:contract`.
 
-Hub credit is now asset-scoped. `GET /v1/credit/balance?address=0x...` returns `creditsByAsset` plus temporary legacy compatibility fields, and `POST /v1/credit/withdraw` now requires an `asset` field. The safe first version only allows ETH-scoped withdrawals.
+Hub credit is now asset-scoped. `GET /v1/credit/balance?address=0x...` returns `creditsByAsset` plus temporary legacy compatibility fields, and `POST /v1/credit/withdraw` requires an `asset` field. Withdrawals support ETH and deployed ERC20 tokens: the hub verifies the token has contract code before debiting, and confirms the mined receipt actually contains a `Transfer` to the recipient (a token that returns `false` re-credits the balance and leaves the same signed request retryable).
 
 ### Embedding as an iframe (Widget Mode)
 
@@ -1144,9 +1206,8 @@ Local repo fallback: `npm run scp -- <command> ...`
 | `npm run scp:channel:open -- <addr> <network> <asset> <amount>` | Open + fund |
 | `npm run scp:channel:fund -- <channelId> <amount>` | Top up |
 | `npm run scp:channel:close -- <channelId>` | Close |
-| `npm run scp:channel:rebalance -- <fromId> <toId> <amount>` | Move hub funds between channels |
 | `npm run scp:channel:list` | List all channels |
-| `npx scp channel resync <channelId>` | Refresh local hub state from the hub latest signed state |
+| `npx scp channel resync <channelId> [--force]` | Refresh local state from the hub's latest signed state (counter-signature verified; regressions refused without `--force`) |
 | **Infrastructure** | |
 | `npm run scp:hub` | Start hub (port 4021) |
 | `npm run scp:payee` | Start demo payee (port 4042) |
@@ -1195,7 +1256,9 @@ Local repo fallback: `npm run scp -- <command> ...`
 | Hub | 4021 |
 | Payee | 4042 |
 | Agent HTTP Server | 4060 |
+| Weather API | 4080 |
 | Meow API | 4090 |
+| Base API | 4091 |
 | Music API | 4095 |
 | Chat API | 4044 |
 

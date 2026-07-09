@@ -26,6 +26,20 @@ Optional env vars:
 - `HUB_ADMIN_TOKEN` (optional; required for `POST /v1/events/emit` when set)
 - `PAYEE_AUTH_MAX_SKEW_SEC` (default `300`, allowed timestamp skew for payee-signed admin routes)
 - `SETTLEMENT_MODE` (default `cooperative_close`; one of `cooperative_close|direct`)
+- `REQUIRE_READ_AUTH` (default `1` in production: payee-signature auth on financial read endpoints)
+- `METRICS_ENABLED` / `METRICS_TOKEN` (Prometheus `/metrics`; see Operations below)
+- `LOG_FORMAT` (`json|text`) / `ACCESS_LOG` (`1|0`) — per-request access logging (see Operations)
+- `TRUST_PROXY` / `TRUST_PROXY_HOPS` — client-IP resolution behind a reverse proxy
+
+### Secrets from files (Docker / Kubernetes)
+
+Each of `HUB_PRIVATE_KEY`, `HUB_ADMIN_TOKEN`, and `METRICS_TOKEN` can instead be
+supplied via a `*_FILE` variable pointing at a mounted secret file (e.g.
+`HUB_PRIVATE_KEY_FILE=/run/secrets/hub_private_key`). The file form keeps the raw
+value out of the process environment and takes precedence over the inline value.
+
+Full hardening/tuning knobs (CORS, TRUST_PROXY, rate limits, timeouts):
+see the annotated `x402s/.env.example`.
 
 ## Endpoints
 
@@ -35,6 +49,54 @@ Optional env vars:
 - `POST /v1/refunds`
 - `GET /v1/payments/:paymentId`
 - `GET /v1/channels/:channelId`
+
+### Operations
+
+- `GET /healthz`, `GET /livez` — liveness (never rate-limited)
+- `GET /readyz` — readiness: storage round-trip, plus RPC when `READYZ_CHECK_RPC=1`
+- `GET /metrics` — Prometheus text format; enable with `METRICS_ENABLED=1`,
+  gate with `METRICS_TOKEN` (`Authorization: Bearer …`). Counters are
+  per-process — in cluster mode scrape each worker. Exposes request/response
+  counters, a `scp_hub_request_duration_seconds` latency histogram, webhook
+  delivery counters (`scp_hub_webhook_deliveries_total`), and process gauges.
+- `GET /v1/admin/credits` — admin-token gated; outstanding credit liability per
+  asset + holder count, for reconciling against the hub wallet's on-chain funds.
+- **Request ids & access logs** — every response carries an `X-Request-Id`
+  header (a benign caller-supplied id is echoed, else one is minted). With
+  access logging on (`ACCESS_LOG=1`, default in production) each request emits
+  one line — `LOG_FORMAT=json` for machine ingestion, `text` for humans. A `500`
+  logs the full stack (with request id) to stderr but returns only a generic
+  message + the id to the client, so internal detail never leaks.
+
+### Read-endpoint authorization
+
+When `REQUIRE_READ_AUTH=1` (default in production), endpoints that expose a
+subject address's financial data require a payee-signature from that address:
+`/v1/payee/{inbox,balance,receipts}`, `/v1/credit/balance`, `/v1/payments/:id`
+(when the payment is payee-bound), and `/v1/agent/summary`. `/v1/agent/receipts`
+scopes by filter — `?payee=` needs that payee's signature, `?channelId=` the
+channel's participantA, and an **unfiltered full-ledger dump requires the admin
+token**. Signatures use the same `x-scp-payee-signature` / `x-scp-payee-timestamp`
+scheme as the protected write routes below.
+
+### Production checklist
+
+- [ ] `NODE_ENV=production` and either `REDIS_URL` (recommended) or a conscious
+      `ALLOW_UNSAFE_PROD_STORAGE=1`
+- [ ] `HUB_PRIVATE_KEY` (or `_FILE`) from a secret store, never a literal in a
+      compose file
+- [ ] `HUB_ADMIN_TOKEN` set (long random) — otherwise admin/webhook routes are
+      disabled
+- [ ] `RPC_URL` + `CONTRACT_ADDRESS` set (on-chain verification/settlement)
+- [ ] `CORS_ORIGIN` restricted to your frontend origin(s)
+- [ ] `TRUST_PROXY=1` (+ correct `TRUST_PROXY_HOPS`) if behind a load balancer
+- [ ] `METRICS_ENABLED=1` + `METRICS_TOKEN` if scraping metrics
+- [ ] Startup config validation passes (the hub logs `[hub][config]` warnings
+      for risky-but-legal settings and hard-exits on broken ones)
+
+Shutdown: SIGTERM/SIGINT drains in-flight requests (deadline
+`SHUTDOWN_TIMEOUT_MS`, default 15s), stops webhook retry timers, and flushes
+storage before exit.
 
 ### Protected Routes
 
@@ -76,6 +138,7 @@ Settlement transactions wait for 1 confirmation and require successful receipt s
 - When `HUB_ADMIN_TOKEN` is configured, admin routes require `Authorization: Bearer <HUB_ADMIN_TOKEN>` (or `x-scp-admin-token`):
   - `POST /v1/events/emit`
   - `GET /v1/events`
+  - `GET /v1/webhooks` (list registered hooks; secrets redacted)
   - `POST /v1/webhooks`
   - `GET|PATCH|DELETE /v1/webhooks/:id`
 

@@ -489,6 +489,12 @@ function startClose(
     bytes calldata sigFromCounterparty
 ) external;
 
+// Unilateral timeout exit: after channelExpiry, either participant may start
+// a close WITHOUT a counterparty signature. The close begins at the funded
+// split (open/deposit/rebalance attribution) and runs the normal challenge
+// window, during which any newer co-signed state supersedes it.
+function expiryClose(bytes32 channelId) external;
+
 function challenge(
     ChannelState calldata newer,
     bytes calldata sigFromCounterparty
@@ -617,14 +623,15 @@ struct ChannelParams {
 
 1. `balA + balB` MUST equal `totalBalance`.
 2. `stateNonce` MUST be strictly greater than `latestNonce` for cooperative close, challenge, and rebalance. `startClose` allows equal nonce.
-3. States with `stateExpiry > 0 && block.timestamp > stateExpiry` are rejected.
+3. States with `stateExpiry > 0 && block.timestamp > stateExpiry` cannot INITIATE an on-chain action (`cooperativeClose`, `startClose`, `rebalance`). `challenge()` deliberately accepts expired states: expiry bounds initiation, not evidence. Payment states are short-lived, so requiring unexpired challenge evidence would let a staler close — or an `expiryClose` at the funded split — win by outwaiting them; newer-nonce-wins keeps expired evidence sound.
 4. `challenge()` is only callable during the challenge window (`block.timestamp <= closeDeadline`).
 5. `finalizeClose()` is only callable after the challenge window (`block.timestamp > closeDeadline`).
 6. `cooperativeClose()` is blocked if the channel is already closing.
 7. Failed ETH/ERC-20 transfers during payout are deferred to a pull-based `withdrawPayout()` pattern rather than reverting.
-8. `openChannel` requires: `participantB != address(0)`, `challengePeriodSec > 0`, `channelExpiry > block.timestamp`, `amount > 0`, `hubFlags <= 3`.
-9. Only channel participants may call `deposit`, `startClose`, and `challenge`.
+8. `openChannel` requires: `participantB != address(0)`, `challengePeriodSec > 0` (and `<= 30 days`), `channelExpiry > block.timestamp`, `amount > 0`, `hubFlags <= 3`.
+9. Only channel participants may call `deposit`, `startClose`, `expiryClose`, and `challenge`.
 10. `rebalance()` requires: caller is a hub participant in the source channel (`_isHub()` check against `hubFlags`), caller is a participant in the destination channel, same asset on both channels, destination channel not closing or expired, and `amount <= hub's balance` in the signed state.
+11. `expiryClose()` requires: channel exists, not already closing, `block.timestamp >= channelExpiry`, caller is a participant. It sets `closeBal` to the funded split, leaves `latestNonce` unchanged, and opens the standard challenge window.
 
 ---
 
@@ -716,8 +723,14 @@ Hub calls rebalance(state, ch2, 1, agentSig)
 **Unilateral Close + Challenge (dispute path):**
 1. Closer calls `startClose(state, sigFromCounterparty)`.
 2. Contract sets `closeDeadline = now + challengePeriodSec`.
-3. During challenge window, counterparty calls `challenge(newerState, sig)` with a higher nonce.
+3. During challenge window, counterparty calls `challenge(newerState, sig)` with a higher nonce (expired states are admissible as challenge evidence).
 4. After deadline, anyone calls `finalizeClose(channelId)`.
+
+**Expiry Close (timeout exit — no counterparty signature):**
+1. After `channelExpiry`, either participant calls `expiryClose(channelId)`.
+2. The close starts at the funded split (deposits via open/deposit/rebalance) with the standard challenge window.
+3. The counterparty's watcher challenges with the latest co-signed state — even an expired one — restoring the true split.
+4. After the deadline, `finalizeClose(channelId)` pays out. This is the recovery path when a counterparty vanishes without ever co-signing (previously a frozen deposit), and the backstop that makes hub earnings collectable after payment states lapse.
 
 **Settlement:**
 - Participant A receives `closeBalA`.

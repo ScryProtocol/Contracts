@@ -93,7 +93,7 @@ const results = {
 
 function Section({ id, label, children }) {
   return (
-    <section id={id} data-shot={id} className="min-h-screen p-4 sm:p-6 pt-12 border-b border-[#ffeaf2]">
+    <section id={id} data-shot={id} className="min-h-screen p-4 sm:p-6 pt-12 border-b-2 border-dashed border-[#2e2344]/20">
       <div className="max-w-5xl mx-auto mb-4">
         <span className="swatch">{label}</span>
       </div>

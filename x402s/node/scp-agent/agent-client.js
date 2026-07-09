@@ -2,9 +2,9 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const { ethers } = require("ethers");
-const { hashChannelState, signChannelState, recoverChannelStateSigner } = require("../scp-hub/state-signing");
+const { hashChannelState, signChannelState, recoverChannelStateSigner, setDomainDefaults } = require("../scp-hub/state-signing");
 const { HttpJsonClient } = require("../scp-common/http-client");
-const { resolveAsset, resolveNetwork, resolveHubEndpointForNetwork, toCaip2, ASSETS } = require("../scp-common/networks");
+const { resolveAsset, resolveNetwork, resolveContract, resolveHubEndpointForNetwork, toCaip2, ASSETS } = require("../scp-common/networks");
 
 const ZERO32 = "0x0000000000000000000000000000000000000000000000000000000000000000";
 const ZERO_ADDRESS_LOWER = ethers.constants.AddressZero.toLowerCase();
@@ -20,9 +20,13 @@ const RPC_PRESETS = {
 const CHANNEL_ABI = [
   "function openChannel(address participantB, address asset, uint256 amount, uint64 challengePeriodSec, uint64 channelExpiry, bytes32 salt, uint8 hubFlags) external payable returns (bytes32 channelId)",
   "function deposit(bytes32 channelId, uint256 amount) external payable",
-  "function cooperativeClose(tuple(bytes32 channelId, uint256 stateNonce, uint256 balA, uint256 balB, bytes32 locksRoot, uint256 stateExpiry, bytes32 contextHash) st, bytes sigA, bytes sigB) external",
-  "function startClose(tuple(bytes32 channelId, uint256 stateNonce, uint256 balA, uint256 balB, bytes32 locksRoot, uint256 stateExpiry, bytes32 contextHash) st, bytes sigFromCounterparty) external",
-  "function rebalance(tuple(bytes32 channelId, uint256 stateNonce, uint256 balA, uint256 balB, bytes32 locksRoot, uint256 stateExpiry, bytes32 contextHash) state, bytes32 toChannelId, uint256 amount, bytes sigCounterparty) external",
+  // NOTE: ChannelState members must be uint64 nonce/expiry to match
+  // IX402StateChannel — a uint256 here changes the 4-byte selector and every
+  // call reverts at dispatch (no matching function).
+  "function cooperativeClose(tuple(bytes32 channelId, uint64 stateNonce, uint256 balA, uint256 balB, bytes32 locksRoot, uint64 stateExpiry, bytes32 contextHash) st, bytes sigA, bytes sigB) external",
+  "function startClose(tuple(bytes32 channelId, uint64 stateNonce, uint256 balA, uint256 balB, bytes32 locksRoot, uint64 stateExpiry, bytes32 contextHash) st, bytes sigFromCounterparty) external",
+  "function expiryClose(bytes32 channelId) external",
+  "function rebalance(tuple(bytes32 channelId, uint64 stateNonce, uint256 balA, uint256 balB, bytes32 locksRoot, uint64 stateExpiry, bytes32 contextHash) state, bytes32 toChannelId, uint256 amount, bytes sigCounterparty) external",
   "function balance(bytes32 channelId) external view returns (tuple(uint256 totalBalance, uint256 balA, uint256 balB, uint64 latestNonce, bool isClosing))",
   "function getChannel(bytes32 channelId) external view returns (tuple(address participantA, address participantB, address asset, uint64 challengePeriodSec, uint64 channelExpiry, uint256 totalBalance, bool isClosing, uint64 closeDeadline, uint64 latestNonce, uint8 hubFlags))",
   "event ChannelOpened(bytes32 indexed channelId, address indexed participantA, address indexed participantB, address asset, uint64 challengePeriodSec, uint64 channelExpiry)",
@@ -55,17 +59,39 @@ function safeMkdir(dirPath) {
 }
 
 function loadJson(filePath, fallback) {
+  if (!fs.existsSync(filePath)) return fallback;
+  let raw;
   try {
-    if (!fs.existsSync(filePath)) return fallback;
-    return JSON.parse(fs.readFileSync(filePath, "utf8"));
-  } catch (_e) {
-    return fallback;
+    raw = fs.readFileSync(filePath, "utf8");
+  } catch (e) {
+    throw new Error(`cannot read agent state at ${filePath}: ${e.message}`);
+  }
+  if (raw.trim() === "") return fallback;
+  // SECURITY / durability: absent is fine (fallback above), but a PRESENT-but
+  // corrupt state file must fail CLOSED, not silently reset. A silent reset
+  // would drop the channel registry and the watch sigA/sigB close-evidence, and
+  // the very next persist() would overwrite the file with the empty fallback —
+  // permanently stranding funds (you can't close a channel you've forgotten).
+  // Refuse to start so the operator can restore the .bak saveJson keeps, or
+  // repair the file. (Mirrors the hub storage `_parseDiskStrict` fix.)
+  try {
+    return JSON.parse(raw);
+  } catch (e) {
+    throw new Error(
+      `agent state at ${filePath} is corrupt (${e.message}). Refusing to start so it is not overwritten. ` +
+      `Restore ${filePath}.bak or repair the file, then retry.`
+    );
   }
 }
 
 function saveJson(filePath, value) {
   const tmp = `${filePath}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(value, null, 2), "utf8");
+  // Keep the last good copy as a recovery point before replacing it: a crash
+  // mid-rename or a future corrupt read can fall back to .bak.
+  if (fs.existsSync(filePath)) {
+    try { fs.copyFileSync(filePath, `${filePath}.bak`); } catch (_e) { /* best-effort */ }
+  }
   fs.renameSync(tmp, filePath);
 }
 
@@ -321,6 +347,63 @@ class ScpAgentClient {
     if (!this.state.payments) this.state.payments = {};
     if (!this.state.watch) this.state.watch = {};
     if (!this.state.watch.byChannelId) this.state.watch.byChannelId = {};
+
+    // EIP-712 signing domain. signChannelState() uses a process-global default
+    // taken from env at module load; the agent never set it, so a mismatch
+    // (e.g. NETWORKS configured but the loader only read NETWORK → chainId
+    // 31337, or CONTRACT_ADDRESS unset → AddressZero) silently produced
+    // states the hub/contract reject. Pin it to the agent's primary network and
+    // the canonical contract so signatures verify. Per-payment overrides use the
+    // channel's own network (see channelDomain()).
+    const primaryChainId = parseChainId(this.networkAllowlist[0]) || null;
+    if (primaryChainId) {
+      let contract = process.env.CONTRACT_ADDRESS;
+      if (!contract) { try { contract = resolveContract(primaryChainId); } catch (_e) { /* fall back */ } }
+      this._domainChainId = primaryChainId;
+      this._domainContract = contract || ethers.constants.AddressZero;
+      setDomainDefaults(this._domainChainId, this._domainContract);
+    }
+
+    // Per-channel serialization: nextChannelState() reads nonce/balA and
+    // commitChannelState() writes them, with several awaits (quote/sign/issue)
+    // in between. Two concurrent pays on the same channel would otherwise both
+    // read nonce N and sign two *different* states at N+1 (equivocation on the
+    // direct route; a wasted quote on the hub route). This lock serializes the
+    // whole read→sign→commit span per channel key.
+    this._channelLocks = new Map();
+  }
+
+  // Resolve the EIP-712 signing domain for a specific channel record. Falls back
+  // to the agent's configured default when the channel carries no network.
+  channelDomain(channel) {
+    const chainId = channel ? parseChainId(channel.network) : null;
+    if (!chainId) {
+      return { chainId: this._domainChainId, contractAddress: this._domainContract };
+    }
+    let contract = this._domainContract;
+    if (chainId !== this._domainChainId) {
+      try { contract = resolveContract(chainId) || contract; } catch (_e) { /* keep default */ }
+    }
+    return { chainId, contractAddress: contract };
+  }
+
+  // Serialize `fn` against `key`. Each key runs a promise chain so overlapping
+  // callers queue instead of racing on channel nonce/balance.
+  async _withChannelLock(key, fn) {
+    const prev = this._channelLocks.get(key) || Promise.resolve();
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    const next = prev.then(() => gate);
+    this._channelLocks.set(key, next);
+    try {
+      await prev;
+      return await fn();
+    } finally {
+      release();
+      // If nobody queued behind us, the map still points at our node — drop it
+      // so the lock map stays bounded to actively-contended channels.
+      if (this._channelLocks.get(key) === next) this._channelLocks.delete(key);
+    }
   }
 
   persist() {
@@ -449,9 +532,25 @@ class ScpAgentClient {
   }
 
   computeFee(amount, feePolicy) {
-    const base = BigInt(feePolicy.base || "0");
-    const bps = BigInt(feePolicy.bps || 0);
-    const gas = BigInt(feePolicy.gasSurcharge || "0");
+    // feePolicy comes from the hub's /.well-known/x402 and is fully attacker-
+    // controlled. Raw BigInt() on a non-integer (e.g. "1.5") throws SyntaxError;
+    // if that escapes into a Promise.all over several offers, one hostile hub
+    // denies payment across all of them. Validate to a clean Error instead so
+    // the caller can drop just that offer.
+    const fp = feePolicy || {};
+    const toUint = (v, field) => {
+      const s = String(v == null ? "0" : v).trim();
+      if (!/^[0-9]+$/.test(s)) {
+        throw new Error(`invalid hub feePolicy.${field}: ${JSON.stringify(v)}`);
+      }
+      return BigInt(s);
+    };
+    if (!/^[0-9]+$/.test(String(amount).trim())) {
+      throw new Error(`invalid amount for fee: ${JSON.stringify(amount)}`);
+    }
+    const base = toUint(fp.base, "base");
+    const bps = toUint(fp.bps, "bps");
+    const gas = toUint(fp.gasSurcharge, "gasSurcharge");
     return base + (BigInt(amount) * bps / 10000n) + gas;
   }
 
@@ -477,7 +576,7 @@ class ScpAgentClient {
     return lines.join("\n");
   }
 
-  nextChannelState(channelKey, totalDebit, contextHash) {
+  nextChannelState(channelKey, totalDebit, contextHash, suggestedNonce) {
     const ch = this.channelForKey(channelKey);
     const debit = BigInt(totalDebit);
     const balA = BigInt(ch.balA);
@@ -489,7 +588,16 @@ class ScpAgentClient {
       );
     }
 
-    const nextNonce = Number(ch.nonce) + 1;
+    // The hub's quote advertises the nonce the next state must carry
+    // (`nextStateNonce`). It can jump past our local counter when the hub has
+    // signed close states on this channel (burned nonces). Accept a bounded
+    // forward jump — nonces only order states, balances are what we verify —
+    // but never let a hostile hub exhaust the uint64 nonce space or rewind us.
+    let nextNonce = Number(ch.nonce) + 1;
+    const sn = Number(suggestedNonce);
+    if (Number.isSafeInteger(sn) && sn > nextNonce && sn - nextNonce <= 1_000_000) {
+      nextNonce = sn;
+    }
     const nextBalA = (balA - debit).toString();
     const nextBalB = (balB + debit).toString();
     return {
@@ -509,9 +617,11 @@ class ScpAgentClient {
     if (String(ch.channelId).toLowerCase() !== String(state.channelId).toLowerCase()) {
       throw new Error("channel state channelId mismatch");
     }
-    const expectedNonce = Number(ch.nonce) + 1;
-    if (Number(state.stateNonce) !== expectedNonce) {
-      throw new Error(`channel nonce mismatch (expected ${expectedNonce}, got ${state.stateNonce})`);
+    // The committed state may jump past nonce+1 when the hub burned nonces via
+    // close states (see nextChannelState) — only non-increasing commits are
+    // corrupt.
+    if (Number(state.stateNonce) <= Number(ch.nonce)) {
+      throw new Error(`channel nonce regression (have ${ch.nonce}, got ${state.stateNonce})`);
     }
     ch.nonce = Number(state.stateNonce);
     ch.balA = String(state.balA);
@@ -522,7 +632,9 @@ class ScpAgentClient {
     const parseOffers = (res) => (res.body.accepts || []).filter((offer) => {
       const offerNetwork = normalizeNetworkLabel(offer.network);
       if (!offerNetwork || !this.networkAllowlist.includes(offerNetwork)) return false;
-      if (this.assetAllowlist.length > 0 && !this.assetAllowlist.includes(offer.asset.toLowerCase())) return false;
+      // offer.asset may be absent on a malformed/hostile offer — guard before
+      // .toLowerCase() so one bad offer can't throw and abort discovery.
+      if (this.assetAllowlist.length > 0 && !this.assetAllowlist.includes(String(offer.asset || "").toLowerCase())) return false;
       return offer.scheme === "statechannel-hub-v1" || offer.scheme === "statechannel-direct-v1";
     });
 
@@ -565,7 +677,8 @@ class ScpAgentClient {
       }
     }
     if (options.asset) {
-      filtered = filtered.filter((o) => o.asset.toLowerCase() === options.asset.toLowerCase());
+      const wantAsset = String(options.asset).toLowerCase();
+      filtered = filtered.filter((o) => String(o.asset || "").toLowerCase() === wantAsset);
     }
     return filtered;
   }
@@ -648,7 +761,15 @@ class ScpAgentClient {
       network: offer.network
     });
     const currentBal = ch ? BigInt(ch.balA || "0") : 0n;
-    const plan = this.computeHubFundingPlan(offer, options, hubInfo);
+    let plan;
+    try {
+      // computeFee (inside) validates the hub-controlled feePolicy and throws on
+      // a malformed one. Contain it here so a single hostile hub only fails its
+      // own offer instead of rejecting the whole Promise.all in the prefilter.
+      plan = this.computeHubFundingPlan(offer, options, hubInfo);
+    } catch (err) {
+      return { offer, affordable: false, reason: shortErr(err), hubEndpoint };
+    }
     const additionalFunding = plan.targetBalance > currentBal ? plan.targetBalance - currentBal : 0n;
     if (additionalFunding === 0n) {
       return {
@@ -850,61 +971,114 @@ class ScpAgentClient {
     throw new Error(`No channel open with hub at ${hubEndpoint}. Open one with: npm run scp:channel:open -- <hubAddress> <deposit>`);
   }
 
+  // Reject a hub quote that does not honor the amount/maxFee the caller agreed
+  // to. Throws a descriptive Error on any violation; returns silently when the
+  // quote is safe to sign. Kept pure/synchronous so it is easy to unit-test.
+  assertQuoteWithinCaps(quoteBody, quoteReq) {
+    const q = quoteBody || {};
+    let reqAmount, reqMaxFee, quotedFee, quotedDebit, quotedAmount;
+    try {
+      reqAmount = BigInt(quoteReq.amount);
+      reqMaxFee = BigInt(quoteReq.maxFee);
+      quotedFee = BigInt(q.fee);
+      quotedDebit = BigInt(q.totalDebit);
+      // ticketDraft.amount is what the hub will actually charge the payee; fall
+      // back to the requested amount only if the hub omitted it (older hubs).
+      quotedAmount = BigInt(q.ticketDraft && q.ticketDraft.amount != null ? q.ticketDraft.amount : reqAmount);
+    } catch (_e) {
+      throw new Error("quote rejected: hub returned a non-numeric fee/totalDebit/amount");
+    }
+    if (quotedAmount !== reqAmount) {
+      throw new Error(`quote rejected: hub changed amount to ${quotedAmount} (requested ${reqAmount})`);
+    }
+    if (quotedFee < 0n || quotedFee > reqMaxFee) {
+      throw new Error(`quote rejected: fee ${quotedFee} exceeds maxFee ${reqMaxFee}`);
+    }
+    if (quotedDebit !== reqAmount + quotedFee) {
+      throw new Error(`quote rejected: totalDebit ${quotedDebit} != amount ${reqAmount} + fee ${quotedFee}`);
+    }
+  }
+
   async quoteAndIssueHubTicket(hubEndpoint, contextHash, quoteReq) {
     const quote = await this.http.request("POST", `${hubEndpoint}/v1/tickets/quote`, quoteReq);
     if (quote.statusCode !== 200) {
       throw new Error(`quote failed: ${quote.statusCode} ${JSON.stringify(quote.body)}`);
     }
 
-    const channelKey = `hub:${hubEndpoint}`;
-    const state = this.nextChannelState(channelKey, quote.body.totalDebit, contextHash);
-    const sigA = await signChannelState(state, this.wallet);
-    const issueReq = { quote: quote.body, channelState: state, sigA };
-    const issued = await this.http.request("POST", `${hubEndpoint}/v1/tickets/issue`, issueReq);
-    if (issued.statusCode !== 200) {
-      throw new Error(`issue failed: ${issued.statusCode} ${JSON.stringify(issued.body)}`);
-    }
+    // FUND SAFETY: the hub returns the quote it wants us to sign, and the very
+    // next step signs `totalDebit` into a channel state that moves that amount
+    // to the hub. The only downstream guard is `debit > balA`, so without this
+    // check a malicious/compromised hub could return a totalDebit up to the
+    // entire channel balance and we would sign it blindly — draining the channel
+    // in a single payment. Enforce the caps the caller already agreed to:
+    // amount unchanged, fee within maxFee, and totalDebit == amount + fee.
+    this.assertQuoteWithinCaps(quote.body, quoteReq);
 
-    const issuedTicket = { ...issued.body };
-    const channelAck = issuedTicket.channelAck || {};
-    delete issuedTicket.channelAck;
-    if (!channelAck || !channelAck.sigB) {
-      throw new Error("issue failed: missing channelAck.sigB");
-    }
-    if (Number(channelAck.stateNonce) !== Number(state.stateNonce)) {
-      throw new Error(
-        `issue failed: channelAck nonce mismatch (${channelAck.stateNonce} != ${state.stateNonce})`
+    const channelKey = `hub:${hubEndpoint}`;
+    const chRec = this.channelForKey(channelKey);
+    const domain = this.channelDomain(chRec);
+    // The hub's on-chain counterparty for this channel, if we know it. The
+    // channelAck.sigB must recover to THIS address to be usable on-chain — not
+    // merely to the hub-declared ticketDraft.hub (which the same hub controls).
+    const knownCounterparty = String((chRec && chRec.participantB) || "").toLowerCase();
+
+    // Serialize the read→sign→commit span: concurrent pays on the same channel
+    // must not both read nonce N and sign two different states at N+1.
+    return this._withChannelLock(channelKey, async () => {
+      const state = this.nextChannelState(
+        channelKey, quote.body.totalDebit, contextHash, quote.body.nextStateNonce
       );
-    }
-    const localStateHash = hashChannelState(state);
-    if (String(channelAck.stateHash || "").toLowerCase() !== localStateHash.toLowerCase()) {
-      throw new Error("issue failed: channelAck stateHash mismatch");
-    }
-    let recoveredHub;
-    try {
-      recoveredHub = recoverChannelStateSigner(state, channelAck.sigB);
-    } catch (_e) {
-      throw new Error("issue failed: invalid hub signature on channelAck");
-    }
-    const expectedHub = String(quote.body.ticketDraft?.hub || issuedTicket.hub || "").toLowerCase();
-    if (!expectedHub) {
-      throw new Error("issue failed: missing expected hub signer");
-    }
-    if (recoveredHub.toLowerCase() !== expectedHub) {
-      throw new Error(
-        `issue failed: channelAck signer mismatch (${recoveredHub} != ${expectedHub})`
-      );
-    }
-    this.commitChannelState(channelKey, state);
-    this.persist();
-    return {
-      quote: quote.body,
-      state,
-      stateHash: localStateHash,
-      sigA,
-      issuedTicket,
-      channelAck
-    };
+      const sigA = await signChannelState(state, this.wallet, domain);
+      const issueReq = { quote: quote.body, channelState: state, sigA };
+      const issued = await this.http.request("POST", `${hubEndpoint}/v1/tickets/issue`, issueReq);
+      if (issued.statusCode !== 200) {
+        throw new Error(`issue failed: ${issued.statusCode} ${JSON.stringify(issued.body)}`);
+      }
+
+      const issuedTicket = { ...issued.body };
+      const channelAck = issuedTicket.channelAck || {};
+      delete issuedTicket.channelAck;
+      if (!channelAck || !channelAck.sigB) {
+        throw new Error("issue failed: missing channelAck.sigB");
+      }
+      if (Number(channelAck.stateNonce) !== Number(state.stateNonce)) {
+        throw new Error(
+          `issue failed: channelAck nonce mismatch (${channelAck.stateNonce} != ${state.stateNonce})`
+        );
+      }
+      const localStateHash = hashChannelState(state, domain);
+      if (String(channelAck.stateHash || "").toLowerCase() !== localStateHash.toLowerCase()) {
+        throw new Error("issue failed: channelAck stateHash mismatch");
+      }
+      let recoveredHub;
+      try {
+        recoveredHub = recoverChannelStateSigner(state, channelAck.sigB, domain);
+      } catch (_e) {
+        throw new Error("issue failed: invalid hub signature on channelAck");
+      }
+      // Prefer the on-chain counterparty; fall back to the hub-declared signer
+      // only when we don't yet know participantB (e.g. a freshly recovered
+      // channel). A sigB that isn't from participantB is worthless on-chain.
+      const expectedHub = (knownCounterparty || String(quote.body.ticketDraft?.hub || issuedTicket.hub || "").toLowerCase());
+      if (!expectedHub) {
+        throw new Error("issue failed: missing expected hub signer");
+      }
+      if (recoveredHub.toLowerCase() !== expectedHub) {
+        throw new Error(
+          `issue failed: channelAck signer mismatch (${recoveredHub} != ${expectedHub})`
+        );
+      }
+      this.commitChannelState(channelKey, state);
+      this.persist();
+      return {
+        quote: quote.body,
+        state,
+        stateHash: localStateHash,
+        sigA,
+        issuedTicket,
+        channelAck
+      };
+    });
   }
 
   async sendPaidRequest({ method, targetUrl, requestBody, requestHeaders, paymentPayload, rejectionPrefix }) {
@@ -1065,52 +1239,64 @@ class ScpAgentClient {
       asset: offer.asset
     });
 
-    const state = this.nextChannelState(
-      `direct:${ext.payeeAddress.toLowerCase()}`,
-      amount,
-      contextHash
-    );
-    const sigA = await signChannelState(state, this.wallet);
-    const paymentPayload = {
-      scheme: "statechannel-direct-v1",
-      paymentId,
-      invoiceId,
-      direct: {
-        payer: this.wallet.address,
-        payee: ext.payeeAddress,
-        asset: offer.asset,
-        amount,
-        expiry: now() + 120,
-        invoiceId,
-        paymentId,
-        channelState: state,
-        sigA
-      }
-    };
-
+    const directKey = `direct:${ext.payeeAddress.toLowerCase()}`;
+    const domain = this.channelDomain(ch);
     const targetUrl = offer.resource || resourceUrl;
-    const response = await this.sendPaidRequest({
-      method,
-      targetUrl,
-      requestBody,
-      requestHeaders,
-      paymentPayload,
-      rejectionPrefix: "payee rejected direct payment"
-    });
+    // Serialize read→sign→commit: two concurrent direct pays on this channel
+    // must not both sign a state at the same nonce (equivocation → the payee can
+    // pick whichever state favors it at settlement).
+    return this._withChannelLock(directKey, async () => {
+      const state = this.nextChannelState(directKey, amount, contextHash);
+      const sigA = await signChannelState(state, this.wallet, domain);
+      const paymentPayload = {
+        scheme: "statechannel-direct-v1",
+        paymentId,
+        invoiceId,
+        direct: {
+          payer: this.wallet.address,
+          payee: ext.payeeAddress,
+          asset: offer.asset,
+          amount,
+          expiry: now() + 120,
+          invoiceId,
+          paymentId,
+          channelState: state,
+          sigA
+        }
+      };
 
-    this.commitChannelState(`direct:${ext.payeeAddress.toLowerCase()}`, state);
-    this.persistDirectPayment(paymentId, {
-      resourceUrl: targetUrl,
-      invoiceId,
-      amount,
-      payee: ext.payeeAddress,
-      receipt: response.receipt
+      // Commit + persist the nonce BEFORE handing the signed state to the payee
+      // (mirrors the hub route at commitChannelState/persist above). The direct
+      // route has no hub intermediary and no nextStateNonce self-heal: if the
+      // send is rejected — or the process dies after the payee already received
+      // the state in the request header — we must NEVER reuse this nonce. A
+      // second, differently-balanced signed state at the same nonce is
+      // equivocation the payee can exploit (finalize the larger balB, deliver
+      // the smaller). A nonce hole on failure is harmless; reuse is not.
+      this.commitChannelState(directKey, state);
+      this.persist();
+      const response = await this.sendPaidRequest({
+        method,
+        targetUrl,
+        requestBody,
+        requestHeaders,
+        paymentPayload,
+        rejectionPrefix: "payee rejected direct payment"
+      });
+
+      this.persistDirectPayment(paymentId, {
+        resourceUrl: targetUrl,
+        invoiceId,
+        amount,
+        payee: ext.payeeAddress,
+        receipt: response.receipt
+      });
+      return {
+        offer,
+        route: "direct",
+        response
+      };
     });
-    return {
-      offer,
-      route: "direct",
-      response
-    };
   }
 
   async payAddress(payeeAddress, amount, options = {}) {
@@ -1420,14 +1606,22 @@ class ScpAgentClient {
     const rc = await tx.wait(1);
     const ev = rc.events.find(e => e.event === "Deposited");
 
-    // Update local state
-    const channelKey = `onchain:${channelId}`;
-    if (this.state.channels[channelKey]) {
-      const ch = this.state.channels[channelKey];
-      ch.balA = (BigInt(ch.balA) + value).toString();
-      ch.totalDeposit = (BigInt(ch.totalDeposit) + value).toString();
-      this.persist();
+    // Update local state. A channel is stored under several keys that share one
+    // channelId (onchain:, hub:, direct:) as SEPARATE object copies; the pay
+    // path reads the hub:/direct: copy. Applying the deposit only to onchain:
+    // (the old behavior) left the spendable copy stale, so freshly-deposited
+    // funds were unusable until a `channel resync`. Credit balA on EVERY copy of
+    // this channel so the deposit is immediately spendable (the hub reconciles
+    // the higher balA against the on-chain totalBalance on the next payment).
+    const cidLc = String(channelId).toLowerCase();
+    let updated = 0;
+    for (const rec of Object.values(this.state.channels)) {
+      if (!rec || String(rec.channelId).toLowerCase() !== cidLc) continue;
+      rec.balA = (BigInt(rec.balA) + value).toString();
+      rec.totalDeposit = (BigInt(rec.totalDeposit || "0") + value).toString();
+      updated++;
     }
+    if (updated) this.persist();
 
     return {
       channelId,
@@ -1466,7 +1660,22 @@ class ScpAgentClient {
       return { channelId, method: "unilateral", txHash: tx.hash };
     }
 
-    throw new Error("no counterparty signature available; request cooperative close from hub or use challenge watcher");
+    // Last resort — no counterparty signature at all. After channelExpiry the
+    // contract allows a unilateral exit at the funded split (challenge window
+    // still applies), which is exactly the vanished-counterparty case.
+    try {
+      const params = await contract.getChannel(channelId);
+      const expiry = Number(params.channelExpiry);
+      if (expiry > 0 && Math.floor(Date.now() / 1000) >= expiry && !params.isClosing) {
+        const tx = await contract.expiryClose(channelId, { gasLimit: 200000 });
+        await tx.wait(1);
+        if (ch) ch.status = "closing";
+        this.persist();
+        return { channelId, method: "expiry", txHash: tx.hash };
+      }
+    } catch (_e) { /* fall through to the guidance error */ }
+
+    throw new Error("no counterparty signature available; request cooperative close from hub, run the challenge watcher, or wait for channelExpiry to expiry-close");
   }
 
   channelById(channelId) {
@@ -1507,6 +1716,11 @@ class ScpAgentClient {
           `Pay a URL first to establish the endpoint, or use: agent:pay <url> direct`
         );
       }
+      // SECURITY: every other signing path bounds the debit by MAX_AMOUNT; this
+      // direct branch previously signed the caller-supplied amount with only a
+      // `debit > balA` check, so a caller reaching /v1/pay-channel could move up
+      // to the whole channel balance past the per-payment policy cap.
+      this.enforceMaxAmount(amount, { network: ch.network, asset: options.asset || ch.asset }, options);
       const paymentId = randomId("pay");
       const contextHash = this.buildContextHash({
         payee: payeeAddress,
@@ -1514,24 +1728,30 @@ class ScpAgentClient {
         paymentId,
         amount
       });
-      const state = this.nextChannelState(ch.key, amount, contextHash);
-      const sigA = await signChannelState(state, this.wallet);
-      const paymentPayload = {
-        scheme: "statechannel-direct-v1",
-        paymentId,
-        direct: { payer: this.wallet.address, payee: payeeAddress, amount, channelState: state, sigA }
-      };
-      const response = await this.sendPaidRequest({
-        method: "GET",
-        targetUrl: endpoint,
-        requestBody: null,
-        requestHeaders: {},
-        paymentPayload,
-        rejectionPrefix: "direct payment failed"
+      const domain = this.channelDomain(ch);
+      return this._withChannelLock(ch.key, async () => {
+        const state = this.nextChannelState(ch.key, amount, contextHash);
+        const sigA = await signChannelState(state, this.wallet, domain);
+        const paymentPayload = {
+          scheme: "statechannel-direct-v1",
+          paymentId,
+          direct: { payer: this.wallet.address, payee: payeeAddress, amount, channelState: state, sigA }
+        };
+        // Commit + persist the nonce BEFORE the send — see payViaDirect: a
+        // rejected/crashed send must not let a second state reuse this nonce.
+        this.commitChannelState(ch.key, state);
+        this.persist();
+        const response = await this.sendPaidRequest({
+          method: "GET",
+          targetUrl: endpoint,
+          requestBody: null,
+          requestHeaders: {},
+          paymentPayload,
+          rejectionPrefix: "direct payment failed"
+        });
+        this.persistDirectPayment(paymentId, { payee: payeeAddress, amount });
+        return { route: "direct", payee: payeeAddress, amount, response };
       });
-      this.commitChannelState(ch.key, state);
-      this.persistDirectPayment(paymentId, { payee: payeeAddress, amount });
-      return { route: "direct", payee: payeeAddress, amount, response };
     }
 
     throw new Error(`Unknown channel type (key=${ch.key}).`);

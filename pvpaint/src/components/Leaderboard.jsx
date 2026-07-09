@@ -1,27 +1,32 @@
-export default function Leaderboard({ title, rows, cols }) {
+import { Crown, Star } from "lucide-react";
+
+export default function Leaderboard({ title, rows, cols, tone = "yellow" }) {
   return (
-    <section className="card p-5 pt-6">
-      <h2 className="font-display font-black text-xl text-pink-600">{title}</h2>
+    <section className={`card board-card board-card-${tone}`}>
+      <div className="board-head">
+        <div>
+          <span className="eyebrow">community ladder</span>
+          <h2>{title}</h2>
+        </div>
+        <span className="board-icon" aria-hidden>{tone === "blue" ? <Star size={17} /> : <Crown size={17} />}</span>
+      </div>
       {rows.length === 0 ? (
-        <p className="mt-3 text-ink/60 font-medium">no one on the wall yet — paint something cute!</p>
+        <p className="board-empty">No names on the wall yet. There is plenty of room at the top.</p>
       ) : (
-        <table className="sheet mt-3">
+        <table className="sheet">
           <thead>
             <tr>
-              <th className="w-9">#</th>
-              <th>player</th>
+              <th className="w-9">rank</th>
+              <th>artist</th>
               {cols.map((c) => <th key={c} className="num">{c}</th>)}
             </tr>
           </thead>
           <tbody>
-            {rows.map((r, i) => (
-              <tr key={r.username}>
-                <td className="whitespace-nowrap font-bold">
-                  {i + 1}
-                  {i < 3 && <i className={`medal medal-${i + 1}`} aria-hidden />}
-                </td>
-                <td className="font-display font-bold text-pink-600">{r.username}</td>
-                {cols.map((c) => <td key={c} className="num font-semibold">{r[c]}</td>)}
+            {rows.map((row, i) => (
+              <tr key={row.username}>
+                <td><span className={`rank rank-${i + 1}`}>{i + 1}</span></td>
+                <td className="player-name">{row.username}</td>
+                {cols.map((col) => <td key={col} className="num font-semibold">{row[col]}</td>)}
               </tr>
             ))}
           </tbody>

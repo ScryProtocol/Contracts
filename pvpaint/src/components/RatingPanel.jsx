@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import Timer from "./Timer.jsx";
-import { CanvasFrame, Tape, Splat, PaintBlob } from "./studio.jsx";
+import { CanvasFrame, Tape } from "./studio.jsx";
 
 export default function RatingPanel({ reveal, progress, onRate }) {
   const critic = reveal.role === "critic";
@@ -19,43 +19,41 @@ export default function RatingPanel({ reveal, progress, onRate }) {
   }
 
   return (
-    <div className="max-w-5xl mx-auto grid gap-5 pt-1">
-      <header className="card relative p-4 pt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 tilt-r">
-        <Tape pos="c" />
-        <div className="min-w-0">
-          <div className="eyebrow flex items-center gap-1.5">
-            {critic ? "you’re on the jury! 🎨" : "jury is out…"} <PaintBlob size={14} color="#c77dff" />
-          </div>
-          <div className="font-marker text-pink-600 text-[22px] leading-tight">“{reveal.prompt}”</div>
+    <main className="match-layout">
+      <header className="card prompt-strip">
+        <Tape pos="c" tone="blue" />
+        <div className="prompt-copy">
+          <span className="eyebrow">{critic ? "you’re on the jury · judge with care" : "the jury is looking · hang tight"}</span>
+          <h1>“{reveal.prompt}”</h1>
         </div>
         <div className="flex items-center gap-2">
-          <span className="swatch text-xs">{progress.count}/{progress.needed} scored</span>
+          <span className="swatch">{progress.count}/{progress.needed} in</span>
           {progress.ratingEndsAt && <Timer endsAt={progress.ratingEndsAt} warnMs={15_000} />}
         </div>
       </header>
 
-      <div className="grid md:grid-cols-2 gap-5">
+      <div className="gallery-grid">
         {["A", "B"].map((s) => (
           <motion.div
             key={s}
-            initial={{ y: 16, opacity: 0, rotate: s === "A" ? -1 : 1 }}
-            animate={{ y: 0, opacity: 1, rotate: s === "A" ? -1.2 : 1.1 }}
-            transition={{ delay: s === "A" ? 0 : 0.08, type: "spring", stiffness: 160 }}
-            className="grid gap-3 content-start"
+            initial={{ y: 14, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ delay: s === "A" ? 0 : 0.1 }}
+            className="gallery-entry"
           >
             <CanvasFrame
               src={reveal.images[s]}
               alt={`Canvas ${s}`}
               plaque={`Canvas ${s}`}
-              tag={reveal.side === s ? "yours 💖" : undefined}
+              tag={reveal.side === s ? "your canvas" : undefined}
               tilt={s === "A" ? "l" : "r"}
             />
             {critic && !sent && (
-              <div className="card p-4 grid gap-3">
-                <label className="grid gap-1.5">
-                  <span className="flex items-baseline justify-between px-0.5">
-                    <span className="eyebrow">how cute is it?</span>
-                    <output className="font-score font-black text-4xl text-pink-600 tabular-nums">
+              <div className="card score-card">
+                <label className="field">
+                  <span className="score-top">
+                    <span className="eyebrow">your score · canvas {s}</span>
+                    <output className="score-output">
                       {scores[s].toFixed(1)}
                     </output>
                   </span>
@@ -68,7 +66,7 @@ export default function RatingPanel({ reveal, progress, onRate }) {
                     onChange={(e) => setScores({ ...scores, [s]: +e.target.value })}
                     aria-label={`Score for canvas ${s}`}
                     style={{
-                      "--range-c": s === "A" ? "#ff6b9d" : "#4d96ff",
+                      "--range-c": s === "A" ? "#ff5d67" : "#5577ff",
                       "--fill": `${scores[s] * 10}%`,
                     }}
                   />
@@ -76,7 +74,7 @@ export default function RatingPanel({ reveal, progress, onRate }) {
                 <input
                   type="text"
                   maxLength={120}
-                  placeholder="cute note? (optional)"
+                  placeholder="Leave a thoughtful note (optional)"
                   value={comments[s]}
                   onChange={(e) => setComments({ ...comments, [s]: e.target.value })}
                   aria-label={`Comment for canvas ${s}`}
@@ -88,23 +86,16 @@ export default function RatingPanel({ reveal, progress, onRate }) {
       </div>
 
       {critic && !sent && (
-        <div className="max-w-xs mx-auto w-full">
-          <button className="btn btn-primary w-full text-lg py-4" onClick={submit} disabled={sent}>
-            Submit scores 🌟
-          </button>
-          <p className="text-center text-xs mt-2 opacity-60">half points encouraged. be kind but honest!</p>
-        </div>
+        <button className="btn btn-primary btn-wide" onClick={submit}>
+          Lock in my scores · {scores.A.toFixed(1)} / {scores.B.toFixed(1)}
+        </button>
       )}
       {critic && sent && (
-        <p className="text-center text-pink-600/70 font-semibold">
-          scores in — waiting on the rest of the jury…
-        </p>
+        <p className="gallery-status">Scores sealed. Waiting for the rest of the jury…</p>
       )}
       {!critic && (
-        <p className="text-center text-pink-600/70 font-semibold">
-          sit tight — the results are almost ready ✨
-        </p>
+        <p className="gallery-status">Your paintings are on the wall. The verdict is almost ready.</p>
       )}
-    </div>
+    </main>
   );
 }

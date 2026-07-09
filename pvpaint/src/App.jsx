@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, getToken, setToken } from "./lib/api.js";
 import { connectWS } from "./lib/ws.js";
-import { Pour, PaintBlob, Splat } from "./components/studio.jsx";
+import { Pour } from "./components/studio.jsx";
 import AuthScreen from "./components/AuthScreen.jsx";
 import Lobby from "./components/Lobby.jsx";
 import QueueScreen from "./components/QueueScreen.jsx";
@@ -112,11 +112,7 @@ export default function App() {
       <>
         <Pour />
         <div className="min-h-screen grid place-items-center">
-          <div className="flex items-center gap-3">
-            <PaintBlob size={32} color="#ff6b9d" />
-            <span className="swatch">opening the studio… 🎨</span>
-            <Splat size={22} color="#ffd93d" />
-          </div>
+          <div className="queue-count"><strong>●</strong> unlocking the studio</div>
         </div>
       </>
     );
@@ -131,10 +127,10 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen p-4 sm:p-6 pt-9 sm:pt-10 pb-14">
+    <div className="site-shell">
       <Pour />
       {toast && <div role="alert" className="toast">{toast}</div>}
-      {conn === "reconnecting" && <div className="fixed bottom-4 right-4 z-50 swatch">reconnecting…</div>}
+      {conn === "reconnecting" && <div className="fixed bottom-4 right-4 z-50 swatch">studio signal reconnecting…</div>}
 
       {screen === "lobby" && <Lobby user={user} onQueue={queueAs} onLogout={logout} />}
       {screen === "queue" && <QueueScreen role={queueRole} size={queueSize} onCancel={cancelQueue} />}

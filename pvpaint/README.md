@@ -1,8 +1,6 @@
-# 🎨 PvPaint v2
+# 🎨 PvPaint
 
-**The cutest, most colorful, painty, drippy art studio duels!** ✨
-
-Full new V2 design: thick juicy paint drips, wooden easels, happy splats everywhere, real artist palettes, washi tape + staples, studio wall vibes.
+**Cute colorful art studio duels!** ✨
 
 Two players draw the same prompt **blind** in 3 minutes. Three human judges
 score both drawings 0–10 (half-point steps). Highest average wins. Everyone

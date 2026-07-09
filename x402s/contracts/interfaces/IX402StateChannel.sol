@@ -84,6 +84,8 @@ interface IX402StateChannel {
         bytes calldata sigFromCounterparty
     ) external;
 
+    function expiryClose(bytes32 channelId) external;
+
     function challenge(
         ChannelState calldata newer,
         bytes calldata sigFromCounterparty

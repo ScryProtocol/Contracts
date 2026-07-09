@@ -2,6 +2,8 @@
 const { ethers } = require("ethers");
 const { ScpAgentClient } = require("./agent-client");
 const { HttpJsonClient } = require("../scp-common/http-client");
+const { signPayeeAuth } = require("../scp-common/payee-auth");
+const { recoverChannelStateSigner } = require("../scp-hub/state-signing");
 const {
   resolveNetwork,
   resolveAsset,
@@ -14,7 +16,9 @@ const {
 } = require("../scp-common/networks");
 
 const cmd = process.argv[2];
-const args = process.argv.slice(3);
+const rawArgs = process.argv.slice(3);
+const FORCE = rawArgs.includes("--force");
+const args = rawArgs.filter((a) => a !== "--force");
 
 const USAGE = `Simple npm aliases:
   npx scp channel <channelId>
@@ -27,7 +31,7 @@ const USAGE = `Simple npm aliases:
 
 Advanced CLI usage:
   channel inspect  <channelId>                              Show local + hub + on-chain state
-  channel resync   <channelId>                              Refresh local hub state from hub latest signed state
+  channel resync   <channelId> [--force]                    Refresh local state from the hub's latest signed state (verified; --force allows nonce regression)
   channel open     <0xAddr> <network> <asset> <amount>      Open with friendly names
   channel open     <0xAddr> <rpcUrl> <0xToken> <rawAmount>  Open with raw values
   channel fund     <channelId> <asset> <amount>             Deposit with asset name
@@ -265,12 +269,37 @@ async function fetchOnchainChannelState(agent, ch) {
   };
 }
 
-async function fetchHubSnapshotsForChannel(httpClient, hubEntries, channelId) {
+async function fetchHubSnapshotsForChannel(httpClient, hubEntries, channelId, agentWallet) {
   const snapshots = [];
   for (const entry of hubEntries) {
     const hubUrl = entry.key.slice(4);
+    const endpoint = `${hubUrl}/v1/channels/${encodeURIComponent(channelId)}`;
+    // Authenticate as the channel owner (subject signature) so the hub returns
+    // the FULL latest state plus its own counter-signature — real dispute
+    // evidence — instead of the redacted public view.
+    let headers = {};
+    if (agentWallet) {
+      try {
+        const pathnameOnly = new URL(endpoint).pathname;
+        const timestamp = Math.floor(Date.now() / 1000);
+        const sig = await signPayeeAuth({
+          method: "GET",
+          path: pathnameOnly,
+          payee: agentWallet.address,
+          timestamp,
+          nonce: "",
+          body: {}
+        }, agentWallet);
+        headers = {
+          "x-scp-payee-timestamp": String(timestamp),
+          "x-scp-payee-signature": sig
+        };
+      } catch (_e) {
+        headers = {}; // fall back to the public view
+      }
+    }
     try {
-      const res = await httpClient.request("GET", `${hubUrl}/v1/channels/${encodeURIComponent(channelId)}`);
+      const res = await httpClient.request("GET", endpoint, null, headers);
       if (res.statusCode === 200 && res.body) {
         snapshots.push({ hubUrl, ok: true, body: res.body });
       } else {
@@ -283,7 +312,7 @@ async function fetchHubSnapshotsForChannel(httpClient, hubEntries, channelId) {
   return snapshots;
 }
 
-function applyHubResync(agent, entry, body, channelId) {
+function applyHubResync(agent, entry, body, channelId, opts = {}) {
   const latestState = body && body.latestState ? body.latestState : null;
   const latestNonce = latestState && latestState.stateNonce != null
     ? Number(latestState.stateNonce)
@@ -295,6 +324,56 @@ function applyHubResync(agent, entry, body, channelId) {
   }
 
   const existing = agent.state.channels[entry.key] || {};
+  const localNonce = Number(existing.nonce || 0);
+  // SECURITY: refuse to regress. A hub answering with a LOWER nonce than we
+  // have locally is either stale or hostile; adopting it would roll our
+  // accounting back across payments we already signed.
+  if (latestNonce < localNonce && !opts.force) {
+    throw new Error(
+      `hub ${entry.key.slice(4)} returned nonce ${latestNonce} below local ${localNonce} — refusing to regress (pass --force to override)`
+    );
+  }
+
+  // Verify the hub's counter-signature when it sent one (owner-authenticated
+  // read). A full state + valid signature from the channel counterparty is
+  // real dispute evidence; anything unverifiable is trusted for balance
+  // display ONLY and never overwrites watch evidence.
+  const isFullState =
+    latestState.locksRoot !== undefined &&
+    latestState.stateExpiry !== undefined &&
+    latestState.contextHash !== undefined;
+  let verifiedSigB = null;
+  if (body.latestStateSigB && isFullState) {
+    // SECURITY: verify ONLY against the LOCALLY-known counterparty. Falling back
+    // to a hub-supplied body.participantB would let a hostile hub name its own
+    // signing key as the "counterparty" and have its self-signature accepted as
+    // dispute-ready evidence that can never actually enforce on-chain (the real
+    // participantB differs). If we don't know participantB locally, the
+    // signature is unverifiable — treat the snapshot as unverified, don't trust
+    // a hub-declared identity.
+    const expectedSigner = String(entry.participantB || "").toLowerCase();
+    if (!expectedSigner) {
+      throw new Error(
+        `cannot verify hub state signature: channel counterparty (participantB) is unknown locally — ` +
+        `re-open/alias the channel so its counterparty is recorded, or resync without relying on the signature`
+      );
+    }
+    let recovered = "";
+    try {
+      recovered = String(
+        recoverChannelStateSigner(latestState, body.latestStateSigB, opts.domain) || ""
+      ).toLowerCase();
+    } catch (e) {
+      throw new Error(`hub returned an unverifiable state signature: ${e.message}`);
+    }
+    if (recovered !== expectedSigner) {
+      throw new Error(
+        `hub state signature recovers to ${recovered || "<none>"} but the channel counterparty is ${expectedSigner} — refusing to adopt`
+      );
+    }
+    verifiedSigB = body.latestStateSigB;
+  }
+
   agent.state.channels[entry.key] = {
     ...existing,
     ...entry,
@@ -309,37 +388,60 @@ function applyHubResync(agent, entry, body, channelId) {
   const existingWatch = agent.state.watch && agent.state.watch.byChannelId
     ? agent.state.watch.byChannelId[channelId]
     : null;
-  agent.state.watch.byChannelId[channelId] = {
-    role: "agent",
-    source: "hub-resync",
-    updatedAt: Math.floor(Date.now() / 1000),
-    state: {
-      channelId,
-      stateNonce: latestNonce,
-      balA: String(latestState.balA),
-      balB: String(latestState.balB),
-      locksRoot:
-        existingWatch && existingWatch.state && existingWatch.state.locksRoot
-          ? existingWatch.state.locksRoot
-          : ethers.constants.HashZero,
-      stateExpiry:
-        existingWatch && existingWatch.state && existingWatch.state.stateExpiry
-          ? existingWatch.state.stateExpiry
-          : 0,
-      contextHash:
-        existingWatch && existingWatch.state && existingWatch.state.contextHash
-          ? existingWatch.state.contextHash
-          : ethers.constants.HashZero
-    },
-    sigA: null,
-    sigB: null
-  };
+  const watchNonce = existingWatch && existingWatch.state
+    ? Number(existingWatch.state.stateNonce || 0)
+    : -1;
+  const watchHasEvidence = !!(existingWatch && (existingWatch.sigA || existingWatch.sigB));
+
+  if (verifiedSigB && (latestNonce > watchNonce || !watchHasEvidence)) {
+    // Dispute-ready: the hub's signature over the exact state it reported.
+    // Our own sigA can be re-signed locally whenever needed, so state + sigB
+    // is sufficient to startClose or challenge.
+    agent.state.watch.byChannelId[channelId] = {
+      role: "agent",
+      source: "hub-resync-verified",
+      updatedAt: Math.floor(Date.now() / 1000),
+      state: {
+        channelId,
+        stateNonce: latestNonce,
+        balA: String(latestState.balA),
+        balB: String(latestState.balB),
+        locksRoot: latestState.locksRoot || ethers.constants.HashZero,
+        stateExpiry: Number(latestState.stateExpiry || 0),
+        contextHash: latestState.contextHash || ethers.constants.HashZero
+      },
+      sigA: null,
+      sigB: verifiedSigB
+    };
+  } else if (!existingWatch) {
+    // Unverified snapshot: record it only when there is nothing at all — and
+    // never let it masquerade as signed evidence.
+    agent.state.watch.byChannelId[channelId] = {
+      role: "agent",
+      source: "hub-resync-unverified",
+      updatedAt: Math.floor(Date.now() / 1000),
+      state: {
+        channelId,
+        stateNonce: latestNonce,
+        balA: String(latestState.balA),
+        balB: String(latestState.balB),
+        locksRoot: ethers.constants.HashZero,
+        stateExpiry: 0,
+        contextHash: ethers.constants.HashZero
+      },
+      sigA: null,
+      sigB: null
+    };
+  }
+  // else: keep the existing watch entry — an unverified (or older) snapshot
+  // must not erase real signatures.
 
   return {
     hubUrl: entry.key.slice(4),
     latestNonce,
     balA: String(latestState.balA),
-    balB: String(latestState.balB)
+    balB: String(latestState.balB),
+    verified: !!verifiedSigB
   };
 }
 
@@ -690,7 +792,7 @@ async function main() {
       }
 
       const httpClient = new HttpJsonClient({ timeoutMs: 5000 });
-      const hubSnapshots = await fetchHubSnapshotsForChannel(httpClient, hubEntries, channelId);
+      const hubSnapshots = await fetchHubSnapshotsForChannel(httpClient, hubEntries, channelId, agent.wallet);
       httpClient.close();
 
       const successful = hubEntries
@@ -710,7 +812,10 @@ async function main() {
 
       const applied = [];
       for (const { entry, snapshot } of successful) {
-        applied.push(applyHubResync(agent, entry, snapshot.body, channelId));
+        applied.push(applyHubResync(agent, entry, snapshot.body, channelId, {
+          force: FORCE,
+          domain: agent.channelDomain(entry)
+        }));
       }
       agent.persist();
 
@@ -721,8 +826,10 @@ async function main() {
         console.log(`  nonce:     ${item.latestNonce}`);
         console.log(`  balA:      ${item.balA}`);
         console.log(`  balB:      ${item.balB}`);
+        console.log(`  evidence:  ${item.verified
+          ? "hub counter-signature verified — watch data is dispute-ready"
+          : "unverified snapshot — balances updated, existing watch evidence preserved"}`);
       }
-      console.log("  watch:     refreshed from hub snapshot; signatures cleared until next successful payment");
 
     } else if (cmd === "list") {
       const channels = agent.listChannels();
@@ -1099,7 +1206,11 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error("Error:", err.message);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((err) => {
+    console.error("Error:", err.message);
+    process.exit(1);
+  });
+}
+
+module.exports = { applyHubResync, fetchHubSnapshotsForChannel };

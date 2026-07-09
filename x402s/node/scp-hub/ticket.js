@@ -45,8 +45,18 @@ async function signTicketDraft(ticketDraft, signer) {
 function verifyTicket(ticket) {
   const { sig, ...ticketDraft } = ticket;
   if (!sig || typeof sig !== "string") return null;
-  const digest = ticketDraftDigest(ticketDraft);
-  return ethers.utils.verifyMessage(ethers.utils.arrayify(digest), sig);
+  // A ticket signature is attacker-controlled header input. A malformed sig
+  // string (bad length, bad hex, bad `v`) makes ethers THROW `INVALID_ARGUMENT`
+  // — but this function is documented and used as "returns signer or null", so
+  // every caller does `if (!signer)` and never catches. The throw surfaces as a
+  // 500 leaking the ethers version + echoed input (or crashes a payee that
+  // forgot a wrapper). Recover defensively and return null on any failure.
+  try {
+    const digest = ticketDraftDigest(ticketDraft);
+    return ethers.utils.verifyMessage(ethers.utils.arrayify(digest), sig);
+  } catch (_e) {
+    return null;
+  }
 }
 
 function parsePaymentHeader(header) {
@@ -137,7 +147,7 @@ function verifyPayment(header, expect) {
   const signer = verifyTicket(payload.ticket);
   if (!signer) return { ok: false, error: "bad ticket sig" };
   if (expect.hub && signer.toLowerCase() !== expect.hub.toLowerCase()) return { ok: false, error: "ticket signer mismatch", signer };
-  if (expect.payee && payload.ticket.payee.toLowerCase() !== expect.payee.toLowerCase()) return { ok: false, error: "wrong payee", signer };
+  if (expect.payee && String(payload.ticket.payee || "").toLowerCase() !== expect.payee.toLowerCase()) return { ok: false, error: "wrong payee", signer };
   if (expect.amount && payload.ticket.amount !== expect.amount) return { ok: false, error: "wrong amount", signer };
   if (payload.ticket.expiry && payload.ticket.expiry < nowSec()) return { ok: false, error: "expired", signer };
 

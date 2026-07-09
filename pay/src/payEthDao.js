@@ -1,4 +1,4 @@
-import { BrowserProvider, Contract, JsonRpcProvider } from "ethers";
+import { BrowserProvider, Contract, JsonRpcProvider, isAddress } from "ethers";
 
 function envText(key, fallback = "") {
   const value = import.meta.env[key];
@@ -22,18 +22,14 @@ const MAINNET = { chainId: ETHEREUM_CHAIN_ID, name: "mainnet" };
 const READ_RPC_URL =
   envText("VITE_PAY_ETH_DAO_RPC_URL", "https://ethereum-rpc.publicnode.com");
 
-export const SHARD_DEPLOY = shardEnv(
-  "SHARD_DEPLOY",
-  "0x8875568F529BBA388542EA5D0E1D524D09DA520AEDFBF2CD20553BBB687D4D10",
-);
-
-function addressFromShardDeploy(value) {
-  const hex = String(value || "").replace(/^0x/i, "");
-  if (!/^[0-9a-fA-F]{64}$/.test(hex)) return "";
-  return `0x${hex.slice(-40).toLowerCase()}`;
-}
-
-export const SHARD_ADDRESS = shardEnv("ADDRESS", addressFromShardDeploy(SHARD_DEPLOY));
+// Deployed Shard pool contract address — a real 20-byte address, set via
+// VITE_SHARD_ADDRESS (legacy: VITE_FLIP2X_ADDRESS) to the pool you deployed
+// through ShardFactory. There is deliberately NO fallback: a frontend silently
+// pointed at an unset or bogus address renders a fake "empty pool" as if it were
+// real on-chain state. SHARD_ADDRESS_VALID lets the UI show a clear
+// "not configured" message instead. Verify with `eth_getCode(addr) !== "0x"`.
+export const SHARD_ADDRESS = shardEnv("ADDRESS", "");
+export const SHARD_ADDRESS_VALID = isAddress(SHARD_ADDRESS);
 export const SHARD_CHAIN_ID = Number(shardEnv("CHAIN_ID", "1"));
 export const SHARD_CHAIN_HEX = `0x${SHARD_CHAIN_ID.toString(16)}`;
 export const SHARD_CHAIN_NAME = shardEnv(
@@ -154,6 +150,7 @@ export function getShardReadProvider() {
 }
 
 export function getShardReadContract() {
+  if (!SHARD_ADDRESS_VALID) return null;
   return new Contract(SHARD_ADDRESS, SHARD_ABI, shardReadProvider);
 }
 
@@ -186,6 +183,11 @@ export async function buildWalletContract() {
 }
 
 export async function buildShardWalletContract() {
+  if (!SHARD_ADDRESS_VALID) {
+    throw new Error(
+      "Shard pool address is not configured. Set VITE_SHARD_ADDRESS to the deployed contract address.",
+    );
+  }
   const provider = await getBrowserProvider();
   const signer = await provider.getSigner();
   const network = await provider.getNetwork();
@@ -249,7 +251,6 @@ export async function switchWalletToShardNetwork() {
 
 /* ----------------------- legacy Flip2x aliases ----------------------- */
 // Kept so older imports keep resolving after the Shard rename.
-export const FLIP2X_SHARD_DEPLOY = SHARD_DEPLOY;
 export const FLIP2X_ADDRESS = SHARD_ADDRESS;
 export const FLIP2X_CHAIN_ID = SHARD_CHAIN_ID;
 export const FLIP2X_CHAIN_HEX = SHARD_CHAIN_HEX;

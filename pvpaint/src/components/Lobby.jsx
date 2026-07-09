@@ -1,48 +1,27 @@
 import { useEffect, useState } from "react";
-import { Brush, Star, LogOut } from "lucide-react";
+import { ArrowUpRight, Brush, LogOut, Sparkles, Star } from "lucide-react";
 import { api } from "../lib/api.js";
-import { Wordmark, Tape, Splat, PaintBlob, PaintPalette } from "./studio.jsx";
+import { Wordmark } from "./studio.jsx";
 import Leaderboard from "./Leaderboard.jsx";
 
-// V2 juicier colorful drips on the doors
-const DOOR_DRIPS = {
-  pink: [
-    ["6%", 9, 35, 0.02], ["15%", 5, 19, 0.32], ["24%", 8, 44, 0.09],
-    ["36%", 4, 23, 0.48], ["49%", 7, 31, 0.14], ["61%", 5, 39, 0.55],
-    ["73%", 8, 18, 0.22], ["86%", 4, 27, 0.39],
-  ],
-  sky: [
-    ["7%", 8, 32, 0.06], ["18%", 5, 21, 0.41], ["29%", 9, 38, 0.11],
-    ["42%", 4, 26, 0.51], ["55%", 7, 29, 0.17], ["67%", 5, 42, 0.6],
-    ["79%", 6, 16, 0.25], ["90%", 4, 33, 0.35],
-  ],
-};
-
-function Door({ tone, title, sub, eloLabel, elo, cta, emoji, onClick }) {
+function ModeCard({ type, title, sub, eloLabel, elo, cta, onClick }) {
+  const painter = type === "paint";
   return (
-    <section className={`door door-${tone}`}>
-      {DOOR_DRIPS[tone].map(([x, w, h, d], i) => (
-        <span
-          key={i}
-          aria-hidden
-          className="drip"
-          style={{ left: x, width: w, height: h, "--w": `${w}px`, "--d": `${d}s` }}
-        />
-      ))}
-      <div>
-        <h2 className="font-display font-black text-4xl tracking-[-1.5px] flex items-center gap-3 drop-shadow">
-          <span className="text-4xl">{emoji}</span> {title}
-        </h2>
-        <p className="mt-1.5 font-semibold text-white/90 max-w-[30ch]">{sub}</p>
-      </div>
-      <div className="flex items-end justify-between gap-3 flex-wrap">
+    <section className={`mode-card mode-card-${type}`}>
+      <div className="mode-content">
         <div>
-          <div className="eyebrow text-white/70">{eloLabel}</div>
-          <div className="font-score font-black text-5xl tabular-nums leading-none mt-0.5 text-white drop-shadow">{elo}</div>
+          <span className="mode-number">{painter ? "01 · take the canvas" : "02 · join the jury"}</span>
+          <h2>{title}</h2>
+          <p>{sub}</p>
         </div>
-        <button className="btn bg-white text-pink-600 font-black shadow-[0_4px_0_#ffe0ec]" onClick={onClick}>{cta}</button>
+        <button className="btn" onClick={onClick}>
+          {painter ? <Brush size={18} /> : <Star size={18} />} {cta} <ArrowUpRight size={17} />
+        </button>
       </div>
-      <PaintBlob size={18} color={tone === "pink" ? "#fff" : "#c1d9ff"} className="absolute bottom-4 right-4 opacity-40" />
+      <div className="mode-score">
+        <span>{eloLabel}</span>
+        <strong>{elo}</strong>
+      </div>
     </section>
   );
 }
@@ -57,81 +36,77 @@ export default function Lobby({ user, onQueue, onLogout }) {
   }, []);
 
   return (
-    <div className="max-w-5xl mx-auto grid gap-7">
-      <header className="flex flex-wrap items-center justify-between gap-3 relative z-10">
-        <div className="flex items-center gap-3">
-          <Wordmark />
-          <div className="flex items-center gap-1">
-            <Splat size={24} color="#ffd93d" />
-            <PaintPalette />
-          </div>
-        </div>
-        <div className="flex items-center gap-2.5">
-          <span className="swatch">👋 {user.username}</span>
-          <button className="btn btn-ghost text-sm py-2 px-4" onClick={onLogout}>
-            <LogOut size={14} /> bye!
+    <main className="studio-page">
+      <header className="topbar">
+        <Wordmark />
+        <div className="user-cluster">
+          <div className="avatar-splotch" aria-hidden>{user.username.slice(0, 1)}</div>
+          <span className="swatch">{user.username}</span>
+          <button className="btn btn-ghost" onClick={onLogout} aria-label="Log out">
+            <LogOut size={16} /> Log out
           </button>
         </div>
       </header>
 
-      <div className="grid sm:grid-cols-2 gap-4">
-        <Door
-          tone="pink"
-          emoji="🖌️"
-          title="Paint!"
-          sub="Same prompt. 3 minutes. Blind. Make the cutest painting ever."
-          eloLabel="Painter Elo"
+      <section className="lobby-intro">
+        <div>
+          <span className="studio-stamp"><Sparkles size={13} /> studio is open</span>
+          <h1>Make a mess.<br /><em>Earn a masterpiece.</em></h1>
+          <p>Pick your side of the studio. Paint blind or help the best work rise.</p>
+        </div>
+        <aside className="duel-note">Psst—your opponent never sees your canvas until brushes are down.</aside>
+      </section>
+
+      <div className="mode-grid">
+        <ModeCard
+          type="paint"
+          title="Paint"
+          sub="You both get one prompt and three minutes. Trust your brush, not your opponent."
+          eloLabel="Painter elo"
           elo={user.drawerElo}
-          cta="🎨 Queue to paint"
+          cta="Find a rival"
           onClick={() => onQueue("drawer")}
         />
-        <Door
-          tone="sky"
-          emoji="⭐"
-          title="Judge!"
-          sub="Score both cute canvases. Be a fair & honest art critic."
-          eloLabel="Critic Elo"
+        <ModeCard
+          type="judge"
+          title="Judge"
+          sub="Score two anonymous pieces. Taste, fairness and calibration all count."
+          eloLabel="Critic elo"
           elo={user.criticElo}
-          cta="🌟 Queue to judge"
+          cta="Join a jury"
           onClick={() => onQueue("critic")}
         />
       </div>
 
-      <div className="grid md:grid-cols-2 gap-4">
-        <Leaderboard title="🏆 Top painters" rows={boards.drawers} cols={["elo", "matches", "wins"]} />
-        <Leaderboard title="🌟 Top critics" rows={boards.critics} cols={["elo", "matches"]} />
+      <div className="lower-grid">
+        <Leaderboard title="Painter wall of fame" tone="yellow" rows={boards.drawers} cols={["elo", "matches", "wins"]} />
+        <Leaderboard title="Sharpest critics" tone="blue" rows={boards.critics} cols={["elo", "matches"]} />
       </div>
 
-      <section className="card relative p-6 pt-7">
-        <Tape pos="c" />
-        <h2 className="font-display font-black text-xl flex items-center gap-2">
-          🖼️ Fresh off the easel
-        </h2>
-        {recent.length === 0 && (
-          <p className="mt-3 text-ink/60 font-medium">No duels yet — be the first to hang something adorable!</p>
+      <section className="card recent-card">
+        <div className="board-head">
+          <div>
+            <span className="eyebrow">still wet</span>
+            <h2>Fresh off the easel</h2>
+          </div>
+          <span className="board-icon"><Sparkles size={17} /></span>
+        </div>
+        {recent.length === 0 ? (
+          <p className="board-empty">The gallery is empty. Your first match could be the opening piece.</p>
+        ) : (
+          <ul className="recent-list">
+            {recent.map((m) => (
+              <li className="recent-row" key={m.id}>
+                <span className="recent-prompt">“{m.prompt}”</span>
+                <span className="recent-score">{m.a.username} {m.scoreA ?? "–"} : {m.scoreB ?? "–"} {m.b.username}</span>
+                <span className="swatch">
+                  {m.winner === "tie" ? "tie" : m.winner === "unrated" ? "unrated" : `${(m.winner === "A" ? m.a : m.b).username} won`}
+                </span>
+              </li>
+            ))}
+          </ul>
         )}
-        <ul className="mt-2.5 grid gap-0.5">
-          {recent.map((m) => (
-            <li
-              key={m.id}
-              className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-2.5 border-t border-[#ffeaf2] first:border-t-0 first:pt-0 last:pb-0 text-[15px]"
-            >
-              <span className="font-marker text-pink-600">“{m.prompt}”</span>
-              <span className="font-score text-xs tabular-nums text-ink/70">
-                {m.a.username} {m.scoreA ?? "–"} : {m.scoreB ?? "–"} {m.b.username}
-              </span>
-              <span className="swatch text-[10px] px-2 py-px">
-                {m.winner === "tie" ? "tie 💕" : m.winner === "unrated" ? "unrated"
-                  : `${(m.winner === "A" ? m.a : m.b).username} won`}
-              </span>
-            </li>
-          ))}
-        </ul>
       </section>
-
-      <div className="text-center text-[10px] opacity-50 tracking-[1px] flex items-center justify-center gap-2 pt-1">
-        <PaintBlob size={14} color="#ff6b9d" /> THE DRIPPY STUDIO • NO AI • JUST PAINT + FRIENDS
-      </div>
-    </div>
+    </main>
   );
 }

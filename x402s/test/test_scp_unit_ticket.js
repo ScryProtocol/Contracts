@@ -375,4 +375,27 @@ describe("SCP Ticket Unit", function () {
     expect(out.replayed).to.eq(true);
     expect(out.response.receiptId).to.eq("r1");
   });
+
+  describe("hostile input is handled without throwing", function () {
+    it("verifyTicket returns null (not throw) on a malformed signature string", function () {
+      expect(verifyTicket({ ticketId: "t", sig: "0xdeadbeef" })).to.eq(null);
+      expect(verifyTicket({ ticketId: "t", sig: "not-hex" })).to.eq(null);
+      // Right length, invalid v byte — the class that made ethers throw.
+      expect(verifyTicket({ ticketId: "t", sig: "0x" + "11".repeat(65) })).to.eq(null);
+    });
+
+    it("verifyPayment returns a clean error (not throw) when the ticket omits payee", function () {
+      // A validly self-signed ticket with no `payee` field must not crash the
+      // payee's verifier (payload.ticket.payee.toLowerCase()).
+      const rogue = new ethers.Wallet("0x" + "ab".repeat(32));
+      const draft = { ticketId: "t", paymentId: "p", amount: "1000" };
+      // Sign it so verifyTicket recovers a signer, then strip payee.
+      return signTicketDraft(draft, rogue).then((sig) => {
+        const header = JSON.stringify({ ticket: { ...draft, sig } });
+        const res = verifyPayment(header, { payee: rogue.address, hub: rogue.address });
+        expect(res.ok).to.eq(false);
+        expect(res.error).to.eq("wrong payee");
+      });
+    });
+  });
 });

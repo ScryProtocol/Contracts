@@ -2,6 +2,9 @@ const fs = require("fs");
 const path = require("path");
 
 const LEDGER_MAX = 10000;
+// A JsonFileBackend write never takes anywhere near this long; a lockfile older
+// than this was left by a crashed writer and may be safely stolen.
+const LOCK_STALE_MS = 30000;
 
 function emptyState() {
   return {
@@ -55,6 +58,11 @@ function normalizeCreditBuckets(rawBuckets, rawLegacy) {
 class MemoryBackend {
   constructor() {
     this.state = emptyState();
+    // Single-writer chain: serializes tx() calls so that even an *async*
+    // mutator cannot interleave with another tx and corrupt shared state.
+    // (Sync mutators are already safe under the JS run-to-completion model,
+    // but this makes the guarantee hold if a mutator ever starts awaiting.)
+    this._txChain = Promise.resolve();
   }
   async get(collection, key) {
     return (this.state[collection] || {})[key] || null;
@@ -83,7 +91,16 @@ class MemoryBackend {
     }
   }
   async tx(mutator) {
-    return await mutator(this.state);
+    // Chain onto the previous tx so mutators run one-at-a-time to completion.
+    const run = this._txChain.then(() => mutator(this.state));
+    // Keep the chain alive whether this tx resolves or rejects.
+    this._txChain = run.then(() => undefined, () => undefined);
+    return run;
+  }
+  // Read-only: run `fn(state)` and return its result WITHOUT persisting. `fn`
+  // must not mutate. Cheaper than tx() on write-back backends (no SET/CAS).
+  async read(fn) {
+    return fn(this.state);
   }
   async listPayments() {
     return this.state.payments || {};
@@ -132,17 +149,39 @@ class JsonFileBackend {
     };
   }
 
-  _reloadFromDisk() {
-    if (!fs.existsSync(this.filePath)) {
-      this.state = emptyState();
-      return;
-    }
+  // Parse the on-disk state into a FRESH object without touching this.state.
+  // Returns null ONLY when the file is absent. Throws when the file exists but
+  // cannot be read/parsed — callers on the write path MUST NOT treat a corrupt
+  // store as "empty", or the subsequent flush would persist {} over the ledger.
+  _parseDiskStrict() {
+    if (!fs.existsSync(this.filePath)) return null;
+    const raw = fs.readFileSync(this.filePath, "utf8");
+    return this._normalize(JSON.parse(raw));
+  }
+
+  // Tolerant variant for lock-free reads: never throws; a corrupt/mid-rotation
+  // file falls back to null so the caller can use in-memory state.
+  _parseDisk() {
     try {
-      const raw = fs.readFileSync(this.filePath, "utf8");
-      this.state = this._normalize(JSON.parse(raw));
+      return this._parseDiskStrict();
     } catch (_err) {
-      this.state = emptyState();
+      return null;
     }
+  }
+
+  _reloadFromDisk() {
+    // Strict: on the write path a corrupt store must abort the write (throw),
+    // never be silently replaced by empty state. Absent file → start empty.
+    this.state = this._parseDiskStrict() || emptyState();
+  }
+
+  // Lock-free snapshot for the read paths. Reads MUST NOT reassign this.state:
+  // a _withWrite in flight owns this.state between mutate and flush, and a
+  // concurrent read that reloaded into this.state would silently discard the
+  // mutation (the flush would then persist the pre-mutation reload). Falls back
+  // to the in-memory state when the file is missing or mid-rotation.
+  _readSnapshot() {
+    return this._parseDisk() || this.state;
   }
 
   _load() {
@@ -150,14 +189,37 @@ class JsonFileBackend {
       fs.writeFileSync(this.filePath, JSON.stringify(this.state), "utf8");
       return;
     }
-    this._reloadFromDisk();
+    try {
+      this._reloadFromDisk();
+    } catch (err) {
+      // Fail fast rather than start on (and later overwrite) a corrupt ledger.
+      throw new Error(
+        `storage: existing store at ${this.filePath} is unreadable/corrupt (${err.message}). ` +
+        `Refusing to start so the file is not overwritten — inspect or move it, then restart.`
+      );
+    }
   }
 
   async _flushUnlocked() {
     const payload = JSON.stringify(this.state);
     const tmpPath = `${this.filePath}.${process.pid}.${Date.now()}.${Math.random().toString(16).slice(2)}.tmp`;
-    await fs.promises.writeFile(tmpPath, payload, "utf8");
+    // fsync before the atomic rename: this file is the payments ledger, and a
+    // crash must never make a partially-written file the live store.
+    const fh = await fs.promises.open(tmpPath, "w");
+    try {
+      await fh.writeFile(payload, "utf8");
+      await fh.sync();
+    } finally {
+      await fh.close();
+    }
     await fs.promises.rename(tmpPath, this.filePath);
+    // Durability: fsync the containing directory so the rename entry itself
+    // survives power loss (the file fsync above does not cover directory
+    // metadata). Best-effort — some platforms/filesystems disallow dir fsync.
+    try {
+      const dh = await fs.promises.open(path.dirname(this.filePath), "r");
+      try { await dh.sync(); } finally { await dh.close(); }
+    } catch (_e) { /* dir fsync unsupported here; the file fsync still holds */ }
   }
 
   async _acquireLock(timeoutMs = 5000, retryMs = 10) {
@@ -168,6 +230,17 @@ class JsonFileBackend {
         return fh;
       } catch (err) {
         if (err && err.code !== "EEXIST") throw err;
+        // Steal a stale lock: a writer killed mid-write (SIGKILL/power loss)
+        // leaves the lockfile behind, which would otherwise block every future
+        // write until an operator deletes it by hand. A lock older than
+        // LOCK_STALE_MS cannot belong to a live write.
+        try {
+          const st = await fs.promises.stat(this.lockPath);
+          if (Date.now() - st.mtimeMs > LOCK_STALE_MS) {
+            await fs.promises.unlink(this.lockPath).catch(() => {});
+            continue;
+          }
+        } catch (_e) { /* lock vanished between open and stat — just retry */ }
         await new Promise((r) => setTimeout(r, retryMs));
       }
     }
@@ -184,7 +257,12 @@ class JsonFileBackend {
   }
 
   async _withWrite(mutator) {
-    this._saveChain = this._saveChain.then(async () => {
+    // Return the run to THIS caller (so it sees its own result/error), but keep
+    // _saveChain itself non-rejected. Chaining `_saveChain.then()` directly onto
+    // a rejected promise would skip every future onFulfilled callback, silently
+    // dropping all subsequent writes (payments!) after one lock timeout or disk
+    // error. This split mirrors MemoryBackend._txChain.
+    const run = this._saveChain.then(async () => {
       const lock = await this._acquireLock();
       try {
         this._reloadFromDisk();
@@ -195,12 +273,13 @@ class JsonFileBackend {
         await this._releaseLock(lock);
       }
     });
-    return this._saveChain;
+    this._saveChain = run.then(() => undefined, () => undefined);
+    return run;
   }
 
   async get(collection, key) {
-    this._reloadFromDisk();
-    return (this.state[collection] || {})[key] || null;
+    const snap = this._readSnapshot();
+    return (snap[collection] || {})[key] || null;
   }
   async set(collection, key, value) {
     return this._withWrite((state) => {
@@ -216,12 +295,12 @@ class JsonFileBackend {
     });
   }
   async getSeq() {
-    this._reloadFromDisk();
-    return this.state.nextSeq || 1;
+    const snap = this._readSnapshot();
+    return snap.nextSeq || 1;
   }
   async getLedger(payee) {
-    this._reloadFromDisk();
-    return (this.state.payeeLedger || {})[payee] || [];
+    const snap = this._readSnapshot();
+    return (snap.payeeLedger || {})[payee] || [];
   }
   async appendLedger(payee, entry) {
     return this._withWrite((state) => {
@@ -236,11 +315,20 @@ class JsonFileBackend {
   async tx(mutator) {
     return this._withWrite((state) => mutator(state));
   }
-  async listPayments() {
-    this._reloadFromDisk();
-    return this.state.payments || {};
+  async read(fn) {
+    // Snapshot read — never acquires the write lock or rewrites the file.
+    return fn(this._readSnapshot());
   }
-  async close() {}
+  async listPayments() {
+    const snap = this._readSnapshot();
+    return snap.payments || {};
+  }
+  async close() {
+    // Wait for any queued writes to land before shutdown.
+    try {
+      await this._saveChain;
+    } catch (_e) { /* last write's error already surfaced to its caller */ }
+  }
 }
 
 // --- Redis backend (production / multi-instance) ---
@@ -250,6 +338,13 @@ class RedisBackend {
     this.r = redisClient;
     this.ready = Promise.resolve(readyPromise || null);
     this.stateKey = "scp:state";
+    // Serialize tx() in-process. WATCH/MULTI/EXEC state is per-connection, and
+    // every tx() shares this one client: two concurrent transactions would
+    // interleave on the wire (WATCH t1, WATCH t2, GET t1, GET t2, EXEC t1 —
+    // which clears the connection's WATCH — then EXEC t2 commits unconditionally
+    // over t1's write). A single-writer chain makes them run one-at-a-time; the
+    // WATCH/MULTI CAS still guards against *other processes* in cluster mode.
+    this._txChain = Promise.resolve();
   }
   async _ensureReady() {
     await this.ready;
@@ -290,6 +385,13 @@ class RedisBackend {
     }
   }
   async tx(mutator, maxRetries = 25) {
+    // Chain onto the previous tx so the shared connection is never mid-WATCH for
+    // two transactions at once. Keep the chain alive across rejections.
+    const run = this._txChain.then(() => this._txInner(mutator, maxRetries));
+    this._txChain = run.then(() => undefined, () => undefined);
+    return run;
+  }
+  async _txInner(mutator, maxRetries) {
     await this._ensureReady();
     let lastErr = null;
     for (let i = 0; i < maxRetries; i++) {
@@ -314,6 +416,12 @@ class RedisBackend {
   async get(collection, key) {
     const state = await this._loadState();
     return (state[collection] || {})[key] || null;
+  }
+  // Read-only: load once and run `fn(state)` with NO WATCH/MULTI/SET. Using tx()
+  // for a pure read would rewrite the whole state blob on every request (write
+  // amplification) and manufacture CAS contention against real writers.
+  async read(fn) {
+    return fn(await this._loadState());
   }
   async set(collection, key, value) {
     return this.tx((state) => {
@@ -423,6 +531,15 @@ class Storage {
       return this._backend.tx(mutator);
     }
     throw new Error("tx() not supported on this backend");
+  }
+
+  // Read-only snapshot access. `fn` MUST NOT mutate — on write-back backends the
+  // result is discarded. Falls back to tx() if a backend lacks read().
+  async read(fn) {
+    if (typeof this._backend.read === "function") {
+      return this._backend.read(fn);
+    }
+    return this._backend.tx(fn);
   }
 
   async nextSeq() {

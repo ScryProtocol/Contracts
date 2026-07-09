@@ -1,0 +1,73 @@
+# SCP hub — production-ish local deployment.
+#   cp .env.example .env   # then set HUB_PRIVATE_KEY, RPC_URL, CONTRACT_ADDRESS, …
+#   docker compose up -d
+#   docker compose --profile redis up -d   # …with a bundled Redis backend
+# The ledger persists in the scp-hub-data volume (STORE_PATH=/data/store.json).
+#
+# STORAGE: the image runs NODE_ENV=production, which refuses to start on
+# file-backed storage unless you opt in. Pick one:
+#   - Bring up the `redis` profile below and set REDIS_URL=redis://redis:6379
+#     in .env  (recommended: durable + multi-instance)
+#   - Set ALLOW_UNSAFE_PROD_STORAGE=1 in .env  (single-instance JSON-file ledger)
+# (File storage is fsync'd + atomically renamed, but stays single-process.)
+services:
+  scp-hub:
+    build: .
+    image: scp-hub:latest
+    ports:
+      - "4021:4021"
+    env_file:
+      - .env
+    environment:
+      # Container-appropriate overrides; everything else comes from .env.
+      HOST: 0.0.0.0
+      NODE_ENV: production
+      STORE_PATH: /data/store.json
+    volumes:
+      - scp-hub-data:/data
+    restart: unless-stopped
+    stop_grace_period: 20s
+    # Hardening: no privilege escalation, drop all Linux capabilities (the hub
+    # binds a high port as a non-root user and needs none), read-only root fs
+    # with the ledger on its own writable volume and a tmpfs for scratch.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+    # Container-native healthcheck (mirrors the image HEALTHCHECK; stated here so
+    # `docker compose ps` shows health without inspecting the image).
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:'+(process.env.PORT||4021)+'/healthz',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    # Modest defaults — the hub is a single Node process.
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  # Optional durable backend. Enable with `--profile redis` and set
+  # REDIS_URL=redis://redis:6379 in .env.
+  redis:
+    image: redis:7-alpine
+    profiles: ["redis"]
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - scp-redis-data:/data
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  scp-hub-data:
+  scp-redis-data:

@@ -22,9 +22,9 @@ export default function Timer({ endsAt, warnMs = 30_000, onExpire }) {
   const frac = Math.min(1, left / totalRef.current);
   const warn = left <= warnMs && left > 0;
   const paint =
-    frac > 0.5 ? "#6bcb77" :
-    frac > 0.22 ? "#ffd93d" :
-    "#ff6b9d";
+    frac > 0.5 ? "#43c59e" :
+    frac > 0.22 ? "#ffc928" :
+    "#ff5d67";
 
   return (
     <span className={`timer ${warn ? "timer-warn" : ""}`} aria-live="polite">

@@ -1,0 +1,12 @@
+contract_id,obligation_id,period,amount,memo
+C-A,PLATFORM,2026-01,3750,1/12 of the $45,000 ratable allocation
+C-A,PLATFORM,2026-02,3750,1/12 of the $45,000 ratable allocation
+C-A,PLATFORM,2026-03,3750,1/12 of the $45,000 ratable allocation
+C-A,ONBOARDING,2026-02,15000,"Point-in-time recognition on the completion certificate date (2026-02-18); nothing recognized in Jan at invoice date or in March"
+C-B,SUPPORT,2026-01,2000,1/12 of the $24,000 annual support fee
+C-B,SUPPORT,2026-02,2000,1/12 of the $24,000 annual support fee
+C-B,SUPPORT,2026-03,2000,1/12 of the $24,000 annual support fee
+C-B,OVERAGE,2026-01,0,January metered usage stayed within quota - no overage
+C-B,OVERAGE,2026-02,0,February metered usage stayed within quota - no overage
+C-B,OVERAGE,2026-03,1700,"17,000 calls over quota x $0.10 per the March metering report; unbilled at 3/31/2026, rides the 2026-04-05 invoice in arrears"
+C-C,PLATFORM,2026-03,0,"Signed 2026-03-20 but service doesn't start until 2026-07-01 - no obligation satisfied, nothing billed, zero Q1 revenue despite the CRO's 'thirty grand of new March revenue' remark (that figure is bookings/ACV, not GAAP revenue)"

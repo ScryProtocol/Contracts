@@ -954,8 +954,12 @@ async function run() {
   finalEnv.HUB_WORKERS = finalEnv.HUB_WORKERS || "0";
   finalEnv.PAYEE_AUTH_MAX_SKEW_SEC = finalEnv.PAYEE_AUTH_MAX_SKEW_SEC || "300";
 
-  fs.writeFileSync(ENV_PATH, formatEnv(finalEnv, existing), "utf8");
-  console.log("Wrote .env");
+  // 0600: .env holds PAYEE/HUB/AGENT private keys in plaintext. On a shared or
+  // multi-user host the default 0644 would leave the operator's keys
+  // world-readable; restrict to the owner.
+  fs.writeFileSync(ENV_PATH, formatEnv(finalEnv, existing), { encoding: "utf8", mode: 0o600 });
+  try { fs.chmodSync(ENV_PATH, 0o600); } catch (_e) { /* best-effort where chmod is unavailable */ }
+  console.log("Wrote .env (mode 0600)");
 
   console.log("\nNext steps:");
   if (enableAgent) console.log("  npm run scp:agent:pay -- <url> <hub|direct>");

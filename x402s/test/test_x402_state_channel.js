@@ -243,6 +243,44 @@ describe("X402StateChannel", function () {
     expect(await token.balanceOf(hub.address)).to.eq(0);
   });
 
+  it("credits only the received amount for a fee-on-transfer token", async function () {
+    const now = (await ethers.provider.getBlock("latest")).timestamp;
+    const FeeToken = await ethers.getContractFactory("MockERC20FeeOnTransfer");
+    const feeToken = await FeeToken.deploy(1000); // 10% fee
+    await feeToken.deployed();
+
+    const amount = ethers.BigNumber.from("1000000");
+    await feeToken.mint(a.address, amount);
+    await feeToken.connect(a).approve(hub.address, amount);
+
+    const salt = ethers.utils.formatBytes32String("erc20-fee");
+    const openTx = await hub.connect(a).openChannel(b.address, feeToken.address, amount, 600, now + 7200, salt, 0);
+    const openRc = await openTx.wait();
+    const channelId = openRc.events.find((e) => e.event === "ChannelOpened").args.channelId;
+
+    // The contract actually received 900000 (10% burned), and must credit that,
+    // not the nominal 1000000 — otherwise the pool would owe more than it holds.
+    const received = ethers.BigNumber.from("900000");
+    expect(await feeToken.balanceOf(hub.address)).to.eq(received);
+    const ch = await hub.getChannel(channelId);
+    expect(ch.totalBalance).to.eq(received);
+
+    // And the channel can fully close for exactly what was received (solvent).
+    const state = {
+      channelId,
+      stateNonce: 1,
+      balA: received,
+      balB: ethers.constants.Zero,
+      locksRoot: ethers.constants.HashZero,
+      stateExpiry: now + 1800,
+      contextHash: ethers.utils.id("erc20-fee-state"),
+    };
+    const sigA = await signState(state, a);
+    const sigB = await signState(state, b);
+    await hub.connect(other).cooperativeClose(state, sigA, sigB);
+    expect(await feeToken.balanceOf(hub.address)).to.eq(0);
+  });
+
   it("defers failed ERC20 payouts and allows later withdrawal", async function () {
     const now = (await ethers.provider.getBlock("latest")).timestamp;
     const amount = ethers.BigNumber.from("1000000");
@@ -543,5 +581,328 @@ describe("X402StateChannel", function () {
           { value: ONE_ETH }
         )
     ).to.be.revertedWith("SCP: bad challenge");
+
+    // Challenge period beyond the cap would truncate closeDeadline into the
+    // past and let a stale state finalize before it can be challenged.
+    const thirtyOneDays = 31 * 24 * 3600;
+    await expect(
+      hub
+        .connect(a)
+        .openChannel(
+          b.address,
+          ethers.constants.AddressZero,
+          ONE_ETH,
+          thirtyOneDays,
+          now + 3600,
+          ethers.utils.formatBytes32String("long-c"),
+          0,
+          { value: ONE_ETH }
+        )
+    ).to.be.revertedWith("SCP: challenge too long");
+  });
+
+  it("blocks a reentrant deposit via an ERC-777-style callback token (no balance inflation)", async function () {
+    const RToken = await ethers.getContractFactory("MockERC20Reentrant");
+    const rtoken = await RToken.deploy();
+    await rtoken.deployed();
+
+    const Depositor = await ethers.getContractFactory("ReentrantDepositor");
+    const depositor = await Depositor.deploy(hub.address, rtoken.address);
+    await depositor.deployed();
+
+    const oneK = ethers.utils.parseEther("1000");
+    await rtoken.mint(a.address, oneK);
+    await rtoken.mint(depositor.address, oneK);
+
+    // a (EOA, no hook) opens a channel with the depositor contract as the other
+    // participant, funding 100 tokens.
+    await rtoken.connect(a).approve(hub.address, ethers.constants.MaxUint256);
+    const now = (await ethers.provider.getBlock("latest")).timestamp;
+    const openAmt = ethers.utils.parseEther("100");
+    const tx = await hub
+      .connect(a)
+      .openChannel(depositor.address, rtoken.address, openAmt, 3600, now + 86400, ethers.utils.formatBytes32String("reentry"), 0);
+    const rc = await tx.wait();
+    const channelId = rc.events.find((e) => e.event === "ChannelOpened").args.channelId;
+
+    await depositor.setChan(channelId);
+    await depositor.approve(oneK); // depositor approves the hub
+    await depositor.arm(); // enable the token's sender-hook reentrancy
+
+    const before = (await hub.getChannel(channelId)).totalBalance;
+    // Outer deposit(100) → _collectAsset transferFrom fires the depositor's
+    // onSend hook → it reenters deposit(500). The nonReentrant guard reverts the
+    // reentrant call, which propagates and reverts the whole outer transferFrom.
+    await expect(depositor.doDeposit(ethers.utils.parseEther("100"))).to.be.reverted;
+    const after = (await hub.getChannel(channelId)).totalBalance;
+    // No credit landed — totalBalance is unchanged, never inflated past holdings.
+    expect(after.toString()).to.eq(before.toString());
+  });
+
+  it("expiryClose rejects early calls, non-participants, and double closes", async function () {
+    const { channelId } = await openEthChannel(ONE_ETH, 600, 7200, "expiry-guards");
+
+    await expect(hub.connect(a).expiryClose(channelId)).to.be.revertedWith("SCP: not expired");
+
+    await increaseTime(7201);
+    await expect(hub.connect(other).expiryClose(channelId)).to.be.revertedWith("SCP: not participant");
+    await expect(
+      hub.connect(a).expiryClose(ethers.utils.formatBytes32String("nope"))
+    ).to.be.revertedWith("SCP: not found");
+
+    await hub.connect(a).expiryClose(channelId);
+    await expect(hub.connect(b).expiryClose(channelId)).to.be.revertedWith("SCP: already closing");
+  });
+
+  it("expiryClose refunds the funded split after the challenge window when the counterparty never signed", async function () {
+    const { channelId } = await openEthChannel(ONE_ETH, 600, 7200, "expiry-refund");
+    const half = ethers.utils.parseEther("0.5");
+    await hub.connect(b).deposit(channelId, half, { value: half });
+
+    await increaseTime(7201);
+    const tx = await hub.connect(a).expiryClose(channelId);
+    const rc = await tx.wait();
+    const ev = rc.events.find((e) => e.event === "CloseStarted");
+    expect(ev.args.stateNonce).to.eq(0);
+    expect(ev.args.stateHash).to.eq(ethers.constants.HashZero);
+
+    const ch = await hub.getChannel(channelId);
+    expect(ch.isClosing).to.eq(true);
+
+    // The challenge window still applies — no instant payout.
+    await expect(hub.connect(a).finalizeClose(channelId)).to.be.revertedWith("SCP: challenge open");
+
+    await increaseTime(601);
+    const aBefore = await ethers.provider.getBalance(a.address);
+    const bBefore = await ethers.provider.getBalance(b.address);
+    await hub.connect(other).finalizeClose(channelId);
+    const aAfter = await ethers.provider.getBalance(a.address);
+    const bAfter = await ethers.provider.getBalance(b.address);
+
+    // Each side recovers exactly what it funded.
+    expect(aAfter.sub(aBefore)).to.eq(ONE_ETH);
+    expect(bAfter.sub(bBefore)).to.eq(half);
+    expect(await ethers.provider.getBalance(hub.address)).to.eq(0);
+  });
+
+  it("a newer co-signed state beats an expiry close even after its stateExpiry passed", async function () {
+    const now = (await ethers.provider.getBlock("latest")).timestamp;
+    const { channelId } = await openEthChannel(ONE_ETH, 600, 7200, "expiry-challenge");
+
+    // Off-chain payment: A pays B 0.3, state valid for on-chain *initiation*
+    // for only 60 seconds (mirrors the hub's short stateExpiry policy).
+    const state1 = {
+      channelId,
+      stateNonce: 1,
+      balA: ethers.utils.parseEther("0.7"),
+      balB: ethers.utils.parseEther("0.3"),
+      locksRoot: ethers.constants.HashZero,
+      stateExpiry: now + 60,
+      contextHash: ethers.constants.HashZero,
+    };
+    const sigA1 = await signState(state1, a);
+
+    // Long after both the state and the channel expired, A tries to roll the
+    // payment back by exiting at the funded split (1.0 / 0).
+    await increaseTime(7201);
+    await hub.connect(a).expiryClose(channelId);
+
+    // B counters with the newer co-signed state — admissible as challenge
+    // evidence even though its stateExpiry has passed.
+    await hub.connect(b).challenge(state1, sigA1);
+
+    await increaseTime(601);
+    const aBefore = await ethers.provider.getBalance(a.address);
+    const bBefore = await ethers.provider.getBalance(b.address);
+    await hub.connect(other).finalizeClose(channelId);
+    const aAfter = await ethers.provider.getBalance(a.address);
+    const bAfter = await ethers.provider.getBalance(b.address);
+
+    expect(aAfter.sub(aBefore)).to.eq(state1.balA);
+    expect(bAfter.sub(bBefore)).to.eq(state1.balB);
+  });
+
+  it("challenge accepts an expired newer state in a normal dispute too", async function () {
+    const now = (await ethers.provider.getBlock("latest")).timestamp;
+    const { channelId } = await openEthChannel(ONE_ETH, 600, 7200, "expired-evidence");
+
+    const state1 = {
+      channelId,
+      stateNonce: 1,
+      balA: ethers.utils.parseEther("0.9"),
+      balB: ethers.utils.parseEther("0.1"),
+      locksRoot: ethers.constants.HashZero,
+      stateExpiry: now + 3600,
+      contextHash: ethers.constants.HashZero,
+    };
+    const state2 = {
+      ...state1,
+      stateNonce: 2,
+      balA: ethers.utils.parseEther("0.6"),
+      balB: ethers.utils.parseEther("0.4"),
+      stateExpiry: now + 60, // newest state, short-lived
+    };
+    const sigB1 = await signState(state1, b);
+    const sigA2 = await signState(state2, a);
+
+    // state2's expiry lapses; A starts a close with the older (still
+    // unexpired) state1, attempting to freeze the stale split.
+    await increaseTime(120);
+    await hub.connect(a).startClose(state1, sigB1);
+
+    // B challenges with the newer-but-expired state2 — evidence, not initiation.
+    await hub.connect(b).challenge(state2, sigA2);
+
+    await increaseTime(601);
+    const bBefore = await ethers.provider.getBalance(b.address);
+    await hub.connect(other).finalizeClose(channelId);
+    const bAfter = await ethers.provider.getBalance(b.address);
+    expect(bAfter.sub(bBefore)).to.eq(state2.balB);
+  });
+
+  it("expired states still cannot initiate cooperativeClose or startClose", async function () {
+    const now = (await ethers.provider.getBlock("latest")).timestamp;
+    const { channelId } = await openEthChannel(ONE_ETH, 600, 7200, "expired-init");
+
+    const state1 = {
+      channelId,
+      stateNonce: 1,
+      balA: ethers.utils.parseEther("0.5"),
+      balB: ethers.utils.parseEther("0.5"),
+      locksRoot: ethers.constants.HashZero,
+      stateExpiry: now + 60,
+      contextHash: ethers.constants.HashZero,
+    };
+    const sigA1 = await signState(state1, a);
+    const sigB1 = await signState(state1, b);
+
+    await increaseTime(120);
+    await expect(hub.connect(a).cooperativeClose(state1, sigA1, sigB1)).to.be.revertedWith(
+      "SCP: state expired"
+    );
+    await expect(hub.connect(a).startClose(state1, sigB1)).to.be.revertedWith(
+      "SCP: state expired"
+    );
+  });
+
+  describe("rebalance", function () {
+    // ch: a -> b with hubFlags=2 (b is the hub in this channel).
+    async function openHubChannel(amount, saltLabel, opener = a, flags = 2) {
+      const now = (await ethers.provider.getBlock("latest")).timestamp;
+      const salt = ethers.utils.formatBytes32String(saltLabel);
+      const tx = await hub.connect(opener).openChannel(
+        b.address, ethers.constants.AddressZero, amount, 600, now + 7200, salt, flags, { value: amount }
+      );
+      const rc = await tx.wait();
+      return rc.events.find((e) => e.event === "ChannelOpened").args.channelId;
+    }
+
+    async function fromState(channelId, balA, balB) {
+      const now = (await ethers.provider.getBlock("latest")).timestamp;
+      return {
+        channelId, stateNonce: 1,
+        balA: ethers.utils.parseEther(balA), balB: ethers.utils.parseEther(balB),
+        locksRoot: ethers.constants.HashZero, stateExpiry: now + 3600, contextHash: ethers.constants.HashZero,
+      };
+    }
+
+    it("moves the hub's earned balance into another channel; both stay solvent", async function () {
+      const ch1 = await openHubChannel(ONE_ETH, "rebal-from");            // a->b(hub), 1.0
+      const ch2 = await openHubChannel(ethers.utils.parseEther("0.2"), "rebal-to", other); // other->b(hub), 0.2
+      // Co-signed state proving b (hub) earned 0.6 in ch1.
+      const st = await fromState(ch1, "0.4", "0.6");
+      const sigA = await signState(st, a);
+
+      const moveAmt = ethers.utils.parseEther("0.5");
+      await hub.connect(b).rebalance(st, ch2, moveAmt, sigA);
+
+      const c1 = await hub.balance(ch1);
+      const c2 = await hub.balance(ch2);
+      expect(c1.totalBalance).to.eq(ethers.utils.parseEther("0.5"));  // shrank by 0.5
+      expect(c2.totalBalance).to.eq(ethers.utils.parseEther("0.7"));  // grew by 0.5
+      // Solvency invariant fundedBalA + fundedBalB == totalBalance holds on both.
+      expect(c1.balA.add(c1.balB)).to.eq(c1.totalBalance);
+      expect(c2.balA.add(c2.balB)).to.eq(c2.totalBalance);
+      // The hub's collectible on the destination reflects the moved funds.
+      expect(c2.balB).to.eq(ethers.utils.parseEther("0.5"));
+    });
+
+    it("reverts a self-rebalance (from == to)", async function () {
+      const ch1 = await openHubChannel(ONE_ETH, "rebal-self");
+      const st = await fromState(ch1, "0.4", "0.6");
+      const sigA = await signState(st, a);
+      await expect(
+        hub.connect(b).rebalance(st, ch1, ethers.utils.parseEther("0.5"), sigA)
+      ).to.be.revertedWith("SCP: same channel");
+    });
+
+    it("reverts when the amount exceeds the hub's signed balance", async function () {
+      const ch1 = await openHubChannel(ONE_ETH, "rebal-over-from");
+      const ch2 = await openHubChannel(ethers.utils.parseEther("0.2"), "rebal-over-to", other);
+      const st = await fromState(ch1, "0.4", "0.6");
+      const sigA = await signState(st, a);
+      await expect(
+        hub.connect(b).rebalance(st, ch2, ethers.utils.parseEther("0.7"), sigA) // > balB 0.6
+      ).to.be.revertedWith("SCP: amount exceeds hub balance");
+    });
+
+    it("reverts when the caller is not flagged as hub in the from-channel", async function () {
+      const ch1 = await openHubChannel(ONE_ETH, "rebal-nohub-from", a, 0); // hubFlags=0
+      const ch2 = await openHubChannel(ethers.utils.parseEther("0.2"), "rebal-nohub-to", other);
+      const st = await fromState(ch1, "0.4", "0.6");
+      const sigA = await signState(st, a);
+      await expect(
+        hub.connect(b).rebalance(st, ch2, ethers.utils.parseEther("0.5"), sigA)
+      ).to.be.revertedWith("SCP: not hub in from");
+    });
+
+    it("reverts on a bad counterparty signature", async function () {
+      const ch1 = await openHubChannel(ONE_ETH, "rebal-badsig-from");
+      const ch2 = await openHubChannel(ethers.utils.parseEther("0.2"), "rebal-badsig-to", other);
+      const st = await fromState(ch1, "0.4", "0.6");
+      const sigWrong = await signState(st, other); // not participantA (a)
+      await expect(
+        hub.connect(b).rebalance(st, ch2, ethers.utils.parseEther("0.5"), sigWrong)
+      ).to.be.revertedWith("SCP: bad counter sig");
+    });
+  });
+
+  it("rejects a malleable (high-s) signature on cooperativeClose", async function () {
+    const now = (await ethers.provider.getBlock("latest")).timestamp;
+    const { channelId } = await openEthChannel(ONE_ETH, 600, 7200, "malleable");
+    const state = {
+      channelId, stateNonce: 1,
+      balA: ethers.utils.parseEther("0.5"), balB: ethers.utils.parseEther("0.5"),
+      locksRoot: ethers.constants.HashZero, stateExpiry: now + 3600, contextHash: ethers.constants.HashZero,
+    };
+    const sigA = await signState(state, a);
+    const sigB = await signState(state, b);
+    // Transform sigB into its EIP-2-forbidden twin (N - s, v ^ 1) — a different
+    // byte string that recovers to the same signer on a naive verifier.
+    const N = ethers.BigNumber.from("0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141");
+    const r = sigB.slice(0, 66);
+    const s = ethers.BigNumber.from("0x" + sigB.slice(66, 130));
+    const v = parseInt(sigB.slice(130, 132), 16);
+    const sHigh = ethers.utils.hexZeroPad(N.sub(s).toHexString(), 32).slice(2);
+    const vFlip = (v === 27 ? 28 : 27).toString(16).padStart(2, "0");
+    const malleable = r + sHigh + vFlip;
+    await expect(
+      hub.connect(a).cooperativeClose(state, sigA, malleable)
+    ).to.be.revertedWith("SCP: sig malleability");
+  });
+
+  it("paginates getChannelsByParticipant (unbounded-view DoS mitigation)", async function () {
+    const now = (await ethers.provider.getBlock("latest")).timestamp;
+    for (let i = 0; i < 3; i++) {
+      const salt = ethers.utils.formatBytes32String("page-" + i);
+      await hub.connect(a).openChannel(
+        b.address, ethers.constants.AddressZero, ONE_ETH, 600, now + 7200, salt, 0, { value: ONE_ETH }
+      );
+    }
+    expect(await hub.getChannelsByParticipantCount(a.address)).to.eq(3);
+    expect((await hub.getChannelsByParticipantPaged(a.address, 0, 2)).length).to.eq(2);
+    expect((await hub.getChannelsByParticipantPaged(a.address, 2, 2)).length).to.eq(1);
+    expect((await hub.getChannelsByParticipantPaged(a.address, 5, 2)).length).to.eq(0);
+    expect((await hub.getChannelsByParticipant(a.address)).length).to.eq(3);
   });
 });

@@ -62,6 +62,24 @@ describe("SCP Auth/Signing/Validator Unit", function () {
     expect(tampered.toLowerCase()).to.not.eq(payeeWallet.address.toLowerCase());
   });
 
+  it("payee auth binds the one-time nonce into the signature", async function () {
+    const payload = {
+      method: "POST",
+      path: "/v1/payee/settle",
+      payee: payeeWallet.address,
+      timestamp: now(),
+      nonce: "nonce-abc",
+      body: { amount: "1" }
+    };
+    const sig = await signPayeeAuth(payload, payeeWallet);
+    // Correct nonce recovers the signer; a swapped nonce does not — so a captured
+    // signature cannot be replayed under a fresh nonce.
+    expect(recoverPayeeAuthSigner({ ...payload, signature: sig }).toLowerCase())
+      .to.eq(payeeWallet.address.toLowerCase());
+    expect(recoverPayeeAuthSigner({ ...payload, nonce: "nonce-xyz", signature: sig }).toLowerCase())
+      .to.not.eq(payeeWallet.address.toLowerCase());
+  });
+
   it("payee auth message normalizes method and payee", function () {
     const msg = buildPayeeAuthMessage({
       method: "post",

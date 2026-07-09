@@ -112,6 +112,96 @@ describe("SCP Storage Unit", function () {
     expect(byPayee[0].paymentId).to.eq("pay_3");
   });
 
+  it("json backend refuses to start on a corrupt store instead of wiping it", async function () {
+    const filePath = tempFile("corrupt");
+    try {
+      const b1 = new JsonFileBackend(filePath);
+      await b1.set("payments", "pay_keep", { paymentId: "pay_keep", status: "issued" });
+      // Simulate a truncated/corrupt file on disk.
+      fs.writeFileSync(filePath, "{ this is not json", "utf8");
+      expect(() => new JsonFileBackend(filePath)).to.throw(/unreadable|corrupt/i);
+      // The corrupt file must NOT have been overwritten with empty state.
+      expect(fs.readFileSync(filePath, "utf8")).to.match(/this is not json/);
+    } finally {
+      fs.rmSync(filePath, { force: true });
+      fs.rmSync(`${filePath}.lock`, { force: true });
+    }
+  });
+
+  it("json backend keeps serving writes after one write rejects (chain not poisoned)", async function () {
+    const filePath = tempFile("poison");
+    try {
+      const backend = new JsonFileBackend(filePath);
+      // A mutator that throws must reject only its own caller...
+      let rejected = false;
+      try {
+        await backend.tx(() => { throw new Error("boom"); });
+      } catch (_e) { rejected = true; }
+      expect(rejected).to.eq(true);
+      // ...and must not brick every subsequent write.
+      await backend.set("payments", "after", { paymentId: "after", status: "issued" });
+      const got = await backend.get("payments", "after");
+      expect(got.status).to.eq("issued");
+    } finally {
+      fs.rmSync(filePath, { force: true });
+      fs.rmSync(`${filePath}.lock`, { force: true });
+    }
+  });
+
+  it("json backend steals a stale lock left by a crashed writer", async function () {
+    const filePath = tempFile("stalelock");
+    try {
+      const backend = new JsonFileBackend(filePath);
+      // Simulate a crashed writer: an old lockfile nobody will ever release.
+      const lockPath = `${filePath}.lock`;
+      fs.writeFileSync(lockPath, "", "utf8");
+      const old = Date.now() / 1000 - 120; // 2 minutes ago
+      fs.utimesSync(lockPath, old, old);
+      // The write should steal the stale lock and succeed (not time out).
+      await backend.set("payments", "unblocked", { paymentId: "unblocked", status: "issued" });
+      const got = await backend.get("payments", "unblocked");
+      expect(got.status).to.eq("issued");
+    } finally {
+      fs.rmSync(filePath, { force: true });
+      fs.rmSync(`${filePath}.lock`, { force: true });
+    }
+  });
+
+  it("redis backend tx returns the mutator result and serializes concurrent txs", async function () {
+    // Fake redis where WATCH/EXEC are connection-global (like the real client):
+    // if two txs interleave without in-process serialization, one loses its write.
+    const kv = new Map();
+    let watching = false;
+    const fakeRedis = {
+      async watch() { watching = true; },
+      async unwatch() { watching = false; },
+      async get(key) { return kv.has(key) ? kv.get(key) : null; },
+      multi() {
+        const ops = [];
+        const wasWatching = watching;
+        return {
+          set: (key, value) => { ops.push([key, value]); return this; },
+          exec: async () => {
+            watching = false; // EXEC clears WATCH connection-wide
+            if (!wasWatching) return ["OK"]; // no active watch → unconditional
+            for (const [key, value] of ops) kv.set(key, value);
+            return ["OK"];
+          }
+        };
+      },
+      async quit() {}
+    };
+    const store = createStorage({ redis: fakeRedis, ready: Promise.resolve() });
+    const results = await Promise.all([
+      store.tx((s) => { s.payments.a = { n: 1 }; return "ra"; }),
+      store.tx((s) => { s.payments.b = { n: 2 }; return "rb"; })
+    ]);
+    expect(results).to.deep.eq(["ra", "rb"]);
+    // Both writes survive because the txs ran one-at-a-time.
+    expect((await store.getPayment("a")).n).to.eq(1);
+    expect((await store.getPayment("b")).n).to.eq(2);
+  });
+
   it("createStorage with custom redis client supports tx-backed writes", async function () {
     const kv = new Map();
     const fakeRedis = {

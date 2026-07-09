@@ -42,6 +42,11 @@ function nowIso() {
   return new Date().toISOString();
 }
 
+// Upper bound on a payee-advertised stream cadence (24h). Guards against a
+// setTimeout 32-bit-overflow that would otherwise turn a huge `t` into a 1ms
+// (drain-speed) loop — see the cadence-adoption site below.
+const MAX_CADENCE_SEC = 86400;
+
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -264,9 +269,13 @@ async function main() {
         totalPaid += BigInt(charged);
         paidCount += 1;
 
-        // Update cadence from payee if no override
+        // Update cadence from payee if no override — but CLAMP it. The payee
+        // controls meta.t; a value above ~2.15M seconds overflows setTimeout's
+        // 32-bit delay and Node silently reschedules it to 1ms, flipping a
+        // "very slow" stream into pay-as-fast-as-possible (channel drain). Keep
+        // the cadence in a sane [1s, 24h] band.
         if (intervalOverride === 0 && meta.t !== null) {
-          intervalSec = meta.t;
+          intervalSec = Math.min(MAX_CADENCE_SEC, Math.max(1, meta.t));
         }
 
         // Advance cursor if payee provides one
@@ -290,7 +299,7 @@ async function main() {
 
       if (stopRequested || (maxTicks > 0 && tick >= maxTicks)) break;
       const elapsed = Date.now() - tickStart;
-      const waitMs = Math.max(0, intervalSec * 1000 - elapsed);
+      const waitMs = Math.min(MAX_CADENCE_SEC * 1000, Math.max(0, intervalSec * 1000 - elapsed));
       if (waitMs > 0) await sleep(waitMs);
     }
   } finally {

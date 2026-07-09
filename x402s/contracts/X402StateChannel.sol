@@ -10,6 +10,13 @@ contract X402StateChannel is IX402StateChannel {
     bytes32 public constant STATE_TYPEHASH = keccak256(
         "ChannelState(bytes32 channelId,uint64 stateNonce,uint256 balA,uint256 balB,bytes32 locksRoot,uint64 stateExpiry,bytes32 contextHash)"
     );
+    // Upper bound on the challenge period. Without it, an attacker-chosen
+    // challengePeriodSec near 2^64 makes `uint64(block.timestamp + period)`
+    // truncate to a past timestamp, so closeDeadline lands in the past and the
+    // counterparty can never challenge — a stale state finalizes immediately.
+    // 30 days is far above any real dispute window and keeps the sum well below
+    // 2^64, so no truncation occurs.
+    uint64 public constant MAX_CHALLENGE_PERIOD_SEC = 30 days;
 
     struct Channel {
         address participantA;
@@ -43,6 +50,25 @@ contract X402StateChannel is IX402StateChannel {
     event PayoutDeferred(address indexed asset, address indexed to, uint256 amount);
     event PayoutWithdrawn(address indexed asset, address indexed to, uint256 amount);
 
+    // --- Reentrancy guard ---
+    // The contract accepts arbitrary ERC20 assets and credits the MEASURED
+    // balanceOf delta in _collectAsset (to support fee-on-transfer/deflationary
+    // tokens). A token whose transfer/transferFrom yields control to the caller
+    // before moving funds (ERC-777 `tokensToSend`, ERC-677, any callback token)
+    // can reenter deposit()/openChannel() from that hook: the inner deposit's
+    // tokens land in the contract before the outer call reads balanceOf-after, so
+    // the outer delta counts them a second time and totalBalance is credited
+    // beyond the contract's physical holdings — draining co-mingled funds of the
+    // same asset on close. This guard serializes every fund-moving entry point,
+    // closing that surface while keeping fee-on-transfer support intact.
+    uint256 private _reentrancyStatus = 1; // 1 = not entered, 2 = entered
+    modifier nonReentrant() {
+        require(_reentrancyStatus == 1, "SCP: reentrant");
+        _reentrancyStatus = 2;
+        _;
+        _reentrancyStatus = 1;
+    }
+
     constructor() {
         DOMAIN_SEPARATOR = keccak256(abi.encode(
             keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"),
@@ -61,9 +87,10 @@ contract X402StateChannel is IX402StateChannel {
         uint64 channelExpiry,
         bytes32 salt,
         uint8 hubFlags
-    ) external payable override returns (bytes32 channelId) {
+    ) external payable override nonReentrant returns (bytes32 channelId) {
         require(participantB != address(0), "SCP: bad participantB");
         require(challengePeriodSec > 0, "SCP: bad challenge");
+        require(challengePeriodSec <= MAX_CHALLENGE_PERIOD_SEC, "SCP: challenge too long");
         require(channelExpiry > block.timestamp, "SCP: bad expiry");
         require(amount > 0, "SCP: zero amount"); // H11
         require(hubFlags <= 3, "SCP: bad hubFlags");
@@ -101,9 +128,9 @@ contract X402StateChannel is IX402StateChannel {
             _channelsByParticipantIndexPlusOne[participantB][channelId] = _channelsByParticipant[participantB].length;
         }
 
-        _collectAsset(asset, msg.sender, amount);
-        _channels[channelId].totalBalance = amount;
-        _channels[channelId].fundedBalA = amount; // opener (A) funds everything
+        uint256 received = _collectAsset(asset, msg.sender, amount);
+        _channels[channelId].totalBalance = received;
+        _channels[channelId].fundedBalA = received; // opener (A) funds everything
 
         emit ChannelOpened(
             channelId,
@@ -115,7 +142,7 @@ contract X402StateChannel is IX402StateChannel {
         );
     }
 
-    function deposit(bytes32 channelId, uint256 amount) external payable override {
+    function deposit(bytes32 channelId, uint256 amount) external payable override nonReentrant {
         Channel storage ch = _channels[channelId];
         require(ch.participantA != address(0), "SCP: not found");
         require(!ch.isClosing, "SCP: closing");
@@ -126,13 +153,13 @@ contract X402StateChannel is IX402StateChannel {
         );
         require(amount > 0, "SCP: zero amount");
 
-        _collectAsset(ch.asset, msg.sender, amount);
+        uint256 received = _collectAsset(ch.asset, msg.sender, amount);
         // C2: Solidity 0.8.x has built-in overflow protection
-        ch.totalBalance = ch.totalBalance + amount;
+        ch.totalBalance = ch.totalBalance + received;
         if (msg.sender == ch.participantA) {
-            ch.fundedBalA = ch.fundedBalA + amount;
+            ch.fundedBalA = ch.fundedBalA + received;
         } else {
-            ch.fundedBalB = ch.fundedBalB + amount;
+            ch.fundedBalB = ch.fundedBalB + received;
         }
 
         emit Deposited(channelId, msg.sender, amount, ch.totalBalance);
@@ -142,7 +169,7 @@ contract X402StateChannel is IX402StateChannel {
         ChannelState calldata st,
         bytes calldata sigA,
         bytes calldata sigB
-    ) external override {
+    ) external override nonReentrant {
         Channel storage ch = _channels[st.channelId];
         require(ch.participantA != address(0), "SCP: not found");
         require(!ch.isClosing, "SCP: already closing"); // H7: block during dispute
@@ -160,7 +187,7 @@ contract X402StateChannel is IX402StateChannel {
     function startClose(
         ChannelState calldata st,
         bytes calldata sigFromCounterparty
-    ) external override {
+    ) external override nonReentrant {
         Channel storage ch = _channels[st.channelId];
         require(ch.participantA != address(0), "SCP: not found");
         require(!ch.isClosing, "SCP: already closing");
@@ -193,15 +220,50 @@ contract X402StateChannel is IX402StateChannel {
         emit CloseStarted(st.channelId, st.stateNonce, ch.closeDeadline, hashState(st));
     }
 
+    // Unilateral timeout exit: after channelExpiry, either participant may start
+    // a close WITHOUT a counterparty signature, at the funded split (deposits via
+    // open/deposit/rebalance). Without this, a counterparty that never co-signs a
+    // state freezes the deposit forever — every other close path requires their
+    // signature. The normal challenge window applies, so the funded split is only
+    // a *default*: any newer co-signed state supersedes it via challenge() (which
+    // admits expired states as evidence — see the comment there), making a
+    // payment-rollback exit unprofitable against a watching counterparty.
+    function expiryClose(bytes32 channelId) external override nonReentrant {
+        Channel storage ch = _channels[channelId];
+        require(ch.participantA != address(0), "SCP: not found");
+        require(!ch.isClosing, "SCP: already closing");
+        require(block.timestamp >= ch.channelExpiry, "SCP: not expired");
+        require(
+            msg.sender == ch.participantA || msg.sender == ch.participantB,
+            "SCP: not participant"
+        );
+
+        ch.isClosing = true;
+        ch.closeDeadline = uint64(block.timestamp + ch.challengePeriodSec);
+        // latestNonce is left unchanged: any co-signed state with a strictly
+        // newer nonce can still challenge this close.
+        ch.closeBalA = ch.fundedBalA;
+        ch.closeBalB = ch.fundedBalB;
+
+        emit CloseStarted(channelId, ch.latestNonce, ch.closeDeadline, bytes32(0));
+    }
+
     function challenge(
         ChannelState calldata newer,
         bytes calldata sigFromCounterparty
-    ) external override {
+    ) external override nonReentrant {
         Channel storage ch = _channels[newer.channelId];
         require(ch.participantA != address(0), "SCP: not found");
         require(ch.isClosing, "SCP: not closing");
         require(block.timestamp <= ch.closeDeadline, "SCP: deadline passed");
-        require(!_isStateExpired(newer), "SCP: state expired");
+        // stateExpiry deliberately NOT checked here. Expiry bounds how long a
+        // state may INITIATE an on-chain action (cooperativeClose/startClose/
+        // rebalance) — but a challenge only corrects an already-started close
+        // with strictly newer mutual evidence. Payment states are short-lived
+        // (minutes), so requiring unexpired evidence would let a staler close —
+        // or an expiryClose at the funded split — win by simply outwaiting them,
+        // rolling back off-chain payments. Newer-nonce-wins keeps this sound:
+        // the counterparty can always top an expired state with a newer one.
         require(
             msg.sender == ch.participantA || msg.sender == ch.participantB,
             "SCP: not participant"
@@ -234,13 +296,21 @@ contract X402StateChannel is IX402StateChannel {
         bytes32 toChannelId,
         uint256 amount,
         bytes calldata sigCounterparty
-    ) external override {
+    ) external override nonReentrant {
+        // L-1: a self-rebalance (from == to) aliases one Channel storage slot so
+        // the from-branch and to-branch writes desync closeBal from fundedBal and
+        // emit double-counting events. It is never a legitimate operation.
+        require(state.channelId != toChannelId, "SCP: same channel");
         Channel storage from = _channels[state.channelId];
         Channel storage to = _channels[toChannelId];
         require(from.participantA != address(0), "SCP: from not found");
         require(to.participantA != address(0), "SCP: to not found");
         require(!from.isClosing, "SCP: from closing");
         require(!to.isClosing, "SCP: to closing");
+        // L-2: also require the from-channel to be unexpired. Without it a hub can
+        // rebalance out of an expired channel, racing a participant's expiry-time
+        // exit over the same pooled funds.
+        require(block.timestamp < from.channelExpiry, "SCP: from expired");
         require(block.timestamp < to.channelExpiry, "SCP: to expired");
         require(from.asset == to.asset, "SCP: asset mismatch");
 
@@ -313,7 +383,7 @@ contract X402StateChannel is IX402StateChannel {
         emit Deposited(toChannelId, msg.sender, amount, to.totalBalance);
     }
 
-    function finalizeClose(bytes32 channelId) external override {
+    function finalizeClose(bytes32 channelId) external override nonReentrant {
         Channel storage ch = _channels[channelId];
         require(ch.participantA != address(0), "SCP: not found");
         require(ch.isClosing, "SCP: not closing");
@@ -388,6 +458,36 @@ contract X402StateChannel is IX402StateChannel {
         return _channelsByParticipant[participant];
     }
 
+    // Paginated companion to getChannelsByParticipant. The unpaginated view
+    // returns the whole array, which anyone can grow without bound by opening
+    // 1-wei channels naming a victim as counterparty (each push costs the
+    // attacker gas but the read cost lands on the victim): a large enough array
+    // makes the eth_call exceed node response/gas limits, breaking off-chain
+    // enumeration the hub relies on. Callers should page through this instead.
+    function getChannelsByParticipantCount(address participant)
+        external
+        view
+        returns (uint256)
+    {
+        return _channelsByParticipant[participant].length;
+    }
+
+    function getChannelsByParticipantPaged(address participant, uint256 offset, uint256 limit)
+        external
+        view
+        returns (bytes32[] memory ids)
+    {
+        bytes32[] storage all = _channelsByParticipant[participant];
+        uint256 len = all.length;
+        if (offset >= len) return new bytes32[](0);
+        uint256 end = offset + limit;
+        if (end > len) end = len;
+        ids = new bytes32[](end - offset);
+        for (uint256 i = offset; i < end; i++) {
+            ids[i - offset] = all[i];
+        }
+    }
+
     function balance(bytes32 channelId)
         external
         view
@@ -416,7 +516,7 @@ contract X402StateChannel is IX402StateChannel {
         return _pendingErc20Payout[asset][account];
     }
 
-    function withdrawPayout(address asset) external {
+    function withdrawPayout(address asset) external nonReentrant {
         uint256 amount;
         if (asset == address(0)) {
             amount = _pendingEthPayout[msg.sender];
@@ -507,12 +607,21 @@ contract X402StateChannel is IX402StateChannel {
         address asset,
         address from,
         uint256 amount
-    ) internal {
+    ) internal returns (uint256 received) {
         if (asset == address(0)) {
             require(msg.value == amount, "SCP: bad msg.value");
+            return amount;
         } else {
             require(msg.value == 0, "SCP: no eth");
+            // Credit only what actually arrived: a fee-on-transfer / deflationary
+            // token delivers less than `amount`, and crediting the nominal amount
+            // would let a channel claim more than the pool holds, leaving the last
+            // closers unpayable. Measure the balance delta across the transfer.
+            uint256 balBefore = IERC20(asset).balanceOf(address(this));
             require(_safeTransferFrom(asset, from, address(this), amount), "SCP: transferFrom");
+            received = IERC20(asset).balanceOf(address(this)) - balBefore;
+            require(received > 0, "SCP: no tokens received");
+            return received;
         }
     }
 

@@ -21,10 +21,13 @@ function cfg() {
   };
 }
 
+// NOTE: must match contracts/interfaces/IX402StateChannel.sol exactly — the
+// getChannel tuple carries the trailing uint8 hubFlags.
 const ABI = [
-  "function getChannel(bytes32 channelId) view returns ((address participantA,address participantB,address asset,uint64 challengePeriodSec,uint64 channelExpiry,uint256 totalBalance,bool isClosing,uint64 closeDeadline,uint64 latestNonce) params)",
+  "function getChannel(bytes32 channelId) view returns ((address participantA,address participantB,address asset,uint64 challengePeriodSec,uint64 channelExpiry,uint256 totalBalance,bool isClosing,uint64 closeDeadline,uint64 latestNonce,uint8 hubFlags) params)",
   "function getChannelsByParticipant(address participant) view returns (bytes32[])",
-  "function challenge((bytes32 channelId,uint64 stateNonce,uint256 balA,uint256 balB,bytes32 locksRoot,uint64 stateExpiry,bytes32 contextHash) newer, bytes sigFromCounterparty) external"
+  "function challenge((bytes32 channelId,uint64 stateNonce,uint256 balA,uint256 balB,bytes32 locksRoot,uint64 stateExpiry,bytes32 contextHash) newer, bytes sigFromCounterparty) external",
+  "function expiryClose(bytes32 channelId) external"
 ];
 
 function loadJson(filePath) {
@@ -72,8 +75,9 @@ async function notifyHub(hubUrl, event, data) {
 }
 
 async function tickChannel(contract, channelId, role, safetyBufferSec, hubUrl) {
+  // No local proof is fine for the expiry path below — expiryClose exists
+  // precisely for channels where the counterparty never co-signed a state.
   const local = readLocalProofForChannel(channelId, role);
-  if (!local) return;
 
   const onchain = await contract.getChannel(channelId);
   if (!onchain.participantA || onchain.participantA === ethers.constants.AddressZero) return;
@@ -101,8 +105,23 @@ async function tickChannel(contract, channelId, role, safetyBufferSec, hubUrl) {
 
   channelStates.set(channelId, { isClosing: onchain.isClosing, nonce: onchainNonce, finalized: false });
 
-  if (!onchain.isClosing) return;
+  if (!onchain.isClosing) {
+    // Optional (EXPIRY_CLOSE=1): once the channel is past its expiry, start a
+    // unilateral expiryClose to recover funds from a vanished counterparty.
+    // It opens a normal challenge window at the funded split, so an active
+    // counterparty can still enforce the true latest state against it.
+    const channelExpiry = Number(onchain.channelExpiry);
+    if (process.env.EXPIRY_CLOSE === "1" && channelExpiry > 0 && ts >= channelExpiry) {
+      console.log(`[watch:${role}] ${channelId.slice(0, 10)}... expired and not closing — starting expiryClose`);
+      const tx = await contract.expiryClose(channelId);
+      const rc = await tx.wait(1);
+      console.log(`[watch:${role}] expiryClose mined: ${rc.transactionHash}`);
+      notifyHub(hubUrl, "channel.close_started", { channelId, source: "expiry_close", txHash: rc.transactionHash });
+    }
+    return;
+  }
 
+  if (!local) return;
   const localNonce = Number(local.state.stateNonce);
   if (ts + safetyBufferSec >= closeDeadline) {
     console.log(`[watch:${role}] ${channelId.slice(0, 10)}... too close/past deadline`);
@@ -110,6 +129,10 @@ async function tickChannel(contract, channelId, role, safetyBufferSec, hubUrl) {
   }
   if (localNonce <= onchainNonce) return;
 
+  // The contract accepts even an EXPIRED newer state as challenge evidence
+  // (stateExpiry only limits initiating a close) — so the latest signed state
+  // is always worth submitting, including against an expiryClose rollback at
+  // the funded split.
   console.log(`[watch:${role}] ${channelId.slice(0, 10)}... challenging: local ${localNonce} > onchain ${onchainNonce}`);
   const tx = await contract.challenge(local.state, local.counterpartySig);
   const rc = await tx.wait(1);

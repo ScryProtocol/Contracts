@@ -45,7 +45,11 @@ function getDomainSeparator(chainId, contractAddress) {
 }
 
 function resolveChainIdFromEnv() {
-  const netInput = process.env.NETWORK;
+  // Accept NETWORK or the (documented) NETWORKS; take the first entry of a CSV.
+  // Previously only NETWORK was read, so an agent configured via NETWORKS (as
+  // .env.example shows) silently fell through to chainId 31337 and signed
+  // channel states under the wrong EIP-712 domain.
+  const netInput = (process.env.NETWORK || process.env.NETWORKS || "").split(",")[0].trim();
   if (typeof netInput === "string" && netInput.length > 0) {
     if (netInput.startsWith("eip155:")) {
       const parsed = Number(netInput.split(":")[1]);

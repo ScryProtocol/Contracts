@@ -7,6 +7,7 @@ import {
   buildShardWalletContract,
   switchWalletToShardNetwork,
   SHARD_ADDRESS,
+  SHARD_ADDRESS_VALID,
   SHARD_CHAIN_NAME,
   SHARD_EXPLORER_ADDRESS_URL,
   ZERO_ADDRESS,
@@ -1004,141 +1005,6 @@ const SellerPanel = ({ phase, state, account, onList, txPending }) => {
   );
 };
 
-// BROWSE — discovery view of multiple flippable NFTs across the protocol.
-const POOLS = [
-  { id: 'pay-eth',     name: 'PAY.ETH',         coll: 'ENS · Registry',     tid: '00742', goal: 1500, raised: 442.65, contribs: 1248, phase: 'partial', accent: '#FF007F' },
-  { id: 'punk-7804',   name: 'CRYPTOPUNK #7804', coll: 'Punks · Wrapped',    tid: '7804',  goal: 4200, raised: 4200,   contribs: 2104, phase: 'auction', accent: '#00F5FF', highBid: 9100, ends: '4d 02h' },
-  { id: 'bayc-3215',   name: 'BAYC #3215',       coll: 'Bored Ape YC',       tid: '3215',  goal: 38,   raised: 38,     contribs: 312,  phase: 'sold',    accent: '#FFDE00', highBid: 92 },
-  { id: 'azuki-1029',  name: 'AZUKI #1029',      coll: 'Azuki Genesis',      tid: '1029',  goal: 6.4,  raised: 6.4,    contribs: 184,  phase: 'funded',  accent: '#FF007F' },
-  { id: 'pudgy-2244',  name: 'PUDGY #2244',      coll: 'Pudgy Penguins',     tid: '2244',  goal: 18,   raised: 4.2,    contribs: 47,   phase: 'partial', accent: '#00F5FF' },
-  { id: 'milady-9921', name: 'MILADY #9921',     coll: 'Milady Maker',       tid: '9921',  goal: 2.1,  raised: 0.6,    contribs: 12,   phase: 'failed',  accent: '#999999' },
-];
-
-function BrowsePools({ onPick }) {
-  return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-3xl md:text-4xl font-black uppercase italic tracking-tight leading-none">Browse Pools</h2>
-        <p className="text-xs font-mono font-bold uppercase tracking-widest opacity-60 mt-2">Active flips across the protocol · {POOLS.length} pools</p>
-      </div>
-<ListNFTForm onList={(data) => console.log('List NFT', data)} />
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {POOLS.map(p => {
-          const pct = Math.min(100, (p.raised / p.goal) * 100);
-          const inAuction = p.phase === 'auction';
-          const sold = p.phase === 'sold';
-          const failed = p.phase === 'failed';
-          return (
-            <button key={p.id} onClick={() => onPick && onPick(p)} className="text-left b4 bg-white border-4 border-black group">
-              <div className="aspect-[2/1] relative bg-bone border-b-4 border-black overflow-hidden">
-                <div style={{ background: p.accent }} className="absolute inset-0 opacity-30" />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div style={{ background: p.accent }} className="b3 w-20 h-20 rotate-45" />
-                </div>
-                <div className="absolute top-2 left-2 bg-black text-white px-2 py-0.5 font-mono font-black text-[9px] uppercase tracking-widest">
-                  #{p.tid}
-                </div>
-                <div className="absolute top-2 right-2"><StatusChip phase={p.phase} /></div>
-              </div>
-              <div className="p-4 space-y-3">
-                <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest opacity-60">{p.coll}</p>
-                  <p className="text-xl font-black uppercase italic tracking-tight leading-none mt-0.5 truncate">{p.name}</p>
-                </div>
-                <div className="flex items-end justify-between gap-3 font-mono">
-                  <div>
-                    <p className="text-[9px] font-black uppercase tracking-widest opacity-60">
-                      {sold ? 'Sold for' : inAuction ? 'High bid' : failed ? 'Goal' : 'Raised'}
-                    </p>
-                    <p className="text-lg font-black">
-                      {sold || inAuction ? `${p.highBid} Ξ` : `${p.raised} / ${p.goal} Ξ`}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-[9px] font-black uppercase tracking-widest opacity-60">
-                      {inAuction ? 'Ends' : 'Contribs'}
-                    </p>
-                    <p className="text-lg font-black">{inAuction ? p.ends : p.contribs.toLocaleString()}</p>
-                  </div>
-                </div>
-                {!inAuction && !sold && (
-                  <div className="h-2 bg-black p-[2px]">
-                    <div style={{ width: `${pct}%`, background: p.accent }} className="h-full" />
-                  </div>
-                )}
-              </div>
-            </button>
-          );
-        })}
-      </div>
-
-      <p className="text-[10px] font-mono italic opacity-50 text-center">Any ERC-721 can be flipped. Sellers list via the Seller Console.</p>
-    </div>
-  );
-}
-function ListNFTForm({ onList }) {
-  const [addr, setAddr] = React.useState('0x57f1…BAc6');
-  const [tid, setTid] = React.useState('00742');
-  const [price, setPrice] = React.useState('1500');
-  const valid = addr.length > 6 && tid.length > 0 && parseFloat(price) > 0;
-
-  return (
-    <div className="border-4 border-black p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <h3 className="text-lg font-black uppercase tracking-wide">List Any NFT</h3>
-        <span className="text-[10px] font-mono font-black uppercase tracking-widest opacity-60">ERC-721</span>
-      </div>
-      <div className="space-y-3">
-        <Field label="NFT Contract">
-          <input value={addr} onChange={e => setAddr(e.target.value)} placeholder="0x…"
-            className="w-full bg-white border-2 border-black p-3 font-mono font-bold text-sm focus:outline-none focus:bg-ice" />
-        </Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Token ID">
-            <input value={tid} onChange={e => setTid(e.target.value)}
-              className="w-full bg-white border-2 border-black p-3 font-mono font-black text-sm focus:outline-none focus:bg-ice" />
-          </Field>
-          <Field label="Asking Price (ETH)">
-            <input type="number" value={price} onChange={e => setPrice(e.target.value)} step="0.01"
-              className="w-full bg-white border-2 border-black p-3 font-mono font-black text-sm focus:outline-none focus:bg-ice" />
-          </Field>
-        </div>
-        <div className="grid grid-cols-3 gap-2 text-center font-mono">
-          <Mini label="Auction floor" value={`${(parseFloat(price)||0)*2} Ξ`} />
-          <Mini label="Min step" value={`${((parseFloat(price)||0)/100).toFixed(2)} Ξ`} />
-          <Mini label="Window" value="7d + ext" />
-        </div>
-      </div>
-      <BrutalButton onClick={onList} disabled={!valid} variant="primary" size="md" className="w-full">
-        Approve & List for {parseFloat(price) || 0} ETH
-      </BrutalButton>
-      <p className="text-[11px] font-medium italic opacity-70 leading-snug">
-        * Two transactions: <code className="bg-black text-yolk px-1">setApprovalForAll</code> then <code className="bg-black text-yolk px-1">list()</code>.
-      </p>
-    </div>
-  );
-}
-function Field({ label, children }) {
-  return (
-    <label className="block">
-      <span className="text-[10px] font-black uppercase tracking-widest opacity-60 block mb-1">{label}</span>
-      {children}
-    </label>
-  );
-}
-
-function Mini({ label, value }) {
-  return (
-    <div className="b2 bg-white border-2 border-black py-2">
-      <p className="text-[9px] font-black uppercase tracking-widest opacity-60">{label}</p>
-      <p className="text-sm font-black">{value}</p>
-    </div>
-  );
-}
-
-
-
-
 /* ───────────────────────── app ───────────────────────── */
 
 const Flip = () => {
@@ -1195,6 +1061,11 @@ const Flip = () => {
 
   const loadContractState = useCallback(async () => {
     const c = rc.current;
+    if (!c) {
+      setError('Shard pool address is not configured — set VITE_SHARD_ADDRESS to the deployed contract address.');
+      setContractLoading(false);
+      return;
+    }
     try {
       const [
         _seller, _nft, _tokenId, _price, _minInc,
@@ -1223,6 +1094,7 @@ const Flip = () => {
       }
     } catch (err) {
       console.error('Contract read failed:', err);
+      setError(`Could not read the Shard pool from ${SHARD_CHAIN_NAME}. Check the RPC connection and that ${SHARD_ADDRESS} is the correct contract on this network.`);
     } finally {
       setContractLoading(false);
     }
@@ -1231,6 +1103,7 @@ const Flip = () => {
   const loadUserState = useCallback(async (addr) => {
     if (!addr) return;
     const c = rc.current;
+    if (!c) return;
     try {
       const [s, l, p] = await Promise.all([
         c.shares(addr), c.lockedTokens(addr), c.pendingReturns(addr),
@@ -1243,6 +1116,7 @@ const Flip = () => {
 
   const loadBidHistory = useCallback(async () => {
     const c = rc.current;
+    if (!c) return;
     try {
       const filter = c.filters.Offered();
       const events = await c.queryFilter(filter, 0, 'latest');
@@ -1277,6 +1151,7 @@ const Flip = () => {
 
   const loadDepositors = useCallback(async () => {
     const c = rc.current;
+    if (!c) return;
     try {
       const filter = c.filters.Deposited();
       const events = await c.queryFilter(filter, 0, 'latest');
@@ -1582,8 +1457,7 @@ const Flip = () => {
                 {isSeller ? (
                   <TabButton active>Seller Console</TabButton>
                 ) : (
-                  <><TabButton active={currentTab === 'browse'} onClick={() => setActiveTab('browse')}>Browse</TabButton>
-                    <TabButton active={currentTab === 'fund'} onClick={() => setActiveTab('fund')}>Fund</TabButton>
+                  <><TabButton active={currentTab === 'fund'} onClick={() => setActiveTab('fund')}>Fund</TabButton>
                     <TabButton active={currentTab === 'auction'} onClick={() => setActiveTab('auction')}>Auction</TabButton>
                     <TabButton active={currentTab === 'claim'} onClick={() => setActiveTab('claim')}>
                       {phase === 'SOLD' ? 'Claim' : 'Status'}
@@ -1597,7 +1471,6 @@ const Flip = () => {
                 {!isSeller && currentTab === 'fund' && <FundPanel {...panelProps} />}
                 {!isSeller && currentTab === 'auction' && <AuctionPanel {...panelProps} />}
                 {!isSeller && currentTab === 'claim' && <ClaimPanel {...panelProps} />}
-                {!isSeller && currentTab === 'browse' && <BrowsePools onPick={(p) => alert(`You clicked on ${p.name}. In a full implementation, this would navigate to that pool's page.`)} />}
               </div>
 
               <div className="bg-black text-[#00F5FF] px-6 py-3 flex justify-between items-center font-mono font-bold text-[11px] tracking-widest">

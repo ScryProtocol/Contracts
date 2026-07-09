@@ -597,7 +597,7 @@ const server = http.createServer(async (req, res) => {
     const rawHeader = getPaymentHeader(req);
 
     if (!rawHeader) {
-      return sendJson(res, 402, makeOffers("", req));
+      return sendJson(res, 402, makeOffers("/chat", req));
     }
 
     // Parse body
@@ -655,7 +655,7 @@ const server = http.createServer(async (req, res) => {
   if (u.pathname === "/pay" && req.method === "GET") {
     const rawHeader = getPaymentHeader(req);
     if (!rawHeader) {
-      return sendJson(res, 402, makeOffers("", req));
+      return sendJson(res, 402, makeOffers("/chat", req));
     }
 
     let payment;

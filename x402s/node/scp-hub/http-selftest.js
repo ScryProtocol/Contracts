@@ -1,3 +1,10 @@
+// Hermetic by default: the selftest reuses fixed payment ids, so it must not
+// touch the persistent dev store (which would make a second run fail with
+// "paymentId already exists"). Force an in-memory store unless the caller
+// deliberately points STORE_PATH elsewhere. Set before requiring ./server,
+// which reads STORE_PATH at module load.
+process.env.STORE_PATH = process.env.STORE_PATH || ":memory:";
+
 const { EventEmitter } = require("events");
 const { handleRequest } = require("./server");
 
@@ -28,9 +35,25 @@ class FakeRes {
     this._done = done;
   }
 
+  // Faithful subset of http.ServerResponse — the hub sets CORS/no-store
+  // headers via setHeader() before writeHead().
+  setHeader(name, value) {
+    this.headers[String(name).toLowerCase()] = value;
+  }
+
+  getHeader(name) {
+    return this.headers[String(name).toLowerCase()];
+  }
+
+  removeHeader(name) {
+    delete this.headers[String(name).toLowerCase()];
+  }
+
   writeHead(code, headers) {
     this.statusCode = code;
-    this.headers = headers || {};
+    if (headers) {
+      for (const [k, v] of Object.entries(headers)) this.headers[String(k).toLowerCase()] = v;
+    }
   }
 
   end(data) {
@@ -75,6 +98,8 @@ async function run() {
   const quote = await invoke("POST", "/v1/tickets/quote", quoteReq);
   assert(quote.statusCode === 200, "quote should return 200");
   assert(quote.body.fee, "quote should include fee");
+  // CORS/no-store headers must be present (regression guard for setHeader path).
+  assert(quote.headers["cache-control"] === "no-store", "responses should be no-store");
 
   const issueReq = {
     quote: quote.body,
@@ -89,13 +114,19 @@ async function run() {
     },
     sigA: "0x1234"
   };
+  // SECURITY: the hub must fail closed here — the payload carries a bogus sigA
+  // and there is no RPC to verify a first-seen channel, so it must NOT issue a
+  // ticket (rejects the bad signature, or 503s on the on-chain check).
   const ticket = await invoke("POST", "/v1/tickets/issue", issueReq);
-  assert(ticket.statusCode === 200, "issue should return 200");
-  assert(ticket.body.sig, "ticket should include signature");
+  assert(
+    ticket.statusCode !== 200 && !ticket.body.sig,
+    `issue must not sign a ticket for an unverifiable first-seen channel (got ${ticket.statusCode})`
+  );
 
+  // The payment record exists in "quoted" state but was never issued.
   const payment = await invoke("GET", `/v1/payments/${quoteReq.paymentId}`);
   assert(payment.statusCode === 200, "payment status should return 200");
-  assert(payment.body.status === "issued", "payment status should be issued");
+  assert(payment.body.status === "quoted", "payment should remain quoted (not issued)");
 
   console.log("http-selftest ok");
 }

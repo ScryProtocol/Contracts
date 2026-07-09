@@ -432,6 +432,7 @@ try{
       <div class="wd-a" id="sAddr" onclick="cpAddr()">-</div>
       <button class="wd-c" onclick="cpAddr()">Copy</button>
     </div>
+    <div class="fl"><label>Wallet Key Security <span id="pwStatus" style="font-size:10px;font-weight:600;color:var(--t3);margin-left:6px"></span></label><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="b3" onclick="setWalletPassword()" id="bSetPw">Set Password</button><button class="b3" onclick="removeWalletPassword()" id="bRmPw" style="display:none">Remove Password</button></div></div>
     <div class="fl"><label>Export Private Key</label><div style="display:flex;gap:6px"><button class="b3" onclick="showKey()" id="bExp">Reveal</button></div></div>
     <div id="keyR" style="display:none;margin-top:8px"><div class="fw" style="font-family:var(--m);word-break:break-all;font-size:10px;user-select:all" id="sKey">-</div></div>
     <button class="bdanger" onclick="clearCache()">Clear Channel Cache</button>
@@ -474,7 +475,9 @@ try{
 </div></div>
 <div class="toast-wrap" id="toastWrap"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js" integrity="sha384-Htz1SE4Sl5aitpvFgr2j0sfsGUIuSXI6t8hEyrlQ93zflEF3a29bH2AvkUROUw7J" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<!-- Optional passphrase encryption for the wallet key at rest (same-origin, no SRI needed). -->
+<script src="wallet-crypto.js"></script>
 <script>
 /* theme toggle */
 const MOON='<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
@@ -500,7 +503,7 @@ const NW={sepolia:{cid:11155111,caip:"eip155:11155111",rpcs:["https://ethereum-s
 const AZ={1:{usdc:"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"},8453:{usdc:"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"},11155111:{usdc:"0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238"},84532:{usdc:"0x036CbD53842c5426634e7929541eC2318f3dCF7e"}};
 const DD={usdc:6,usdt:6,eth:18};
 const E20=["function balanceOf(address) view returns (uint256)","function allowance(address,address) view returns (uint256)","function approve(address,uint256) returns (bool)"];
-const CAB=["function openChannel(address participantB,address asset,uint256 amount,uint64 challengePeriodSec,uint64 channelExpiry,bytes32 salt) external payable returns (bytes32 channelId)","function deposit(bytes32 channelId,uint256 amount) external payable","function getChannel(bytes32 channelId) external view returns (tuple(address participantA,address participantB,address asset,uint64 challengePeriodSec,uint64 channelExpiry,uint256 totalBalance,bool isClosing,uint64 closeDeadline,uint64 latestNonce))","function cooperativeClose(tuple(bytes32 channelId,uint64 stateNonce,uint256 balA,uint256 balB,bytes32 locksRoot,uint64 stateExpiry,bytes32 contextHash) st,bytes sigA,bytes sigB) external","event ChannelOpened(bytes32 indexed channelId,address indexed participantA,address indexed participantB,address asset,uint64 challengePeriodSec,uint64 channelExpiry)"];
+const CAB=["function openChannel(address participantB,address asset,uint256 amount,uint64 challengePeriodSec,uint64 channelExpiry,bytes32 salt,uint8 hubFlags) external payable returns (bytes32 channelId)","function deposit(bytes32 channelId,uint256 amount) external payable","function getChannel(bytes32 channelId) external view returns (tuple(address participantA,address participantB,address asset,uint64 challengePeriodSec,uint64 channelExpiry,uint256 totalBalance,bool isClosing,uint64 closeDeadline,uint64 latestNonce,uint8 hubFlags))","function cooperativeClose(tuple(bytes32 channelId,uint64 stateNonce,uint256 balA,uint256 balB,bytes32 locksRoot,uint64 stateExpiry,bytes32 contextHash) st,bytes sigA,bytes sigB) external","event ChannelOpened(bytes32 indexed channelId,address indexed participantA,address indexed participantB,address asset,uint64 challengePeriodSec,uint64 channelExpiry)"];
 
 function rN(n){const k=(n||"").toLowerCase();if(NW[k])return{...NW[k],nm:k};for(const[m,v]of Object.entries(NW)){if(v.caip===k||String(v.cid)===k)return{...v,nm:m};}return null;}
 function caip(n){return rN(n)?.caip||null;}
@@ -509,6 +512,17 @@ const PUB="https://statechannel.org/heyeth";
 function hubPathFor(n){const k=(n||"sepolia").toLowerCase();if(k==="mainnet"||k==="eth"||k==="ethereum")return"/hub/eth";if(k==="base")return"/hub/base";if(k==="base-sepolia")return"/hub/base-sepolia";if(k==="sepolia")return"/hub/sepolia";return"/hub/sepolia";}
 function hubEpFor(n){return PUB+hubPathFor(n);}
 function hubNetForEp(ep){const e=nE(ep);if(e.includes("/hub/base-sepolia"))return"base-sepolia";if(e.includes("/hub/base"))return"base";if(e.includes("/hub/sepolia"))return"sepolia";if(e.includes("/hub/eth"))return"mainnet";return null;}
+// Fetch a hub's self-reported identity (chainId + signing address) from its
+// well-known doc. Credit-pay/withdraw signatures bind these so an authorization
+// minted for one hub cannot be replayed against another (see credit-sig.js).
+async function hubIdentity(ep){const e=nE(ep);const r=await wT(fetch(e+"/.well-known/x402"),10000);if(!r.ok)throw new Error("hub identity unavailable ("+r.status+")");const hi=await r.json();const cid=Number(hi&&hi.chainId);const addr=hi&&(hi.address||hi.hubAddress||hi.signingAddress);if(!Number.isInteger(cid)||cid<=0)throw new Error("hub did not report a chainId");let a;try{a=ethers.utils.getAddress(addr);}catch{throw new Error("hub did not report a valid address");}return{chainId:cid,address:a};}
+// v2 credit-authorization digests — MUST stay identical to
+// node/scp-common/credit-sig.js (field order, ABI types, domain tags). Addresses
+// are lowercased (not getAddress'd) so a bad-checksum value from an offer can't
+// throw and the digest bytes match the hub's normalized reconstruction.
+function _la(v){return String(v||"").toLowerCase();}
+function creditPayDigest(o){return ethers.utils.solidityKeccak256(["string","uint256","address","address","address","address","uint256","string","string"],["x402-credit-pay-v2",ethers.BigNumber.from(o.chainId),_la(o.hubAddress),_la(o.payer),_la(o.payee),_la(o.asset),ethers.BigNumber.from(o.amount),o.invoiceId||"",String(o.nonce)]);}
+function withdrawDigest(o){return ethers.utils.solidityKeccak256(["string","uint256","address","address","address","uint256","string"],["x402-credit-withdraw-v2",ethers.BigNumber.from(o.chainId),_la(o.hubAddress),_la(o.address),_la(o.asset),ethers.BigNumber.from(o.amount),String(o.nonce)]);}
 function fmtNet(n){return(n||"").replace(/^./,c=>c.toUpperCase());}
 function fmtHubNet(n){if(n==="mainnet")return"Ethereum";if(n==="base-sepolia")return"Base Sepolia";return fmtNet(n);}
 function handleToUrl(v){const raw=(v||"").trim();if(raw.includes("://")||!raw.includes("@"))return raw;const [n,d]=raw.split("@");if(!(n&&d&&d.includes(".")))return raw;const cleanDomain=d.replace(/\/+$/,"");const base=cleanDomain==="statechannel.org"?"https://statechannel.org/heyeth":`https://${cleanDomain}`;return`${base}/handle/${encodeURIComponent(n)}`;}
@@ -523,6 +537,11 @@ function cF(b,a,mk="creditsByAsset"){const m=cM(b,mk),v=m[aK(a)];return v!=null?
 function cE(b,mk="creditsByAsset"){return Object.entries(cM(b,mk)).filter(([,v])=>String(v||"0")!=="0");}
 function sA(a){return a?a.slice(0,6)+"..."+a.slice(-4):"-";}
 function esc(s){const d=document.createElement('div');d.textContent=String(s??"");return d.innerHTML;}
+// The embedding page's origin, derived from the browser (not attacker-controlled
+// message data). Used to target/validate postMessage so payment details are not
+// broadcast to "*" and injected config is only accepted from the real parent.
+function getParentOrigin(){try{if(window.location.ancestorOrigins&&window.location.ancestorOrigins.length)return window.location.ancestorOrigins[0];if(document.referrer)return new URL(document.referrer).origin;}catch(e){}return null;}
+function postToParent(msg){if(window.parent===window)return;const o=getParentOrigin();if(!o||o==='null')return;try{window.parent.postMessage(msg,o);}catch(e){}}
 function oD(o){const h=o?.extensions?.["statechannel-hub-v1"],s=h&&typeof h.stream==="object"?h.stream:null,fb=(o?.maxAmountRequired??"0")+"",fa=/^[0-9]+$/.test(fb)?fb:"0",ra=(s?.amount??"")+"";return/^[0-9]+$/.test(ra)?ra:fa;}
 function wT(p,ms){let t;return Promise.race([p,new Promise((_,r)=>{t=setTimeout(()=>r(new Error("Timeout "+ms+"ms")),ms);})]).finally(()=>clearTimeout(t));}
 
@@ -560,7 +579,7 @@ class Agent{
     let ls=null;let hubResp=null;try{const r=await wT(fetch(e+"/v1/channels/"+encodeURIComponent(cId)),10000);if(r.ok)hubResp=await r.json();ls=hubResp;}catch{}
     if(hubResp?.status==="closed"){console.log("[x402s] hub says channel closed (path3):",cId);return null;}
     const st=ls?.latestState||{};const ast=st.asset||ls?.asset||ZA;const nn=Number(st.stateNonce??ls?.latestNonce??0);const ocb=hubResp?.onChainTotalBalance;const bA=nn>0?String(st.balA??"0"):ocb||"-1";const bB=nn>0?String(st.balB??"0"):"0";const cr3=cF(hubResp,ast,"payerCreditsByAsset","payerCredit");this.s.ch[ck]={id:cId,pB:ha,ast,sym:gS({asset:ast}).toLowerCase(),n:nn,bA,bB,hEp:e,credit:cr3};this._sv();console.log("[x402s] hydrated channel:",cId,"nonce:",nn,"bA:",bA,"ocb:",ocb);return this.s.ch[ck];}
-  async openCh(peer,asset,amt,cb){const p=await this.gp(),sg=this.w.connect(p),ct=new ethers.Contract(this.ca,CAB,sg),n=this.ni(),cid=n?.cid||11155111,ra=rA(asset,cid),ab=ethers.BigNumber.from(amt),sl=ethers.utils.hexlify(ethers.utils.randomBytes(32));const peerAddr=ethers.utils.getAddress(peer);if(peerAddr.toLowerCase()===this.ad.toLowerCase())throw new Error("BLOCKED: Cannot open channel with self as peer ("+sA(peerAddr)+"). Hub returned wrong address.");console.log("[x402s] openChannel peer="+peerAddr+" self="+this.ad);if(!ra.isE){const tk=new ethers.Contract(ra.addr,E20,sg),al=await wT(tk.allowance(this.ad,this.ca),10000);if(al.lt(ab)){cb?.("Approving token...");const tx=await wT(tk.approve(this.ca,ethers.constants.MaxUint256),30000);await wT(tx.wait(1),120000);}}const to=ra.isE?{value:ab,gasLimit:500000}:{gasLimit:500000};cb?.("Opening channel...");const tx=await wT(ct.openChannel(peerAddr,ra.addr,ab,86400,Math.floor(Date.now()/1000)+2592000,sl,to),30000);cb?.("Confirming...");const rc=await wT(tx.wait(1),120000),ev=rc.events?.find(e=>e.event==="ChannelOpened");const rCid=ev?.args?.channelId||ev?.args?.[0]||null;if(!rCid||rCid===Z32)throw new Error("openChannel succeeded but channelId not found in event — check ABI");return{cId:rCid,tx:tx.hash,amt:amt+"",ast:ra.addr,sym:ra.sym,pB:peerAddr};}
+  async openCh(peer,asset,amt,cb){const p=await this.gp(),sg=this.w.connect(p),ct=new ethers.Contract(this.ca,CAB,sg),n=this.ni(),cid=n?.cid||11155111,ra=rA(asset,cid),ab=ethers.BigNumber.from(amt),sl=ethers.utils.hexlify(ethers.utils.randomBytes(32));const peerAddr=ethers.utils.getAddress(peer);if(peerAddr.toLowerCase()===this.ad.toLowerCase())throw new Error("BLOCKED: Cannot open channel with self as peer ("+sA(peerAddr)+"). Hub returned wrong address.");console.log("[x402s] openChannel peer="+peerAddr+" self="+this.ad);if(!ra.isE){const tk=new ethers.Contract(ra.addr,E20,sg),al=await wT(tk.allowance(this.ad,this.ca),10000);if(al.lt(ab)){cb?.("Approving token...");const tx=await wT(tk.approve(this.ca,ethers.constants.MaxUint256),30000);await wT(tx.wait(1),120000);}}const to=ra.isE?{value:ab,gasLimit:500000}:{gasLimit:500000};cb?.("Opening channel...");const tx=await wT(ct.openChannel(peerAddr,ra.addr,ab,86400,Math.floor(Date.now()/1000)+2592000,sl,2,to),30000);cb?.("Confirming...");const rc=await wT(tx.wait(1),120000),ev=rc.events?.find(e=>e.event==="ChannelOpened");const rCid=ev?.args?.channelId||ev?.args?.[0]||null;if(!rCid||rCid===Z32)throw new Error("openChannel succeeded but channelId not found in event — check ABI");return{cId:rCid,tx:tx.hash,amt:amt+"",ast:ra.addr,sym:ra.sym,pB:peerAddr};}
   async fundCh(cId,amt){const p=await this.gp(),sg=this.w.connect(p),ct=new ethers.Contract(this.ca,CAB,sg),ch=await wT(ct.getChannel(cId),10000),aa=ch[2],ie=aa===ZA,ab=ethers.BigNumber.from(amt);if(!ie){const tk=new ethers.Contract(aa,E20,sg),al=await wT(tk.allowance(this.ad,this.ca),10000);if(al.lt(ab)){const tx=await wT(tk.approve(this.ca,ethers.constants.MaxUint256),30000);await wT(tx.wait(1),120000);}}const to=ie?{value:ab,gasLimit:200000}:{gasLimit:200000};const tx=await wT(ct.deposit(cId,ab,to),30000);await wT(tx.wait(1),120000);return{cId,tx:tx.hash};}
   async ensure(of,cb){const ep=nE(of.hEp||""),ck="hub:"+ep;cb?.("Checking hub...");await this.hyd(ep);let ch=this.s.ch[ck];const amt=BigInt(of._userAmt||oD(of)),tgt=amt*100n;if(ch&&ch.id){try{const r=await wT(fetch(ep+"/v1/channels/"+encodeURIComponent(ch.id)),10000);if(r.ok){const b=await r.json();if(b?.status==="closed"||b?.onChainTotalBalance==="0"){delete this.s.ch[ck];this._sv();ch=null;console.log("[x402s] ensure: channel closed, cleared cache");}else if(b?.onChainTotalBalance){const ocT=BigInt(b.onChainTotalBalance),ls=b?.latestState;if(ls&&Number(ls.stateNonce||0)>0){const sA=BigInt(ls.balA||"0"),sB=BigInt(ls.balB||"0"),drift=ocT-(sA+sB);ch.bA=(sA+(drift>0n?drift:0n))+"";ch.bB=sB+"";ch.n=Number(ls.stateNonce);}else{ch.bA=b.onChainTotalBalance;ch.bB="0";ch.n=0;}this._sv();console.log("[x402s] ensure: reconciled bA="+ch.bA+" bB="+ch.bB+" onChain="+b.onChainTotalBalance);}}}catch{}}if(ch&&(ch.bA==="-1"||BigInt(ch.bA||"0")>=amt))return;let cur=ch?BigInt(ch.bA||"0"):0n;const cr=BigInt(ch?.credit||"0");if(ch&&cur>=amt)return;let need=tgt>cur?tgt-cur:tgt;
     // Cap funding at wallet balance (leave gas reserve)
@@ -569,9 +588,31 @@ class Agent{
       // Check if same-asset credit alone covers this payment — skip channel opening
       let noChCredit=0n;try{const cr2=await wT(fetch(ep+"/v1/credit/balance?address="+this.ad),10000);if(cr2.ok){const cb2=await cr2.json();noChCredit=BigInt(cF(cb2,useAsset));}}catch{}
       if(noChCredit>=amt&&amt>0n){console.log("[x402s] ensure: no channel but credit covers payment, skip open");return;}
-      const ha=hi?.address||hi?.hubAddress||hi?.signingAddress||hi?.peerAddress;if(!ha)throw new Error("Hub address not found (got: "+JSON.stringify(hi)+")");let peer;try{peer=ethers.utils.getAddress(ha);}catch{throw new Error("Invalid hub address: "+ha);}if(peer.toLowerCase()===this.ad.toLowerCase())throw new Error("Hub returned own wallet as peer address");cb?.("Opening channel on-chain...");const res=await this.openCh(peer,of.asset||"eth",need+"",cb);this.s.ch[ck]={id:res.cId,pB:res.pB,ast:res.ast,sym:res.sym,n:0,bA:need+"",bB:"0",hEp:ep};this._sv();return;}cb?.("Funding channel...");const res=await this.fundCh(ch.id,need+"");ch.bA=(cur+need)+"";this._sv();}
+      const ha=hi?.address||hi?.hubAddress||hi?.signingAddress||hi?.peerAddress;if(!ha)throw new Error("Hub address not found (got: "+JSON.stringify(hi)+")");let peer;try{peer=ethers.utils.getAddress(ha);}catch{throw new Error("Invalid hub address: "+ha);}if(peer.toLowerCase()===this.ad.toLowerCase())throw new Error("Hub returned own wallet as peer address");this.confirmHub(ep,peer,need,gS(of),"open");cb?.("Opening channel on-chain...");const res=await this.openCh(peer,of.asset||"eth",need+"",cb);this.s.ch[ck]={id:res.cId,pB:res.pB,ast:res.ast,sym:res.sym,n:0,bA:need+"",bB:"0",hEp:ep};this._sv();return;}this.confirmHub(ep,ch.pB,need,ch.sym,"fund");cb?.("Funding channel...");const res=await this.fundCh(ch.id,need+"");ch.bA=(cur+need)+"";this._sv();}
   bds(cid){return ethers.utils.keccak256(ethers.utils.defaultAbiCoder.encode(["bytes32","bytes32","bytes32","uint256","address"],[ethers.utils.keccak256(ethers.utils.toUtf8Bytes("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)")),ethers.utils.keccak256(ethers.utils.toUtf8Bytes("X402StateChannel")),ethers.utils.keccak256(ethers.utils.toUtf8Bytes("1")),cid,this.ca]));}
-  sig(st,cid){const TH=ethers.utils.keccak256(ethers.utils.toUtf8Bytes("ChannelState(bytes32 channelId,uint64 stateNonce,uint256 balA,uint256 balB,bytes32 locksRoot,uint64 stateExpiry,bytes32 contextHash)"));const s2=ethers.utils.keccak256(ethers.utils.defaultAbiCoder.encode(["bytes32","bytes32","uint64","uint256","uint256","bytes32","uint64","bytes32"],[TH,st.channelId,st.stateNonce,st.balA,st.balB,st.locksRoot||Z32,st.stateExpiry||0,st.contextHash||Z32]));const dm=this.bds(cid),dg=ethers.utils.keccak256(ethers.utils.solidityPack(["string","bytes32","bytes32"],["\x19\x01",dm,s2]));return ethers.utils.joinSignature(this.w._signingKey().signDigest(dg));}
+  dig(st,cid){const TH=ethers.utils.keccak256(ethers.utils.toUtf8Bytes("ChannelState(bytes32 channelId,uint64 stateNonce,uint256 balA,uint256 balB,bytes32 locksRoot,uint64 stateExpiry,bytes32 contextHash)"));const s2=ethers.utils.keccak256(ethers.utils.defaultAbiCoder.encode(["bytes32","bytes32","uint64","uint256","uint256","bytes32","uint64","bytes32"],[TH,st.channelId,st.stateNonce,st.balA,st.balB,st.locksRoot||Z32,st.stateExpiry||0,st.contextHash||Z32]));const dm=this.bds(cid);return ethers.utils.keccak256(ethers.utils.solidityPack(["string","bytes32","bytes32"],["\x19\x01",dm,s2]));}
+  sig(st,cid){return ethers.utils.joinSignature(this.w._signingKey().signDigest(this.dig(st,cid)));}
+  // SECURITY: verify the hub's channelAck before treating a ticket as paid.
+  // The ack must (a) reference the exact state we signed (nonce + our locally
+  // computed digest), and (b) carry a sigB that recovers to the channel
+  // counterparty — that signature is our on-chain close/challenge evidence.
+  // Accepting an unverified ack means paying with nothing enforceable in hand.
+  vAck(ns,cid,ack,expect){
+    if(!ack||!ack.sigB)throw new Error("Hub missing channelAck.sigB");
+    if(Number(ack.stateNonce)!==Number(ns.stateNonce))throw new Error("channelAck nonce mismatch ("+ack.stateNonce+" != "+ns.stateNonce+")");
+    const dg=this.dig(ns,cid);
+    if(String(ack.stateHash||"").toLowerCase()!==dg.toLowerCase())throw new Error("channelAck stateHash mismatch — hub acknowledged a different state than we signed");
+    let rec;try{rec=ethers.utils.recoverAddress(dg,ack.sigB);}catch{throw new Error("Invalid hub signature on channelAck");}
+    const want=String(expect||"").toLowerCase();
+    if(want&&rec.toLowerCase()!==want)throw new Error("channelAck signer "+rec+" is not the channel counterparty "+expect);
+    return ack.sigB;}
+  // Informed consent for channel funding: a 402 response picks the hub
+  // endpoint, so without this gate any site could route the wallet into
+  // opening an escrow with an attacker-chosen hub. Approval is per-endpoint
+  // and persisted — subsequent (auto)payments stay frictionless.
+  hubApproved(ep){try{return JSON.parse(localStorage.getItem("x402s.hubs.approved")||"[]").includes(ep);}catch{return false;}}
+  approveHub(ep){try{const l=JSON.parse(localStorage.getItem("x402s.hubs.approved")||"[]");if(!l.includes(ep)){l.push(ep);localStorage.setItem("x402s.hubs.approved",JSON.stringify(l));}}catch{}}
+  confirmHub(ep,peer,amtWei,sym,action){if(this.hubApproved(ep))return;const s=(sym||"eth").toLowerCase();const msg="This payment wants to "+action+" an on-chain payment channel with hub:\n\n  "+ep+"\n  hub address: "+(peer||"unknown")+"\n  amount: "+fT(String(amtWei),s)+" "+s.toUpperCase()+"\n\nFunds move into an escrow controlled by you + this hub. Approve this hub?";if(typeof window==="undefined"||typeof window.confirm!=="function"||!window.confirm(msg))throw new Error("Hub not approved by user: "+ep);this.approveHub(ep);}
   async payUrl(url,rt,cb,overrides){
     cb?.("Discovering offers...");
     const disc=await this.disc(url);
@@ -607,7 +648,8 @@ class Agent{
         cb?.("Paying via credit...");
         const inv=of.inv||"cpay_"+Date.now().toString(36);
         const cpNonce="cn_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,8);
-        const msg=ethers.utils.solidityKeccak256(["address","address","address","uint256","string","string"],[this.ad,of.pAd,ai.addr,da,inv,cpNonce]);
+        const hid=await hubIdentity(ep);
+        const msg=creditPayDigest({chainId:hid.chainId,hubAddress:hid.address,payer:this.ad,payee:of.pAd,asset:ai.addr,amount:da,invoiceId:inv,nonce:cpNonce});
         const sig=await this.w.signMessage(ethers.utils.arrayify(msg));
         const cr=await wT(fetch(ep+"/v1/credit/pay",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({payer:this.ad,payee:of.pAd,asset:ai.addr,amount:da,sig,invoiceId:inv,nonce:cpNonce})}),30000);
         const rb=await cr.json();
@@ -636,15 +678,21 @@ class Agent{
     // Apply payer credits (rebate from incoming handle payments)
     const pc=BigInt(q.payerCredit||"0");
     delete q.payerCredit; // Strip before sending back to issue (schema validation)
+    // The hub advertises the required next nonce (jumps past nonces burned by
+    // hub-signed close states). Accept a bounded forward jump only.
+    let nn=(ch.n||0)+1;const sug=Number(q.nextStateNonce);delete q.nextStateNonce;
+    if(Number.isSafeInteger(sug)&&sug>nn&&sug-nn<=1000000)nn=sug;
     const netDb=BigInt(td)>pc?BigInt(td)-pc:0n;
     if(pc>0n)console.log("[x402s] applying credit:",pc.toString(),"netDebit:",netDb.toString(),"totalDebit:",td);
     if(ch.bA==="-1")throw new Error("Could not determine on-chain balance. Retry.");const cA=BigInt(ch.bA||"0");const cB=BigInt(ch.bB||"0");
     if(cA<netDb)throw new Error("Insufficient channel balance");
-    const ns={channelId:ch.id,stateNonce:(ch.n||0)+1,balA:(cA-netDb)+"",balB:(cB+netDb)+"",locksRoot:Z32,stateExpiry:Math.floor(Date.now()/1000)+3600,contextHash:ctx};
+    const ns={channelId:ch.id,stateNonce:nn,balA:(cA-netDb)+"",balB:(cB+netDb)+"",locksRoot:Z32,stateExpiry:Math.floor(Date.now()/1000)+3600,contextHash:ctx};
     // M7: balance invariant — total must not change
     if(BigInt(ns.balA)+BigInt(ns.balB)!==cA+cB)throw new Error("Balance invariant violated: total changed");
-    // M9: quote amount sanity — totalDebit must not exceed 2x requested amount
-    if(BigInt(td)>BigInt(da)*2n)throw new Error("Quote totalDebit ("+td+") exceeds 2x requested amount ("+da+")");
+    // SECURITY: bind totalDebit to the amount + the maxFee we actually requested
+    // (mf), not a loose 2x heuristic. A hub returning td < amount or a fee above
+    // mf is rejected before we sign — mirrors the agent's assertQuoteWithinCaps.
+    if(BigInt(td)<BigInt(da)||(BigInt(td)-BigInt(da))>BigInt(mf))throw new Error("Quote totalDebit ("+td+") outside agreed amount ("+da+") + maxFee ("+mf+")");
     cb?.("Signing...");
     const sg=this.sig(ns,cid);
     cb?.("Issuing ticket...");
@@ -653,7 +701,9 @@ class Agent{
     if(!ir.ok){const e=await ir.json().catch(()=>({}));console.error("[x402s] issue FAILED:",ir.status,JSON.stringify(e));throw new Error(e.error||e.message||"Issue failed "+ir.status);}
     const is=await ir.json(),tk={ticketId:is.ticketId,hub:is.hub,payee:is.payee,invoiceId:is.invoiceId,paymentId:is.paymentId,asset:is.asset,amount:is.amount,feeCharged:is.feeCharged,totalDebit:is.totalDebit,expiry:is.expiry,policyHash:is.policyHash,sig:is.sig};
     const ack=is.channelAck||{};
-    if(!ack.stateHash)throw new Error("Hub missing channelAck");
+    this.vAck(ns,cid,ack,ch.pB||is.hub);
+    // Keep the verified counter-signature — on-chain close/challenge evidence.
+    ch.ackB=ack.sigB;ch.ackN=ns.stateNonce;
     cb?.("Sending paid request...");
     const pl=JSON.stringify({scheme:"statechannel-hub-v1",paymentId:pid,invoiceId:inv,ticket:tk,channelProof:{channelId:ns.channelId,stateNonce:ns.stateNonce,stateHash:ack.stateHash,sigA:sg,channelState:ns}});
     const pr=await wT(fetch(url,{method:"GET",headers:{"PAYMENT-SIGNATURE":pl},cache:"no-store"}),30000);
@@ -686,9 +736,7 @@ function ss(m){
     w.style.display='block';
     t.textContent=m;
   }else w.style.display='none';
-  if(window.parent!==window){
-    window.parent.postMessage({type:"x402:status",message:m||""},"*");
-  }
+  postToParent({type:"x402:status",message:m||""});
 }
 function setOutcomeTitle(ok,txt){const id=ok?'okH':'erH';const el=document.getElementById(id);if(el)el.textContent=txt;}
 function resetOutcomeTitles(){setOutcomeTitle(true,'Payment complete');setOutcomeTitle(false,'Payment failed');}
@@ -790,26 +838,50 @@ function continueAfterWalletSetup(){
   continuePendingUrl(160);
 }
 
-// Load saved wallet
+// Bring a decrypted private key online: build the Agent and paint the ready UI.
+// Shared by the plaintext load path and the encrypted-unlock path so both behave
+// identically once the key is in hand.
+function hydrateAgentFromPk(pk){
+  const s=JSON.parse(localStorage.getItem("x402s.settings")||"{}");
+  ag=new Agent({pk,net:s.net||"sepolia",rpc:s.rpc||""});
+  document.getElementById('hSet').style.display='flex';
+  document.getElementById('rAddr').textContent=sA(ag.ad);
+  document.getElementById('sAddr').textContent=ag.ad;
+  document.getElementById('rNetL').textContent=(ag.net||"sepolia").replace(/^./,c=>c.toUpperCase()).replace("-s"," S").replace("-","");
+  if(!isSilentIframeAutoPay())show('vReady');
+  refreshBal();
+  refreshAutoBadge();
+}
+
+// Prompt for the passphrase and unlock an encrypted wallet blob. Re-prompts on a
+// wrong password; a cancel returns to the welcome screen (nothing is lost — the
+// ciphertext stays in localStorage).
+async function unlockWallet(){
+  const d=JSON.parse(localStorage.getItem(WK)||"{}");
+  const pass=prompt("Enter your wallet password to unlock:");
+  if(pass===null){show('vWel');return false;}
+  let pk;
+  try{ pk=await walletCrypto.decryptSecret(d,pass); }
+  catch(e){ toast(e.message==="wrong password"?"Wrong password":("Unlock failed: "+e.message),"err",3500); return unlockWallet(); }
+  hydrateAgentFromPk(pk);
+  return true;
+}
+
+// Load saved wallet. Returns true if a wallet exists (encrypted wallets kick off
+// an async unlock and still count as "present" so the caller doesn't show the
+// welcome screen underneath the unlock prompt).
 function loadWallet(){
   try{
     const d=JSON.parse(localStorage.getItem(WK));
-    if(d?.pk){
-      const s=JSON.parse(localStorage.getItem("x402s.settings")||"{}");
-      ag=new Agent({pk:d.pk,net:s.net||"sepolia",rpc:s.rpc||""});
-      document.getElementById('hSet').style.display='flex';
-      document.getElementById('rAddr').textContent=sA(ag.ad);
-      document.getElementById('sAddr').textContent=ag.ad;
-      document.getElementById('rNetL').textContent=(ag.net||"sepolia").replace(/^./,c=>c.toUpperCase()).replace("-s"," S").replace("-","");
-      if(!isSilentIframeAutoPay())show('vReady');
-      refreshBal();
-      refreshAutoBadge();
-      return true;
-    }
+    if(typeof walletCrypto!=="undefined"&&walletCrypto.isEncrypted(d)){ unlockWallet(); return true; }
+    if(d?.pk){ hydrateAgentFromPk(d.pk); return true; }
   }catch{}
   return false;
 }
 
+// Persist a fresh key in the legacy plaintext shape (the default). Called only
+// by the create/import flows; password protection is applied afterward, opt-in,
+// via setWalletPassword().
 function saveWallet(pk){
   localStorage.setItem(WK,JSON.stringify({pk,t:Date.now()}));
 }
@@ -821,8 +893,9 @@ function saveSettings(){
   const autoLim=parseFloat(document.getElementById('sAutoLim').value)||0;
   localStorage.setItem("x402s.settings",JSON.stringify({net,rpc,rt,autoLim}));
   if(ag){
-    const d=JSON.parse(localStorage.getItem(WK));
-    ag=new Agent({pk:d.pk,net,rpc});
+    // Read the key from the in-memory wallet, not localStorage — the stored blob
+    // may be encrypted, and the key is already unlocked here.
+    ag=new Agent({pk:ag.w.privateKey,net,rpc});
     document.getElementById('rAddr').textContent=sA(ag.ad);
     document.getElementById('rNetL').textContent=net.replace(/^./,c=>c.toUpperCase()).replace("-s"," S").replace("-","");
     refreshBal();
@@ -880,6 +953,7 @@ function goSet(){
   document.getElementById('sAddr').textContent=ag?.ad||"-";
   document.getElementById('keyR').style.display='none';
   document.getElementById('bExp').textContent='Reveal';
+  refreshWalletProtectionUi();
   renderApprovedUrls();
   show('vSet');
 }
@@ -1079,7 +1153,8 @@ async function withdrawCredit(){
     if(!confirm("Withdraw "+fT(amt,"eth")+" ETH credit ("+wdNet+") to your wallet?\nThis sends an on-chain transaction.\nOnly ETH withdrawal is supported right now."))throw new Error("cancelled");
     btn.textContent='Signing...';
     const wdNonce="wd_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,8);
-    const msg=ethers.utils.solidityKeccak256(["address","address","uint256","string","string"],[ag.ad,ZA,amt,wdNonce,"withdraw"]);
+    const hid=await hubIdentity(bestEp);
+    const msg=withdrawDigest({chainId:hid.chainId,hubAddress:hid.address,address:ag.ad,asset:ZA,amount:amt,nonce:wdNonce});
     const sig=await ag.w.signMessage(ethers.utils.arrayify(msg));
     btn.textContent='Withdrawing...';
     const wr=await fetch(bestEp+"/v1/credit/withdraw",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({address:ag.ad,asset:ZA,amount:amt,sig,nonce:wdNonce})});
@@ -1093,11 +1168,51 @@ async function withdrawCredit(){
   }
 }
 function showKey(){
-  const d=JSON.parse(localStorage.getItem(WK)||"{}");
-  if(!d.pk)return;
+  // Reveal from the in-memory (unlocked) wallet, never from the stored blob,
+  // which may be ciphertext.
+  if(!ag)return;
   const el=document.getElementById('keyR'),k=document.getElementById('sKey'),b=document.getElementById('bExp');
-  if(el.style.display==='none'){el.style.display='block';k.textContent=d.pk;b.textContent='Hide';}
+  if(el.style.display==='none'){el.style.display='block';k.textContent=ag.w.privateKey;b.textContent='Hide';}
   else{el.style.display='none';b.textContent='Reveal';}
+}
+// Turn on at-rest encryption: re-write the stored key as a passphrase-encrypted
+// blob. The in-memory wallet is untouched, so no reload/unlock is needed now.
+async function setWalletPassword(){
+  if(!ag)return toast("No wallet loaded","err");
+  if(typeof walletCrypto==="undefined")return toast("Encryption unavailable","err");
+  const pass=prompt("Set a wallet password. You'll need it every time this page loads.\n\nThere is no recovery if you forget it — keep your private key backed up.");
+  if(pass===null)return;
+  if(pass.length<8)return toast("Use at least 8 characters","err");
+  const confirm2=prompt("Re-enter the password to confirm:");
+  if(confirm2===null)return;
+  if(pass!==confirm2)return toast("Passwords did not match","err");
+  try{
+    const blob=await walletCrypto.encryptSecret(ag.w.privateKey,pass);
+    localStorage.setItem(WK,JSON.stringify(blob));
+    toast("Wallet password set — key encrypted at rest","ok",3500);
+    refreshWalletProtectionUi();
+  }catch(e){toast("Encryption failed: "+e.message,"err");}
+}
+// Turn off at-rest encryption: rewrite the stored key as legacy plaintext. The
+// key is already unlocked in memory, so this just drops the protection.
+function removeWalletPassword(){
+  if(!ag)return toast("No wallet loaded","err");
+  if(!confirm("Remove password protection? Your private key will be stored unencrypted in this browser."))return;
+  saveWallet(ag.w.privateKey);
+  toast("Password protection removed","ok",3000);
+  refreshWalletProtectionUi();
+}
+function walletIsEncrypted(){
+  try{return typeof walletCrypto!=="undefined"&&walletCrypto.isEncrypted(JSON.parse(localStorage.getItem(WK)||"null"));}
+  catch{return false;}
+}
+// Toggle the Set/Remove password buttons + status label to match current state.
+function refreshWalletProtectionUi(){
+  const enc=walletIsEncrypted();
+  const setBtn=document.getElementById('bSetPw'),rmBtn=document.getElementById('bRmPw'),st=document.getElementById('pwStatus');
+  if(setBtn)setBtn.style.display=enc?'none':'inline-flex';
+  if(rmBtn)rmBtn.style.display=enc?'inline-flex':'none';
+  if(st)st.textContent=enc?'🔒 Encrypted at rest':'⚠️ Stored unencrypted';
 }
 function resetWallet(){
   if(!confirm("Remove wallet? Make sure you've saved your private key."))return;
@@ -1295,7 +1410,16 @@ function renderApprovedUrls(){
   const m=getApprovedUrls(),keys=Object.keys(m);
   if(!keys.length){list.innerHTML='';empty.style.display='block';clr.style.display='none';return;}
   empty.style.display='none';clr.style.display='';
-  list.innerHTML=keys.sort((a,b)=>m[b]-m[a]).map(u=>'<div class="ap-item"><span title="'+u.replace(/"/g,'&quot;')+'">'+u+'</span><button onclick="revokeUrlAutoApproval(\''+u.replace(/'/g,"\\'")+'\');renderApprovedUrls();toast(\'Revoked\',\'ok\')">Revoke</button></div>').join('');
+  // Build via DOM APIs (not innerHTML string concat) so a URL string can never
+  // inject markup or break out of the inline onclick handler.
+  list.innerHTML='';
+  keys.sort((a,b)=>m[b]-m[a]).forEach(u=>{
+    const row=document.createElement('div');row.className='ap-item';
+    const span=document.createElement('span');span.title=u;span.textContent=u;
+    const btn=document.createElement('button');btn.textContent='Revoke';
+    btn.addEventListener('click',()=>{revokeUrlAutoApproval(u);renderApprovedUrls();toast('Revoked','ok');});
+    row.appendChild(span);row.appendChild(btn);list.appendChild(row);
+  });
 }
 
 // Discover
@@ -1462,7 +1586,7 @@ async function discover(){
           document.getElementById('apUrl').title=payUrl;
           document.getElementById('apCb').checked=false;
           toast("Confirm payment for "+ha+" "+sym,"ok");
-          if(window.parent!==window)window.parent.postMessage({type:"x402:needs-confirm"},"*");
+          postToParent({type:"x402:needs-confirm"});
         }
       }else{
         shouldAutoPay=true;
@@ -1471,7 +1595,7 @@ async function discover(){
     }else{
       show('vPay');
       document.getElementById('apRow').style.display='none';
-      if(isIframe)window.parent.postMessage({type:"x402:needs-confirm"},"*");
+      postToParent({type:"x402:needs-confirm"});
     }
     if(shouldAutoPay){
       document.getElementById('apRow').style.display='none';
@@ -1481,7 +1605,7 @@ async function discover(){
   }catch(e){
     if(e.message!=="skip"){
       toast("Failed: "+e.message,"err",5000);
-      if(window.parent!==window)window.parent.postMessage({type:"x402:payment:error",message:e.message},"*");
+      postToParent({type:"x402:payment:error",message:e.message});
     }
   }
   btn.disabled=false;btn.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg><span>Pay</span>';
@@ -1524,7 +1648,8 @@ async function pay(){
       const ep=curOffer._hubEp,inv=curOffer.inv||"cpay_"+Date.now().toString(36);
       const payee=curOffer.pAd,asset=curOffer._userAsset||curOffer.asset||ZA,sym=gS({asset});
       const cpNonce2="cn_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,8);
-      const msg=ethers.utils.solidityKeccak256(["address","address","address","uint256","string","string"],[ag.ad,payee,asset,amt,inv,cpNonce2]);
+      const hid=await hubIdentity(ep);
+      const msg=creditPayDigest({chainId:hid.chainId,hubAddress:hid.address,payer:ag.ad,payee,asset,amount:amt,invoiceId:inv,nonce:cpNonce2});
       const sig=await ag.w.signMessage(ethers.utils.arrayify(msg));
       bt.innerHTML='<span class="sp"></span> Paying via credit...';
       const cr=await fetch(ep+"/v1/credit/pay",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({payer:ag.ad,payee,asset,amount:amt,sig,invoiceId:inv,nonce:cpNonce2})});
@@ -1538,7 +1663,7 @@ async function pay(){
       setTimeout(()=>document.getElementById('okO').classList.add('on'),400);
       recordAutoSpend(parseFloat(fA(amt,DD[sym.toLowerCase()]||18)));
       if(isIframe&&iframeAutoPay&&document.getElementById('apCb').checked)setUrlAutoApproved(tUrl);
-      if(window.parent!==window)window.parent.postMessage({type:"x402:payment:success",payId:rb.paymentId,asset,amount:amt,payer:ag.ad},"*");
+      postToParent({type:"x402:payment:success",payId:rb.paymentId,asset,amount:amt,payer:ag.ad});
     }else if(isAddrPay){
     // Address payment — issue ticket directly through hub, no resource URL
     const ov={amt:curOffer._userAmt,asset:curOffer._userAsset||"eth",sym:curOffer._userSym||"ETH",hEp:curOffer._hubEp,network:curOffer.network};
@@ -1561,11 +1686,18 @@ async function pay(){
     const qr=await wT(fetch(ep+"/v1/tickets/quote",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({invoiceId:inv,paymentId:pid,channelId:ch.id,payee:curOffer.pAd,asset:ov.asset,amount:da,maxFee:mf,quoteExpiry:Math.floor(Date.now()/1000)+120,contextHash:ctx})}),30000);
     if(!qr.ok){const e=await qr.json().catch(()=>({}));throw new Error(e.error||e.message||"Quote failed");}
     const q=await qr.json(),td=q.totalDebit||q.amount||da;
+    // SECURITY: bind the hub-returned totalDebit to what the user agreed to —
+    // the entered amount `da` plus at most the fee we asked for (`mf`). Without
+    // this a malicious/compromised hub could return a totalDebit up to the whole
+    // channel balance and we would sign it (the only other check is balance).
+    if(BigInt(td)<BigInt(da)||(BigInt(td)-BigInt(da))>BigInt(mf))throw new Error("Hub quote exceeds agreed amount + max fee (got "+td+", amount "+da+", maxFee "+mf+")");
     const pc=BigInt(q.payerCredit||"0");delete q.payerCredit;
+    let nn=(ch.n||0)+1;const sug=Number(q.nextStateNonce);delete q.nextStateNonce;
+    if(Number.isSafeInteger(sug)&&sug>nn&&sug-nn<=1000000)nn=sug;
     const netDb=BigInt(td)>pc?BigInt(td)-pc:0n;
     const cA=BigInt(ch.bA||"0"),cB=BigInt(ch.bB||"0");
     if(cA<netDb)throw new Error("Insufficient channel balance");
-    const ns={channelId:ch.id,stateNonce:(ch.n||0)+1,balA:(cA-netDb)+"",balB:(cB+netDb)+"",locksRoot:Z32,stateExpiry:Math.floor(Date.now()/1000)+3600,contextHash:ctx};
+    const ns={channelId:ch.id,stateNonce:nn,balA:(cA-netDb)+"",balB:(cB+netDb)+"",locksRoot:Z32,stateExpiry:Math.floor(Date.now()/1000)+3600,contextHash:ctx};
     if(BigInt(ns.balA)+BigInt(ns.balB)!==cA+cB)throw new Error("Balance invariant violated");
     bt.innerHTML='<span class="sp"></span> Signing...';
     const sg=ag.sig(ns,cid);
@@ -1573,6 +1705,8 @@ async function pay(){
     const ir=await wT(fetch(ep+"/v1/tickets/issue",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({quote:q,channelState:ns,sigA:sg})}),30000);
     if(!ir.ok){const e=await ir.json().catch(()=>({}));throw new Error(e.error||e.message||"Issue failed");}
     const is=await ir.json();
+    ag.vAck(ns,cid,is.channelAck||{},ch.pB||is.hub);
+    ch.ackB=(is.channelAck||{}).sigB;ch.ackN=ns.stateNonce;
     ch.n=ns.stateNonce;ch.bA=ns.balA;ch.bB=ns.balB;ag._sv();
     ss(null);btn.classList.remove('ld');btn.classList.add('ok');
     bt.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg> Paid';
@@ -1597,7 +1731,7 @@ async function pay(){
     setTimeout(()=>document.getElementById('okO').classList.add('on'),400);
     recordAutoSpend(parseFloat(fA(r.amt,dec)));
     if(isIframe&&iframeAutoPay&&document.getElementById('apCb').checked)setUrlAutoApproved(tUrl);
-    if(window.parent!==window)window.parent.postMessage({type:"x402:payment:success",ticketId:r.tk?.ticketId,payId:r.pid,asset:r.tk?.asset||curOffer?._userAsset||curOffer?.asset||ZA,amount:r.amt,payer:ag.ad},"*");
+    postToParent({type:"x402:payment:success",ticketId:r.tk?.ticketId,payId:r.pid,asset:r.tk?.asset||curOffer?._userAsset||curOffer?.asset||ZA,amount:r.amt,payer:ag.ad});
     }
   }catch(e){
     setSilentIframeAutoPay(false);
@@ -1605,7 +1739,7 @@ async function pay(){
     ss(null);btn.classList.remove('ld');btn.className='bt';btn.disabled=false;bt.textContent=isClaimFlow?'Claim Handle':'Confirm & Pay';
     document.getElementById('erM').textContent=e.message;
     document.getElementById('erO').classList.add('on');
-    if(window.parent!==window)window.parent.postMessage({type:"x402:payment:error",message:e.message},"*");
+    postToParent({type:"x402:payment:error",message:e.message});
   }
 }
 
@@ -1623,23 +1757,19 @@ const isIframe=window.parent!==window;
 if(isIframe){document.documentElement.style.background='transparent';document.body.style.background='transparent';}
 window.addEventListener('message',e=>{
   if(e.data?.type!=='x402:config')return;
+  // SECURITY: the origin check authenticates WHICH site is embedding us, but it
+  // does NOT authorize that site to spend the wallet owner's funds. Any site can
+  // be "the parent". So the parent may only PREFILL the payment URL — the user
+  // still sees and confirms every first payment. It must NOT be able to:
+  //   * raise the auto-pay limit (autoLim), or
+  //   * auto-approve a URL for silent auto-pay (autoConfirmUrl/autoApproveUrl).
+  // Both of those previously let any embedding page mint a huge limit + approve
+  // its own URL and drain the wallet with zero interaction. Auto-pay approval
+  // and limits are wallet-owner decisions only, made via the confirm dialog's
+  // "Auto-pay for this URL" checkbox and the in-wallet Settings.
+  const po=getParentOrigin();
+  if(!po||e.origin!==po)return;
   if(e.data.url)document.getElementById('iUrl').value=e.data.url;
-  if(e.data.autoLim!==undefined){
-    try{
-      const s=JSON.parse(localStorage.getItem("x402s.settings")||"{}");
-      s.autoLim=parseFloat(e.data.autoLim)||0;
-      localStorage.setItem("x402s.settings",JSON.stringify(s));
-    }catch{}
-  }
-  if(e.data.autoConfirmUrl!==undefined||e.data.autoApproveUrl!==undefined){
-    iframeAutoConfirmUrl=!!(e.data.autoConfirmUrl||e.data.autoApproveUrl);
-    const target=(e.data.url||document.getElementById('iUrl')?.value||'').trim();
-    if(iframeAutoConfirmUrl&&target){
-      setUrlAutoApproved(target);
-      refreshAutoBadge();
-    }
-  }
-  if(e.data.autopay&&!iframeAutoPay){}/* handled via param */
 });
 
 // Boot
