@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 export default function Timer({ endsAt, warnMs = 30_000, onExpire }) {
+  const totalRef = useRef(Math.max(1000, endsAt - Date.now()));
   const [left, setLeft] = useState(() => Math.max(0, endsAt - Date.now()));
   const firedRef = useRef(false);
 
@@ -18,11 +19,19 @@ export default function Timer({ endsAt, warnMs = 30_000, onExpire }) {
   }, [endsAt, onExpire]);
 
   const s = Math.ceil(left / 1000);
+  const frac = Math.min(1, left / totalRef.current);
   const warn = left <= warnMs && left > 0;
+  const paint =
+    frac > 0.5 ? "#6bcb77" :
+    frac > 0.22 ? "#ffd93d" :
+    "#ff6b9d";
+
   return (
-    <span className={`chip tabular-nums ${warn ? "animate-pulse" : ""}`}
-      style={warn ? { background: "#ffd6df" } : undefined} aria-live="polite">
-      ⏱ {Math.floor(s / 60)}:{String(s % 60).padStart(2, "0")}
+    <span className={`timer ${warn ? "timer-warn" : ""}`} aria-live="polite">
+      <b>{Math.floor(s / 60)}:{String(s % 60).padStart(2, "0")}</b>
+      <span className="timer-track">
+        <span className="timer-fill" style={{ width: `${frac * 100}%`, background: paint }} />
+      </span>
     </span>
   );
 }

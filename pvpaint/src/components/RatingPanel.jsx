@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import Timer from "./Timer.jsx";
+import { CanvasFrame, Tape, Splat, PaintBlob } from "./studio.jsx";
 
 export default function RatingPanel({ reveal, progress, onRate }) {
   const critic = reveal.role === "critic";
@@ -18,68 +19,91 @@ export default function RatingPanel({ reveal, progress, onRate }) {
   }
 
   return (
-    <div className="max-w-4xl mx-auto grid gap-4">
-      <header className="card p-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="text-xs font-black uppercase opacity-60">
-            {critic ? "You're a judge — rate both" : "The judges are deliberating…"}
+    <div className="max-w-5xl mx-auto grid gap-5 pt-1">
+      <header className="card relative p-4 pt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 tilt-r">
+        <Tape pos="c" />
+        <div className="min-w-0">
+          <div className="eyebrow flex items-center gap-1.5">
+            {critic ? "you’re on the jury! 🎨" : "jury is out…"} <PaintBlob size={14} color="#c77dff" />
           </div>
-          <div className="text-xl font-black">“{reveal.prompt}”</div>
+          <div className="font-marker text-pink-600 text-[22px] leading-tight">“{reveal.prompt}”</div>
         </div>
         <div className="flex items-center gap-2">
-          <span className="chip">{progress.count}/{progress.needed} rated</span>
+          <span className="swatch text-xs">{progress.count}/{progress.needed} scored</span>
           {progress.ratingEndsAt && <Timer endsAt={progress.ratingEndsAt} warnMs={15_000} />}
         </div>
       </header>
 
-      <div className="grid md:grid-cols-2 gap-4">
+      <div className="grid md:grid-cols-2 gap-5">
         {["A", "B"].map((s) => (
-          <motion.section key={s} initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
-            transition={{ delay: s === "A" ? 0 : 0.12 }} className="card p-4 grid gap-3">
-            <h2 className="font-black text-lg">
-              Drawing {s}
-              {reveal.side === s && <span className="chip ml-2">you</span>}
-            </h2>
-            {reveal.images[s] ? (
-              <img src={reveal.images[s]} alt={`Drawing ${s}`}
-                className="w-full aspect-square object-contain bg-white border-4 rounded-2xl"
-                style={{ borderColor: "var(--ink)" }} />
-            ) : (
-              <div className="w-full aspect-square grid place-items-center bg-white border-4 border-dashed rounded-2xl font-bold opacity-50"
-                style={{ borderColor: "var(--ink)" }}>
-                😴 nothing submitted
+          <motion.div
+            key={s}
+            initial={{ y: 16, opacity: 0, rotate: s === "A" ? -1 : 1 }}
+            animate={{ y: 0, opacity: 1, rotate: s === "A" ? -1.2 : 1.1 }}
+            transition={{ delay: s === "A" ? 0 : 0.08, type: "spring", stiffness: 160 }}
+            className="grid gap-3 content-start"
+          >
+            <CanvasFrame
+              src={reveal.images[s]}
+              alt={`Canvas ${s}`}
+              plaque={`Canvas ${s}`}
+              tag={reveal.side === s ? "yours 💖" : undefined}
+              tilt={s === "A" ? "l" : "r"}
+            />
+            {critic && !sent && (
+              <div className="card p-4 grid gap-3">
+                <label className="grid gap-1.5">
+                  <span className="flex items-baseline justify-between px-0.5">
+                    <span className="eyebrow">how cute is it?</span>
+                    <output className="font-score font-black text-4xl text-pink-600 tabular-nums">
+                      {scores[s].toFixed(1)}
+                    </output>
+                  </span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={10}
+                    step={0.5}
+                    value={scores[s]}
+                    onChange={(e) => setScores({ ...scores, [s]: +e.target.value })}
+                    aria-label={`Score for canvas ${s}`}
+                    style={{
+                      "--range-c": s === "A" ? "#ff6b9d" : "#4d96ff",
+                      "--fill": `${scores[s] * 10}%`,
+                    }}
+                  />
+                </label>
+                <input
+                  type="text"
+                  maxLength={120}
+                  placeholder="cute note? (optional)"
+                  value={comments[s]}
+                  onChange={(e) => setComments({ ...comments, [s]: e.target.value })}
+                  aria-label={`Comment for canvas ${s}`}
+                />
               </div>
             )}
-            {critic && !sent && (
-              <>
-                <label className="grid gap-1 font-bold text-sm">
-                  <span className="flex items-baseline justify-between">
-                    Score
-                    <output className="text-2xl font-black tabular-nums">{scores[s].toFixed(1)}</output>
-                  </span>
-                  <input type="range" min={0} max={10} step={0.5} value={scores[s]}
-                    onChange={(e) => setScores({ ...scores, [s]: +e.target.value })}
-                    aria-label={`Score for drawing ${s}, 0 to 10 in half steps`} />
-                </label>
-                <input type="text" maxLength={120} placeholder="one-line note (optional)"
-                  value={comments[s]} onChange={(e) => setComments({ ...comments, [s]: e.target.value })}
-                  aria-label={`Comment for drawing ${s}`} />
-              </>
-            )}
-          </motion.section>
+          </motion.div>
         ))}
       </div>
 
       {critic && !sent && (
-        <button className="btn btn-primary text-lg py-4" onClick={submit}>
-          Submit ratings ({scores.A.toFixed(1)} / {scores.B.toFixed(1)})
-        </button>
+        <div className="max-w-xs mx-auto w-full">
+          <button className="btn btn-primary w-full text-lg py-4" onClick={submit} disabled={sent}>
+            Submit scores 🌟
+          </button>
+          <p className="text-center text-xs mt-2 opacity-60">half points encouraged. be kind but honest!</p>
+        </div>
       )}
       {critic && sent && (
-        <p className="text-center font-bold opacity-60">Ratings in — waiting for the other judges…</p>
+        <p className="text-center text-pink-600/70 font-semibold">
+          scores in — waiting on the rest of the jury…
+        </p>
       )}
       {!critic && (
-        <p className="text-center font-bold opacity-60">Hang tight — results land the moment all judges are in.</p>
+        <p className="text-center text-pink-600/70 font-semibold">
+          sit tight — the results are almost ready ✨
+        </p>
       )}
     </div>
   );

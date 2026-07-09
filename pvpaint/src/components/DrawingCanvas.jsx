@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Brush, Eraser, PaintBucket, Undo2, Redo2, Trash2, Check } from "lucide-react";
 import Timer from "./Timer.jsx";
+import { Tape, Splat, PaintBlob } from "./studio.jsx";
 
 const SIZE = 1120;
 const PALETTE = [
@@ -132,79 +133,129 @@ export default function DrawingCanvas({
   }, [onSubmit]);
 
   return (
-    <div className="max-w-3xl mx-auto grid gap-4">
-      <header className="card p-4 flex flex-wrap items-center gap-3 justify-between">
-        <div>
-          <div className="text-xs font-black uppercase opacity-60">Draw this</div>
-          <div className="text-xl font-black">“{prompt}”</div>
+    <div className="max-w-[1080px] mx-auto grid gap-5 pt-1">
+      <header className="card relative p-4 pt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 tilt-l drip-header">
+        <Tape pos="c" />
+        <div className="min-w-0">
+          <div className="eyebrow flex items-center gap-2">today’s prompt <PaintBlob size={15} color="#ff6b9d" /></div>
+          <div className="font-marker text-pink-600 text-[22px] leading-tight tracking-[-0.3px]">“{prompt}”</div>
         </div>
         <Timer endsAt={endsAt} onExpire={submit} />
       </header>
 
-      <div className="card p-3 flex flex-wrap items-center gap-2" role="toolbar" aria-label="Drawing tools">
-        {[["brush", Brush], ["eraser", Eraser], ["fill", PaintBucket]].map(([t, Icon]) => (
-          <button key={t} className={`btn !px-3 ${tool === t ? "btn-primary" : ""}`}
-            aria-pressed={tool === t} aria-label={t} onClick={() => setTool(t)}>
-            <Icon size={18} />
+      {/* V2 real wooden artist palette toolbar */}
+      <div className="paint-palette mx-auto w-full max-w-[820px] flex flex-wrap items-center gap-x-1 gap-y-2 px-3 shadow-[0_3px_0_#8f623c]" role="toolbar" aria-label="Painting tools">
+        <div className="flex items-center gap-1 pr-1">
+          {[["brush", Brush], ["eraser", Eraser], ["fill", PaintBucket]].map(([t, Icon]) => (
+            <button key={t} className="tool" aria-pressed={tool === t} aria-label={t} onClick={() => setTool(t)}>
+              <Icon size={19} />
+            </button>
+          ))}
+        </div>
+
+        <span className="tray-rule hidden sm:block" aria-hidden />
+
+        <div className="flex flex-wrap items-center gap-1.5 pl-0.5">
+          {PALETTE.map((c, i) => (
+            <button
+              key={c}
+              onClick={() => setColor(c)}
+              aria-label={`color ${c}`}
+              className={`well ${color === c ? "well-on" : ""}`}
+              style={{ background: c, transform: `rotate(${((i % 5) - 2) * 7}deg)` }}
+            />
+          ))}
+          <input
+            type="color"
+            value={color}
+            onChange={(e) => setColor(e.target.value)}
+            aria-label="Custom color"
+            className="color-well"
+          />
+        </div>
+
+        <span className="tray-rule hidden sm:block" aria-hidden />
+
+        <div className="flex items-center gap-2 grow max-w-[170px] pl-1">
+          <input
+            type="range"
+            min={2}
+            max={48}
+            value={size}
+            onChange={(e) => setSize(+e.target.value)}
+            aria-label="Brush size"
+            style={{ "--fill": `${((size - 2) / 46) * 100}%`, "--range-c": color }}
+          />
+          <span
+            className="inline-block rounded-full shrink-0 border-[3px] border-white"
+            style={{ width: Math.max(7, size / 2), height: Math.max(7, size / 2), background: color, boxShadow: "0 2px 0 #e8c9a0" }}
+            aria-hidden
+          />
+        </div>
+
+        <span className="tray-rule hidden sm:block" aria-hidden />
+
+        <div className="flex items-center gap-1">
+          <button className="tool" onClick={undo} disabled={undoRef.current.length === 0} aria-label="Undo">
+            <Undo2 size={18} />
           </button>
-        ))}
-        <span className="w-px h-8 opacity-20 mx-1" style={{ background: "var(--ink)" }} />
-        {PALETTE.map((c) => (
-          <button key={c} onClick={() => setColor(c)} aria-label={`color ${c}`}
-            className="w-7 h-7 rounded-full border-2"
-            style={{
-              background: c, borderColor: "var(--ink)",
-              outline: color === c ? "3px solid var(--grape)" : "none", outlineOffset: 2,
-            }} />
-        ))}
-        <input type="color" value={color} onChange={(e) => setColor(e.target.value)}
-          aria-label="Custom color" className="w-9 h-9 rounded-lg border-2" style={{ borderColor: "var(--ink)" }} />
-        <label className="flex items-center gap-2 font-bold text-sm ml-1">
-          <input type="range" min={2} max={48} value={size}
-            onChange={(e) => setSize(+e.target.value)} aria-label="Brush size" />
-          <span className="inline-block rounded-full" style={{
-            background: "var(--ink)",
-            width: Math.max(4, size / 2), height: Math.max(4, size / 2),
-          }} />
-        </label>
-        <span className="w-px h-8 opacity-20 mx-1" style={{ background: "var(--ink)" }} />
-        <button className="btn !px-3" onClick={undo} disabled={undoRef.current.length === 0} aria-label="Undo"><Undo2 size={18} /></button>
-        <button className="btn !px-3" onClick={redo} disabled={redoRef.current.length === 0} aria-label="Redo"><Redo2 size={18} /></button>
-        <button className="btn !px-3" onClick={clearAll} aria-label="Clear canvas"><Trash2 size={18} /></button>
+          <button className="tool" onClick={redo} disabled={redoRef.current.length === 0} aria-label="Redo">
+            <Redo2 size={18} />
+          </button>
+          <button className="tool" onClick={clearAll} aria-label="Clear canvas">
+            <Trash2 size={18} />
+          </button>
+        </div>
       </div>
 
-      <div className="grid sm:grid-cols-[1fr_auto] gap-4 items-start">
-        <canvas
-          ref={canvasRef} width={SIZE} height={SIZE}
-          className="w-full max-w-[560px] aspect-square bg-white border-4 rounded-2xl touch-none cursor-crosshair"
-          style={{ borderColor: "var(--ink)" }}
-          onPointerDown={onPointerDown} onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp} onPointerLeave={onPointerUp}
-          aria-label="Your drawing canvas"
-        />
-        <aside className="card p-4 min-w-[180px]">
-          <div className="text-xs font-black uppercase opacity-60">Opponent</div>
-          <div className="font-black">{opponent.username}</div>
-          <div className="chip mt-2">elo {opponent.drawerElo}</div>
+      <div className="grid lg:grid-cols-[1fr_210px] gap-5 items-start">
+        <div className="frame relative">
+          <Tape pos="tl" />
+          <Tape pos="tr" />
+          <canvas
+            ref={canvasRef}
+            width={SIZE}
+            height={SIZE}
+            className="frame-art touch-none cursor-crosshair"
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerLeave={onPointerUp}
+            aria-label="Your canvas"
+          />
+          {/* cute floating studio splats */}
+          <Splat size={22} color="#ff6b9d" className="absolute -top-3 -left-3 scale-75" />
+          <Splat size={18} color="#ffd93d" className="absolute -bottom-2 -right-2 scale-[0.6] rotate-12" />
+        </div>
+
+        <aside className="card relative p-4 pt-6 sm:w-[210px] tilt-r">
+          <Tape pos="c" />
+          <div className="eyebrow">other easel</div>
+          <div className="font-display font-black text-xl leading-none mt-0.5 text-pink-600">{opponent.username}</div>
+          <div className="swatch mt-2.5 text-xs">elo {opponent.drawerElo}</div>
           {oppSubmitted ? (
-            <p className="mt-3 font-bold" style={{ color: "var(--teal)" }}>✅ Submitted!</p>
+            <p className="mt-4 font-black text-sm text-teal-600">brushes down! submitted ✨</p>
           ) : (
-            <p className="mt-3 font-bold flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full animate-pulse" style={{ background: "var(--pink)" }} />
-              drawing… {oppStrokes} stroke{oppStrokes === 1 ? "" : "s"}
+            <p className="mt-3.5 font-semibold text-sm flex items-center gap-2 text-pink-500">
+              <span className="w-2 h-2 rounded-full animate-pulse bg-pink-500" aria-hidden />
+              <span className="font-score tabular-nums font-bold">{oppStrokes}</span>
+              stroke{oppStrokes === 1 ? "" : "s"} so far
             </p>
           )}
+          <div className="mt-4 text-[10px] opacity-50">they can’t see your painting until time’s up</div>
         </aside>
       </div>
 
-      <button className="btn btn-primary text-lg py-4" onClick={submit}>
-        <Check /> {submitted ? "Update submission" : "Submit drawing"}
-      </button>
-      {submitted && !oppSubmitted && (
-        <p className="text-center font-semibold opacity-60 -mt-2">
-          Submitted — keep polishing and hit update until your opponent finishes.
-        </p>
-      )}
+      <div className="grid gap-1.5 max-w-[720px] mx-auto w-full">
+        <button className="btn btn-primary text-lg py-[18px]" onClick={submit}>
+          <Check size={20} /> {submitted ? "Update my painting ✨" : "Submit my painting!"}
+        </button>
+        {submitted && !oppSubmitted && (
+          <p className="text-center text-pink-500/70 font-medium text-sm">
+            sent! you can keep painting and resubmit 💖
+          </p>
+        )}
+      </div>
     </div>
   );
 }

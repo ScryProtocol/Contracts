@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Palette } from "lucide-react";
 import { api, setToken } from "../lib/api.js";
+import { Tape, Wordmark, Splat } from "./studio.jsx";
 
 export default function AuthScreen({ onAuth }) {
   const [mode, setMode] = useState("login");
@@ -25,33 +25,79 @@ export default function AuthScreen({ onAuth }) {
   }
 
   return (
-    <div className="min-h-screen grid place-items-center p-6">
-      <div className="card p-8 w-full max-w-sm">
-        <h1 className="text-3xl font-black flex items-center gap-2"><Palette /> PvPaint</h1>
-        <p className="mt-1 font-semibold opacity-60">Draw. Get judged. Climb two Elos.</p>
-        <div className="flex gap-2 mt-5" role="tablist">
-          {["login", "register"].map((m) => (
-            <button key={m} type="button" role="tab" aria-selected={mode === m}
-              className={`btn flex-1 ${mode === m ? "btn-primary" : ""}`}
-              onClick={() => { setMode(m); setError(null); }}>
-              {m === "login" ? "Log in" : "Sign up"}
-            </button>
-          ))}
+    <div className="min-h-screen grid place-items-center p-6 relative overflow-hidden">
+      <div className="w-full max-w-sm relative">
+        <div className="text-center relative z-10">
+          <h1 className="inline-block">
+            <Wordmark big />
+          </h1>
+          <p className="mt-6 text-pink-500/80 font-bold tracking-tight">
+            blind duels · cute canvases · happy juries ✨
+          </p>
+          <div className="flex justify-center gap-2 mt-3">
+            <Splat size={19} color="#ffd93d" />
+            <Splat size={25} color="#6bcb77" />
+            <Splat size={16} color="#4d96ff" />
+            <Splat size={20} color="#ff7f6b" />
+          </div>
         </div>
-        <form onSubmit={submit} className="mt-4 grid gap-3">
-          <label className="grid gap-1 font-bold text-sm">Username
-            <input type="text" value={username} onChange={(e) => setUsername(e.target.value)}
-              autoComplete="username" required minLength={3} maxLength={20} />
-          </label>
-          <label className="grid gap-1 font-bold text-sm">Password
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
-              autoComplete={mode === "login" ? "current-password" : "new-password"} required minLength={4} />
-          </label>
-          {error && <p role="alert" className="text-sm font-bold" style={{ color: "#e11d48" }}>{error}</p>}
-          <button className="btn btn-teal" disabled={busy}>
-            {busy ? "…" : mode === "login" ? "Log in" : "Create account"}
-          </button>
-        </form>
+
+        <div className="card relative mt-7 p-7 pt-9 tilt-r border-[#ffe0ec]">
+          <Tape pos="c" />
+          <div className="flex gap-2 mb-1" role="tablist" aria-label="Log in or sign up">
+            {["login", "register"].map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="tab"
+                aria-selected={mode === m}
+                className={`btn flex-1 text-sm py-2.5 ${mode === m ? "btn-ink" : "btn-line"}`}
+                onClick={() => { setMode(m); setError(null); }}
+              >
+                {m === "login" ? "✨ Log in" : "🌈 Sign up"}
+              </button>
+            ))}
+          </div>
+          <form onSubmit={submit} className="mt-6 grid gap-4">
+            <label className="grid gap-1.5">
+              <span className="eyebrow">your cute artist name</span>
+              <input
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                autoComplete="username"
+                required
+                minLength={3}
+                maxLength={20}
+                placeholder="artlover42"
+              />
+            </label>
+            <label className="grid gap-1.5">
+              <span className="eyebrow">secret password</span>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete={mode === "login" ? "current-password" : "new-password"}
+                required
+                minLength={4}
+                placeholder="••••••"
+              />
+            </label>
+            {error && (
+              <p role="alert" className="text-sm font-bold text-pink-600">
+                {error} 😢
+              </p>
+            )}
+            <button className="btn btn-primary text-lg mt-1 py-[14px]" disabled={busy}>
+              {busy ? "🎨 mixing colors…" : mode === "login" ? "Enter the studio →" : "Join the fun!"}
+            </button>
+          </form>
+        </div>
+
+        <div className="text-center mt-6 text-xs opacity-60 flex items-center justify-center gap-1.5">
+          <span>no ai.</span> <span className="text-pink-500">just paint + friends.</span>
+        </div>
       </div>
     </div>
   );

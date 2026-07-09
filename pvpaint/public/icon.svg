@@ -1,7 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <circle cx="32" cy="32" r="22" fill="#FF5D8F"/>
-  <circle cx="50" cy="20" r="7" fill="#FFD447"/>
-  <circle cx="14" cy="44" r="6" fill="#2EC4B6"/>
-  <circle cx="46" cy="48" r="5" fill="#7C5CFF"/>
-  <circle cx="26" cy="12" r="4" fill="#4CC9F0"/>
+  <defs>
+    <linearGradient id="p1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ff6b9d"/>
+      <stop offset="100%" stop-color="#e84f7e"/>
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="23" fill="#fff"/>
+  <path d="M21 14 Q15 29 27 32 Q18 38 25 47 Q32 40 41 47 Q48 36 38 29 Q49 25 43 15 Q35 19 32 12 Q26 17 21 14" fill="url(#p1)"/>
+  <circle cx="24" cy="26" r="4" fill="#ffd93d"/>
+  <circle cx="40" cy="23" r="3.2" fill="#6bcb77"/>
+  <circle cx="31" cy="38" r="3.6" fill="#4d96ff"/>
+  <path d="M19 49 Q24 54 32 50 Q40 55 46 49" fill="none" stroke="#ff9f43" stroke-width="5" stroke-linecap="round"/>
 </svg>

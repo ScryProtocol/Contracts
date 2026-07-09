@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, getToken, setToken } from "./lib/api.js";
 import { connectWS } from "./lib/ws.js";
+import { Pour, PaintBlob, Splat } from "./components/studio.jsx";
 import AuthScreen from "./components/AuthScreen.jsx";
 import Lobby from "./components/Lobby.jsx";
 import QueueScreen from "./components/QueueScreen.jsx";
@@ -107,18 +108,33 @@ export default function App() {
   function backToLobby() { refreshUser(); setScreen("lobby"); }
 
   if (booting) {
-    return <div className="min-h-screen grid place-items-center"><span className="chip">loading…</span></div>;
+    return (
+      <>
+        <Pour />
+        <div className="min-h-screen grid place-items-center">
+          <div className="flex items-center gap-3">
+            <PaintBlob size={32} color="#ff6b9d" />
+            <span className="swatch">opening the studio… 🎨</span>
+            <Splat size={22} color="#ffd93d" />
+          </div>
+        </div>
+      </>
+    );
   }
-  if (!user) return <AuthScreen onAuth={onAuth} />;
+  if (!user) {
+    return (
+      <>
+        <Pour />
+        <AuthScreen onAuth={onAuth} />
+      </>
+    );
+  }
 
   return (
-    <div className="min-h-screen p-4 sm:p-6">
-      {toast && (
-        <div role="alert" className="fixed top-4 left-1/2 -translate-x-1/2 z-50 chip" style={{ background: "var(--sun)" }}>
-          {toast}
-        </div>
-      )}
-      {conn === "reconnecting" && <div className="fixed bottom-4 right-4 chip">reconnecting…</div>}
+    <div className="min-h-screen p-4 sm:p-6 pt-9 sm:pt-10 pb-14">
+      <Pour />
+      {toast && <div role="alert" className="toast">{toast}</div>}
+      {conn === "reconnecting" && <div className="fixed bottom-4 right-4 z-50 swatch">reconnecting…</div>}
 
       {screen === "lobby" && <Lobby user={user} onQueue={queueAs} onLogout={logout} />}
       {screen === "queue" && <QueueScreen role={queueRole} size={queueSize} onCancel={cancelQueue} />}
