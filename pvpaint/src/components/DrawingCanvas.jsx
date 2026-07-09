@@ -137,7 +137,7 @@ export default function DrawingCanvas({
       <header className="card prompt-strip">
         <Tape pos="c" tone="yellow" />
         <div className="prompt-copy">
-          <span className="eyebrow">today’s prompt · make it yours</span>
+          <span className="eyebrow">your tiny creative mission</span>
           <h1>“{prompt}”</h1>
         </div>
         <Timer endsAt={endsAt} onExpire={submit} />
@@ -209,11 +209,11 @@ export default function DrawingCanvas({
           />
         </div>
         <aside className="card opponent-card">
-          <span className="eyebrow">across the studio</span>
+          <span className="eyebrow">painting beside you</span>
           <h2 className="opponent-name">{opponent.username}</h2>
           <span className="swatch">painter elo · {opponent.drawerElo}</span>
           {oppSubmitted ? (
-            <p className="opponent-stat"><strong>Brushes down.</strong><br />Their canvas is in.</p>
+            <p className="opponent-stat"><strong>Ta-da!</strong><br />Their canvas is ready.</p>
           ) : (
             <p className="opponent-stat">
               <span className="live-dot" aria-hidden />
@@ -225,7 +225,7 @@ export default function DrawingCanvas({
 
       <div className="submit-block">
         <button className="btn btn-primary btn-wide" onClick={submit}>
-          <Check size={19} /> {submitted ? "Update my canvas" : "Brushes down — submit"}
+          <Check size={19} /> {submitted ? "Update my masterpiece" : "Ta-da! Hang my painting"}
         </button>
         {submitted && !oppSubmitted && (
           <p className="submit-hint">Canvas sent. You can keep painting and resubmit while your opponent finishes.</p>

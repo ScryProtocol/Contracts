@@ -23,7 +23,7 @@ export default function RatingPanel({ reveal, progress, onRate }) {
       <header className="card prompt-strip">
         <Tape pos="c" tone="blue" />
         <div className="prompt-copy">
-          <span className="eyebrow">{critic ? "you’re on the jury · judge with care" : "the jury is looking · hang tight"}</span>
+          <span className="eyebrow">{critic ? "kind eyes on · score what you see" : "your work is in the gallery"}</span>
           <h1>“{reveal.prompt}”</h1>
         </div>
         <div className="flex items-center gap-2">
@@ -52,7 +52,7 @@ export default function RatingPanel({ reveal, progress, onRate }) {
               <div className="card score-card">
                 <label className="field">
                   <span className="score-top">
-                    <span className="eyebrow">your score · canvas {s}</span>
+                    <span className="eyebrow">your happy little score · canvas {s}</span>
                     <output className="score-output">
                       {scores[s].toFixed(1)}
                     </output>
@@ -74,7 +74,7 @@ export default function RatingPanel({ reveal, progress, onRate }) {
                 <input
                   type="text"
                   maxLength={120}
-                  placeholder="Leave a thoughtful note (optional)"
+                  placeholder="Leave a kind little note (optional)"
                   value={comments[s]}
                   onChange={(e) => setComments({ ...comments, [s]: e.target.value })}
                   aria-label={`Comment for canvas ${s}`}
@@ -87,11 +87,11 @@ export default function RatingPanel({ reveal, progress, onRate }) {
 
       {critic && !sent && (
         <button className="btn btn-primary btn-wide" onClick={submit}>
-          Lock in my scores · {scores.A.toFixed(1)} / {scores.B.toFixed(1)}
+          Seal my scorecard · {scores.A.toFixed(1)} / {scores.B.toFixed(1)}
         </button>
       )}
       {critic && sent && (
-        <p className="gallery-status">Scores sealed. Waiting for the rest of the jury…</p>
+        <p className="gallery-status">Scorecard sealed with a sticker. Waiting for the rest of the jury…</p>
       )}
       {!critic && (
         <p className="gallery-status">Your paintings are on the wall. The verdict is almost ready.</p>

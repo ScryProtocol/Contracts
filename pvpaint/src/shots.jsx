@@ -103,26 +103,28 @@ function Section({ id, label, children }) {
 }
 
 function Shots() {
+  const only = new URLSearchParams(window.location.search).get("screen");
+  const show = (id) => !only || only === id;
   return (
     <>
       <Pour />
-      <Section id="auth" label="1 · auth"><AuthScreen onAuth={() => {}} /></Section>
-      <Section id="lobby" label="2 · lobby"><Lobby user={user} onQueue={() => {}} onLogout={() => {}} /></Section>
-      <Section id="queue" label="3 · queue"><QueueScreen role="drawer" size={3} onCancel={() => {}} /></Section>
-      <Section id="draw" label="4 · drawing">
+      {show("auth") && <Section id="auth" label="1 · auth"><AuthScreen onAuth={() => {}} /></Section>}
+      {show("lobby") && <Section id="lobby" label="2 · lobby"><Lobby user={user} onQueue={() => {}} onLogout={() => {}} /></Section>}
+      {show("queue") && <Section id="queue" label="3 · queue"><QueueScreen role="drawer" size={3} onCancel={() => {}} /></Section>}
+      {show("draw") && <Section id="draw" label="4 · drawing">
         <DrawingCanvas
           prompt="a crab DJ at sunrise" endsAt={in3min}
           opponent={{ username: "brushjr", drawerElo: 131 }}
           oppStrokes={14} oppSubmitted={false} submitted={false}
           onSubmit={() => {}} onActivity={() => {}}
         />
-      </Section>
-      <Section id="rate" label="5 · rating (critic)">
+      </Section>}
+      {show("rate") && <Section id="rate" label="5 · rating (critic)">
         <RatingPanel reveal={reveal} progress={{ count: 1, needed: 3, ratingEndsAt: reveal.ratingEndsAt }} onRate={() => {}} />
-      </Section>
-      <Section id="results" label="6 · results">
+      </Section>}
+      {show("results") && <Section id="results" label="6 · results">
         <ResultsScreen results={results} user={{ ...user, id: "someone-else" }} onQueueAgain={() => {}} onLobby={() => {}} />
-      </Section>
+      </Section>}
     </>
   );
 }

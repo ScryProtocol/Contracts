@@ -5,7 +5,7 @@ export default function Leaderboard({ title, rows, cols, tone = "yellow" }) {
     <section className={`card board-card board-card-${tone}`}>
       <div className="board-head">
         <div>
-          <span className="eyebrow">community ladder</span>
+          <span className="eyebrow">community pinboard</span>
           <h2>{title}</h2>
         </div>
         <span className="board-icon" aria-hidden>{tone === "blue" ? <Star size={17} /> : <Crown size={17} />}</span>

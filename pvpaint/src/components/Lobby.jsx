@@ -8,9 +8,16 @@ function ModeCard({ type, title, sub, eloLabel, elo, cta, onClick }) {
   const painter = type === "paint";
   return (
     <section className={`mode-card mode-card-${type}`}>
+      <div className="mode-art" aria-hidden>
+        {painter ? (
+          <div className="mini-easel"><span><i>✦</i></span><b /><b /></div>
+        ) : (
+          <div className="mini-gallery"><span>♥</span><i>8.5</i><b>★</b></div>
+        )}
+      </div>
       <div className="mode-content">
         <div>
-          <span className="mode-number">{painter ? "01 · take the canvas" : "02 · join the jury"}</span>
+          <span className="mode-number">{painter ? "grab a brush" : "use your good eye"}</span>
           <h2>{title}</h2>
           <p>{sub}</p>
         </div>
@@ -49,45 +56,50 @@ export default function Lobby({ user, onQueue, onLogout }) {
       </header>
 
       <section className="lobby-intro">
-        <div>
-          <span className="studio-stamp"><Sparkles size={13} /> studio is open</span>
-          <h1>Make a mess.<br /><em>Earn a masterpiece.</em></h1>
-          <p>Pick your side of the studio. Paint blind or help the best work rise.</p>
+        <div className="lobby-copy">
+          <span className="studio-stamp"><Sparkles size={13} /> the studio is buzzing</span>
+          <h1>What are we<br /><em>making today?</em></h1>
+          <p>Pick your corner of the studio. Make something weird, or help the loveliest work find the wall.</p>
         </div>
-        <aside className="duel-note">Psst—your opponent never sees your canvas until brushes are down.</aside>
+        <div className="hero-doodle" aria-hidden>
+          <span className="hero-paper"><i className="doodle-sun" /> <b>make<br />magic</b></span>
+          <span className="hero-palette"><i /><i /><i /><i /></span>
+          <span className="hero-pencil" />
+        </div>
+        <aside className="duel-note">Psst… your rival can’t peek until brushes are down. Promise!</aside>
       </section>
 
       <div className="mode-grid">
         <ModeCard
           type="paint"
-          title="Paint"
-          sub="You both get one prompt and three minutes. Trust your brush, not your opponent."
+          title="Paint a duel"
+          sub="Same silly prompt, three speedy minutes, two totally different imaginations."
           eloLabel="Painter elo"
           elo={user.drawerElo}
-          cta="Find a rival"
+          cta="Find my art buddy"
           onClick={() => onQueue("drawer")}
         />
         <ModeCard
           type="judge"
-          title="Judge"
-          sub="Score two anonymous pieces. Taste, fairness and calibration all count."
+          title="Join the jury"
+          sub="Two anonymous paintings need a kind, sharp-eyed human to give them a score."
           eloLabel="Critic elo"
           elo={user.criticElo}
-          cta="Join a jury"
+          cta="See fresh art"
           onClick={() => onQueue("critic")}
         />
       </div>
 
       <div className="lower-grid">
-        <Leaderboard title="Painter wall of fame" tone="yellow" rows={boards.drawers} cols={["elo", "matches", "wins"]} />
-        <Leaderboard title="Sharpest critics" tone="blue" rows={boards.critics} cols={["elo", "matches"]} />
+        <Leaderboard title="Golden paintbrushes" tone="yellow" rows={boards.drawers} cols={["elo", "matches", "wins"]} />
+        <Leaderboard title="Gallery sweethearts" tone="blue" rows={boards.critics} cols={["elo", "matches"]} />
       </div>
 
       <section className="card recent-card">
         <div className="board-head">
           <div>
-            <span className="eyebrow">still wet</span>
-            <h2>Fresh off the easel</h2>
+            <span className="eyebrow">paint still squishy</span>
+            <h2>Fresh from the studio</h2>
           </div>
           <span className="board-icon"><Sparkles size={17} /></span>
         </div>

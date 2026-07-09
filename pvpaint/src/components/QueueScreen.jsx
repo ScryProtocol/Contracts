@@ -16,11 +16,14 @@ export default function QueueScreen({ role, size, onCancel }) {
             animate={reduce ? undefined : { rotate: 360 }}
             transition={{ repeat: Infinity, duration: drawer ? 5 : 7, ease: "linear" }}
           />
+          <span className="stir-face"><i /><i /><b /></span>
+          <span className="stir-brush" />
         </div>
-        <span className="eyebrow">matchmaking · live</span>
-        <h1>{drawer ? "Finding your other half." : "A gallery needs your eye."}</h1>
-        <p>{drawer ? "We’re pairing you with a painter near your level." : "Hold tight—we’ll bring in two finished canvases."}</p>
-        <div className="queue-count"><strong>{size}</strong> {size === 1 ? "person" : "people"} in the studio</div>
+        <span className="eyebrow">mixing up a match</span>
+        <h1>{drawer ? "Looking for your art buddy…" : "Hanging two paintings for you…"}</h1>
+        <p>{drawer ? "We’re finding a painter near your level. Wiggle your brush hand while you wait." : "The gallery crew is almost ready. Your good eye is very important around here."}</p>
+        <div className="queue-dots" aria-hidden><i /><i /><i /></div>
+        <div className="queue-count"><strong>{size}</strong> {size === 1 ? "creative soul" : "creative souls"} in the studio</div>
         <div><button className="btn btn-ghost" onClick={onCancel}><ArrowLeft size={17} /> Back to lobby</button></div>
       </section>
     </main>

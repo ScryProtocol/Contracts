@@ -5,7 +5,7 @@ import { CanvasFrame, Smear, Tape } from "./studio.jsx";
 export default function ResultsScreen({ results, user, onQueueAgain, onLobby }) {
   const { winner, scoreA, scoreB, a, b, critics, images, you, prompt, matchId } = results;
   const winnerName = winner === "A" ? a.username : b.username;
-  const headline = winner === "tie" ? "A beautiful dead heat" : winner === "unrated" ? "The gallery went quiet" : `${winnerName} takes the wall`;
+  const headline = winner === "tie" ? "Two peas in a paint pot!" : winner === "unrated" ? "The gallery got shy" : `${winnerName} gets the gold star!`;
   const mySide = you.role === "drawer" ? you.side : null;
 
   function saveMine() {
@@ -60,8 +60,8 @@ export default function ResultsScreen({ results, user, onQueueAgain, onLobby }) 
       {critics.length > 0 && (
         <section className="card jury-card">
           <Tape pos="c" tone="yellow" />
-          <span className="eyebrow">the final word</span>
-          <h2>Inside the jury room</h2>
+          <span className="eyebrow">notes from nice humans</span>
+          <h2>The jury’s sketchbook</h2>
           <table className="sheet">
             <thead>
               <tr><th>critic</th><th className="num">A</th><th className="num">B</th><th className="num">error</th><th className="num">pick</th><th className="num">elo</th></tr>

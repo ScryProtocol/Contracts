@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { api, setToken } from "../lib/api.js";
-import { StudioStamp, Wordmark } from "./studio.jsx";
+import { StudioScene, StudioStamp, Wordmark } from "./studio.jsx";
 
 export default function AuthScreen({ onAuth }) {
   const [mode, setMode] = useState("login");
@@ -28,20 +28,22 @@ export default function AuthScreen({ onAuth }) {
   return (
     <main className="auth-shell">
       <div className="auth-layout">
-        <section className="auth-visual" aria-label="Two easels waiting in a colorful art studio">
-          <img className="studio-art" src="/art/studio-duel.png" alt="A sunlit paint studio with two blank easels and colorful art supplies" />
+        <section className="auth-visual">
           <div className="auth-hero-copy">
-            <div className="auth-kicker">live creative duels</div>
-            <h1>Same prompt. Different magic.</h1>
-            <p>Two artists, three minutes, one friendly jury. Make something only you could make.</p>
+            <StudioStamp><Sparkles size={13} /> live creative duels</StudioStamp>
+            <h1>Come make<br /><em>happy little messes.</em></h1>
+            <p>One prompt, two artists, three tiny minutes. Then real people pick what made them smile.</p>
           </div>
+          <StudioScene />
+          <span className="auth-sticker sticker-no-ai">100%<br />human</span>
+          <span className="auth-sticker sticker-fun">✦ fun<br />inside ✦</span>
         </section>
 
         <section className="auth-panel">
           <Wordmark />
-          <h2>{mode === "login" ? "Your easel is waiting." : "Pull up an easel."}</h2>
+          <h2>{mode === "login" ? "Welcome back, artist!" : "Claim your apron."}</h2>
           <p className="auth-panel-copy">
-            {mode === "login" ? "Step back into the studio and keep climbing." : "Choose a studio name and join your first duel."}
+            {mode === "login" ? "The paint is mixed and your easel missed you." : "Choose a studio name and make your first tiny masterpiece."}
           </p>
 
           <div className="auth-tabs" role="tablist" aria-label="Account access">
@@ -54,7 +56,7 @@ export default function AuthScreen({ onAuth }) {
                 className="btn"
                 onClick={() => { setMode(tab); setError(null); }}
               >
-                {tab === "login" ? "Log in" : "Sign up"}
+                {tab === "login" ? "I’m back" : "I’m new"}
               </button>
             ))}
           </div>
@@ -87,13 +89,13 @@ export default function AuthScreen({ onAuth }) {
             </label>
             {error && <p role="alert" className="form-error">Hmm—{error}</p>}
             <button className="btn btn-primary btn-wide" disabled={busy}>
-              {busy ? "Mixing your colors…" : mode === "login" ? "Enter the studio" : "Make my account"}
+              {busy ? "Mixing your colors…" : mode === "login" ? "Let’s make art" : "Make my artist card"}
               {!busy && <ArrowRight size={18} />}
             </button>
           </form>
 
-          <p className="auth-foot"><Sparkles size={12} className="inline mr-1" /> human-made art · human judges · no AI</p>
-          <div className="absolute -right-5 bottom-12 hidden xl:block"><StudioStamp>mess welcome</StudioStamp></div>
+          <p className="auth-foot"><Sparkles size={12} className="inline mr-1" /> made by people · judged by people · delightfully imperfect</p>
+          <div className="auth-mess-stamp"><StudioStamp>mess welcome</StudioStamp></div>
         </section>
       </div>
     </main>
