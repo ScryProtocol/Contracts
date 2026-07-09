@@ -1,4 +1,5 @@
 import { Crown, Star } from "lucide-react";
+import RankBadge from "./RankBadge.jsx";
 
 export default function Leaderboard({ title, rows, cols, tone = "yellow" }) {
   return (
@@ -26,7 +27,11 @@ export default function Leaderboard({ title, rows, cols, tone = "yellow" }) {
               <tr key={row.username}>
                 <td><span className={`rank rank-${i + 1}`}>{i + 1}</span></td>
                 <td className="player-name">{row.username}</td>
-                {cols.map((col) => <td key={col} className="num font-semibold">{row[col]}</td>)}
+                {cols.map((col) => (
+                  <td key={col} className="num font-semibold">
+                    {col === "tier" ? <RankBadge rank={row.rank} compact /> : row[col]}
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>

@@ -93,10 +93,12 @@ c3.client.send({ type: "rate", scoreA: 6, scoreB: 3 });
 const res = await d1.client.next("results");
 assert(res.scoreA === 7 && res.scoreB === 4, `scores 7/4, got ${res.scoreA}/${res.scoreB}`);
 assert(res.winner === "A", "A wins");
-assert(res.a.eloDelta === 16 && res.b.eloDelta === -16, "drawer deltas ±16");
+assert(res.ranked === true, "public match is ranked");
+assert(res.a.mmrDelta === 16 && res.b.mmrDelta === -16, "drawer MMR deltas ±16");
+assert(res.a.rankAfter?.label, "drawer rank snapshot present");
 assert(res.critics.length === 3, "3 critic verdicts");
 assert(
-  res.critics.every((c) => typeof c.err === "number" && typeof c.eloDelta === "number"),
+  res.critics.every((c) => typeof c.err === "number" && typeof c.mmrDelta === "number"),
   "critic accuracy fields present"
 );
 
@@ -106,13 +108,44 @@ assert(boards.critics.length >= 3, "critic leaderboard populated");
 
 const sideOfD1 = start1.side;
 const { data: me } = await api("me", null, tokens[names[0]]);
-const expected = sideOfD1 === "A" ? 1516 : 1484;
-assert(me.user.drawerElo === expected, `d1 drawerElo ${expected}, got ${me.user.drawerElo}`);
+const expected = sideOfD1 === "A" ? 1216 : 1184;
+assert(me.user.drawerMmr === expected, `d1 drawerMmr ${expected}, got ${me.user.drawerMmr}`);
+assert(me.user.drawerRank?.label, "profile includes painter rank");
 
 const { data: recent } = await api("recent");
 assert(recent.matches[0]?.prompt === start1.prompt, "recent shows the match");
 assert(recent.matches[0]?.images === undefined, "no images persisted");
 
-console.log(`E2E PASS ✔  ${res.winner} wins ${res.scoreA} — ${res.scoreB}`);
+// Reuse the same five players for a private friend game. The code admits one
+// opponent and three invited judges, and the entire result must be MMR-free.
+d1.client.send({ type: "friend:create" });
+const friendRoom = await d1.client.next("friend:status");
+assert(/^[A-HJ-NP-Z2-9]{6}$/.test(friendRoom.code), `valid friend code ${friendRoom.code}`);
+for (const critic of [c1, c2, c3]) {
+  critic.client.send({ type: "friend:judge", code: friendRoom.code });
+}
+d2.client.send({ type: "friend:join", code: friendRoom.code.toLowerCase() });
+const friendStart1 = await d1.client.next("match:start");
+const friendStart2 = await d2.client.next("match:start");
+assert(friendStart1.ranked === false && friendStart2.mode === "friend", "friend duel starts unranked");
+
+d1.client.send({ type: "draw:submit", imageDataUrl: png });
+d2.client.send({ type: "draw:submit", imageDataUrl: png });
+await d1.client.next("reveal");
+await Promise.all([c1, c2, c3].map((critic) => critic.client.next("reveal")));
+c1.client.send({ type: "rate", scoreA: 8, scoreB: 4 });
+c2.client.send({ type: "rate", scoreA: 7, scoreB: 5 });
+c3.client.send({ type: "rate", scoreA: 6, scoreB: 3 });
+const friendly = await d1.client.next("results");
+assert(friendly.ranked === false && friendly.friendCode === friendRoom.code, "friend result keeps mode and code");
+assert(friendly.a.mmrDelta === 0 && friendly.b.mmrDelta === 0, "friend painters gain no MMR");
+assert(friendly.critics.every((critic) => critic.mmrDelta === 0), "friend judges gain no MMR");
+
+const { data: afterFriend } = await api("me", null, tokens[names[0]]);
+assert(afterFriend.user.drawerMmr === expected, "friend game did not change profile MMR");
+const { data: recentAfterFriend } = await api("recent");
+assert(recentAfterFriend.matches[0]?.id === res.matchId, "friend match stays out of public recent feed");
+
+console.log(`E2E PASS ✔  ranked + friend-code matches, MMR isolation verified`);
 for (const p of [d1, d2, c1, c2, c3]) p.client.close();
 process.exit(0);

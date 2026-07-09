@@ -23,7 +23,11 @@ export default function RatingPanel({ reveal, progress, onRate }) {
       <header className="card prompt-strip">
         <Tape pos="c" tone="blue" />
         <div className="prompt-copy">
-          <span className="eyebrow">{critic ? "kind eyes on · score what you see" : "your work is in the gallery"}</span>
+          <span className="eyebrow">
+            {reveal.ranked
+              ? (critic ? "ranked jury · MMR on" : "your ranked work is in the gallery")
+              : (critic ? "friendly jury · MMR off" : "friendly exhibition · MMR off")}
+          </span>
           <h1>“{reveal.prompt}”</h1>
         </div>
         <div className="flex items-center gap-2">

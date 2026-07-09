@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Brush, Eraser, PaintBucket, Undo2, Redo2, Trash2, Check } from "lucide-react";
 import Timer from "./Timer.jsx";
 import { Tape } from "./studio.jsx";
+import RankBadge from "./RankBadge.jsx";
 
 const SIZE = 1120;
 const PALETTE = [
@@ -11,7 +12,7 @@ const PALETTE = [
 const MAX_HISTORY = 30;
 
 export default function DrawingCanvas({
-  prompt, endsAt, opponent, oppStrokes, oppSubmitted, submitted, onSubmit, onActivity,
+  prompt, endsAt, opponent, mode, friendCode, oppStrokes, oppSubmitted, submitted, onSubmit, onActivity,
 }) {
   const canvasRef = useRef(null);
   const ctxRef = useRef(null);
@@ -137,7 +138,7 @@ export default function DrawingCanvas({
       <header className="card prompt-strip">
         <Tape pos="c" tone="yellow" />
         <div className="prompt-copy">
-          <span className="eyebrow">your tiny creative mission</span>
+          <span className="eyebrow">{mode === "friend" ? `friendly table · ${friendCode}` : "ranked canvas · MMR on"}</span>
           <h1>“{prompt}”</h1>
         </div>
         <Timer endsAt={endsAt} onExpire={submit} />
@@ -211,7 +212,11 @@ export default function DrawingCanvas({
         <aside className="card opponent-card">
           <span className="eyebrow">painting beside you</span>
           <h2 className="opponent-name">{opponent.username}</h2>
-          <span className="swatch">painter elo · {opponent.drawerElo}</span>
+          {mode === "friend" ? (
+            <span className="friend-off">friendly · MMR off</span>
+          ) : (
+            <RankBadge rank={opponent.rank} mmr={opponent.drawerMmr} compact />
+          )}
           {oppSubmitted ? (
             <p className="opponent-stat"><strong>Ta-da!</strong><br />Their canvas is ready.</p>
           ) : (

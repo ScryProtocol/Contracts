@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, existsSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createStore } from "./store.js";
@@ -24,6 +24,22 @@ test("flush writes, createStore reloads", () => {
   const s2 = createStore(file);
   assert.equal(s2.data.users.u1.username, "bob");
   assert.equal(s2.data.tokens.t1, "u1");
+});
+
+test("legacy Elo fields migrate to MMR without losing ratings", () => {
+  const file = tmpFile();
+  const seed = createStore(file);
+  seed.flush();
+  writeFileSync(file, JSON.stringify({
+    users: { u1: { id: "u1", username: "bob", drawerElo: 1777, criticElo: 1333 } },
+    tokens: {},
+    matches: [],
+  }));
+  const store = createStore(file);
+  assert.equal(store.data.users.u1.drawerMmr, 1777);
+  assert.equal(store.data.users.u1.criticMmr, 1333);
+  assert.equal(store.data.users.u1.drawerElo, undefined);
+  assert.equal(store.data.users.u1.criticElo, undefined);
 });
 
 test("missing file falls back to empty", () => {

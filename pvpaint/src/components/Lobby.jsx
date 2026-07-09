@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Brush, LogOut, Sparkles, Star } from "lucide-react";
+import { ArrowUpRight, Brush, Gamepad2, KeyRound, LogOut, ShieldCheck, Sparkles, Star, Users } from "lucide-react";
 import { api } from "../lib/api.js";
 import { Wordmark } from "./studio.jsx";
 import Leaderboard from "./Leaderboard.jsx";
+import RankBadge from "./RankBadge.jsx";
 
-function ModeCard({ type, title, sub, eloLabel, elo, cta, onClick }) {
+function ModeCard({ type, title, sub, rank, mmr, cta, onClick }) {
   const painter = type === "paint";
   return (
     <section className={`mode-card mode-card-${type}`}>
@@ -26,21 +27,33 @@ function ModeCard({ type, title, sub, eloLabel, elo, cta, onClick }) {
         </button>
       </div>
       <div className="mode-score">
-        <span>{eloLabel}</span>
-        <strong>{elo}</strong>
+        <span>ranked MMR</span>
+        <RankBadge rank={rank} mmr={mmr} compact />
       </div>
     </section>
   );
 }
 
-export default function Lobby({ user, onQueue, onLogout }) {
+export default function Lobby({
+  user, onQueue, onLogout, onFriendCreate, onFriendJoin, onFriendJudge,
+}) {
   const [boards, setBoards] = useState({ drawers: [], critics: [] });
   const [recent, setRecent] = useState([]);
+  const [friendCode, setFriendCode] = useState("");
 
   useEffect(() => {
     api("leaderboards").then(setBoards).catch(() => {});
     api("recent").then(({ matches }) => setRecent(matches)).catch(() => {});
   }, []);
+
+  function updateCode(value) {
+    setFriendCode(value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, "").slice(0, 6));
+  }
+
+  function joinFriend(event) {
+    event.preventDefault();
+    if (friendCode.length === 6) onFriendJoin(friendCode);
+  }
 
   return (
     <main className="studio-page">
@@ -74,8 +87,8 @@ export default function Lobby({ user, onQueue, onLogout }) {
           type="paint"
           title="Paint a duel"
           sub="Same silly prompt, three speedy minutes, two totally different imaginations."
-          eloLabel="Painter elo"
-          elo={user.drawerElo}
+          rank={user.drawerRank}
+          mmr={user.drawerMmr}
           cta="Find my art buddy"
           onClick={() => onQueue("drawer")}
         />
@@ -83,16 +96,53 @@ export default function Lobby({ user, onQueue, onLogout }) {
           type="judge"
           title="Join the jury"
           sub="Two anonymous paintings need a kind, sharp-eyed human to give them a score."
-          eloLabel="Critic elo"
-          elo={user.criticElo}
+          rank={user.criticRank}
+          mmr={user.criticMmr}
           cta="See fresh art"
           onClick={() => onQueue("critic")}
         />
       </div>
 
+      <section className="card friend-card">
+        <div className="friend-card-copy">
+          <span className="friend-off"><ShieldCheck size={15} /> friendly game · MMR off</span>
+          <span className="eyebrow">bring your own art crew</span>
+          <h2>Paint with friends</h2>
+          <p>Open a private duel, share one six-character code, and invite up to three friends to judge. Friendly results never touch anyone’s MMR.</p>
+          <button className="btn btn-ink" onClick={onFriendCreate}>
+            <Gamepad2 size={18} /> Host a friendly duel
+          </button>
+        </div>
+        <form className="friend-code-form" onSubmit={joinFriend}>
+          <div className="friend-code-heading">
+            <span className="friend-key"><KeyRound size={19} /></span>
+            <div><strong>Have a code?</strong><small>Choose your seat at the table.</small></div>
+          </div>
+          <input
+            value={friendCode}
+            onChange={(event) => updateCode(event.target.value)}
+            maxLength={6}
+            inputMode="text"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="ABC234"
+            aria-label="Six-character friend code"
+            className="friend-code-input"
+          />
+          <div className="friend-code-actions">
+            <button className="btn btn-primary" type="submit" disabled={friendCode.length !== 6}>
+              <Brush size={17} /> Join as painter
+            </button>
+            <button className="btn btn-blue" type="button" disabled={friendCode.length !== 6} onClick={() => onFriendJudge(friendCode)}>
+              <Users size={17} /> Join the jury
+            </button>
+          </div>
+        </form>
+      </section>
+
       <div className="lower-grid">
-        <Leaderboard title="Golden paintbrushes" tone="yellow" rows={boards.drawers} cols={["elo", "matches", "wins"]} />
-        <Leaderboard title="Gallery sweethearts" tone="blue" rows={boards.critics} cols={["elo", "matches"]} />
+        <Leaderboard title="Golden paintbrushes" tone="yellow" rows={boards.drawers} cols={["tier", "mmr", "matches", "wins"]} />
+        <Leaderboard title="Gallery sweethearts" tone="blue" rows={boards.critics} cols={["tier", "mmr", "matches"]} />
       </div>
 
       <section className="card recent-card">

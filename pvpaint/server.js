@@ -8,6 +8,7 @@ import { dirname, join } from "node:path";
 import { createStore } from "./server/store.js";
 import { hashPassword, verifyPassword, validateUsername, validatePassword } from "./server/auth.js";
 import { createGame } from "./server/game.js";
+import { INITIAL_MMR, rankForMmr } from "./server/mmr.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 8787;
@@ -54,7 +55,7 @@ app.post("/api/register", (req, res) => {
   const id = randomUUID();
   store.data.users[id] = {
     id, username, passHash: hashPassword(password),
-    drawerElo: 1500, criticElo: 1500,
+    drawerMmr: INITIAL_MMR, criticMmr: INITIAL_MMR,
     drawerMatches: 0, drawerWins: 0, criticMatches: 0,
     createdAt: new Date().toISOString(),
   };
@@ -81,19 +82,19 @@ app.get("/api/leaderboards", (_req, res) => {
   const all = Object.values(store.data.users);
   const drawers = all
     .filter((u) => u.drawerMatches > 0)
-    .sort((x, y) => y.drawerElo - x.drawerElo)
+    .sort((x, y) => y.drawerMmr - x.drawerMmr)
     .slice(0, 10)
-    .map((u) => ({ username: u.username, elo: u.drawerElo, matches: u.drawerMatches, wins: u.drawerWins }));
+    .map((u) => ({ username: u.username, mmr: u.drawerMmr, rank: rankForMmr(u.drawerMmr), matches: u.drawerMatches, wins: u.drawerWins }));
   const critics = all
     .filter((u) => u.criticMatches > 0)
-    .sort((x, y) => y.criticElo - x.criticElo)
+    .sort((x, y) => y.criticMmr - x.criticMmr)
     .slice(0, 10)
-    .map((u) => ({ username: u.username, elo: u.criticElo, matches: u.criticMatches }));
+    .map((u) => ({ username: u.username, mmr: u.criticMmr, rank: rankForMmr(u.criticMmr), matches: u.criticMatches }));
   res.json({ drawers, critics });
 });
 
 app.get("/api/recent", (_req, res) => {
-  res.json({ matches: store.data.matches.slice(0, 10) });
+  res.json({ matches: store.data.matches.filter((match) => match.mode !== "friend").slice(0, 10) });
 });
 
 const dist = join(__dirname, "dist");
@@ -132,6 +133,10 @@ wss.on("connection", (ws) => {
     switch (msg.type) {
       case "queue:join": return game.joinQueue(userId, msg.role);
       case "queue:leave": return game.leaveQueue(userId);
+      case "friend:create": return game.createFriendRoom(userId);
+      case "friend:join": return game.joinFriendRoom(userId, msg.code);
+      case "friend:judge": return game.joinFriendRoomAsCritic(userId, msg.code);
+      case "friend:leave": return game.leaveFriendRoom(userId);
       case "draw:submit": return game.submitDrawing(userId, msg.imageDataUrl);
       case "activity": return game.activity(userId, msg.strokes);
       case "rate": return game.rate(userId, msg);

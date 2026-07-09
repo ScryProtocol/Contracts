@@ -15,7 +15,7 @@ function makeStore(users = {}) {
 function makeUser(id, over = {}) {
   return {
     id, username: id, passHash: "x",
-    drawerElo: 1500, criticElo: 1500,
+    drawerMmr: 1500, criticMmr: 1500,
     drawerMatches: 0, drawerWins: 0, criticMatches: 0,
     ...over,
   };
@@ -58,12 +58,12 @@ test("two drawers pair: sides, same prompt, endsAt, opponent info", () => {
   assert.equal(of("d1", "match:start").length, 1);
 });
 
-test("closest-elo pairing picks nearest pair when 3+ queued simultaneously", () => {
+test("closest-MMR pairing picks nearest pair when 3+ queued simultaneously", () => {
   const { game, last } = harness({
     users: {
-      a: makeUser("a", { drawerElo: 1000 }),
-      b: makeUser("b", { drawerElo: 1900 }),
-      c: makeUser("c", { drawerElo: 1905 }),
+      a: makeUser("a", { drawerMmr: 1000 }),
+      b: makeUser("b", { drawerMmr: 1900 }),
+      c: makeUser("c", { drawerMmr: 1905 }),
     },
   });
   game._testEnqueue(["a", "b", "c"]); // enqueue without pairing
@@ -159,6 +159,78 @@ test("identifySnapshot resends current phase", () => {
   assert.equal(of("d1", "match:start").length, 2); // original + snapshot
 });
 
+test("friend code match uses invited critics and never changes MMR", () => {
+  const h = harness({ random: () => 0 });
+  h.game.createFriendRoom("d1");
+  const created = h.last("d1", "friend:status");
+  assert.equal(created.code, "AAAAAA");
+  assert.equal(created.role, "host");
+  assert.equal(created.status, "waiting");
+
+  for (const critic of ["c1", "c2", "c3"]) {
+    h.game.joinFriendRoomAsCritic(critic, "aaa-aaa");
+  }
+  assert.equal(h.last("d1", "friend:status").criticCount, 3);
+  h.game.joinFriendRoom("d2", "aaaaaa");
+
+  const start = h.last("d1", "match:start");
+  assert.equal(start.mode, "friend");
+  assert.equal(start.ranked, false);
+  assert.equal(start.friendCode, "AAAAAA");
+  assert.equal(h.last("c1", "friend:status").status, "drawing");
+
+  h.game.submitDrawing("d1", "data:image/png;base64,AAAA");
+  h.game.submitDrawing("d2", "data:image/png;base64,BBBB");
+  assert.equal(h.last("c1", "reveal").mode, "friend");
+  h.game.rate("c1", { scoreA: 8, scoreB: 4 });
+  h.game.rate("c2", { scoreA: 7, scoreB: 5 });
+  h.game.rate("c3", { scoreA: 6, scoreB: 3 });
+
+  const result = h.last("d1", "results");
+  assert.equal(result.ranked, false);
+  assert.equal(result.a.mmrDelta, 0);
+  assert.equal(result.b.mmrDelta, 0);
+  assert.ok(result.critics.every((critic) => critic.mmrDelta === 0));
+  assert.equal(h.store.data.users.d1.drawerMmr, 1500);
+  assert.equal(h.store.data.users.d2.drawerMmr, 1500);
+  assert.equal(h.store.data.users.d1.drawerMatches, 0);
+  assert.equal(h.store.data.users.c1.criticMatches, 0);
+  assert.equal(h.store.data.matches[0].mode, "friend");
+});
+
+test("friend host can cancel a waiting room for everyone", () => {
+  const h = harness({ random: () => 0 });
+  h.game.createFriendRoom("d1");
+  h.game.joinFriendRoomAsCritic("c1", "AAAAAA");
+  h.game.leaveFriendRoom("d1");
+  assert.match(h.last("c1", "friend:cancelled").message, /host closed/);
+  h.game.joinFriendRoom("d2", "AAAAAA");
+  assert.match(h.last("d2", "friend:error").message, /not waiting/);
+});
+
+test("public critics are not pulled into friend games; late invited critic can join", () => {
+  const h = harness({ random: () => 0 });
+  h.game.joinQueue("c1", "critic");
+  h.game.createFriendRoom("d1");
+  h.game.joinFriendRoom("d2", "AAAAAA");
+  h.game.submitDrawing("d1", "data:image/png;base64,AAAA");
+  h.game.submitDrawing("d2", "data:image/png;base64,BBBB");
+  assert.equal(h.last("c1", "reveal"), undefined);
+
+  h.game.joinFriendRoomAsCritic("c2", "AAAAAA");
+  const reveal = h.last("c2", "reveal");
+  assert.equal(reveal.role, "critic");
+  assert.equal(reveal.ranked, false);
+});
+
+test("identifySnapshot restores a waiting friend code", () => {
+  const h = harness({ random: () => 0 });
+  h.game.createFriendRoom("d1");
+  h.game.identifySnapshot("d1");
+  assert.equal(h.of("d1", "friend:status").length, 2);
+  assert.equal(h.last("d1", "friend:status").code, "AAAAAA");
+});
+
 function toRating(h) {
   h.game.joinQueue("d1", "drawer");
   h.game.joinQueue("d2", "drawer");
@@ -202,7 +274,7 @@ test("rate validation: steps, membership, double-rate", () => {
   assert.equal(h.last("c1", "error").message, "Already rated");
 });
 
-test("three ratings finalize: scores, elo, store, cleanup", () => {
+test("three ratings finalize: scores, MMR, ranks, store, cleanup", () => {
   const h = harness();
   for (const c of ["c1", "c2", "c3"]) h.game.joinQueue(c, "critic");
   toRating(h);
@@ -215,28 +287,30 @@ test("three ratings finalize: scores, elo, store, cleanup", () => {
   assert.equal(res.scoreA, 7);
   assert.equal(res.scoreB, 4);
   assert.equal(res.winner, "A");
-  assert.equal(res.a.eloDelta, 16);
-  assert.equal(res.b.eloDelta, -16);
+  assert.equal(res.a.mmrDelta, 16);
+  assert.equal(res.b.mmrDelta, -16);
+  assert.equal(res.a.rankBefore.label, "Silver II");
+  assert.equal(res.a.rankAfter.label, "Silver II");
   assert.equal(res.you.role, "drawer");
   assert.equal(res.you.side, "A");
   assert.equal(h.last("c2", "results").you.role, "critic");
 
   // users mutated
-  assert.equal(h.store.data.users.d1.drawerElo, 1516);
-  assert.equal(h.store.data.users.d2.drawerElo, 1484);
+  assert.equal(h.store.data.users.d1.drawerMmr, 1516);
+  assert.equal(h.store.data.users.d2.drawerMmr, 1484);
   assert.equal(h.store.data.users.d1.drawerWins, 1);
   assert.equal(h.store.data.users.d1.drawerMatches, 1);
   // critic accuracy: c1 err .5 -> +10+5; c2 err .5 -> +15; c3 err 1 -> +4+5
-  assert.equal(h.store.data.users.c1.criticElo, 1515);
-  assert.equal(h.store.data.users.c2.criticElo, 1515);
-  assert.equal(h.store.data.users.c3.criticElo, 1509);
+  assert.equal(h.store.data.users.c1.criticMmr, 1515);
+  assert.equal(h.store.data.users.c2.criticMmr, 1515);
+  assert.equal(h.store.data.users.c3.criticMmr, 1509);
   assert.equal(h.store.data.users.c3.criticMatches, 1);
 
   // critic detail in results
   const c1r = res.critics.find((c) => c.userId === "c1");
   assert.equal(c1r.err, 0.5);
   assert.equal(c1r.correctPick, true);
-  assert.equal(c1r.eloDelta, 15);
+  assert.equal(c1r.mmrDelta, 15);
   assert.equal(c1r.commentA, "bold lines");
 
   // store summary: no images, no comments
@@ -251,7 +325,7 @@ test("three ratings finalize: scores, elo, store, cleanup", () => {
   assert.equal(h.last("d1", "queue:status").size, 1);
 });
 
-test("rate timer finalizes with partial ratings; single critic gets no elo change", async () => {
+test("rate timer finalizes with partial ratings; single critic gets no MMR change", async () => {
   const h = harness();
   h.game.joinQueue("c1", "critic");
   toRating(h);
@@ -259,10 +333,10 @@ test("rate timer finalizes with partial ratings; single critic gets no elo chang
   await sleep(90); // > rateMs=60
   const res = h.last("c1", "results");
   assert.equal(res.winner, "A");
-  assert.equal(res.critics[0].eloDelta, 0); // no consensus with 1 rating
-  assert.equal(h.store.data.users.c1.criticElo, 1500);
+  assert.equal(res.critics[0].mmrDelta, 0); // no consensus with 1 rating
+  assert.equal(h.store.data.users.c1.criticMmr, 1500);
   assert.equal(h.store.data.users.c1.criticMatches, 1);
-  assert.equal(h.store.data.users.d1.drawerElo, 1516); // drawers still rated
+  assert.equal(h.store.data.users.d1.drawerMmr, 1516); // drawers still rated
 });
 
 test("no critics at all: cap timer -> unrated, nothing changes", async () => {
@@ -271,8 +345,8 @@ test("no critics at all: cap timer -> unrated, nothing changes", async () => {
   await sleep(150); // > capMs=120 (rate timer at 60 extends, cap finalizes)
   const res = h.last("d1", "results");
   assert.equal(res.winner, "unrated");
-  assert.equal(res.a.eloDelta, 0);
-  assert.equal(h.store.data.users.d1.drawerElo, 1500);
+  assert.equal(res.a.mmrDelta, 0);
+  assert.equal(h.store.data.users.d1.drawerMmr, 1500);
   assert.equal(h.store.data.users.d1.drawerMatches, 0);
   assert.equal(h.store.data.matches[0].winner, "unrated");
 });
@@ -286,7 +360,7 @@ test("tie: equal means, zero deltas, no wins", () => {
   h.game.rate("c3", { scoreA: 7, scoreB: 7 });
   const res = h.last("d1", "results");
   assert.equal(res.winner, "tie");
-  assert.equal(res.a.eloDelta, 0);
+  assert.equal(res.a.mmrDelta, 0);
   assert.equal(h.store.data.users.d1.drawerWins, 0);
   assert.equal(h.store.data.users.d1.drawerMatches, 1);
 });
