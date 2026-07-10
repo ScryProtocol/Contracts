@@ -1,0 +1,40 @@
+{
+  "sessions": {},
+  "channels": {
+    "onchain:0x096a992a14b3fd7c418f88336924584afdad921201de69dfaa988ab2067a1245": {
+      "channelId": "0x096a992a14b3fd7c418f88336924584afdad921201de69dfaa988ab2067a1245",
+      "participantB": "0xCB0A92A66778724E312C516AB1FcBfD1B98a7A91",
+      "asset": "0xC64126678c875295c580722E41482665eeD56753",
+      "hubFlags": 2,
+      "nonce": 0,
+      "balA": "1000000",
+      "balB": "0",
+      "totalDeposit": "1000000",
+      "challengePeriodSec": 86400,
+      "channelExpiry": 1786132566,
+      "network": "eip155:8453",
+      "contractAddress": "0x1ba5292F53300eee414eb006Ae13D5D27e21612d",
+      "txHash": "0x30835786ebe1ebc7663a49b7e20d54ca5ea0ca183a0936d4bfb8e15dd5ebfe18"
+    },
+    "hub:http://127.0.0.1:4391": {
+      "channelId": "0x096a992a14b3fd7c418f88336924584afdad921201de69dfaa988ab2067a1245",
+      "participantB": "0xCB0A92A66778724E312C516AB1FcBfD1B98a7A91",
+      "asset": "0xC64126678c875295c580722E41482665eeD56753",
+      "hubFlags": 2,
+      "nonce": 0,
+      "balA": "1000000",
+      "balB": "0",
+      "totalDeposit": "1000000",
+      "challengePeriodSec": 86400,
+      "channelExpiry": 1786132566,
+      "network": "eip155:8453",
+      "contractAddress": "0x1ba5292F53300eee414eb006Ae13D5D27e21612d",
+      "txHash": "0x30835786ebe1ebc7663a49b7e20d54ca5ea0ca183a0936d4bfb8e15dd5ebfe18",
+      "endpoint": "http://127.0.0.1:4391"
+    }
+  },
+  "payments": {},
+  "watch": {
+    "byChannelId": {}
+  }
+}
