@@ -13,6 +13,21 @@ const SWATCH_HEX = { butter: '#FFE86B', blush: '#FFC2D1', mint: '#B8EBC6', sky: 
 const INKS = ['shu', 'ai', 'matsu', 'kaki', 'fuji', 'sumi'];
 const TAPES = ['plain', 'stripes', 'dots'];
 
+/* The pencil tray: which model a worker gets. Grades run like pencil
+   leads — harder is lighter and quicker, softer is deeper and darker. */
+const MODELS = [
+  { id: null, grade: '～', name: 'omakase', hint: 'leave it to the board default' },
+  { id: 'claude-haiku-4-5', grade: 'H', name: 'haiku', hint: 'light & quick' },
+  { id: 'claude-sonnet-5', grade: 'HB', name: 'sonnet', hint: 'the everyday workhorse' },
+  { id: 'claude-opus-4-8', grade: '2B', name: 'opus', hint: 'deep & dark' },
+  { id: 'claude-fable-5', grade: '4B', name: 'fable', hint: 'the master stroke' },
+];
+const modelMeta = id => MODELS.find(m => m.id === id)
+  ?? { id, grade: '✎', name: String(id).replace(/^claude-/, '').slice(0, 16), hint: id };
+const gradeOf = id => modelMeta(id).grade;
+const ATT_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+const IMG_EXT = /\.(png|jpe?g|gif|webp)$/i;
+
 const state = {
   me: null,
   users: [],            // public profiles, everyone
@@ -22,6 +37,8 @@ const state = {
   tickers: {},          // noteId -> last thread event
   openNote: null,
   pickedColor: null,
+  composerModel: null,  // this note's pencil; null = board default
+  pendingShots: [],     // pictures pinned to the composer, waiting to stick
   landing: null,
   es: null,
   renderQueued: false,
@@ -269,11 +286,12 @@ function dispatch({ type, data }) {
     scheduleRender();
   } else if (type === 'note') {
     const prev = state.notes.find(n => n.id === data.id);
+    if (prev && (data.rev ?? 0) < (prev.rev ?? 0)) return; // stale frame from an older write
     const wasDone = prev?.status === 'done';
     const i = state.notes.findIndex(n => n.id === data.id);
     i === -1 ? state.notes.push(data) : state.notes.splice(i, 1, data);
     if (!wasDone && data.status === 'done') celebrate(data.id);
-    if (state.openNote === data.id) renderThreadMeta();
+    if (state.openNote === data.id) { renderThreadMeta(); renderShotStrip(); renderChecklist(); }
     scheduleRender();
   } else if (type === 'event') {
     state.tickers[data.noteId] = data;
@@ -348,6 +366,28 @@ function renderComposerAccess() {
   const viewer = myRole() === 'viewer';
   $('#composer').hidden = viewer || !state.boardId;
   $('#viewer-note').hidden = !viewer;
+  const paper = board()?.kind === 'paper';
+  composerInput.placeholder = paper
+    ? 'write it down — this side of the desk is all yours…'
+    : 'stick a note — an agent will take it from here…';
+  renderModelChip();
+}
+
+/* which pencil the next note's worker gets */
+function renderModelChip() {
+  const chip = $('#model-chip');
+  const b = board();
+  chip.hidden = b?.kind === 'paper';
+  if (chip.hidden) return;
+  if (state.composerModel === null) {
+    const fallback = b?.model ? modelMeta(b.model) : null;
+    chip.innerHTML = `<span class="grade">${esc(fallback?.grade ?? '～')}</span><span class="pname">${esc(fallback?.name ?? 'omakase')}</span>`;
+    chip.title = `this note rides the board default${b?.model ? ` (${b.model})` : ' — the machine picks'} · click for a different pencil`;
+  } else {
+    const m = modelMeta(state.composerModel);
+    chip.innerHTML = `<span class="grade">${esc(m.grade)}</span><span class="pname">${esc(m.name)}</span>`;
+    chip.title = `${m.hint} (${m.id}) · click to change`;
+  }
 }
 
 function tickerHtml(n) {
@@ -363,21 +403,33 @@ function tickerHtml(n) {
   return `<div class="ticker"><span class="scribble"></span><span class="t-line">${esc(line)}</span></div>`;
 }
 
+function checkPips(n) {
+  const total = n.checklist.length;
+  const done = n.checklist.filter(i => i.done).length;
+  return `<span class="check-pips" title="checklist: ${done} of ${total} done">${
+    n.checklist.slice(0, 8).map(i => `<span class="pip${i.done ? ' done' : ''}"></span>`).join('')
+  }<span class="pip-count">${done}/${total}</span></span>`;
+}
+
 function noteFoot(n, col) {
-  const author = n.createdBy ? sealHtml(userOf(n.createdBy)) : '';
+  const lead = [
+    n.createdBy ? sealHtml(userOf(n.createdBy)) : '',
+    n.checklist?.length ? checkPips(n) : '',
+    n.model ? `<span class="note-model" title="this note's pencil: ${esc(n.model)}">${esc(gradeOf(n.model))}</span>` : '',
+  ].join('');
   const cost = n.costUsd ? `<span class="chip">${fmtCost(n.costUsd)} · ${fmtDur(n.durationMs)}</span>` : '';
   const editor = canEdit();
   if (n.stuck) {
-    return `${author}<span class="stuck-label">✖ stuck</span><span style="flex:1"></span>${editor ? '<button class="note-btn btn-retry">retry</button>' : ''}`;
+    return `${lead}<span class="stuck-label">✖ stuck</span><span style="flex:1"></span>${editor ? '<button class="note-btn btn-retry">retry</button>' : ''}`;
   }
-  if (col?.custom) return `${author}${cost}<span style="flex:1"></span><span>${ago(n.createdAt)}</span>`;
+  if (col?.custom) return `${lead}${cost}<span style="flex:1"></span><span>${ago(n.createdAt)}</span>`;
   switch (n.status) {
-    case 'inbox': return `${author}<span>${board()?.autoStart ? 'queued…' : 'parked'}</span><span style="flex:1"></span>${editor ? '<button class="note-btn btn-start">▶ go</button>' : ''}`;
-    case 'doing': return `${author}<span>agent on it — ${ago(n.startedAt ?? n.createdAt)}</span>`;
-    case 'review': return `${author}${cost}<span style="flex:1"></span>${editor ? `<button class="note-btn stamp-btn btn-stamp">${esc(state.me?.mark ?? '済')} stamp done</button>` : ''}`;
-    case 'done': return `${author}${cost}<span style="flex:1"></span><span>${ago(n.endedAt ?? n.createdAt)}</span>`;
+    case 'inbox': return `${lead}<span>${board()?.autoStart ? 'queued…' : 'parked'}</span><span style="flex:1"></span>${editor ? '<button class="note-btn btn-start">▶ go</button>' : ''}`;
+    case 'doing': return `${lead}<span>agent on it — ${ago(n.startedAt ?? n.createdAt)}</span>`;
+    case 'review': return `${lead}${cost}<span style="flex:1"></span>${editor ? `<button class="note-btn stamp-btn btn-stamp">${esc(state.me?.mark ?? '済')} stamp done</button>` : ''}`;
+    case 'done': return `${lead}${cost}<span style="flex:1"></span><span>${ago(n.endedAt ?? n.createdAt)}</span>`;
   }
-  return author;
+  return lead;
 }
 
 function stampHtml(n) {
@@ -400,6 +452,9 @@ function noteCard(n, col) {
     style="--rot:${rot(n.id)}deg; --tape-rot:${tapeRot}deg; --tape-x:${tapeX}px">
     ${n.status === 'review' ? '<span class="review-tab">review</span>' : ''}
     <div class="note-text">${esc(n.text)}</div>
+    ${n.attachments?.length ? `<div class="note-shots">${
+      n.attachments.slice(0, 3).map(a => `<span class="mini-shot" style="--shot-rot:${(((hash(a.id) % 60) / 10) - 3).toFixed(1)}deg"><img src="/files/att/${n.id}/${a.id}" alt="${esc(a.name)}" loading="lazy"></span>`).join('')
+    }${n.attachments.length > 3 ? `<span class="more-shots">+${n.attachments.length - 3}</span>` : ''}</div>` : ''}
     ${isRunning(n) ? tickerHtml(n) : ''}
     ${peekLine}
     <div class="note-foot">${noteFoot(n, col)}</div>
@@ -410,21 +465,105 @@ function noteCard(n, col) {
 
 function renderBoard() {
   const el = $('#board');
-  if (!state.boardId) {
+  const b = board();
+  if (!b) {
     el.innerHTML = `<div class="empty-board"><span class="big">付箋</span>make a board and start sticking notes</div>`;
     return;
   }
-  const cols = columnsOf(board());
-  const hint = state.notes.filter(n => n.boardId === state.boardId).length === 0 && canEdit()
+  const editor = canEdit();
+  const cols = columnsOf(b);
+  const hint = state.notes.filter(n => n.boardId === state.boardId).length === 0 && editor
     ? `<div class="note butter" style="--rot:-1.6deg; border:2px dashed rgba(0,0,0,.25); background:transparent; box-shadow:none; pointer-events:none;">
          <div class="note-text" style="color:var(--ink-soft)">your first note goes here —<br>press <b>N</b> and say what you need done</div></div>`
     : '';
-  el.innerHTML = cols.map((c, i) => `
-    <div class="column" data-status="${esc(c.key)}">
-      <div class="col-head">${esc(c.label)} ${c.jp ? `<span class="jp">${c.jp}</span>` : ''}<span class="col-count">${notesOf(c.key).length}</span></div>
+  const colHtml = (c, i) => `
+    <div class="column${c.custom ? ' hand' : ''}" data-status="${esc(c.key)}">
+      <div class="col-head"><span class="col-name">${esc(c.label)}</span> ${c.jp ? `<span class="jp">${c.jp}</span>` : ''}
+        ${c.custom && b.kind !== 'paper' ? '<span class="col-hand-mark" title="hand column — agents keep out">手</span>' : ''}
+        ${c.custom && editor ? `<span class="col-tools">
+          <button class="col-tool col-edit" data-col="${esc(c.key)}" title="rename this column">✎</button>
+          <button class="col-tool col-kill" data-col="${esc(c.key)}" title="remove this column">✕</button></span>` : ''}
+        <span class="col-count">${notesOf(c.key).length}</span></div>
       <div class="col-rule"></div>
       <div class="notes">${i === 0 ? hint : ''}${notesOf(c.key).map(n => noteCard(n, c)).join('')}</div>
-    </div>`).join('');
+    </div>`;
+
+  const agentCols = cols.filter(c => !c.custom);
+  const handCols = cols.filter(c => c.custom);
+  const pieces = agentCols.map(colHtml);
+  if (b.kind !== 'paper' && (handCols.length || editor)) {
+    pieces.push('<div class="hand-divider"><span class="hand-divider-label">手 the paper side — no agents past this line</span></div>');
+  }
+  pieces.push(...handCols.map((c, i) => colHtml(c, agentCols.length + i)));
+  if (editor) {
+    pieces.push(`<div class="column col-add-stub" id="col-add" role="button" tabindex="0">
+      <div class="col-add-face"><span class="big">＋</span>${handCols.length || b.kind === 'paper' ? 'another column' : 'a hand column — yours alone'}</div>
+    </div>`);
+  }
+  el.innerHTML = pieces.join('');
+}
+
+/* ── hand columns: add, rename, remove ───────────────────────── */
+
+function startAddColumn() {
+  const stub = $('#col-add');
+  if (!stub || stub.querySelector('input')) return;
+  stub.innerHTML = '<div class="col-add-face"><input class="col-rename" id="col-add-input" maxlength="40" placeholder="name the column…"></div>';
+  const input = $('#col-add-input');
+  input.focus();
+  let settled = false;
+  const commit = async () => {
+    if (settled) return;
+    settled = true;
+    const name = input.value.trim();
+    if (!name) return renderBoard();
+    try { await api('POST', `/api/boards/${state.boardId}/columns`, { name }); }
+    catch (err) { toast(err.message, true); renderBoard(); }
+  };
+  input.addEventListener('keydown', ev => {
+    if (ev.key === 'Enter') { ev.preventDefault(); commit(); }
+    if (ev.key === 'Escape') { settled = true; renderBoard(); }
+  });
+  input.addEventListener('blur', commit);
+}
+
+function startRenameColumn(cid) {
+  const nameEl = document.querySelector(`.column[data-status="${cid}"] .col-name`);
+  if (!nameEl || nameEl.querySelector('input')) return;
+  const current = nameEl.textContent;
+  nameEl.innerHTML = `<input class="col-rename" value="${esc(current)}" maxlength="40">`;
+  const input = nameEl.querySelector('input');
+  input.focus();
+  input.select();
+  let settled = false;
+  const commit = async () => {
+    if (settled) return;
+    settled = true;
+    const name = input.value.trim();
+    if (!name || name === current) return renderBoard();
+    try { await api('PATCH', `/api/boards/${state.boardId}/columns/${cid}`, { name }); }
+    catch (err) { toast(err.message, true); renderBoard(); }
+  };
+  input.addEventListener('keydown', ev => {
+    if (ev.key === 'Enter') { ev.preventDefault(); commit(); }
+    if (ev.key === 'Escape') { settled = true; renderBoard(); }
+  });
+  input.addEventListener('blur', commit);
+}
+
+/* removing a column asks twice, right there on the button */
+async function killColumn(btn, cid) {
+  if (btn.dataset.armed !== '1') {
+    btn.dataset.armed = '1';
+    btn.textContent = '?';
+    btn.title = 'click again to remove this column';
+    setTimeout(() => { if (btn.isConnected) { btn.dataset.armed = ''; btn.textContent = '✕'; } }, 1800);
+    return;
+  }
+  try {
+    await api('DELETE', `/api/boards/${state.boardId}/columns/${cid}`);
+    toast('column removed');
+  } catch (err) { toast(err.message, true); }
 }
 
 function updateTicker(noteId) {
@@ -464,9 +603,11 @@ function celebrate(noteId) {
 
 /* ── note actions ────────────────────────────────────────────── */
 
-async function moveNote(noteId, status) {
-  const target = state.notes.filter(n => n.boardId === state.boardId && n.status === status);
-  const order = target.reduce((m, n) => Math.max(m, n.order), 0) + 1;
+async function moveNote(noteId, status, order = null) {
+  if (order === null) {
+    const target = state.notes.filter(n => n.boardId === state.boardId && n.status === status);
+    order = target.reduce((m, n) => Math.max(m, n.order), 0) + 1;
+  }
   try {
     const updated = await api('PATCH', `/api/notes/${noteId}`, { status, order });
     dispatch({ type: 'note', data: updated });
@@ -520,6 +661,23 @@ document.addEventListener('pointermove', e => {
   document.querySelectorAll('.column').forEach(c => c.classList.toggle('drop-hot', c === col));
 });
 
+/* fractional order: the note lands between the cards your pointer is between */
+function orderAt(colEl, status, y, draggedId) {
+  const siblings = notesOf(status).filter(n => n.id !== draggedId);
+  const cards = [...colEl.querySelectorAll('.note[data-id]')].filter(c => c.dataset.id !== draggedId);
+  let i = cards.findIndex(c => {
+    const r = c.getBoundingClientRect();
+    return y < r.top + r.height / 2;
+  });
+  if (i === -1) i = siblings.length;
+  const before = siblings[i - 1]?.order;
+  const after = siblings[i]?.order;
+  if (before === undefined && after === undefined) return 1;
+  if (before === undefined) return after - 1;
+  if (after === undefined) return before + 1;
+  return (before + after) / 2;
+}
+
 document.addEventListener('pointerup', e => {
   if (!drag) return;
   const { id, card, clone } = drag;
@@ -527,9 +685,13 @@ document.addEventListener('pointerup', e => {
   if (clone) {
     clone.remove();
     card.classList.remove('ghost');
-    const col = document.elementFromPoint(e.clientX, e.clientY)?.closest('.column');
+    const col = document.elementFromPoint(e.clientX, e.clientY)?.closest('.column[data-status]');
     const note = state.notes.find(n => n.id === id);
-    if (col && note && col.dataset.status !== note.status) moveNote(id, col.dataset.status);
+    if (col && note) {
+      const status = col.dataset.status;
+      const order = orderAt(col, status, e.clientY, id);
+      if (status !== note.status || order !== note.order) moveNote(id, status, order);
+    }
   } else {
     openThread(id);
   }
@@ -544,6 +706,11 @@ document.addEventListener('click', async e => {
     if (e.target.closest('.btn-retry')) return void await api('POST', `/api/notes/${noteId}/retry`);
     if (e.target.closest('.btn-stamp')) return void moveNote(noteId, 'done');
     if (e.target.closest('.note-peel')) return void peelNote(noteId);
+    const colEdit = e.target.closest('.col-edit');
+    if (colEdit) return startRenameColumn(colEdit.dataset.col);
+    const colKill = e.target.closest('.col-kill');
+    if (colKill) return void killColumn(colKill, colKill.dataset.col);
+    if (e.target.closest('#col-add')) return startAddColumn();
     const tab = e.target.closest('.tab[data-board]');
     if (tab) return switchBoard(tab.dataset.board);
     if (e.target.closest('[data-new-board]')) return openBoardPanel('create');
@@ -605,14 +772,87 @@ composerInput.addEventListener('keydown', e => {
   }
 });
 
+$('#model-chip').addEventListener('click', () => {
+  const ids = MODELS.map(m => m.id);
+  state.composerModel = ids[(ids.indexOf(state.composerModel) + 1) % ids.length];
+  renderModelChip();
+});
+
+/* pin pictures: file button, paste, or drop — straight onto the pad */
+function renderPendShots() {
+  const holder = $('#pend-shots');
+  holder.hidden = state.pendingShots.length === 0;
+  holder.innerHTML = state.pendingShots.map((s, i) =>
+    `<span class="pend"><img src="${s.url}" alt="${esc(s.name)}"><button type="button" data-unpend="${i}" title="unpin ${esc(s.name)}">✕</button></span>`).join('');
+}
+$('#pend-shots').addEventListener('click', e => {
+  const btn = e.target.closest('[data-unpend]');
+  if (!btn) return;
+  const [gone] = state.pendingShots.splice(Number(btn.dataset.unpend), 1);
+  if (gone) URL.revokeObjectURL(gone.url);
+  renderPendShots();
+});
+
+const readAsB64 = f => new Promise(resolve => {
+  const rd = new FileReader();
+  rd.onload = () => resolve(String(rd.result).split(',')[1] ?? '');
+  rd.readAsDataURL(f);
+});
+
+/* toNote set → pin straight onto that note; otherwise queue on the composer */
+async function pinFiles(files, toNote = null) {
+  for (const f of [...files]) {
+    if (!ATT_TYPES.includes(f.type)) { toast('pictures only — png, jpeg, gif, or webp', true); continue; }
+    if (f.size > 6 * 1024 * 1024) { toast(`${f.name} is over 6 MB — shrink it first`, true); continue; }
+    if (!toNote && state.pendingShots.length >= 8) { toast('a note carries at most 8 pictures', true); break; }
+    const dataB64 = await readAsB64(f);
+    if (toNote) {
+      try { await api('POST', `/api/notes/${toNote}/attachments`, { name: f.name, type: f.type, dataB64 }); }
+      catch (err) { toast(err.message, true); }
+    } else {
+      state.pendingShots.push({ name: f.name, type: f.type, dataB64, url: URL.createObjectURL(f) });
+    }
+  }
+  renderPendShots();
+}
+
+$('#attach-btn').addEventListener('click', () => {
+  const input = $('#attach-input');
+  delete input.dataset.note;
+  input.click();
+});
+$('#attach-input').addEventListener('change', e => {
+  pinFiles(e.target.files, e.target.dataset.note || null);
+  e.target.value = '';
+  delete e.target.dataset.note;
+});
+composerInput.addEventListener('paste', e => {
+  const files = [...(e.clipboardData?.files ?? [])].filter(f => f.type.startsWith('image/'));
+  if (files.length) { e.preventDefault(); pinFiles(files); }
+});
+const composerPad = $('#composer .pad');
+composerPad.addEventListener('dragover', e => e.preventDefault());
+composerPad.addEventListener('drop', e => {
+  e.preventDefault();
+  if (e.dataTransfer?.files?.length) pinFiles(e.dataTransfer.files);
+});
+
 $('#composer').addEventListener('submit', async e => {
   e.preventDefault();
   const text = composerInput.value.trim();
   if (!text) return;
   if (!state.boardId) return openBoardPanel('create');
   try {
-    const note = await api('POST', `/api/boards/${state.boardId}/notes`, { text, color: state.pickedColor ?? undefined });
+    const note = await api('POST', `/api/boards/${state.boardId}/notes`, {
+      text,
+      color: state.pickedColor ?? undefined,
+      model: board()?.kind === 'paper' ? undefined : state.composerModel ?? undefined,
+      attachments: state.pendingShots.map(({ name, type, dataB64 }) => ({ name, type, dataB64 })),
+    });
     state.landing = note.id;
+    for (const s of state.pendingShots) URL.revokeObjectURL(s.url);
+    state.pendingShots = [];
+    renderPendShots();
     const sheet = $('#pad-top');
     sheet.classList.add('peel');
     setTimeout(() => {
@@ -653,7 +893,13 @@ function eventEl(e) {
     div.innerHTML = `${time}<div class="ev-body"><span class="r-tag">${e.isError ? 'ended with an error' : 'outcome'}</span>${esc(e.text || '(no summary)')}</div>`;
   } else if (e.kind === 'files') {
     div.className = 'ev ev-files';
-    div.innerHTML = `<div class="ev-body">📎 touched ${e.touched.map(f => `<span class="file-chip">${esc(f)}</span>`).join('')}</div>`;
+    const bId = state.notes.find(x => x.id === e.noteId)?.boardId ?? state.boardId;
+    div.innerHTML = `<div class="ev-body">📎 touched ${e.touched.map(f => {
+      const href = `/files/ws/${bId}/${f.split('/').map(encodeURIComponent).join('/')}`;
+      return IMG_EXT.test(f)
+        ? `<a class="file-shot" href="${href}" data-shot="${href}" data-cap="${esc(f)}"><img src="${href}" loading="lazy" alt="${esc(f)}"><span class="cap">${esc(f)}</span></a>`
+        : `<a class="file-chip" href="${href}" target="_blank" rel="noopener">${esc(f)}</a>`;
+    }).join('')}</div>`;
   } else if (e.kind === 'error') {
     div.className = 'ev ev-error';
     div.innerHTML = `${time}<div class="ev-body">${esc(e.text)}</div>`;
@@ -674,6 +920,8 @@ function renderThreadMeta() {
     author ? `<span class="meta-who">${sealHtml(author)} stuck by <b>${esc(author.name)}</b></span>` : '',
     `status <b>${n.status}${n.stuck ? ' · stuck' : ''}</b>`,
     stamper ? `<span class="meta-who">${sealHtml(stamper)} stamped by <b>${esc(stamper.name)}</b></span>` : '',
+    n.model ? `<span class="note-model" title="${esc(n.model)}">${esc(gradeOf(n.model))} ${esc(modelMeta(n.model).name)}</span>` : '',
+    n.modelUsed ? `ran on <b>${esc(String(n.modelUsed).replace(/^claude-/, ''))}</b>` : '',
     n.costUsd ? `spent <b>${fmtCost(n.costUsd)}</b>` : '',
     n.durationMs ? `worked <b>${fmtDur(n.durationMs)}</b>` : '',
     n.sessionId ? `session <b>${esc(String(n.sessionId).slice(0, 8))}</b>` : '',
@@ -691,12 +939,116 @@ function renderThreadMeta() {
   card.style.setProperty('--paper-c', `var(--${COLORS.includes(n.color) ? n.color : 'butter'})`);
 }
 
+/* pictures pinned to the open note — click one to hold it under the lamp */
+function renderShotStrip() {
+  const n = state.notes.find(x => x.id === state.openNote);
+  const el = $('#shot-strip');
+  if (!n) { el.hidden = true; return; }
+  const shots = n.attachments ?? [];
+  const editor = canEdit();
+  el.hidden = shots.length === 0 && !editor;
+  if (el.hidden) return;
+  el.innerHTML = shots.map(a => `
+    <button type="button" class="shot" style="--shot-rot:${(((hash(a.id) % 50) / 10) - 2.5).toFixed(1)}deg"
+      data-shot="/files/att/${n.id}/${a.id}" data-cap="${esc(a.name)}">
+      <img src="/files/att/${n.id}/${a.id}" alt="${esc(a.name)}" loading="lazy">
+      ${editor ? `<span class="unpin" data-unpin="${a.id}" title="unpin ${esc(a.name)}">✕</span>` : ''}
+    </button>`).join('')
+    + (editor && shots.length < 8 ? '<button type="button" class="shot-add" id="shot-add" title="pin a picture to this note">📎</button>' : '');
+}
+
+$('#shot-strip').addEventListener('click', async e => {
+  const unpin = e.target.closest('[data-unpin]');
+  if (unpin) {
+    e.stopPropagation();
+    try { await api('DELETE', `/api/notes/${state.openNote}/attachments/${unpin.dataset.unpin}`); }
+    catch (err) { toast(err.message, true); }
+    return;
+  }
+  if (e.target.closest('#shot-add')) {
+    const input = $('#attach-input');
+    input.dataset.note = state.openNote;
+    input.click();
+  }
+});
+
+/* the checklist: squares to tick, one line to add the next thing */
+function renderChecklist() {
+  const n = state.notes.find(x => x.id === state.openNote);
+  const el = $('#checklist');
+  if (!n) { el.hidden = true; return; }
+  const items = n.checklist ?? [];
+  const editor = canEdit();
+  if (!items.length && !editor) { el.hidden = true; return; }
+  el.hidden = false;
+  if (!items.length && el.dataset.open !== '1') {
+    el.innerHTML = '<button type="button" class="checklist-toggle" id="check-open">＋ add a checklist</button>';
+    return;
+  }
+  const adder = el.querySelector('#check-add-input');
+  const keep = adder && document.activeElement === adder ? adder.value : '';
+  const done = items.filter(i => i.done).length;
+  el.innerHTML = `
+    <div class="checklist-head">checklist · ${done}/${items.length}</div>
+    ${items.map(i => `
+      <div class="check-row${i.done ? ' done' : ''}" data-check="${esc(i.id)}">
+        <button type="button" class="tickbox${i.done ? ' on' : ''}" ${editor ? '' : 'disabled'}
+          title="${i.done ? 'not done after all' : 'tick it off'}">${i.done ? '✓' : ''}</button>
+        <span class="check-text">${esc(i.text)}</span>
+        ${editor ? '<button type="button" class="check-kill" title="strike it from the list">✕</button>' : ''}
+      </div>`).join('')}
+    ${editor ? '<div class="check-add"><input id="check-add-input" maxlength="300" placeholder="add an item — Enter keeps it"></div>' : ''}`;
+  if (keep) {
+    const fresh = el.querySelector('#check-add-input');
+    if (fresh) { fresh.value = keep; fresh.focus(); }
+  }
+}
+
+async function patchChecklist(next) {
+  try {
+    const updated = await api('PATCH', `/api/notes/${state.openNote}`, { checklist: next });
+    dispatch({ type: 'note', data: updated });
+  } catch (err) { toast(err.message, true); }
+}
+
+$('#checklist').addEventListener('click', e => {
+  const el = $('#checklist');
+  const n = state.notes.find(x => x.id === state.openNote);
+  if (!n) return;
+  if (e.target.closest('#check-open')) {
+    el.dataset.open = '1';
+    renderChecklist();
+    el.querySelector('#check-add-input')?.focus();
+    return;
+  }
+  const row = e.target.closest('[data-check]');
+  if (!row) return;
+  const items = n.checklist ?? [];
+  if (e.target.closest('.tickbox')) {
+    patchChecklist(items.map(i => i.id === row.dataset.check ? { ...i, done: !i.done } : i));
+  } else if (e.target.closest('.check-kill')) {
+    patchChecklist(items.filter(i => i.id !== row.dataset.check));
+  }
+});
+$('#checklist').addEventListener('keydown', e => {
+  if (e.target.id !== 'check-add-input' || e.key !== 'Enter') return;
+  e.preventDefault();
+  const text = e.target.value.trim();
+  if (!text) return;
+  const n = state.notes.find(x => x.id === state.openNote);
+  e.target.value = '';
+  patchChecklist([...(n?.checklist ?? []), { text, done: false }]);
+});
+
 async function openThread(noteId) {
   const n = state.notes.find(x => x.id === noteId);
   if (!n) return;
   state.openNote = noteId;
+  delete $('#checklist').dataset.open;
   $('#thread-note-text').textContent = n.text;
   renderThreadMeta();
+  renderShotStrip();
+  renderChecklist();
   const tl = $('#timeline');
   tl.innerHTML = '<div class="ev ev-system">opening the thread…</div>';
   $('#thread-modal').hidden = false;
@@ -736,12 +1088,63 @@ $('#reply-form').addEventListener('submit', async e => {
   } catch (err) { toast(err.message, true); }
 });
 
+/* paste a picture into the reply box → it pins to the note */
+$('#reply-input').addEventListener('paste', e => {
+  const files = [...(e.clipboardData?.files ?? [])].filter(f => f.type.startsWith('image/'));
+  if (files.length && state.openNote && canEdit()) {
+    e.preventDefault();
+    pinFiles(files, state.openNote);
+    toast('pinned to the note — mention it in your reply so the worker looks');
+  }
+});
+
+/* ── the lightbox: hold one picture under the lamp ───────────── */
+
+function openLightbox(src, cap) {
+  $('#lightbox-img').src = src;
+  $('#lightbox-img').alt = cap;
+  $('#lightbox-cap').textContent = cap;
+  $('#lightbox').hidden = false;
+}
+function closeLightbox() {
+  $('#lightbox').hidden = true;
+  $('#lightbox-img').src = '';
+}
+$('#lightbox').addEventListener('click', closeLightbox);
+document.addEventListener('click', e => {
+  const shot = e.target.closest('[data-shot]');
+  if (!shot || e.target.closest('.unpin')) return;
+  e.preventDefault();
+  openLightbox(shot.dataset.shot, shot.dataset.cap ?? '');
+});
+
 /* ── board panel (create/settings/members) ───────────────────── */
 
 let panelMode = 'create';
 
 const amOwner = b => b && (b.members?.[state.me?.id] === 'owner'
   || !Object.values(b.members ?? {}).includes('owner')); // unowned legacy desk: saving claims it
+
+/* the pencil tray in board settings — buttons fill the model input */
+function renderBoardPencils() {
+  $('#board-pencils').innerHTML = MODELS.map(m => `
+    <button type="button" class="pencil" data-model="${m.id ?? ''}" title="${esc(m.hint)}">
+      <span class="grade">${esc(m.grade)}</span><span class="pname">${esc(m.name)}</span><span class="phint">${esc(m.hint)}</span>
+    </button>`).join('');
+}
+function highlightPencils(value) {
+  document.querySelectorAll('#board-pencils .pencil').forEach(p =>
+    p.classList.toggle('picked', (p.dataset.model || '') === (value || '')));
+}
+$('#board-pencils').addEventListener('click', e => {
+  const p = e.target.closest('[data-model]');
+  if (!p || p.disabled) return;
+  $('#board-form').model.value = p.dataset.model;
+  highlightPencils(p.dataset.model);
+});
+function toggleAgentFields(paper) {
+  document.querySelectorAll('#board-form .agent-only').forEach(el => { el.hidden = paper; });
+}
 
 function openBoardPanel(mode) {
   panelMode = mode;
@@ -759,6 +1162,7 @@ function openBoardPanel(mode) {
   $('#follow-output').hidden = true;
   $('#members-zone').hidden = mode === 'create';
   for (const el of form.elements) el.disabled = !owner && el.tagName !== 'BUTTON';
+  $('#kind-set').hidden = mode !== 'create'; // a board's kind is set once, at creation
   if (mode === 'edit' && b) {
     form.name.value = b.name;
     form.dojoRoot.value = b.dojoRoot ?? '';
@@ -767,13 +1171,23 @@ function openBoardPanel(mode) {
     form.autoStart.checked = b.autoStart;
     form.autonomy.value = b.autonomy;
     form.access.value = b.access ?? 'open';
+    toggleAgentFields(b.kind === 'paper');
     renderMembers();
   } else {
     form.reset();
+    toggleAgentFields(false);
   }
+  highlightPencils(form.model.value.trim());
   $('#board-modal').hidden = false;
   if (owner) form.name.focus();
 }
+
+$('#board-form').addEventListener('change', e => {
+  if (e.target.name === 'kind' && panelMode === 'create') toggleAgentFields(e.target.value === 'paper');
+});
+$('#board-form').addEventListener('input', e => {
+  if (e.target.name === 'model') highlightPencils(e.target.value.trim());
+});
 
 function renderMembers() {
   const b = board();
@@ -856,6 +1270,7 @@ $('#board-form').addEventListener('submit', async e => {
     autoStart: f.autoStart.checked,
     autonomy: f.autonomy.value,
     access: f.access.value,
+    kind: f.kind?.value ?? 'desk',
   };
   try {
     if (panelMode === 'create') {
@@ -913,7 +1328,8 @@ $('#dojo-badge').addEventListener('click', () => board() && openBoardPanel('edit
 
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
-    if (!$('#me-menu').hidden) $('#me-menu').hidden = true;
+    if (!$('#lightbox').hidden) closeLightbox();
+    else if (!$('#me-menu').hidden) $('#me-menu').hidden = true;
     else if (!$('#thread-modal').hidden) closeThread();
     else if (!$('#board-modal').hidden) $('#board-modal').hidden = true;
     else if (!$('#pin-gate').hidden) { $('#pin-gate').hidden = true; state.pendingSeal = null; }
@@ -932,10 +1348,12 @@ setInterval(() => { if (document.visibilityState === 'visible' && !$('#app').hid
 /* ── boot: seal check ────────────────────────────────────────── */
 initTheme();
 renderPalette();
+renderBoardPencils();
 (async () => {
   try {
     const { user } = await api('GET', '/api/me');
-    enterDesk({ user });
+    if (user) enterDesk({ user });
+    else showGenkan();
   } catch (err) {
     if (err.status === 401 || err.status === undefined) showGenkan();
     else toast(`could not reach the fusen server: ${err.message}`, true);

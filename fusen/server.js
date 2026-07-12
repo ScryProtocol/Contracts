@@ -216,15 +216,17 @@ export function startServer({
       return signIn(res, user);
     }
 
-    /* ── everything else needs a seal ── */
-
     const token = parseCookies(req.headers.cookie)[COOKIE];
     const user = store.getUser(sessions.userIdFor(token) ?? '');
-    if (!user) return json(res, 401, { error: 'sign in first — press your seal at the tray' });
 
+    /* "who am I" always answers — {user: null} means the tray */
     if (req.method === 'GET' && p === '/api/me') {
-      return json(res, 200, { user: publicUser(user) });
+      return json(res, 200, { user: publicUser(user) ?? null });
     }
+
+    /* ── everything else needs a seal ── */
+
+    if (!user) return json(res, 401, { error: 'sign in first — press your seal at the tray' });
 
     if (req.method === 'POST' && p === '/api/logout') {
       sessions.destroy(token);

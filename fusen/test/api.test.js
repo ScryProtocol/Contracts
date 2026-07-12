@@ -66,7 +66,9 @@ test('API is sealed: no session → 401 everywhere except the tray', async t => 
 
   assert.equal((await anon('GET', '/api/boards')).status, 401);
   assert.equal((await anon('POST', '/api/boards', { name: 'x' })).status, 401);
-  assert.equal((await anon('GET', '/api/me')).status, 401);
+  const me = await anon('GET', '/api/me');
+  assert.equal(me.status, 200);       // "who am I" always answers…
+  assert.equal(me.json.user, null);   // …and signed-out means the tray
   assert.equal((await anon('GET', '/api/users')).status, 200); // the tray is public
 });
 
@@ -105,7 +107,7 @@ test('login: PIN seals demand the PIN; logout kills the session', async t => {
   assert.equal((await easy('POST', '/api/login', { userId: 'ghost' })).status, 401);
 
   assert.equal((await back('POST', '/api/logout')).status, 200);
-  assert.equal((await back('GET', '/api/me')).status, 401);
+  assert.equal((await back('GET', '/api/me')).json.user, null);
 });
 
 /* ── boards, notes, threads (the original loop, now with seals) ── */

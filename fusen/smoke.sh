@@ -71,6 +71,38 @@ done
 [ "$RESULTS" -ge 2 ] || { echo "FAIL: reply never produced a second result"; exit 1; }
 echo "· reply resumed the session (2 results)"
 
+# v2: pin a picture + pick a pencil on a fresh note; the files routes serve it
+PIXEL="iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+PIC_NOTE=$(curl -sf -b "$JAR" -X POST "$BASE/api/boards/$BOARD/notes" -H 'content-type: application/json' \
+  -d "{\"text\":\"smoke: study the reference\",\"model\":\"claude-haiku-4-5\",\"attachments\":[{\"name\":\"dot.png\",\"type\":\"image/png\",\"dataB64\":\"$PIXEL\"}]}" | jqid id)
+ATT=$(curl -sf -b "$JAR" "$BASE/api/boards" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>console.log(JSON.parse(d).notes.find(n=>n.id==='$PIC_NOTE').attachments[0].id))")
+CODE=$(curl -s -b "$JAR" -o /dev/null -w '%{http_code}' "$BASE/files/att/$PIC_NOTE/$ATT")
+[ "$CODE" = "200" ] || { echo "FAIL: pinned image not served ($CODE)"; exit 1; }
+CODE=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/files/att/$PIC_NOTE/$ATT")
+[ "$CODE" = "401" ] || { echo "FAIL: pinned image served without a seal ($CODE)"; exit 1; }
+MODEL=$(curl -sf -b "$JAR" "$BASE/api/boards" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>console.log(JSON.parse(d).notes.find(n=>n.id==='$PIC_NOTE').model))")
+[ "$MODEL" = "claude-haiku-4-5" ] || { echo "FAIL: per-note pencil lost ($MODEL)"; exit 1; }
+echo "· pinned image serves with a seal only; per-note pencil sticks"
+
+# v2: a hand column takes parked paper; deleting never moves notes
+COL=$(curl -sf -b "$JAR" -X POST "$BASE/api/boards/$BOARD/columns" -H 'content-type: application/json' \
+  -d '{"name":"someday"}' | jqid id)
+curl -sf -b "$JAR" -X PATCH "$BASE/api/notes/$NOTE" -H 'content-type: application/json' \
+  -d "{\"status\":\"$COL\"}" >/dev/null
+CODE=$(curl -s -b "$JAR" -o /dev/null -w '%{http_code}' -X DELETE "$BASE/api/boards/$BOARD/columns/$COL")
+[ "$CODE" = "409" ] || { echo "FAIL: occupied column deletable ($CODE)"; exit 1; }
+curl -sf -b "$JAR" -X PATCH "$BASE/api/notes/$NOTE" -H 'content-type: application/json' \
+  -d '{"status":"done"}' >/dev/null
+CODE=$(curl -s -b "$JAR" -o /dev/null -w '%{http_code}' -X DELETE "$BASE/api/boards/$BOARD/columns/$COL")
+[ "$CODE" = "200" ] || { echo "FAIL: empty column not deletable ($CODE)"; exit 1; }
+echo "· hand column holds parked paper; empty it before it goes"
+
+# v2: the demo agent drew a png and the workspace serves it
+[ -f "$ROOT/workspaces/$BOARD/demo-sketch.png" ] || { echo "FAIL: demo sketch missing"; exit 1; }
+CODE=$(curl -s -b "$JAR" -o /dev/null -w '%{http_code}' "$BASE/files/ws/$BOARD/demo-sketch.png")
+[ "$CODE" = "200" ] || { echo "FAIL: workspace png not served ($CODE)"; exit 1; }
+echo "· demo agent drew a png; the workspace serves it"
+
 # perms: a viewer seal can look but not touch
 curl -sf -c "$JAR2" -X POST "$BASE/api/users" -H 'content-type: application/json' \
   -d '{"name":"watcher"}' >/dev/null

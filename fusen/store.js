@@ -55,6 +55,7 @@ export function createStore(dataDir) {
     n.modelUsed ??= null;
     n.attachments ??= [];
     n.checklist ??= [];
+    n.rev ??= 0;
   }
 
   const listeners = new Set();
@@ -171,6 +172,7 @@ export function createStore(dataDir) {
         color: COLORS.includes(color) ? color : COLORS[siblings.length % COLORS.length],
         status: board?.kind === 'paper' ? board.columns[0]?.id ?? 'inbox' : 'inbox',
         stuck: false,
+        rev: 0, // bumped on every change so clients can drop stale frames
         order: siblings.reduce((m, n) => Math.max(m, n.order), 0) + 1,
         createdAt: Date.now(),
         createdBy,
@@ -195,7 +197,7 @@ export function createStore(dataDir) {
     updateNote(nid, patch) {
       const note = state.notes.find(n => n.id === nid);
       if (!note) return null;
-      Object.assign(note, patch, { id: note.id, boardId: note.boardId });
+      Object.assign(note, patch, { id: note.id, boardId: note.boardId, rev: (note.rev ?? 0) + 1 });
       save();
       emit('note', note);
       return note;
@@ -219,6 +221,7 @@ export function createStore(dataDir) {
       fs.mkdirSync(noteAttDir(noteId), { recursive: true });
       fs.writeFileSync(path.join(noteAttDir(noteId), att.id), buffer);
       note.attachments.push(att);
+      note.rev = (note.rev ?? 0) + 1;
       save();
       emit('note', note);
       return att;
@@ -229,6 +232,7 @@ export function createStore(dataDir) {
       const i = note?.attachments.findIndex(a => a.id === attId) ?? -1;
       if (!note || i === -1) return false;
       note.attachments.splice(i, 1);
+      note.rev = (note.rev ?? 0) + 1;
       fs.rmSync(path.join(noteAttDir(noteId), attId), { force: true });
       save();
       emit('note', note);

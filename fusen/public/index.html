@@ -91,13 +91,18 @@
       <div class="pad-sheet pad-top" id="pad-top">
         <textarea id="composer-input" rows="1"
           placeholder="stick a note — an agent will take it from here…" maxlength="2000"></textarea>
+        <div class="pend-shots" id="pend-shots" hidden></div>
         <div class="pad-foot">
           <div class="palette" id="palette"></div>
+          <button type="button" class="pad-tool" id="attach-btn" title="pin a picture — paste or drop works too">📎</button>
+          <button type="button" class="pencil-chip" id="model-chip"
+            title="which pencil the worker gets — click to change"></button>
           <button class="stick-btn" type="submit">stick it</button>
         </div>
+        <input type="file" id="attach-input" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden>
       </div>
     </div>
-    <div class="composer-hint"><kbd>N</kbd> to write · <kbd>Enter</kbd> to stick · <kbd>Shift⏎</kbd> newline</div>
+    <div class="composer-hint"><kbd>N</kbd> to write · <kbd>Enter</kbd> to stick · <kbd>Shift⏎</kbd> newline · paste a pic to pin it</div>
   </form>
   <div class="viewer-note" id="viewer-note" hidden>
     you hold a <b>viewer</b> seal here — watch the desk work; ask the owner for an editor seal to stick notes
@@ -113,6 +118,8 @@
       <button class="icon-btn thread-close" id="thread-close">✕</button>
     </header>
     <div class="thread-meta" id="thread-meta"></div>
+    <div class="shot-strip" id="shot-strip" hidden></div>
+    <div class="checklist" id="checklist" hidden></div>
     <div class="timeline" id="timeline"></div>
     <form class="reply-box" id="reply-form">
       <input id="reply-input" placeholder="talk to the worker — replies land in the same session…" maxlength="4000">
@@ -121,24 +128,40 @@
   </article>
 </div>
 
+<div class="lightbox" id="lightbox" hidden>
+  <figure>
+    <img id="lightbox-img" alt="">
+    <figcaption id="lightbox-cap"></figcaption>
+  </figure>
+</div>
+
 <div class="modal-backdrop" id="board-modal" hidden>
   <article class="panel-card">
     <header class="panel-head"><h2 id="board-modal-title">new board</h2><button class="icon-btn" id="board-modal-close">✕</button></header>
     <form id="board-form" class="panel-form" autocomplete="off">
       <label>board name <input name="name" required maxlength="60" placeholder="acme · growth · ops…"></label>
+      <fieldset class="choice-set" id="kind-set">
+        <legend>what kind of board</legend>
+        <label class="check"><input type="radio" name="kind" value="desk" checked> <b>agent desk</b> — notes travel inbox → doing → review → done; workers pick them up</label>
+        <label class="check"><input type="radio" name="kind" value="paper"> <b>paper board</b> 手 — plain lists, no AI anywhere; just you and the paper</label>
+      </fieldset>
+      <div class="agent-only" id="agent-fields">
       <label>dojo root <span class="hint">the company knowledge graph agents consult (DOJO_HOME)</span>
         <input name="dojoRoot" placeholder="/path/to/company/dojo/nodes"></label>
-      <label>model <span class="hint">blank = machine default</span><input name="model" placeholder="claude-sonnet-5…"></label>
+      <label>default pencil <span class="hint">the model workers get unless a note says otherwise</span>
+        <div class="pencil-row" id="board-pencils"></div>
+        <input name="model" placeholder="…or type any model id" spellcheck="false"></label>
       <div class="row">
         <label class="grow">max agents <input name="maxAgents" type="number" min="1" max="4" value="2"></label>
         <label class="check"><input name="autoStart" type="checkbox" checked> auto-start new notes</label>
+      </div>
       </div>
       <fieldset class="choice-set">
         <legend>who can sit here</legend>
         <label class="check"><input type="radio" name="access" value="open" checked> <b>open desk</b> — anyone with a seal can stick and move notes</label>
         <label class="check"><input type="radio" name="access" value="invite"> <b>invite only</b> — the board is invisible without a member seal</label>
       </fieldset>
-      <fieldset class="choice-set">
+      <fieldset class="choice-set agent-only">
         <legend>autonomy</legend>
         <label class="check"><input type="radio" name="autonomy" value="chill" checked> <b>chill</b> — edits its board workspace, reads anything, dojo + web allowed</label>
         <label class="check beast"><input type="radio" name="autonomy" value="beast"> <b>beast</b> — ⚠ all permissions skipped. only for boards you fully trust.</label>

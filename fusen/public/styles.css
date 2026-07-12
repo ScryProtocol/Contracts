@@ -394,12 +394,23 @@ main { padding: 6px 22px 40px; }
 .viewer-note b { color: var(--hanko); }
 
 /* ── board & columns ─────────────────────────────────────────── */
+/* Columns flex like lists on a real desk: four agent lanes, a tear
+   line, then as many hand columns as the crew pins up. */
 .board {
-  display: grid; grid-template-columns: repeat(4, minmax(230px, 1fr));
-  gap: 18px; max-width: 1380px; margin: 0 auto; align-items: start;
+  display: flex; align-items: flex-start; gap: 18px;
+  max-width: 1380px; margin: 0 auto;
+  overflow-x: auto; padding-bottom: 18px;
+  scrollbar-width: thin;
 }
-@media (max-width: 1020px) { .board { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 560px)  { .board { grid-template-columns: 1fr; } }
+.column { flex: 1 0 240px; max-width: 350px; }
+@media (max-width: 1020px) { .column { flex: 1 0 46%; } }
+@media (max-width: 560px)  {
+  .board { flex-direction: column; overflow-x: visible; }
+  .column { flex: none; max-width: none; width: 100%; min-height: 0; }
+  .hand-divider { width: 100% !important; height: 16px; background:
+    repeating-linear-gradient(90deg, var(--line) 0 10px, transparent 10px 18px) 0 50% / 100% 2px no-repeat !important; }
+  .hand-divider .hand-divider-label { transform: none !important; }
+}
 
 .column { border-radius: 16px; padding: 6px 10px 14px; min-height: 320px; transition: background .15s, outline-color .15s; outline: 2.5px dashed transparent; outline-offset: -6px; }
 .column.drop-hot { background: color-mix(in srgb, var(--butter) 22%, transparent); outline-color: var(--ink-faint); }
@@ -776,6 +787,229 @@ html[data-theme="night"] .stuck-label { color: #FF8A73; }
   .carve { flex-direction: column; align-items: center; }
   .carve-fields { width: 100%; }
 }
+
+/* ═══ v2: pencils, pinned pics, the paper side, checklists ═════ */
+
+/* ── the pencil chip: which model the worker gets ────────────── */
+.pencil-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 11px 4px 8px; border-radius: 999px;
+  background: rgba(255,255,255,.5); border: 1.5px solid rgba(0,0,0,.14);
+  color: var(--note-ink); font-size: 12px;
+  transition: transform .1s;
+  white-space: nowrap;
+}
+.pencil-chip:hover { transform: rotate(-2deg) scale(1.05); }
+.pencil-chip .grade {
+  font-family: var(--mono); font-weight: 800; font-size: 11px; letter-spacing: .02em;
+  background: var(--note-ink); color: #FFFBF0;
+  padding: 1.5px 6px; border-radius: 4px 4px 4px 8px;
+}
+.pencil-chip .pname { font-family: var(--hand); font-size: 14px; line-height: 1; }
+
+.pencil-row { display: flex; gap: 7px; flex-wrap: wrap; margin: 4px 0 6px; }
+.pencil-row .pencil {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 7px 11px 6px; border-radius: 10px;
+  border: 1.5px solid var(--line); background: var(--desk);
+  min-width: 64px;
+  transition: transform .1s, border-color .1s;
+}
+.pencil-row .pencil:hover { transform: translateY(-2px); }
+.pencil-row .pencil.picked { border-color: var(--ink); background: var(--paper); box-shadow: 0 2px 0 var(--line); }
+.pencil-row .pencil .grade {
+  font-family: var(--mono); font-weight: 800; font-size: 12px;
+  background: var(--ink); color: var(--desk); padding: 1.5px 7px; border-radius: 4px 4px 4px 9px;
+}
+.pencil-row .pencil .pname { font-family: var(--hand); font-size: 13.5px; }
+.pencil-row .pencil .phint { font-size: 9.5px; color: var(--ink-faint); }
+
+.pad-tool {
+  font-size: 15px; width: 30px; height: 30px; border-radius: 50%;
+  background: rgba(255,255,255,.5); border: 1.5px solid rgba(0,0,0,.14);
+  display: grid; place-items: center; flex: none;
+}
+.pad-tool:hover { transform: rotate(-10deg) scale(1.1); }
+
+/* model chip on a card foot */
+.note-model {
+  font-family: var(--mono); font-weight: 800; font-size: 10px;
+  background: rgba(0,0,0,.5); color: #FFFBF0;
+  padding: 1.5px 6px; border-radius: 4px 4px 4px 8px; white-space: nowrap;
+}
+
+/* ── pinned pictures ─────────────────────────────────────────── */
+.pend-shots { display: flex; gap: 8px; flex-wrap: wrap; padding: 2px 2px 10px; }
+.pend-shots .pend {
+  position: relative; width: 52px; height: 52px; border-radius: 4px;
+  background: #fff; padding: 3px; box-shadow: 0 1px 4px rgba(0,0,0,.25);
+  transform: rotate(-2deg);
+}
+.pend-shots .pend:nth-child(2n) { transform: rotate(2.5deg); }
+.pend-shots .pend img { width: 100%; height: 100%; object-fit: cover; border-radius: 2px; display: block; }
+.pend-shots .pend button {
+  position: absolute; top: -7px; right: -7px; width: 18px; height: 18px;
+  border-radius: 50%; background: var(--hanko); color: #FFFBF0;
+  font-size: 10px; font-weight: 800; display: grid; place-items: center;
+  box-shadow: 0 1px 3px rgba(0,0,0,.3);
+}
+
+/* little photos slipped under the note */
+.note-shots { display: flex; margin-top: 9px; }
+.note-shots .mini-shot {
+  width: 38px; height: 38px; border-radius: 3px;
+  background: #fff; padding: 2.5px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.28);
+  transform: rotate(var(--shot-rot, -3deg));
+  margin-right: -7px;
+}
+.note-shots .mini-shot img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 1.5px; }
+.note-shots .more-shots {
+  align-self: center; margin-left: 12px;
+  font-size: 10.5px; font-weight: 800; color: rgba(0,0,0,.5);
+}
+
+/* the strip of photos across the top of a thread */
+.shot-strip {
+  display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+  padding: 10px 18px; border-bottom: 1.5px dashed var(--line);
+}
+.shot-strip .shot {
+  width: 64px; height: 64px; border-radius: 4px; padding: 3.5px;
+  background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.28);
+  transform: rotate(var(--shot-rot, -2deg));
+  transition: transform .12s; position: relative;
+}
+.shot-strip .shot:hover { transform: rotate(0) scale(1.08); z-index: 2; }
+.shot-strip .shot img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 2px; }
+.shot-strip .shot .unpin {
+  position: absolute; top: -7px; right: -7px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--hanko); color: #FFFBF0; font-size: 10px; font-weight: 800;
+  display: none; place-items: center; box-shadow: 0 1px 3px rgba(0,0,0,.3);
+}
+.shot-strip .shot:hover .unpin { display: grid; }
+.shot-strip .shot-add {
+  width: 64px; height: 64px; border-radius: 6px;
+  border: 2px dashed var(--line); color: var(--ink-faint);
+  display: grid; place-items: center; font-size: 19px;
+  transition: color .12s, border-color .12s;
+}
+.shot-strip .shot-add:hover { color: var(--ink-soft); border-color: var(--ink-soft); }
+
+/* agent-made images shown right in the thread */
+.ev-files .file-shot {
+  display: block; width: 120px; border-radius: 5px; padding: 4px;
+  background: #fff; box-shadow: 0 1px 5px rgba(0,0,0,.3);
+  transform: rotate(-1.5deg); transition: transform .12s;
+}
+.ev-files .file-shot:nth-child(2n) { transform: rotate(1.5deg); }
+.ev-files .file-shot:hover { transform: rotate(0) scale(1.04); }
+.ev-files .file-shot img { width: 100%; display: block; border-radius: 3px; }
+.ev-files .file-shot .cap {
+  display: block; font-family: var(--mono); font-size: 9.5px; color: #6B6152;
+  padding: 3px 2px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+a.file-chip { text-decoration: none; color: inherit; }
+a.file-chip:hover { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+
+/* the lightbox: one photo under the lamp */
+.lightbox {
+  position: fixed; inset: 0; z-index: 110;
+  background: rgba(20, 15, 8, .78); backdrop-filter: blur(4px);
+  display: grid; place-items: center; padding: 30px; cursor: zoom-out;
+}
+.lightbox figure {
+  background: #fff; padding: 12px 12px 10px; border-radius: 4px;
+  box-shadow: 0 30px 80px rgba(0,0,0,.6);
+  transform: rotate(-.8deg);
+  max-width: min(88vw, 1000px); max-height: 86vh;
+  display: flex; flex-direction: column;
+  animation: modal-in .2s cubic-bezier(.22, 1.3, .36, 1) both;
+}
+.lightbox img { max-width: 100%; min-height: 0; object-fit: contain; border-radius: 2px; }
+.lightbox figcaption {
+  font-family: var(--mono); font-size: 11px; color: #6B6152;
+  padding: 8px 2px 0; text-align: center;
+}
+
+/* ── the paper side: hand columns, no agents ─────────────────── */
+.hand-divider {
+  flex: none; width: 16px; align-self: stretch; min-height: 320px;
+  background: repeating-linear-gradient(180deg, var(--line) 0 10px, transparent 10px 18px) 50% 0 / 2px 100% no-repeat;
+  position: relative;
+}
+.hand-divider .hand-divider-label {
+  position: absolute; top: 12px; left: 50%;
+  transform: translateX(-50%) rotate(90deg); transform-origin: center;
+  font-family: var(--print); font-weight: 700; font-size: 11px; letter-spacing: .22em;
+  color: var(--ink-faint); white-space: nowrap;
+  background: var(--desk); padding: 2px 8px;
+}
+.column.hand .col-head { font-family: var(--hand); font-size: 19px; letter-spacing: 0; }
+.column.hand .col-rule { background: var(--ink-faint); opacity: .55; }
+.col-hand-mark { font-size: 11px; color: var(--ink-faint); font-family: var(--print); }
+.col-tools { display: none; gap: 2px; margin-left: 4px; }
+.column.hand:hover .col-head .col-tools { display: inline-flex; }
+.col-tool {
+  width: 22px; height: 22px; border-radius: 50%; font-size: 11px;
+  color: var(--ink-faint); display: grid; place-items: center;
+}
+.col-tool:hover { background: var(--paper); color: var(--ink); }
+.col-rename {
+  font-family: var(--hand); font-size: 17px; color: var(--ink);
+  border: none; border-bottom: 2px dashed var(--ink-faint); background: none;
+  outline: none; width: 100%; padding: 0 0 2px;
+}
+.column.col-add-stub {
+  min-height: 120px; border: 2.5px dashed var(--line); border-radius: 16px;
+  display: grid; place-items: center; cursor: pointer;
+  color: var(--ink-faint); transition: color .15s, border-color .15s;
+}
+.column.col-add-stub:hover { color: var(--ink-soft); border-color: var(--ink-faint); }
+.col-add-face { font-family: var(--hand); font-size: 16px; text-align: center; padding: 20px 10px; }
+.col-add-face .big { display: block; font-size: 26px; margin-bottom: 4px; }
+
+/* ── checklists: pips on the card, the list in the thread ────── */
+.check-pips { display: inline-flex; align-items: center; gap: 3px; }
+.check-pips .pip {
+  width: 8px; height: 8px; border-radius: 2px;
+  border: 1.5px solid rgba(0,0,0,.45);
+}
+.check-pips .pip.done { background: rgba(0,0,0,.55); border-color: transparent; }
+.check-pips .pip-count { font-size: 10px; font-weight: 800; color: rgba(0,0,0,.5); margin-left: 2px; }
+
+.checklist { padding: 10px 18px 12px; border-bottom: 1.5px dashed var(--line); display: flex; flex-direction: column; gap: 6px; }
+.checklist .check-row { display: flex; align-items: center; gap: 9px; }
+.checklist .tickbox {
+  width: 19px; height: 19px; border-radius: 4px; flex: none;
+  border: 2px solid var(--ink-soft); background: var(--desk);
+  display: grid; place-items: center;
+  font-family: var(--hand); font-size: 15px; color: var(--hanko); line-height: 1;
+}
+.checklist .tickbox.on { border-color: var(--hanko); }
+.checklist .check-text { flex: 1; font-family: var(--hand); font-size: 16px; color: var(--ink); }
+.checklist .check-row.done .check-text { color: var(--ink-faint); text-decoration: line-through; text-decoration-thickness: 2px; }
+.checklist .check-kill {
+  width: 20px; height: 20px; border-radius: 50%; font-size: 10px; font-weight: 800;
+  color: var(--ink-faint); display: none; place-items: center;
+}
+.checklist .check-row:hover .check-kill { display: grid; }
+.checklist .check-kill:hover { background: var(--hanko); color: #fff; }
+.checklist .check-add { display: flex; gap: 8px; align-items: center; }
+.checklist .check-add input {
+  flex: 1; border: none; border-bottom: 2px dashed var(--line); background: none;
+  font-family: var(--hand); font-size: 15px; color: var(--ink); outline: none; padding: 2px 1px;
+}
+.checklist .check-add input:focus { border-color: var(--ink-soft); }
+.checklist-head { font-size: 11px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; color: var(--ink-faint); }
+.checklist-toggle {
+  align-self: flex-start; font-family: var(--hand); font-size: 13.5px; color: var(--ink-faint);
+  padding: 2px 6px; border-radius: 6px;
+}
+.checklist-toggle:hover { color: var(--ink-soft); background: var(--desk); }
+
+/* thread meta model chip */
+.thread-meta .note-model { background: var(--ink); color: var(--desk); font-size: 10px; }
 
 /* ── reduced motion: the desk holds still ────────────────────── */
 @media (prefers-reduced-motion: reduce) {

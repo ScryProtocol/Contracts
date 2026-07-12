@@ -11,6 +11,14 @@ shows in the header while you're at the desk, and finishing work means pressing 
 seal on the paper. Boards carry real permissions: **owner 主 · editor 筆 · viewer 目**,
 open desks or invite-only. Flip the header lamp for the **night desk**.
 
+And it's **your** desk. Pick the **pencil** each note's worker gets (H haiku · HB
+sonnet · 2B opus · 4B fable — or any model id). **Pin pictures** to notes — paste,
+drop, or attach — and the agent literally *looks* at them; pictures agents draw back
+land inline in the thread. Past the tear line lives **the paper side**: hand columns
+agents never touch, plus whole **paper boards** with no AI anywhere. Notes carry
+**checklists** with progress pips, and cards drag anywhere — including reordering
+within a column, Trello-style.
+
 Each board is backed by a **[dojo](../dojo/)** — a company's knowledge graph — so agents
 look up *how this company does things* before doing them, and can leave the graph
 better afterward. One company = one board = one dojo.
@@ -56,6 +64,7 @@ end-to-end against fake agents — including a permissions spot-check.
 |---|---|---|---|
 | watch the board, threads, live SSE | ✓ | ✓ | ✓ |
 | stick / move / edit notes, start, retry, reply, stamp | | ✓ | ✓ |
+| pin/unpin pictures, checklists, pencils, hand columns | | ✓ | ✓ |
 | peel (delete) notes | | own notes | any |
 | settings, autonomy, dojo, members, access | | | ✓ |
 
@@ -68,14 +77,34 @@ Presence is live: everyone connected to a board shows as an inked seal in the
 header. Notes wear their author's mini-seal; the done-stamp is the stamper's own
 mark in their ink.
 
+## pencils, pictures, and the paper side
+
+- **The pencil** is the model. Every board sets a default (settings → the pencil
+  tray, or any model id); every note may override it from the composer chip.
+  Grades run like leads — **H** `claude-haiku-4-5` light & quick, **HB**
+  `claude-sonnet-5` the workhorse, **2B** `claude-opus-4-8` deep & dark, **4B**
+  `claude-fable-5` the master stroke. The thread records which pencil actually ran.
+- **Pinned pictures** ride the note: paste into the composer, drop on the pad, or 📎
+  (png/jpg/gif/webp, ≤6 MB, 8 per note). The worker's briefing lists their paths and
+  tells it to `Read` them — claude's Read renders images, so the agent *sees* the
+  screenshot you pasted. Anything the agent draws into the workspace shows inline in
+  the thread; click any picture to hold it under the lamp.
+- **The paper side** — add hand columns past the dashed tear line (`＋ a hand
+  column`). Agents never enter them: park ideas, archive done work, keep a
+  someday list. Deleting a column never moves your notes (empty it first). Or make
+  a whole **paper board** — plain lists, zero AI, just you and the paper.
+- **Checklists** live in the note's thread panel; the card wears progress pips.
+
 ## how a note runs
 
 1. **dojo preflight** — `dojo plan "<note>" --json` under the board's `DOJO_HOME`;
    the pick + alternatives are posted to the thread (道 card) and injected into the
    agent's briefing.
-2. **spawn** — `claude -p <note> --output-format stream-json --verbose` with cwd =
-   `fusen/workspaces/<board>/` and a briefing: *you're working a sticky note; put
-   deliverables in cwd; `dojo search` before you guess; `dojo capture` what you fix.*
+2. **spawn** — `claude -p <note> --output-format stream-json --verbose --model
+   <note's pencil ?? board default>` with cwd = `fusen/workspaces/<board>/` and a
+   briefing: *you're working a sticky note; put deliverables in cwd; here are the
+   pinned images — Read them; `dojo search` before you guess; `dojo capture` what
+   you fix.*
 3. **stream** — every assistant message and tool call becomes a thread event over SSE.
 4. **land** — the `result` line closes the run: outcome card, files-touched scan,
    cost + duration chips, note slides to **review**. Errors leave the note in
@@ -114,12 +143,18 @@ GET/POST  /api/users              the seal tray (public) · carve a seal → ses
 POST      /api/login {userId,pin?}    press a seal → session   POST /api/logout
 GET       /api/me
 GET/POST  /api/boards             PATCH /api/boards/:id           (owner)
+                                  boards take {kind: "desk"|"paper", model, access…}
 PUT       /api/boards/:id/members {userId, role}                  (owner)
 DELETE    /api/boards/:id/members/:userId                         (owner)
-POST      /api/boards/:id/notes   POST  /api/boards/:id/dojo/follow {handle} (owner)
-PATCH     /api/notes/:id {status|order|color|text}   DELETE /api/notes/:id
+POST      /api/boards/:id/columns {name}          hand columns    (editor)
+PATCH     /api/boards/:id/columns/:cid {name}     DELETE …/columns/:cid (409 if occupied)
+POST      /api/boards/:id/notes   {text, color?, model?, attachments?: [{name,type,dataB64}]}
+POST      /api/boards/:id/dojo/follow {handle}                    (owner)
+PATCH     /api/notes/:id {status|order|color|text|model|checklist}  DELETE /api/notes/:id
+POST      /api/notes/:id/attachments {name,type,dataB64}   DELETE …/attachments/:attId
 POST      /api/notes/:id/start | /reply {text} | /retry
 GET       /api/notes/:id/thread
+GET       /files/att/:noteId/:attId · /files/ws/:boardId/<path>   (member-only, jailed)
 GET       /api/events?board=:id   (SSE: board | note | event | note.deleted | presence | user)
 GET       /api/dojo/stats?board=:id
 ```
@@ -132,12 +167,18 @@ exposing it beyond the machine.
 
 ## proven against real claude
 
-The integration test that matters, run before shipping: a real
-`claude-haiku-4-5` agent took the note *"Write haiku.md … then dojo search
-'conventional commit' and name the top URI"* to **review** in 28s / $0.03 —
-workspace write via acceptEdits ✓, `Bash(dojo *)` allowlist ✓, dojo preflight ✓ —
-then a thread reply resumed the **same session** (uuid unchanged) and appended a
-Japanese haiku to the same file. Total: $0.069.
+The integration tests that matter, run before shipping:
+
+- A real `claude-haiku-4-5` agent took the note *"Write haiku.md … then dojo search
+  'conventional commit' and name the top URI"* to **review** in 28s / $0.03 —
+  workspace write via acceptEdits ✓, `Bash(dojo *)` allowlist ✓, dojo preflight ✓ —
+  then a thread reply resumed the **same session** (uuid unchanged) and appended a
+  Japanese haiku to the same file. Total: $0.069.
+- The v2 pipeline, same rigor: a note with **pencil H** and a **pinned sketch**
+  (paper, pencil lines, one red square) ran on real claude — `--model` honored
+  (`modelUsed: claude-haiku-4-5` ✓), briefing pointed at the pinned file, and the
+  agent's deliverable read *"…a bright red rectangle in the lower right corner as
+  the most colorful element."* It **saw** the picture. $0.029.
 
 > Pastel corner waits— / Tasks complete themselves, slip free, / Board breathes empty space
 >
@@ -157,6 +198,10 @@ stamp on done work, two agents cooking:
 **the night desk** — same desk, lamp pulled low:
 
 ![the night desk](docs/board-night.png)
+
+**a paper board** — no AI anywhere; plain lists and a ＋ for more:
+
+![a paper board](docs/paper.png)
 
 **a note thread** — dojo consult, tool margin-notes, outcome cards, replies that
 resume the same session, seals on every human turn:
