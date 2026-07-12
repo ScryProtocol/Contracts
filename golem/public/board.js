@@ -13,7 +13,7 @@ export function hash(str) {
   for (const ch of str) n = (n * 31 + ch.charCodeAt(0)) | 0;
   return Math.abs(n);
 }
-const tilt = id => [-1.2, -0.6, 0, 0.6, 1.2][hash(id) % 5];
+const tilt = id => [-1.7, -0.9, 0.3, 0.9, 1.7][hash(id) % 5];
 export const wallOf = id => `wall-${hash(id) % 5}`;
 
 async function act(promise) {
