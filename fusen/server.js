@@ -70,7 +70,7 @@ function runCli(bin, args, env, timeoutMs) {
 export function startServer({
   port = Number(process.env.FUSEN_PORT || process.env.PORT || 5757),
   host = process.env.FUSEN_HOST || '127.0.0.1',
-  fusenRoot = HERE,
+  fusenRoot = process.env.FUSEN_ROOT || HERE,
   dataDir = null,
   fake = null,
   quiet = false,
