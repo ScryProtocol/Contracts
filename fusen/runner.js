@@ -10,6 +10,35 @@ export const CHILL_TOOLS = 'Read Edit Write Glob Grep WebFetch WebSearch TodoWri
 const PREFLIGHT_MS = 8000;
 const STDERR_TAIL = 2000;
 
+/* The agent's standing orders, appended as a system prompt. Module-scope and
+   pure so tests can read exactly what a note's worker was told. */
+export function briefing(board, note, dojoInfo, attachmentPaths = []) {
+  const lines = [
+    `You are a fusen agent working a sticky note on the board "${board.name}".`,
+    'The note is your task. Your working directory is the board workspace — put deliverable files there unless the note names another location.',
+    'When the note is truly done, finish with a short plain-language summary of what you did and where it landed.',
+  ];
+  if (attachmentPaths.length) {
+    lines.push(
+      `The note has ${attachmentPaths.length} pinned image${attachmentPaths.length > 1 ? 's' : ''} — open each with the Read tool so you actually see it before working:`,
+      ...attachmentPaths.map(p => `- ${p}`),
+    );
+  }
+  if (board.dojoRoot) {
+    lines.push(
+      'This company keeps its knowledge in a dojo. The `dojo` CLI is available and DOJO_HOME already points at the company graph.',
+      'Before guessing at how this company does anything, run: dojo search "<what you are about to do>", then dojo learn <uri> for the winner.',
+      'If you find knowledge wrong or thin, leave the graph better: dojo capture <uri> "<fix>" --correction.',
+    );
+    if (dojoInfo?.pick?.uri) {
+      const alts = (dojoInfo.alternatives ?? [])
+        .map(a => a.uri).filter(u => u !== dojoInfo.pick.uri).slice(0, 3);
+      lines.push(`A preflight consult for this note picked ${dojoInfo.pick.uri}${alts.length ? ` (alternatives: ${alts.join(', ')})` : ''} — start with dojo learn ${dojoInfo.pick.uri}.`);
+    }
+  }
+  return lines.join('\n');
+}
+
 export function createRunner(store, { globalMax = 4, fake = false, claudeBin = 'claude', dojoBin = 'dojo', fusenRoot = HERE } = {}) {
   const running = new Map(); // noteId -> child process
 
@@ -21,37 +50,16 @@ export function createRunner(store, { globalMax = 4, fake = false, claudeBin = '
     store.appendEvent(noteId, { kind: 'status', status });
   };
 
-  function buildArgs(board, prompt, sessionId) {
+  function buildArgs(board, prompt, sessionId, model = board.model) {
     const args = ['-p', prompt, '--output-format', 'stream-json', '--verbose'];
     if (sessionId) args.push('--resume', sessionId);
-    if (board.model) args.push('--model', board.model);
+    if (model) args.push('--model', model);
     if (board.autonomy === 'beast') {
       args.push('--dangerously-skip-permissions');
     } else {
       args.push('--permission-mode', 'acceptEdits', '--allowedTools', CHILL_TOOLS);
     }
     return args;
-  }
-
-  function briefing(board, dojoInfo) {
-    const lines = [
-      `You are a fusen agent working a sticky note on the board "${board.name}".`,
-      'The note is your task. Your working directory is the board workspace — put deliverable files there unless the note names another location.',
-      'When the note is truly done, finish with a short plain-language summary of what you did and where it landed.',
-    ];
-    if (board.dojoRoot) {
-      lines.push(
-        'This company keeps its knowledge in a dojo. The `dojo` CLI is available and DOJO_HOME already points at the company graph.',
-        'Before guessing at how this company does anything, run: dojo search "<what you are about to do>", then dojo learn <uri> for the winner.',
-        'If you find knowledge wrong or thin, leave the graph better: dojo capture <uri> "<fix>" --correction.',
-      );
-      if (dojoInfo?.pick?.uri) {
-        const alts = (dojoInfo.alternatives ?? [])
-          .map(a => a.uri).filter(u => u !== dojoInfo.pick.uri).slice(0, 3);
-        lines.push(`A preflight consult for this note picked ${dojoInfo.pick.uri}${alts.length ? ` (alternatives: ${alts.join(', ')})` : ''} — start with dojo learn ${dojoInfo.pick.uri}.`);
-      }
-    }
-    return lines.join('\n');
   }
 
   function dojoPlan(dojoRoot, text) {
@@ -105,8 +113,10 @@ export function createRunner(store, { globalMax = 4, fake = false, claudeBin = '
     const workspace = path.join(fusenRoot, 'workspaces', board.id);
     fs.mkdirSync(workspace, { recursive: true });
 
-    const args = buildArgs(board, prompt, sessionId);
-    args.push('--append-system-prompt', briefing(board, dojoInfo));
+    const attachmentPaths = (note.attachments ?? [])
+      .map(a => store.attachmentPath(note.id, a.id)).filter(Boolean);
+    const args = buildArgs(board, prompt, sessionId, note.model ?? board.model);
+    args.push('--append-system-prompt', briefing(board, note, dojoInfo, attachmentPaths));
 
     const env = { ...process.env, FORCE_COLOR: '0' };
     if (board.dojoRoot) env.DOJO_HOME = board.dojoRoot;
@@ -131,7 +141,10 @@ export function createRunner(store, { globalMax = 4, fake = false, claudeBin = '
 
     const parser = createStreamParser(ev => {
       if (ev.type === 'init') {
-        store.updateNote(note.id, { sessionId: ev.sessionId ?? note.sessionId });
+        store.updateNote(note.id, {
+          sessionId: ev.sessionId ?? note.sessionId,
+          modelUsed: ev.model ?? note.modelUsed,
+        });
       } else if (ev.type === 'text') {
         store.appendEvent(note.id, { kind: 'agent_text', text: ev.text });
       } else if (ev.type === 'tool') {

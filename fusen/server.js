@@ -1,6 +1,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createStore, roleOf, publicUser, ROLES, INKS, statusesOf } from './store.js';
@@ -15,8 +16,33 @@ const MIME = {
   '.js': 'text/javascript; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
   '.ico': 'image/x-icon',
+  '.txt': 'text/plain; charset=utf-8',
+  '.md': 'text/plain; charset=utf-8',
+  '.json': 'application/json',
+  '.pdf': 'application/pdf',
+  '.woff2': 'font/woff2',
 };
+
+/* Images users pin to notes. SVG stays out (script-bearing). */
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+const MAX_IMAGE_BYTES = 6 * 1024 * 1024;
+const MAX_ATTACHMENTS = 8;
+
+/* Decode one inline attachment {name, type, dataB64}; throws a user-facing message. */
+function decodeAttachment(raw) {
+  const type = String(raw?.type ?? '');
+  if (!IMAGE_TYPES.includes(type)) throw new Error('images only — png, jpeg, gif, or webp');
+  const buffer = Buffer.from(String(raw?.dataB64 ?? ''), 'base64');
+  if (!buffer.length) throw new Error('empty image');
+  if (buffer.length > MAX_IMAGE_BYTES) throw new Error('image over 6 MB — shrink it first');
+  const name = String(raw?.name ?? 'image').replace(/[^\w. ()-]/g, '_').slice(0, 80) || 'image';
+  return { name, type, buffer };
+}
 
 function defaultDojoRoot(fusenRoot) {
   if (process.env.FUSEN_DOJO_ROOT) return process.env.FUSEN_DOJO_ROOT;
@@ -229,6 +255,7 @@ export function startServer({
         maxAgents: Math.min(Math.max(Number(body.maxAgents) || 2, 1), 4),
         access: body.access,
         ownerId: user.id,
+        kind: body.kind === 'paper' ? 'paper' : 'desk',
       });
       return json(res, 200, board);
     }
@@ -288,14 +315,49 @@ export function startServer({
         return json(res, 200, store.updateBoard(board.id, { members }));
       }
 
+      /* hand columns — the paper side; editors shape it, agents never enter */
+      if (seg[3] === 'columns') {
+        if (role === 'viewer') return forbid(res, 'viewers watch — ask the owner for an editor seal');
+        if (req.method === 'POST' && seg.length === 4) {
+          const body = await readBody(req);
+          const name = String(body.name ?? '').trim().slice(0, 40);
+          if (!name) return bad(res, 'a column needs a name');
+          return json(res, 200, store.addColumn(board.id, name));
+        }
+        if (req.method === 'PATCH' && seg[4]) {
+          const body = await readBody(req);
+          const name = String(body.name ?? '').trim().slice(0, 40);
+          if (!name) return bad(res, 'a column needs a name');
+          const column = store.renameColumn(board.id, seg[4], name);
+          return column ? json(res, 200, column) : missing(res);
+        }
+        if (req.method === 'DELETE' && seg[4]) {
+          const result = store.deleteColumn(board.id, seg[4]);
+          if (result.ok) return json(res, 200, result);
+          if (result.error === 'not-found') return missing(res);
+          return json(res, 409, {
+            error: result.error === 'not-empty'
+              ? 'move its notes somewhere first — deleting a column never moves paper for you'
+              : 'a paper board keeps at least one column',
+          });
+        }
+        return missing(res);
+      }
+
       if (req.method === 'POST' && seg[3] === 'notes') {
         if (role === 'viewer') return forbid(res, 'viewers watch — ask the owner for an editor seal');
-        const body = await readBody(req);
+        const body = await readBody(req, 12 * 1024 * 1024);
         if (!body.text?.trim()) return bad(res, 'text required');
+        let pinned;
+        try {
+          pinned = (Array.isArray(body.attachments) ? body.attachments : [])
+            .slice(0, MAX_ATTACHMENTS).map(decodeAttachment);
+        } catch (err) { return bad(res, err.message); }
         const note = store.createNote(board.id, {
           text: body.text.trim(), color: body.color, createdBy: user.id,
           model: typeof body.model === 'string' && body.model.trim() ? body.model.trim() : null,
         });
+        for (const att of pinned) store.addAttachment(note.id, att);
         store.appendEvent(note.id, { kind: 'note', text: note.text, by: user.id });
         runner.maybeStart(board.id);
         return json(res, 200, store.getNote(note.id));
@@ -352,8 +414,34 @@ export function startServer({
         if (body.order !== undefined) patch.order = Number(body.order) || note.order;
         if (body.color) patch.color = body.color;
         if (body.text?.trim() && !isRunning) patch.text = body.text.trim();
+        if (body.model !== undefined && !isRunning) {
+          patch.model = typeof body.model === 'string' && body.model.trim() ? body.model.trim() : null;
+        }
+        if (Array.isArray(body.checklist)) {
+          patch.checklist = body.checklist.slice(0, 50).map(item => ({
+            id: /^[\w-]{1,20}$/.test(String(item?.id ?? '')) ? String(item.id) : crypto.randomBytes(4).toString('hex'),
+            text: String(item?.text ?? '').trim().slice(0, 300),
+            done: Boolean(item?.done),
+          })).filter(item => item.text);
+        }
         if (Object.keys(patch).length) store.updateNote(note.id, patch);
         return json(res, 200, store.getNote(note.id));
+      }
+
+      if (req.method === 'POST' && seg[3] === 'attachments' && seg.length === 4) {
+        if (note.attachments.length >= MAX_ATTACHMENTS) {
+          return bad(res, `a note carries at most ${MAX_ATTACHMENTS} images`);
+        }
+        const body = await readBody(req, 12 * 1024 * 1024);
+        let decoded;
+        try { decoded = decodeAttachment(body); } catch (err) { return bad(res, err.message); }
+        return json(res, 200, store.addAttachment(note.id, decoded));
+      }
+
+      if (req.method === 'DELETE' && seg[3] === 'attachments' && seg[4]) {
+        return store.removeAttachment(note.id, seg[4])
+          ? json(res, 200, { ok: true })
+          : missing(res);
       }
 
       if (req.method === 'POST' && seg[3] === 'start') {
@@ -425,6 +513,44 @@ export function startServer({
     return missing(res);
   }
 
+  /* /files/att/:noteId/:attId — pinned images · /files/ws/:boardId/* — what
+     the agent left in the board workspace. Both demand a seal with a view. */
+  function handleFiles(req, res, url) {
+    const user = store.getUser(sessions.userIdFor(parseCookies(req.headers.cookie)[COOKIE]) ?? '');
+    if (!user) return json(res, 401, { error: 'sign in first — press your seal at the tray' });
+    const seg = url.pathname.split('/').filter(Boolean).map(decodeURIComponent); // ['files', ...]
+
+    const sendFile = (filePath, type) => fs.readFile(filePath, (err, data) => {
+      if (err) return missing(res);
+      res.writeHead(200, { 'content-type': type, 'cache-control': 'private, max-age=3600' });
+      res.end(data);
+    });
+
+    if (seg[1] === 'att' && seg[2] && seg[3]) {
+      const note = store.getNote(seg[2]);
+      const board = note && store.getBoard(note.boardId);
+      if (!note || roleOf(board, user.id) === null) return missing(res);
+      const att = note.attachments.find(a => a.id === seg[3]);
+      const filePath = att && store.attachmentPath(note.id, att.id);
+      if (!filePath) return missing(res);
+      return sendFile(filePath, att.type);
+    }
+
+    if (seg[1] === 'ws' && seg[2] && seg.length > 3) {
+      const board = store.getBoard(seg[2]);
+      if (roleOf(board, user.id) === null) return missing(res);
+      const workspace = path.join(fusenRoot, 'workspaces', board.id);
+      const target = path.normalize(path.join(workspace, ...seg.slice(3)));
+      if (!target.startsWith(workspace + path.sep)) return missing(res);
+      let real; // agents can plant symlinks; never follow one out of the workspace
+      try { real = fs.realpathSync(target); } catch { return missing(res); }
+      if (real !== workspace && !real.startsWith(fs.realpathSync(workspace) + path.sep)) return missing(res);
+      return sendFile(real, MIME[path.extname(real).toLowerCase()] ?? 'application/octet-stream');
+    }
+
+    return missing(res);
+  }
+
   function serveStatic(req, res, url) {
     const rel = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
     const file = path.normalize(path.join(PUBLIC, rel));
@@ -440,6 +566,7 @@ export function startServer({
     const url = new URL(req.url, `http://${req.headers.host ?? 'localhost'}`);
     try {
       if (url.pathname.startsWith('/api/')) await handleApi(req, res, url);
+      else if (url.pathname.startsWith('/files/')) handleFiles(req, res, url);
       else if (req.method === 'GET') serveStatic(req, res, url);
       else missing(res);
     } catch (err) {
