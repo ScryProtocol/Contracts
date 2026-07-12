@@ -40,10 +40,12 @@ const fail = (res, code, error) => json(res, code, { error });
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let size = 0;
+    let tooBig = false;
     const chunks = [];
     req.on('data', c => {
+      if (tooBig) return; // keep draining so the 413 can actually be delivered
       size += c.length;
-      if (size > MAX_BODY_BYTES) { reject(Object.assign(new Error('note too long'), { code: 413 })); req.destroy(); return; }
+      if (size > MAX_BODY_BYTES) { tooBig = true; reject(Object.assign(new Error('note too long'), { code: 413 })); return; }
       chunks.push(c);
     });
     req.on('end', () => {

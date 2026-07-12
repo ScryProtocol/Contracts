@@ -126,6 +126,12 @@ describe('auth', () => {
     assert.equal((await x.req(null, 'POST', '/api/signup', { name: 'quinn', pass: 'tiny' })).status, 400);
   });
 
+  test('oversized bodies get a clean 413, not a dropped socket', async () => {
+    const cookie = await x.signup('biggie');
+    const r = await x.req(cookie, 'POST', '/api/workshops', { name: 'x'.repeat(70_000) });
+    assert.equal(r.status, 413);
+  });
+
   test('login attempts are rate limited', async () => {
     for (let i = 0; i < 10; i++) {
       const r = await x.req(null, 'POST', '/api/login', { name: 'ratey', pass: 'nope-nope' });
