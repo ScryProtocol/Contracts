@@ -8,7 +8,7 @@ const myRank = () => state.board.you.isKeeper ? 2 : (RANK[state.board.you.role] 
 const canWork = () => myRank() >= 1;
 const isForeman = () => myRank() >= 2;
 
-function hash(str) {
+export function hash(str) {
   let n = 0;
   for (const ch of str) n = (n * 31 + ch.charCodeAt(0)) | 0;
   return Math.abs(n);
@@ -24,7 +24,25 @@ async function act(promise) {
 // While a slip fires, its thread ticks by right on the card: streamed tokens,
 // tool calls, whispers. app.js routes run.delta / log.entry events here.
 
-const live = new Map(); // slipId -> {n, count, tick, buf}
+const live = new Map(); // slipId -> {n, count, tick, buf, el}
+
+const PAPERS = ['#ffd84d', '#ff8a76', '#6fe0ae', '#6ec9ff', '#332b4a'];
+
+// a dozen paper squares pop off a card when its run cools
+function confetti(el) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const rect = el.getBoundingClientRect();
+  for (let i = 0; i < 12; i++) {
+    const piece = h('span.confetti', {
+      style: `left:${rect.left + rect.width / 2}px;top:${rect.top + rect.height / 3}px;` +
+        `background:${PAPERS[i % PAPERS.length]};` +
+        `--fx:${(Math.random() - .5) * 260}px;--fy:${-50 - Math.random() * 170}px;` +
+        `--fr:${(Math.random() - .5) * 640}deg;animation-delay:${i * 16}ms`,
+    });
+    document.body.append(piece);
+    setTimeout(() => piece.remove(), 1200);
+  }
+}
 
 function tickLine(entry) {
   if (entry.kind === 'tool') {
@@ -42,6 +60,10 @@ function tickLine(entry) {
 export function boardLive(name, data) {
   const reg = live.get(data.slipId);
   if (!reg) return;
+  if (name === 'run.finished') {
+    if (data.status === 'cooled' && reg.el) confetti(reg.el);
+    return;
+  }
   if (name === 'run.delta' && reg.tick) {
     reg.buf = (reg.buf + data.chunk).replace(/\s+/g, ' ').slice(-140);
     reg.tick.textContent = reg.buf;
@@ -100,7 +122,7 @@ function slipCard(slip) {
   if (slip.runState === 'queued') classes.push('queued');
   const running = slip.runState === 'firing' || slip.runState === 'queued';
 
-  const reg = { n: slip.logCount ?? 0, count: null, tick: null, buf: '' };
+  const reg = { n: slip.logCount ?? 0, count: null, tick: null, buf: '', el: null };
   reg.count = h('span.badge', {
     title: 'in the firing log',
     style: reg.n ? '' : 'display:none',
@@ -125,6 +147,7 @@ function slipCard(slip) {
       ...stateBits(slip),
     ),
   );
+  reg.el = card;
   attachPointer(card, slip);
   return card;
 }
@@ -138,7 +161,7 @@ function attachPointer(card, slip) {
     try { card.setPointerCapture(e.pointerId); } catch { /* stale pointer — drag still works via bubbling */ }
     const start = { x: e.clientX, y: e.clientY };
     let ghost = null;
-    const marker = h('div.drop-marker');
+    const marker = h('div.drop-slot');
     let target = null; // {laneId, index}
 
     const indexAt = (container) => {
@@ -280,7 +303,7 @@ function laneColumn(lane) {
 
   return h('section.lane', { dataset: { id: lane.id } },
     h('div.lane-head', {},
-      title,
+      h('span.tape', {}, title),
       h('span.lane-count', {}, String(lane.slips.length)),
       isForeman() && h('button.lane-x', {
         'aria-label': `remove lane ${lane.title}`,
@@ -298,7 +321,7 @@ function laneColumn(lane) {
     ),
     state.composerLane === lane.id
       ? composer(lane)
-      : (canWork() ? h('button.btn.ghost.lane-add', {
+      : (canWork() ? h('button.add-slot', {
           onclick: () => { state.composerLane = lane.id; render(); },
         }, '+ slip') : null),
   );
@@ -412,6 +435,7 @@ export function renderBoard(root) {
           'aria-expanded': String(state.drawerOpen),
         }, `crew · ${board.members.length}`),
       ],
+      'smoke',
     ),
     h('main', { className: `board ${wallOf(board.workshop.id)}` },
       h('div.lanes', {},

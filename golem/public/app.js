@@ -30,8 +30,8 @@ export function wordmark() {
   return h('span.wordmark', {}, ...'golem'.split('').map(c => h('span', {}, c)));
 }
 
-export function topbar(middle = [], right = []) {
-  return h('header.topbar', {},
+export function topbar(middle = [], right = [], klass = '') {
+  return h('header', { className: `topbar${klass ? ' ' + klass : ''}` },
     h('a', { href: '#/', 'aria-label': 'to the hall' }, wordmark()),
     ...middle,
     h('span.topbar-spacer'),
@@ -109,6 +109,7 @@ export function startFeed() {
     if (name === 'hello') return;
     if (name === 'run.delta') { thread.delta(data); boardLive(name, data); return; }
     if (name === 'log.entry') { thread.entry(data); boardLive(name, data); return; }
+    if (name === 'run.finished') boardLive(name, data); // confetti before the refresh repaints the card
     // structural change somewhere visible to me — refetch the current view
     scheduleRefresh();
   });
