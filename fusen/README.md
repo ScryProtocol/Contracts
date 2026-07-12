@@ -101,3 +101,9 @@ Japanese haiku to the same file. Total: $0.069.
 > Pastel corner waits— / Tasks complete themselves, slip free, / Board breathes empty space
 >
 > やることが / 役目を終えて / 消える札
+
+## screenshots
+
+![the board](docs/board.png)
+
+![a note thread](docs/thread.png)
