@@ -4,22 +4,80 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>fusen 付箋 — stick it. it gets done.</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='8' y='12' width='84' height='84' rx='6' fill='%23FFE86B'/><rect x='30' y='4' width='40' height='16' rx='3' fill='%23E0472F' opacity='.85'/><text x='50' y='72' font-size='44' text-anchor='middle' font-family='serif'>付</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='8' y='12' width='84' height='84' rx='6' fill='%23FFE86B'/><rect x='30' y='4' width='40' height='16' rx='3' fill='%23D9482E' opacity='.85'/><text x='50' y='72' font-size='44' text-anchor='middle' font-family='serif'>付</text></svg>">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+
+<!-- ── the genkan: pick your seal off the tray ─────────────────── -->
+<div class="genkan" id="genkan" hidden>
+  <div class="genkan-room">
+    <header class="genkan-brand">
+      <span class="brand-mark">付箋</span>
+      <div>
+        <h1>fusen</h1>
+        <p class="genkan-tag">a desk of sticky notes that do themselves</p>
+      </div>
+    </header>
+
+    <section class="tray-zone">
+      <h2 class="print-label">the seal tray <span class="jp">印鑑立て</span></h2>
+      <p class="tray-hint" id="tray-hint">press your seal to sit down at the desk</p>
+      <div class="tray" id="tray"></div>
+      <form class="pin-gate" id="pin-gate" hidden>
+        <div class="pin-who" id="pin-who"></div>
+        <input id="pin-input" type="password" inputmode="numeric" placeholder="PIN" maxlength="12" autocomplete="off">
+        <button type="submit" class="primary-sm">press</button>
+        <button type="button" class="ghost-btn" id="pin-cancel">back</button>
+        <div class="gate-error" id="pin-error"></div>
+      </form>
+    </section>
+
+    <section class="carve-zone">
+      <h2 class="print-label">carve a new seal <span class="jp">印を彫る</span></h2>
+      <form class="carve" id="carve-form" autocomplete="off">
+        <div class="carve-preview">
+          <div class="seal seal-xl" id="carve-preview-seal"><span>?</span></div>
+          <div class="carve-preview-name" id="carve-preview-name">&nbsp;</div>
+        </div>
+        <div class="carve-fields">
+          <label>your name
+            <input name="name" id="carve-name" maxlength="40" placeholder="mika, ren, aya…" required></label>
+          <div class="carve-row">
+            <label class="carve-mark">mark <span class="hint">1–2 chars on the face</span>
+              <input name="mark" id="carve-mark" maxlength="2" placeholder="自動"></label>
+            <label>PIN <span class="hint">optional lock</span>
+              <input name="pin" id="carve-pin" type="password" inputmode="numeric" maxlength="12" placeholder="none"></label>
+          </div>
+          <div class="ink-row" id="ink-row" role="radiogroup" aria-label="seal ink"></div>
+          <button class="primary" type="submit">carve it — take the desk</button>
+          <div class="gate-error" id="carve-error"></div>
+        </div>
+      </form>
+    </section>
+  </div>
+</div>
+
+<!-- ── the desk ────────────────────────────────────────────────── -->
+<div id="app" hidden>
 
 <header class="topbar">
   <div class="brand">
     <span class="brand-mark">付箋</span>
     <span class="brand-name">fusen</span>
-    <span class="brand-tag">stick it. it gets done.</span>
   </div>
   <nav class="tabs" id="tabs"></nav>
   <div class="topbar-right">
     <span class="cooking" id="cooking" hidden><span class="cooking-dot"></span><span id="cooking-count"></span> cooking</span>
+    <div class="presence" id="presence" title="at the desk right now"></div>
+    <button class="icon-btn" id="night-btn" title="switch the desk lamp"><span id="night-ico">☾</span></button>
     <button class="dojo-badge" id="dojo-badge" title="this board's dojo — the knowledge graph agents consult">道 <span id="dojo-count">…</span></button>
     <button class="icon-btn" id="settings-btn" title="board settings">⚙</button>
+    <button class="my-seal" id="my-seal-btn" title="your seal"></button>
+  </div>
+  <div class="me-menu" id="me-menu" hidden>
+    <div class="me-name" id="me-name"></div>
+    <button id="logout-btn">put the seal back <span class="jp">·</span> sign out</button>
   </div>
 </header>
 
@@ -27,13 +85,23 @@
 
 <main>
   <form class="composer" id="composer" autocomplete="off">
-    <div class="composer-paper">
-      <input id="composer-input" placeholder="stick a note — an agent will take it from here…" maxlength="2000">
-      <div class="palette" id="palette"></div>
-      <button class="stick-btn" type="submit">stick it</button>
+    <div class="pad">
+      <div class="pad-sheet pad-under2"></div>
+      <div class="pad-sheet pad-under1"></div>
+      <div class="pad-sheet pad-top" id="pad-top">
+        <textarea id="composer-input" rows="1"
+          placeholder="stick a note — an agent will take it from here…" maxlength="2000"></textarea>
+        <div class="pad-foot">
+          <div class="palette" id="palette"></div>
+          <button class="stick-btn" type="submit">stick it</button>
+        </div>
+      </div>
     </div>
-    <div class="composer-hint">press <kbd>N</kbd> to write · <kbd>Enter</kbd> to stick</div>
+    <div class="composer-hint"><kbd>N</kbd> to write · <kbd>Enter</kbd> to stick · <kbd>Shift⏎</kbd> newline</div>
   </form>
+  <div class="viewer-note" id="viewer-note" hidden>
+    you hold a <b>viewer</b> seal here — watch the desk work; ask the owner for an editor seal to stick notes
+  </div>
 
   <section class="board" id="board"></section>
 </main>
@@ -65,15 +133,28 @@
         <label class="grow">max agents <input name="maxAgents" type="number" min="1" max="4" value="2"></label>
         <label class="check"><input name="autoStart" type="checkbox" checked> auto-start new notes</label>
       </div>
-      <fieldset class="autonomy">
+      <fieldset class="choice-set">
+        <legend>who can sit here</legend>
+        <label class="check"><input type="radio" name="access" value="open" checked> <b>open desk</b> — anyone with a seal can stick and move notes</label>
+        <label class="check"><input type="radio" name="access" value="invite"> <b>invite only</b> — the board is invisible without a member seal</label>
+      </fieldset>
+      <fieldset class="choice-set">
         <legend>autonomy</legend>
         <label class="check"><input type="radio" name="autonomy" value="chill" checked> <b>chill</b> — edits its board workspace, reads anything, dojo + web allowed</label>
         <label class="check beast"><input type="radio" name="autonomy" value="beast"> <b>beast</b> — ⚠ all permissions skipped. only for boards you fully trust.</label>
       </fieldset>
       <button class="primary" type="submit" id="board-form-submit">create board</button>
+      <div class="gate-error" id="board-form-note"></div>
     </form>
+
+    <div class="members-zone" id="members-zone" hidden>
+      <h3 class="print-label">who holds a seal here <span class="jp">名簿</span></h3>
+      <div class="members" id="members-list"></div>
+      <div class="member-add" id="member-add"></div>
+    </div>
+
     <div class="follow-zone" id="follow-zone" hidden>
-      <h3>company dojo</h3>
+      <h3 class="print-label">company dojo</h3>
       <div class="follow-row">
         <input id="follow-input" placeholder="@acme or @acme/dojo-legal">
         <button id="follow-btn" type="button">follow + pull</button>
@@ -84,6 +165,8 @@
 </div>
 
 <div class="toasts" id="toasts"></div>
+
+</div><!-- /app -->
 
 <script src="app.js"></script>
 </body>

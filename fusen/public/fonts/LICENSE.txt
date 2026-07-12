@@ -1,0 +1,14 @@
+Fonts vendored for fusen's UI, served locally (no CDN at runtime).
+Both are licensed under the SIL Open Font License 1.1 (OFL-1.1),
+full text: https://openfontlicense.org/open-font-license-official-text/
+
+- Patrick Hand — Copyright (c) 2010-2012 Patrick Wagesreiter
+  https://fonts.google.com/specimen/Patrick+Hand
+  patrick-hand-latin.woff2 (latin subset)
+
+- Shippori Mincho — Copyright 2020 The Shippori Mincho Project Authors
+  https://github.com/fontdasu/ShipporiMincho
+  shippori-mincho-500-latin.woff2, shippori-mincho-700-latin.woff2 (latin subsets)
+
+The OFL permits bundling, redistribution, and use with attribution kept intact.
+Font binaries are unmodified subsets as served by Google Fonts.

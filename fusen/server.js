@@ -3,12 +3,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { createStore } from './store.js';
+import { createStore, roleOf, publicUser, ROLES, INKS, statusesOf } from './store.js';
 import { createRunner } from './runner.js';
+import { createSessions, hashPin, verifyPin, parseCookies, sessionCookie, COOKIE } from './auth.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(HERE, 'public');
-const STATUSES = ['inbox', 'doing', 'review', 'done'];
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -80,42 +80,141 @@ export function startServer({
       || spawnSync('claude', ['--version'], { timeout: 15000, stdio: 'ignore' }).status !== 0;
   }
   const store = createStore(dataDir ?? path.join(fusenRoot, 'data'));
+  const sessions = createSessions(dataDir ?? path.join(fusenRoot, 'data'));
   const runner = createRunner(store, { fake, fusenRoot });
   runner.recoverAtBoot();
   const dojoRootDefault = defaultDojoRoot(fusenRoot);
   const statsCache = new Map(); // dojoRoot -> {ts, data}
-  const sseClients = new Set(); // {res, boardId}
+  const sseClients = new Set(); // {res, boardId, userId}
+
+  const canSee = (boardId, userId) => roleOf(store.getBoard(boardId), userId) !== null;
+
+  function broadcast(frame, boardId) {
+    const line = `data: ${JSON.stringify(frame)}\n\n`;
+    for (const client of sseClients) {
+      if (boardId) {
+        if (client.boardId && client.boardId !== boardId) continue;
+        if (!canSee(boardId, client.userId)) continue;
+      }
+      client.res.write(line);
+    }
+  }
 
   store.on(({ type, data }) => {
     const boardId =
       type === 'board' ? data.id
       : type === 'event' ? (store.getNote(data.noteId)?.boardId ?? null)
+      : type === 'user' ? null // seals are public
       : data.boardId;
-    const frame = `data: ${JSON.stringify({ type, data })}\n\n`;
-    for (const client of sseClients) {
-      if (client.boardId && boardId && client.boardId !== boardId) continue;
-      client.res.write(frame);
-    }
+    broadcast({ type, data }, boardId);
   });
+
+  function presence(boardId) {
+    const online = [...new Set([...sseClients]
+      .filter(c => c.boardId === boardId && c.userId)
+      .map(c => c.userId))];
+    broadcast({ type: 'presence', data: { boardId, online } }, boardId);
+  }
 
   const heartbeat = setInterval(() => {
     for (const client of sseClients) client.res.write(': hb\n\n');
   }, 25000);
   heartbeat.unref();
 
-  const json = (res, code, data) => {
-    res.writeHead(code, { 'content-type': 'application/json' });
+  const json = (res, code, data, headers = {}) => {
+    res.writeHead(code, { 'content-type': 'application/json', ...headers });
     res.end(JSON.stringify(data));
   };
   const bad = (res, msg) => json(res, 400, { error: msg });
   const missing = res => json(res, 404, { error: 'not found' });
+  const forbid = (res, msg = 'your seal does not allow that here') => json(res, 403, { error: msg });
+
+  const cleanMark = raw => {
+    const chars = [...String(raw ?? '').trim()].slice(0, 2);
+    return chars.join('');
+  };
+
+  function signIn(res, user, code = 200) {
+    const token = sessions.create(user.id);
+    return json(res, code, { user: publicUser(user) }, { 'set-cookie': sessionCookie(token) });
+  }
+
+  /* Owner check with the legacy-claim rule: boards from before seals existed
+     have no owner — the first user to act as owner claims the desk. */
+  function asOwner(board, user) {
+    const role = roleOf(board, user.id);
+    if (role === 'owner') return true;
+    if (!Object.values(board.members).includes('owner')) {
+      store.updateBoard(board.id, { members: { ...board.members, [user.id]: 'owner' } });
+      return true;
+    }
+    return false;
+  }
 
   async function handleApi(req, res, url) {
     const p = url.pathname;
     const seg = p.split('/').filter(Boolean); // ['api', ...]
 
+    /* ── the three routes that exist before you're signed in ── */
+
+    if (req.method === 'GET' && p === '/api/users') {
+      return json(res, 200, { users: store.state.users.map(publicUser) });
+    }
+
+    if (req.method === 'POST' && p === '/api/users') {
+      const body = await readBody(req);
+      const name = String(body.name ?? '').trim();
+      if (!name || name.length > 40) return bad(res, 'name required (up to 40 chars)');
+      if (store.state.users.some(u => u.name.toLowerCase() === name.toLowerCase())) {
+        return bad(res, 'that name already has a seal — pick it from the tray');
+      }
+      const mark = cleanMark(body.mark);
+      if (body.ink !== undefined && !INKS.includes(body.ink)) return bad(res, `ink must be one of ${INKS.join('|')}`);
+      let pinHash = null;
+      if (body.pin != null && String(body.pin) !== '') {
+        const pin = String(body.pin);
+        if (pin.length < 4 || pin.length > 12) return bad(res, 'PIN must be 4–12 characters');
+        pinHash = hashPin(pin);
+      }
+      const user = store.createUser({ name, mark, ink: body.ink, pinHash });
+      return signIn(res, user);
+    }
+
+    if (req.method === 'POST' && p === '/api/login') {
+      const body = await readBody(req);
+      const user = store.getUser(String(body.userId ?? ''));
+      if (!user) return json(res, 401, { error: 'no such seal on the tray' });
+      if (user.pinHash && !verifyPin(String(body.pin ?? ''), user.pinHash)) {
+        return json(res, 401, { error: 'that PIN does not match this seal' });
+      }
+      return signIn(res, user);
+    }
+
+    /* ── everything else needs a seal ── */
+
+    const token = parseCookies(req.headers.cookie)[COOKIE];
+    const user = store.getUser(sessions.userIdFor(token) ?? '');
+    if (!user) return json(res, 401, { error: 'sign in first — press your seal at the tray' });
+
+    if (req.method === 'GET' && p === '/api/me') {
+      return json(res, 200, { user: publicUser(user) });
+    }
+
+    if (req.method === 'POST' && p === '/api/logout') {
+      sessions.destroy(token);
+      return json(res, 200, { ok: true }, { 'set-cookie': sessionCookie(null) });
+    }
+
     if (req.method === 'GET' && p === '/api/boards') {
-      return json(res, 200, { boards: store.state.boards, notes: store.state.notes, fake });
+      const boards = store.state.boards.filter(b => roleOf(b, user.id) !== null);
+      const visible = new Set(boards.map(b => b.id));
+      return json(res, 200, {
+        boards,
+        notes: store.state.notes.filter(n => visible.has(n.boardId)),
+        users: store.state.users.map(publicUser),
+        me: publicUser(user),
+        fake,
+      });
     }
 
     if (req.method === 'POST' && p === '/api/boards') {
@@ -128,15 +227,19 @@ export function startServer({
         model: body.model || null,
         autoStart: body.autoStart !== false,
         maxAgents: Math.min(Math.max(Number(body.maxAgents) || 2, 1), 4),
+        access: body.access,
+        ownerId: user.id,
       });
       return json(res, 200, board);
     }
 
     if (seg[1] === 'boards' && seg[2]) {
       const board = store.getBoard(seg[2]);
-      if (!board) return missing(res);
+      const role = board ? roleOf(board, user.id) : null;
+      if (!board || role === null) return missing(res); // invisible ≠ forbidden
 
       if (req.method === 'PATCH' && seg.length === 3) {
+        if (!asOwner(board, user)) return forbid(res, 'only the board owner can change settings');
         const body = await readBody(req);
         const patch = {};
         if (body.name?.trim()) patch.name = body.name.trim();
@@ -144,6 +247,10 @@ export function startServer({
         if (body.autonomy) {
           if (!['chill', 'beast'].includes(body.autonomy)) return bad(res, 'autonomy must be chill|beast');
           patch.autonomy = body.autonomy;
+        }
+        if (body.access) {
+          if (!['open', 'invite'].includes(body.access)) return bad(res, 'access must be open|invite');
+          patch.access = body.access;
         }
         if (body.model !== undefined) patch.model = body.model || null;
         if (body.autoStart !== undefined) patch.autoStart = Boolean(body.autoStart);
@@ -153,16 +260,49 @@ export function startServer({
         return json(res, 200, updated);
       }
 
+      if (req.method === 'PUT' && seg[3] === 'members' && seg.length === 4) {
+        if (!asOwner(board, user)) return forbid(res, 'only the board owner can manage members');
+        const body = await readBody(req);
+        const target = store.getUser(String(body.userId ?? ''));
+        if (!target) return bad(res, 'no such user');
+        if (!ROLES.includes(body.role)) return bad(res, `role must be one of ${ROLES.join('|')}`);
+        const owners = Object.entries(board.members).filter(([, r]) => r === 'owner').map(([uid]) => uid);
+        if (owners.length === 1 && owners[0] === target.id && body.role !== 'owner') {
+          return bad(res, 'a board needs an owner — hand ownership to someone first');
+        }
+        const updated = store.updateBoard(board.id, {
+          members: { ...board.members, [target.id]: body.role },
+        });
+        return json(res, 200, updated);
+      }
+
+      if (req.method === 'DELETE' && seg[3] === 'members' && seg[4]) {
+        if (!asOwner(board, user)) return forbid(res, 'only the board owner can manage members');
+        if (!(seg[4] in board.members)) return missing(res);
+        const owners = Object.entries(board.members).filter(([, r]) => r === 'owner').map(([uid]) => uid);
+        if (owners.length === 1 && owners[0] === seg[4]) {
+          return bad(res, 'a board needs an owner — hand ownership to someone first');
+        }
+        const members = { ...board.members };
+        delete members[seg[4]];
+        return json(res, 200, store.updateBoard(board.id, { members }));
+      }
+
       if (req.method === 'POST' && seg[3] === 'notes') {
+        if (role === 'viewer') return forbid(res, 'viewers watch — ask the owner for an editor seal');
         const body = await readBody(req);
         if (!body.text?.trim()) return bad(res, 'text required');
-        const note = store.createNote(board.id, { text: body.text.trim(), color: body.color });
-        store.appendEvent(note.id, { kind: 'note', text: note.text });
+        const note = store.createNote(board.id, {
+          text: body.text.trim(), color: body.color, createdBy: user.id,
+          model: typeof body.model === 'string' && body.model.trim() ? body.model.trim() : null,
+        });
+        store.appendEvent(note.id, { kind: 'note', text: note.text, by: user.id });
         runner.maybeStart(board.id);
         return json(res, 200, store.getNote(note.id));
       }
 
       if (req.method === 'POST' && seg[3] === 'dojo' && seg[4] === 'follow') {
+        if (!asOwner(board, user)) return forbid(res, 'only the board owner can rewire the dojo');
         const body = await readBody(req);
         const handle = String(body.handle ?? '').trim();
         if (!/^@[\w./-]+$/.test(handle)) return bad(res, 'handle must look like @owner or @owner/repo');
@@ -180,23 +320,32 @@ export function startServer({
 
     if (seg[1] === 'notes' && seg[2]) {
       const note = store.getNote(seg[2]);
-      if (!note) return missing(res);
+      const board = note && store.getBoard(note.boardId);
+      const role = board ? roleOf(board, user.id) : null;
+      if (!note || role === null) return missing(res);
       const isRunning = runner.running.has(note.id);
 
       if (req.method === 'GET' && seg[3] === 'thread') {
         return json(res, 200, store.readThread(note.id));
       }
 
+      if (role === 'viewer') return forbid(res, 'viewers watch — ask the owner for an editor seal');
+
       if (req.method === 'PATCH' && seg.length === 3) {
         const body = await readBody(req);
         if (body.status !== undefined) {
-          if (!STATUSES.includes(body.status)) return bad(res, `status must be one of ${STATUSES.join('|')}`);
+          const statuses = statusesOf(board);
+          if (!statuses.includes(body.status)) return bad(res, `status must be one of ${statuses.join('|')}`);
           if (isRunning && body.status !== 'doing') return json(res, 409, { error: 'agent is running this note' });
           if (body.status === 'doing' && !isRunning) {
             if (!runner.start(note.id)) return json(res, 409, { error: 'no free agent slots — note stays queued' });
           } else if (body.status !== note.status) {
-            store.updateNote(note.id, { status: body.status, stuck: false });
-            store.appendEvent(note.id, { kind: 'status', status: body.status });
+            store.updateNote(note.id, {
+              status: body.status,
+              stuck: false,
+              stampedBy: body.status === 'done' ? user.id : null,
+            });
+            store.appendEvent(note.id, { kind: 'status', status: body.status, by: user.id });
           }
         }
         const patch = {};
@@ -217,7 +366,7 @@ export function startServer({
       if (req.method === 'POST' && seg[3] === 'reply') {
         const body = await readBody(req);
         if (!body.text?.trim()) return bad(res, 'text required');
-        runner.reply(note.id, body.text.trim());
+        runner.reply(note.id, body.text.trim(), user.id);
         return json(res, 200, store.getNote(note.id));
       }
 
@@ -229,6 +378,9 @@ export function startServer({
 
       if (req.method === 'DELETE' && seg.length === 3) {
         if (isRunning) return json(res, 409, { error: 'agent is running this note' });
+        if (role !== 'owner' && note.createdBy !== user.id) {
+          return forbid(res, 'you can peel off your own notes — the owner can peel any');
+        }
         store.deleteNote(note.id);
         return json(res, 200, { ok: true });
       }
@@ -237,6 +389,7 @@ export function startServer({
 
     if (req.method === 'GET' && p === '/api/dojo/stats') {
       const board = store.getBoard(url.searchParams.get('board') ?? '');
+      if (board && roleOf(board, user.id) === null) return missing(res);
       const root = board?.dojoRoot;
       if (!root) return json(res, 200, { nodes: 0, available: false });
       const cached = statsCache.get(root);
@@ -252,15 +405,20 @@ export function startServer({
 
     if (req.method === 'GET' && p === '/api/events') {
       const boardId = url.searchParams.get('board');
+      if (boardId && !canSee(boardId, user.id)) return missing(res);
       res.writeHead(200, {
         'content-type': 'text/event-stream',
         'cache-control': 'no-cache',
         connection: 'keep-alive',
       });
       res.write('retry: 2000\n\n');
-      const client = { res, boardId };
+      const client = { res, boardId, userId: user.id };
       sseClients.add(client);
-      req.on('close', () => sseClients.delete(client));
+      if (boardId) presence(boardId);
+      req.on('close', () => {
+        sseClients.delete(client);
+        if (boardId) presence(boardId);
+      });
       return;
     }
 
@@ -302,7 +460,7 @@ export function startServer({
     ].join('\n'));
   });
 
-  return { server, store, runner };
+  return { server, store, runner, sessions };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

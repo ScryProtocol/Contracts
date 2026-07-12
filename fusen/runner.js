@@ -243,11 +243,11 @@ export function createRunner(store, { globalMax = 4, fake = false, claudeBin = '
     start,
     maybeStart,
 
-    reply(noteId, text) {
+    reply(noteId, text, by = null) {
       const note = store.getNote(noteId);
       if (!note) return false;
       const queued = running.has(noteId);
-      store.appendEvent(noteId, { kind: 'user_reply', text, queued });
+      store.appendEvent(noteId, { kind: 'user_reply', text, queued, by });
       if (queued) {
         store.updateNote(noteId, { queuedReplies: [...(note.queuedReplies ?? []), text] });
       } else if (note.sessionId) {

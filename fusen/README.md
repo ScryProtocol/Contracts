@@ -3,20 +3,28 @@
 A Trello-style board where every sticky note is a task a **real claude agent executes**.
 Stick a note; an agent picks it up, works it in the board's workspace, and narrates
 every step into a live thread on the note. Notes travel **inbox → doing → review → done**;
-your job shrinks to writing notes and stamping 済 on the results.
+your job shrinks to writing notes and stamping results.
+
+It's also a **shared desk**. Everyone carves a personal **hanko seal** — a 1–2 character
+mark in their ink — and signs in by pressing it. Your seal marks the notes you stick,
+shows in the header while you're at the desk, and finishing work means pressing *your*
+seal on the paper. Boards carry real permissions: **owner 主 · editor 筆 · viewer 目**,
+open desks or invite-only. Flip the header lamp for the **night desk**.
 
 Each board is backed by a **[dojo](../dojo/)** — a company's knowledge graph — so agents
 look up *how this company does things* before doing them, and can leave the graph
 better afterward. One company = one board = one dojo.
 
-Zero dependencies. No build step. `node server.js` and you're live.
+Zero npm dependencies. No build step. `node server.js` and you're live.
+(The two UI typefaces are vendored locally under `public/fonts/`, OFL-licensed.)
 
 ```
 fusen/
-  server.js     REST + SSE + static          store.js   state, JSONL threads, bus
-  runner.js     queue → dojo preflight →     stream.js  claude stream-json parser
-                claude -p spawn → resume     public/    the board (vanilla js/css)
-  fake-claude.js token-free demo agent       smoke.sh   e2e smoke (fake agents)
+  server.js     REST + SSE + static + perms     store.js   state, JSONL threads, bus
+  runner.js     queue → dojo preflight →        stream.js  claude stream-json parser
+                claude -p spawn → resume        auth.js    cookie sessions, scrypt PINs
+  fake-claude.js token-free demo agent          public/    the desk (vanilla js/css)
+  smoke.sh      e2e smoke (fake agents)
 ```
 
 ## quickstart
@@ -27,12 +35,38 @@ FUSEN_FAKE_AGENT=1 node fusen/server.js   # demo mode — canned agents, zero to
 # → http://127.0.0.1:5757
 ```
 
-Stick your first note (`N`), watch it wobble in **doing** with a live ticker of what
-the agent is doing right now, open the note to read the whole thread, reply to talk
-to the same agent session, drag to **done** to stamp it.
+Carve your seal at the genkan (name · mark · ink · optional PIN), stick your first
+note (`N`), watch it wobble in **doing** with a live ticker, open the note to read
+the whole thread, reply to talk to the same agent session, drag to **done** and your
+seal slams onto the paper.
 
 `npm test` runs the suite (node:test, no deps). `./smoke.sh` walks the full loop
-end-to-end against fake agents.
+end-to-end against fake agents — including a permissions spot-check.
+
+## seals, sessions, and who may do what
+
+- **Carve a seal** = register: name, a 1–2 char mark for the face, one of six inks
+  (shu 朱 · ai 藍 · matsu 松 · kaki 柿 · fuji 藤 · sumi 墨), optional 4–12 char PIN.
+  PINs are scrypt-hashed (`node:crypto`, zero deps); sessions are opaque 32-byte
+  tokens in an `HttpOnly; SameSite=Lax` cookie, 30-day TTL, stored under `data/`.
+- **Boards** are **open** (any seal edits) or **invite** (invisible without a member
+  seal). Explicit membership overrides the open default.
+
+| action | viewer 目 | editor 筆 | owner 主 |
+|---|---|---|---|
+| watch the board, threads, live SSE | ✓ | ✓ | ✓ |
+| stick / move / edit notes, start, retry, reply, stamp | | ✓ | ✓ |
+| peel (delete) notes | | own notes | any |
+| settings, autonomy, dojo, members, access | | | ✓ |
+
+Everything is enforced server-side (REST **and** SSE frames — an invite board's
+events never reach an outsider's stream). Creating a board seats you as its owner;
+a board always keeps at least one owner. Boards from before seals existed are open
+and unowned — the first seal to save settings claims the desk.
+
+Presence is live: everyone connected to a board shows as an inked seal in the
+header. Notes wear their author's mini-seal; the done-stamp is the stamper's own
+mark in their ink.
 
 ## how a note runs
 
@@ -73,21 +107,28 @@ Autonomy per board:
 - `settings → follow + pull` runs `dojo follow @handle` under the board's root to
   pull the latest shared graph (defaults to `<repo>/dojo/nodes` if you skip setup).
 
-## API (all JSON; SSE on /api/events)
+## API (all JSON; SSE on /api/events; cookie session everywhere else)
 
 ```
-GET/POST  /api/boards            PATCH /api/boards/:id
-POST      /api/boards/:id/notes  POST  /api/boards/:id/dojo/follow {handle}
-PATCH     /api/notes/:id {status|order|color|text}      DELETE /api/notes/:id
+GET/POST  /api/users              the seal tray (public) · carve a seal → session
+POST      /api/login {userId,pin?}    press a seal → session   POST /api/logout
+GET       /api/me
+GET/POST  /api/boards             PATCH /api/boards/:id           (owner)
+PUT       /api/boards/:id/members {userId, role}                  (owner)
+DELETE    /api/boards/:id/members/:userId                         (owner)
+POST      /api/boards/:id/notes   POST  /api/boards/:id/dojo/follow {handle} (owner)
+PATCH     /api/notes/:id {status|order|color|text}   DELETE /api/notes/:id
 POST      /api/notes/:id/start | /reply {text} | /retry
 GET       /api/notes/:id/thread
-GET       /api/events?board=:id   (SSE: board | note | event | note.deleted)
+GET       /api/events?board=:id   (SSE: board | note | event | note.deleted | presence | user)
 GET       /api/dojo/stats?board=:id
 ```
 
 Server binds `127.0.0.1:5757` (`FUSEN_PORT`, `FUSEN_HOST`, `FUSEN_ROOT` to relocate
 data/workspaces, `FUSEN_DOJO_ROOT` to change the default graph). Data lives in
-`fusen/data/` (JSON + append-only JSONL threads) — delete it for a fresh desk.
+`fusen/data/` (JSON + append-only JSONL threads + sessions) — delete it for a fresh
+desk. It's a plain-http localhost tool by design; front it with nginx/TLS before
+exposing it beyond the machine.
 
 ## proven against real claude
 
@@ -104,6 +145,24 @@ Japanese haiku to the same file. Total: $0.069.
 
 ## screenshots
 
+**the genkan** — press your seal to sit down; carve a new one with live preview:
+
+![the genkan](docs/genkan.png)
+
+**the desk** — presence seals in the header, authors on every note, a personal
+stamp on done work, two agents cooking:
+
 ![the board](docs/board.png)
 
+**the night desk** — same desk, lamp pulled low:
+
+![the night desk](docs/board-night.png)
+
+**a note thread** — dojo consult, tool margin-notes, outcome cards, replies that
+resume the same session, seals on every human turn:
+
 ![a note thread](docs/thread.png)
+
+**who holds a seal here** — owners seat the crew and set roles:
+
+![members](docs/members.png)
