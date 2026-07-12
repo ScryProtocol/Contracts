@@ -54,32 +54,34 @@
     9% 99%, 0% 96%, 1% 68%, 0% 34%);
 }
 
-/* mesh walls — one per workshop, hashed from its id */
+/* mesh walls — one per workshop, hashed from its id. Big soft glows washed
+   in from off-canvas over a 3-stop diagonal, so nothing reads flat and
+   nothing reads as a circle. */
 .wall-0 { --wall:                                                /* sunset */
-    radial-gradient(58% 72% at 12% 8%, #ffd23f 0%, transparent 62%),
-    radial-gradient(66% 80% at 88% 18%, #ff5c8a 0%, transparent 64%),
-    radial-gradient(85% 95% at 50% 108%, #8b5cf6 0%, transparent 66%),
-    linear-gradient(160deg, #ff7a59, #ff5c7a); }
+    radial-gradient(75% 95% at -8% -10%, #ffd23f 0%, transparent 72%),
+    radial-gradient(95% 120% at 112% 4%, #ff4d9a 0%, transparent 78%),
+    radial-gradient(95% 110% at 50% 120%, #8b5cf6 0%, transparent 72%),
+    linear-gradient(165deg, #ff8a4d, #ff5c7a 60%, #a55cf6); }
 .wall-1 { --wall:                                                /* lagoon */
-    radial-gradient(55% 70% at 10% 6%, #7be07c 0%, transparent 60%),
-    radial-gradient(70% 85% at 92% 12%, #14e0c8 0%, transparent 62%),
-    radial-gradient(85% 95% at 55% 110%, #6d5cf6 0%, transparent 68%),
-    linear-gradient(160deg, #17b6c9, #2e8ffa); }
+    radial-gradient(75% 95% at -8% -10%, #a5f07c 0%, transparent 72%),
+    radial-gradient(95% 120% at 112% 4%, #14e0e0 0%, transparent 78%),
+    radial-gradient(95% 110% at 52% 120%, #6d5cf6 0%, transparent 72%),
+    linear-gradient(165deg, #0fc4b2, #2e8ffa 62%, #6d5cf6); }
 .wall-2 { --wall:                                                /* citrus */
-    radial-gradient(56% 70% at 10% 8%, #fff06e 0%, transparent 60%),
-    radial-gradient(66% 80% at 90% 16%, #ff7a2c 0%, transparent 64%),
-    radial-gradient(85% 95% at 48% 110%, #ff5c8a 0%, transparent 66%),
-    linear-gradient(160deg, #ffc93f, #ff8a3d); }
+    radial-gradient(75% 95% at -8% -10%, #fff06e 0%, transparent 72%),
+    radial-gradient(95% 120% at 112% 4%, #ff7a2c 0%, transparent 78%),
+    radial-gradient(95% 110% at 48% 120%, #ff5c8a 0%, transparent 72%),
+    linear-gradient(165deg, #ffd23f, #ff8a3d 58%, #ff5c7a); }
 .wall-3 { --wall:                                                /* meadow */
-    radial-gradient(56% 70% at 12% 6%, #d7f75c 0%, transparent 60%),
-    radial-gradient(66% 80% at 92% 14%, #1fe0c8 0%, transparent 62%),
-    radial-gradient(85% 95% at 52% 110%, #2e8ffa 0%, transparent 68%),
-    linear-gradient(160deg, #4ed97d, #1fc8a9); }
+    radial-gradient(75% 95% at -8% -10%, #d7f75c 0%, transparent 72%),
+    radial-gradient(95% 120% at 112% 4%, #1fe0c8 0%, transparent 78%),
+    radial-gradient(95% 110% at 52% 120%, #2e8ffa 0%, transparent 72%),
+    linear-gradient(165deg, #6fe08c, #1fc8a9 55%, #2e8ffa); }
 .wall-4 { --wall:                                                /* berry  */
-    radial-gradient(56% 72% at 12% 8%, #ff7ac3 0%, transparent 62%),
-    radial-gradient(66% 82% at 90% 16%, #ff5c8a 0%, transparent 62%),
-    radial-gradient(85% 95% at 52% 110%, #5c6cf6 0%, transparent 68%),
-    linear-gradient(160deg, #c85cf6, #7a5cf6); }
+    radial-gradient(75% 95% at -8% -10%, #ffb84d 0%, transparent 70%),
+    radial-gradient(95% 120% at 112% 4%, #ff4d6e 0%, transparent 78%),
+    radial-gradient(95% 115% at 52% 122%, #4d5cf6 0%, transparent 76%),
+    linear-gradient(165deg, #d44df0, #7a4de8 62%, #5c5cf0); }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -171,6 +173,7 @@ a:hover { text-decoration: underline; }
   font-weight: 700;
   letter-spacing: .12em;
   text-transform: uppercase;
+  white-space: nowrap;
   padding: 8px 14px;
   border: 1.5px solid var(--ink-faint);
   border-radius: 999px;
@@ -189,7 +192,8 @@ a:hover { text-decoration: underline; }
 .btn.ember:hover { filter: brightness(1.06); border-color: transparent; }
 .btn.ghost { border-color: transparent; background: transparent; }
 .btn.ghost:hover { background: rgba(255, 253, 247, .85); box-shadow: none; }
-.btn.danger:hover { border-color: var(--bad); color: var(--bad); }
+.btn.danger { color: var(--bad); border-color: rgba(196, 39, 31, .3); }
+.btn.danger:hover { border-color: var(--bad); background: #fff5f4; }
 .btn:disabled { opacity: .45; cursor: default; transform: none; box-shadow: none; }
 
 .field {
@@ -325,13 +329,16 @@ a:hover { text-decoration: underline; }
 }
 .topbar-spacer { flex: 1; }
 
-/* smoked glass over the wall — the wall glows through */
+/* deep ink glass over the wall — the magnets and the fire pop */
 .topbar.smoke {
-  background: rgba(32, 22, 48, .42);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, .14), 0 8px 24px -18px rgba(20, 10, 30, .8);
+  background: rgba(30, 19, 46, .82);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .1), 0 8px 24px -18px rgba(20, 10, 30, .8);
   color: var(--porcelain);
 }
 .topbar.smoke .topbar-title { color: var(--porcelain); text-shadow: 0 1px 3px rgba(20, 10, 30, .4); }
+.topbar.smoke .wordmark span:nth-child(5) { box-shadow: 0 1px 0 rgba(255, 253, 247, .3), inset 0 0 0 1.5px rgba(255, 253, 247, .3); }
 .topbar.smoke .stamp { color: rgba(255, 253, 247, .8); }
 .topbar.smoke .btn { color: var(--porcelain); border-color: rgba(255, 253, 247, .3); background: transparent; }
 .topbar.smoke .btn:hover { border-color: var(--porcelain); box-shadow: none; }
@@ -481,9 +488,9 @@ a:hover { text-decoration: underline; }
   min-width: 296px;
   width: 296px;
   flex: none;
-  background: rgba(255, 252, 244, .52);
-  backdrop-filter: blur(14px) saturate(1.4);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  background: rgba(255, 251, 240, .64);
+  backdrop-filter: blur(16px) saturate(1.05);
+  -webkit-backdrop-filter: blur(16px) saturate(1.05);
   border-radius: 8px;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .45), 0 14px 34px -18px rgba(43, 33, 64, .55);
   padding: 0 12px 12px;
@@ -602,10 +609,10 @@ a:hover { text-decoration: underline; }
   content: "";
   position: absolute;
   z-index: -1;
-  bottom: 1px; right: 4px;
-  width: 46%; height: 14px;
-  background: rgba(43, 33, 64, .4);
-  filter: blur(5px);
+  bottom: 2px; right: 5px;
+  width: 42%; height: 12px;
+  background: rgba(43, 33, 64, .3);
+  filter: blur(6px);
   transform: skewX(42deg) rotate(3deg);
   transform-origin: bottom right;
 }
@@ -818,24 +825,35 @@ a:hover { text-decoration: underline; }
   100% { transform: translate(var(--fx), var(--fy)) rotate(var(--fr)); opacity: 0; }
 }
 
-/* composer at the foot of a lane */
-.composer { display: grid; gap: 8px; margin-top: 3px; }
+/* composer at the foot of a lane — a blank note in the paper you picked */
+.composer { --paper: var(--butter); --ink-on: #4a3805; display: grid; gap: 8px; margin-top: 3px; }
+.composer.hue-0 { --paper: var(--butter); --ink-on: #4a3805; }
+.composer.hue-1 { --paper: var(--coral); --ink-on: #5c1d12; }
+.composer.hue-2 { --paper: var(--mint); --ink-on: #0d4a33; }
+.composer.hue-3 { --paper: var(--sky); --ink-on: #123c5c; }
+.composer.hue-4 { --paper: var(--plum); --ink-on: #f4efff; }
 .composer textarea {
-  background: var(--porcelain);
-  border: 1.5px solid var(--ink-faint);
-  border-radius: 4px;
+  background:
+    linear-gradient(rgba(255, 255, 255, .42), rgba(255, 255, 255, 0) 24px),
+    var(--paper);
+  border: none;
+  border-radius: 3px;
   padding: 10px 12px;
-  color: var(--ink);
+  color: var(--ink-on);
   font-family: var(--hand);
   font-size: 16.5px;
   resize: none;
   min-height: 64px;
+  box-shadow: var(--shadow-note);
+  transform: rotate(-.5deg);
 }
-.composer textarea:focus { outline: none; border-color: var(--fire); box-shadow: 0 0 0 3px rgba(255, 92, 31, .18); }
-.composer-row { display: flex; align-items: center; gap: 8px; }
-.hues { display: flex; gap: 7px; margin-right: auto; }
+.composer textarea::placeholder { color: color-mix(in srgb, var(--ink-on) 55%, transparent); }
+.composer textarea:focus { outline: none; box-shadow: 0 0 0 3px rgba(255, 92, 31, .32), var(--shadow-note); }
+.composer-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.composer-row .btn { padding: 8px 10px; }
+.hues { display: flex; gap: 5px; margin-right: auto; }
 .hue-dot {
-  width: 19px; height: 19px;
+  width: 17px; height: 17px;
   border-radius: 3px;
   border: 2px solid rgba(255, 253, 247, .95);
   box-shadow: 0 1px 3px rgba(43, 33, 64, .35);

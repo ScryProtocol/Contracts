@@ -20,8 +20,8 @@ executed by Claude via the streaming Messages API.
 ## how it works
 
 - **workshops** are Trello-style boards with **lanes** you can rename,
-  reorder, and add to. **Slips** are paper sticky notes — five glaze hues,
-  drag them anywhere. Every workshop hangs on its own gradient wall.
+  reorder, and add to. **Slips** are paper sticky notes — five papers,
+  drag them anywhere. Every workshop hangs on its own mesh-gradient wall.
 - **fire** a slip (feed it to the golem) and it queues into the kiln. The
   agent gets three jailed file tools (`write_file`, `read_file`,
   `list_files`) scoped to that slip's artifact shelf, plus the note itself.
@@ -70,11 +70,15 @@ Workshops are private to their members; a foreman can flip a workshop
   server-side on every route and per-client on every SSE event.
 - **Auth**: scrypt passphrases, hashed session tokens, httpOnly SameSite=Lax
   cookie, an `x-golem` header on mutations, login rate limiting.
-- **Frontend** (`public/`): hand-rolled ES modules, no framework. The glaze
-  studio at noon: vivid gradient walls (one per workshop), frosted porcelain
-  lanes, handwritten slips dipped in real glaze — and a kiln window with a
-  molten ring around whatever the golem is currently working on. Type is
-  Patrick Hand (vendored woff2, OFL) for anything written by hand.
+- **Frontend** (`public/`): hand-rolled ES modules, no framework. The paper
+  wall: true sticky notes (solid paper, glue strips, corner curls, hashed
+  tilt) on vivid mesh-gradient walls, tracing-paper lanes titled on strips
+  of masking tape, rubber-stamped `cooled`/`cracked`, and a kiln window with
+  a molten ring and charring edges around whatever the golem is currently
+  working on — its thread ticking by live on the card. A run that cools
+  pops paper confetti. Type is Patrick Hand (vendored woff2, OFL) for
+  anything written by hand; mono stamp caps for everything stamped.
 
 Spec: `docs/superpowers/specs/2026-07-12-golem-design.md` ·
-Plan: `docs/superpowers/plans/2026-07-12-golem.md`
+Plan: `docs/superpowers/plans/2026-07-12-golem.md` ·
+v2 look: `docs/superpowers/specs/2026-07-12-golem-v2-paper-wall-design.md`

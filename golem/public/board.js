@@ -246,6 +246,7 @@ function composer(lane) {
       onclick: e => {
         hue = i;
         dots.querySelectorAll('.hue-dot').forEach((d, j) => d.classList.toggle('picked', j === i));
+        el.className = `composer hue-${i}`; // the blank note takes the paper you picked
         e.preventDefault();
       },
     })));
@@ -266,7 +267,7 @@ function composer(lane) {
       state.composerLane = null;
     } catch (err) { toast(err.message); }
   };
-  const el = h('div.composer', {},
+  const el = h('div', { className: `composer hue-${hue}` },
     text,
     h('div.composer-row', {},
       dots,
