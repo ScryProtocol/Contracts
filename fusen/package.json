@@ -7,6 +7,6 @@
   "scripts": {
     "start": "node server.js",
     "demo": "FUSEN_FAKE_AGENT=1 node server.js",
-    "test": "node --test test/"
+    "test": "node --test"
   }
 }
