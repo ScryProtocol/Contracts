@@ -13,7 +13,7 @@ import { getCadence } from './cadence.js';
 import { pronouns } from './pronouns.js';
 
 const DEFAULT_ANTHROPIC_MODEL = 'claude-opus-4-8';
-const DEFAULT_OPENAI_MODEL = 'gpt-5.4';
+const DEFAULT_OPENAI_MODEL = 'gpt-5.6';
 const DEFAULT_PROVIDER = 'openai';
 const DEFAULT_API_BASE_URL = 'https://statechannel.org/api';
 const DEFAULT_OPENAI_IDEA_TIMEOUT_MS = 60000;

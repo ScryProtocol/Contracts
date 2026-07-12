@@ -144,6 +144,9 @@ export function Ring({ pct = 0, size = 120, stroke = 11, children }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const gid = useId();
+  /* the empty track is a ring of candy beads, so 0% still looks dressed */
+  const beads = Math.max(18, Math.round(c / 14));
+  const beadGap = (c / beads - 0.1).toFixed(2);
   return (
     <div style={{ position: 'relative', width: size, height: size }}>
       <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
@@ -154,7 +157,9 @@ export function Ring({ pct = 0, size = 120, stroke = 11, children }) {
           </linearGradient>
         </defs>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none"
-          style={{ stroke: 'color-mix(in srgb, var(--w-soft) 60%, #fff)' }} strokeWidth={stroke} />
+          style={{ stroke: 'color-mix(in srgb, var(--text) 16%, var(--line))' }}
+          strokeWidth={stroke * 0.42} strokeLinecap="round"
+          strokeDasharray={`0.1 ${beadGap}`} />
         <circle
           cx={size / 2} cy={size / 2} r={r} fill="none"
           stroke={`url(#${gid})`} strokeWidth={stroke} strokeLinecap="round"

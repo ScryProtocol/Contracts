@@ -104,17 +104,23 @@ export function You({ ctx }) {
       {/* tastes */}
       <div className="spread mt20" style={{ marginBottom: 8 }}>
         <span className="kicker">what {p.subj} loves</span>
-        <span className="tiny">tap chips: 💖 → 👍 → 🙅 → off</span>
+        <span className="tiny">tap: 💖 → 👍 → 🙅</span>
       </div>
       <div className="col" style={{ gap: 8 }}>
-        {CATS.map(cat => {
+        {CATS.map((cat, ci) => {
           const c = prof.categories[cat];
           const n = c.loves.length + c.likes.length + c.dislikes.length;
           const open = openCat === cat;
+          const w = getPalette(state.settings.palette).worlds[WORLD_SLOTS[ci % WORLD_SLOTS.length]];
           return (
-            <div key={cat} className="card" style={{ padding: open ? 16 : '12px 16px' }}>
-              <div className="spread" style={{ cursor: 'pointer' }} onClick={() => setOpenCat(open ? null : cat)}>
-                <span className="display" style={{ fontSize: 15 }}>{CAT_EMOJI[cat]} {cat}</span>
+            <div key={cat} className="card" style={{ padding: open ? 16 : '10px 16px 10px 12px' }}>
+              <div className="row" style={{ cursor: 'pointer', gap: 10 }} onClick={() => setOpenCat(open ? null : cat)}>
+                <span className="tile" style={{
+                  width: 38, height: 38, fontSize: 18, borderRadius: 14,
+                  background: w.soft,
+                  boxShadow: `inset 0 -3px 0 color-mix(in srgb, ${w.edge} 30%, transparent)`,
+                }}>{CAT_EMOJI[cat]}</span>
+                <span className="display" style={{ fontSize: 15, flex: 1 }}>{cat}</span>
                 <span className="tiny" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                   {n > 0 ? `${n} set` : '—'}
                   <Icon name="caret" size={12} stroke={2.8} style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .25s cubic-bezier(.34,1.4,.64,1)' }} />

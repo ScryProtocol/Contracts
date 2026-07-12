@@ -109,15 +109,6 @@ input, textarea, select { font-family: inherit; }
   to   { transform: translate(20px, -26px) rotate(9deg); }
 }
 
-/* faint pastel sprinkles — masked so they tint with the live world */
-.sprinkles {
-  position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  background: var(--w-deep); opacity: .22;
-  transition: background .6s ease;
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='190' height='190'%3E%3Cg fill='%23000'%3E%3Crect x='22' y='30' width='4' height='12' rx='2' transform='rotate(24 24 36)'/%3E%3Crect x='120' y='18' width='4' height='12' rx='2' transform='rotate(-30 122 24)'/%3E%3Ccircle cx='80' cy='70' r='3'/%3E%3Crect x='160' y='96' width='4' height='12' rx='2' transform='rotate(40 162 102)'/%3E%3Ccircle cx='34' cy='128' r='3'/%3E%3Crect x='86' y='150' width='4' height='12' rx='2' transform='rotate(-18 88 156)'/%3E%3Ccircle cx='150' cy='168' r='3'/%3E%3Crect x='52' y='84' width='4' height='12' rx='2' transform='rotate(64 54 90)'/%3E%3C/g%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='190' height='190'%3E%3Cg fill='%23000'%3E%3Crect x='22' y='30' width='4' height='12' rx='2' transform='rotate(24 24 36)'/%3E%3Crect x='120' y='18' width='4' height='12' rx='2' transform='rotate(-30 122 24)'/%3E%3Ccircle cx='80' cy='70' r='3'/%3E%3Crect x='160' y='96' width='4' height='12' rx='2' transform='rotate(40 162 102)'/%3E%3Ccircle cx='34' cy='128' r='3'/%3E%3Crect x='86' y='150' width='4' height='12' rx='2' transform='rotate(-18 88 156)'/%3E%3Ccircle cx='150' cy='168' r='3'/%3E%3Crect x='52' y='84' width='4' height='12' rx='2' transform='rotate(64 54 90)'/%3E%3C/g%3E%3C/svg%3E");
-}
-
 /* whisper of grain so the milk reads as material, not vector */
 .grain {
   position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: .03;
@@ -227,6 +218,13 @@ html[data-nav='tab']::view-transition-new(screen)  { animation: vt-thru-in .26s 
   border-radius: 18px; padding: 10px 12px;
 }
 
+/* ghost card — a dashed placeholder for empty moments, lighter than a cloud */
+.card.ghost {
+  background: color-mix(in srgb, #fff 45%, transparent);
+  border: 2px dashed color-mix(in srgb, var(--text) 16%, var(--line));
+  box-shadow: none;
+}
+
 /* ── buttons: candy presses ── */
 .btn {
   border: none; cursor: pointer; user-select: none;
@@ -296,6 +294,16 @@ html[data-nav='tab']::view-transition-new(screen)  { animation: vt-thru-in .26s 
 .chip.static { cursor: default; }
 .chip.static:active { transform: none; }
 
+/* legend beans — a dot of meaning in a tiny candy shell */
+.bean {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 11px; border-radius: 999px;
+  background: #fff; border: 1.5px solid var(--line);
+  font-size: 11px; font-weight: 800; color: var(--ink-55);
+  box-shadow: 0 2px 0 var(--line);
+}
+.bean i { width: 7px; height: 7px; border-radius: 99px; flex: none; }
+
 /* on white cards, chips need a pastel bed instead of white-on-white */
 .card .chip { background: color-mix(in srgb, var(--w-soft) 60%, #fff); border-color: transparent; }
 .card .chip.on { background: linear-gradient(180deg, color-mix(in srgb, var(--ink) 80%, #fff), var(--ink) 72%); }
@@ -304,13 +312,25 @@ html[data-nav='tab']::view-transition-new(screen)  { animation: vt-thru-in .26s 
 .card .chip.dislike { background: var(--cream-dim); }
 
 /* ── inputs ── */
+/* on the milk they sit like every other candy control: white, with a lip */
 .input, .area {
   width: 100%; border-radius: 18px; border: 2px solid var(--line);
-  background: color-mix(in srgb, var(--line) 22%, #fff); color: var(--text);
+  background: #fff; color: var(--text);
   padding: 12px 16px; font-size: 16px; font-weight: 600; outline: none;
-  transition: border-color .18s, background .18s;
+  box-shadow: 0 2.5px 0 var(--line);
+  transition: border-color .18s, background .18s, box-shadow .18s;
 }
-.input:focus, .area:focus { border-color: var(--ink); background: #fff; }
+.input:focus, .area:focus {
+  border-color: var(--ink);
+  box-shadow: 0 2.5px 0 color-mix(in srgb, var(--ink) 50%, #fff);
+}
+/* inside a white surface the lip vanishes — swap it for a pale bed */
+.card .input, .card .area, .sheet .input, .sheet .area {
+  background: color-mix(in srgb, var(--line) 24%, #fff);
+  box-shadow: none;
+}
+.card .input:focus, .card .area:focus,
+.sheet .input:focus, .sheet .area:focus { background: #fff; }
 .input::placeholder, .area::placeholder { color: var(--ink-40); font-weight: 600; }
 .area { resize: none; min-height: 86px; line-height: 1.5; }
 input[type="date"].input, input[type="time"].input { color-scheme: light; }
@@ -702,11 +722,7 @@ button.hero-circle:active { transform: scale(.92); }
 }
 .week-panel {
   padding: 10px;
-  border-radius: 26px;
-  background: color-mix(in srgb, #fff 48%, transparent);
-  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
   cursor: pointer;
-  box-shadow: 0 12px 24px -26px var(--shade);
 }
 .week-panel:active { transform: scale(.99); }
 .weekrow { display: flex; justify-content: space-between; }

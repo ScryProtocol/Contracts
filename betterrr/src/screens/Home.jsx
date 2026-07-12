@@ -173,6 +173,14 @@ export function Home({ ctx }) {
 
   const completeEntry = (entry) => {
     if (!entry) return;
+    if (completions[entry.completionId]?.done) {
+      set(s => {
+        const completions = { ...s.completions };
+        delete completions[entry.completionId];
+        return { ...s, completions };
+      });
+      return;
+    }
     fire();
     set(s => ({
       ...s,
@@ -214,7 +222,7 @@ export function Home({ ctx }) {
         <div className="col">
           <span className="kicker">for {name} 💘</span>
           <h1 className="h1">
-            {greet()}{state.profile.userName ? <>, <span className="wavy">{state.profile.userName}</span></> : ''}
+            {greet()}{state.profile.userName ? <>, <span>{state.profile.userName}</span></> : ''}
           </h1>
         </div>
         <button className="home-score" aria-label={`${points} points. Open streaks`} onClick={() => go('streaks')}>
@@ -344,7 +352,7 @@ export function Home({ ctx }) {
           {week.map(d => {
             const activeStyle = d.main && !d.done
               ? {
-                  background: d.isToday ? '#fff' : `color-mix(in srgb, ${KIND_COLOR[d.main.kind]} 76%, #fff)`,
+                  background: d.isToday ? '#fff' : `color-mix(in srgb, ${KIND_COLOR[d.main.kind]} 56%, #fff)`,
                   color: d.isToday ? KIND_COLOR[d.main.kind] : '#fff',
                   boxShadow: d.isToday
                     ? undefined

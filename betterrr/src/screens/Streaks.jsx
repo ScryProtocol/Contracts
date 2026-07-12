@@ -1,6 +1,6 @@
 // Streak, points, and the level ladder.
 
-import { Ring } from '../ui.jsx';
+import { Ring, Tile } from '../ui.jsx';
 import { computeStreakWeeks, computePoints, getLevel, LEVELS, POINTS } from '../lib/streaks.js';
 
 export function Streaks({ ctx }) {
@@ -42,22 +42,18 @@ export function Streaks({ ctx }) {
         )}
       </div>
 
-      <div className="row mt12" style={{ gap: 10 }}>
-        <div className="card center" style={{ flex: 1, padding: 14 }}>
-          <span style={{ fontSize: 24 }}>🔥</span>
-          <div className="display tnum" style={{ fontSize: 24 }}>{streak}</div>
-          <span className="tiny">week streak</span>
-        </div>
-        <div className="card center" style={{ flex: 1, padding: 14 }}>
-          <span style={{ fontSize: 24 }}>💝</span>
-          <div className="display tnum" style={{ fontSize: 24 }}>{counts.sm}</div>
-          <span className="tiny">gestures done</span>
-        </div>
-        <div className="card center" style={{ flex: 1, padding: 14 }}>
-          <span style={{ fontSize: 24 }}>🌹</span>
-          <div className="display tnum" style={{ fontSize: 24 }}>{counts.big + counts.bw + counts.sp}</div>
-          <span className="tiny">dates done</span>
-        </div>
+      <div className="row mt12" style={{ gap: 10, alignItems: 'stretch' }}>
+        {[
+          ['🔥', streak, 'week streak'],
+          ['💝', counts.sm, 'gestures'],
+          ['🌹', counts.big + counts.bw + counts.sp, 'dates'],
+        ].map(([emoji, n, label]) => (
+          <div key={label} className="card col center" style={{ flex: 1, padding: '14px 8px', alignItems: 'center', gap: 6 }}>
+            <Tile size={36} radius={14}>{emoji}</Tile>
+            <div className="display tnum" style={{ fontSize: 24, lineHeight: 1 }}>{n}</div>
+            <span className="tiny" style={{ whiteSpace: 'nowrap' }}>{label}</span>
+          </div>
+        ))}
       </div>
 
       <div className="spread mt20" style={{ marginBottom: 10 }}>

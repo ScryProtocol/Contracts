@@ -239,7 +239,7 @@ export function Detail({ ctx, args }) {
       {!done && date && (
         <div className="card mt12">
           <div className="row" style={{ gap: 10 }}>
-            <span className="kicker" style={{ flex: 1 }}>life happens — move it</span>
+            <span className="kicker" style={{ flex: 1 }}>move the date</span>
             <input type="date" className="input" style={{ width: 'auto', flex: 'none', padding: '8px 12px', fontSize: 13 }}
               value={date} onChange={e => moveDate(e.target.value)} />
           </div>

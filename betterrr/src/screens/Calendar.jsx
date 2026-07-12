@@ -116,10 +116,10 @@ export function Calendar({ ctx }) {
       </div>
 
       {/* legend */}
-      <div className="row mt12" style={{ gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
+      <div className="row mt12" style={{ gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
         {[['big', 'big date'], ['biweekly', 'date night'], ['small', 'gesture'], ['planned', 'yours'], ['special', 'special']].map(([k, l]) => (
-          <span key={k} className="tiny row" style={{ gap: 5 }}>
-            <i style={{ width: 7, height: 7, borderRadius: 99, background: KIND_COLOR[k], display: 'inline-block' }} />
+          <span key={k} className="bean">
+            <i style={{ background: KIND_COLOR[k] }} />
             {l}
           </span>
         ))}
@@ -132,7 +132,7 @@ export function Calendar({ ctx }) {
       </div>
 
       {selItems.length === 0 && (
-        <div className="card center" style={{ padding: 26 }}>
+        <div className="card ghost center" style={{ padding: 26 }}>
           <span style={{ fontSize: 30 }}>🫧</span>
           <p className="sub mt8" style={{ margin: 0 }}>Nothing here yet — a free evening is a canvas.</p>
         </div>
