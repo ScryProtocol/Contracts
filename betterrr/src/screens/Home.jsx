@@ -46,6 +46,21 @@ function isWithin(date, start, end) {
   return date >= start && date <= end;
 }
 
+/* slow-turning ring of candy beads the hero sticker floats on */
+function Halo({ size = 136 }) {
+  const r = size / 2 - 3;
+  const c = 2 * Math.PI * r;
+  const beads = Math.round(c / 17);
+  const gap = (c / beads - 0.1).toFixed(2);
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none"
+        stroke="rgba(255, 255, 255, .55)" strokeWidth={3.4} strokeLinecap="round"
+        strokeDasharray={`0.1 ${gap}`} />
+    </svg>
+  );
+}
+
 export function Home({ ctx }) {
   const { state, set, go, p, idea } = ctx;
   const todayKey = dateKey(new Date());
@@ -247,26 +262,26 @@ export function Home({ ctx }) {
                 </span>
               )}
             </div>
-            <div className="row mt12" style={{ alignItems: 'flex-start' }}>
-              <Tile size={58} tilt={-4}>{todayEntry.icon}</Tile>
-              <div className="col" style={{ gap: 3, minWidth: 0 }}>
-                <span className="h2" style={{ fontSize: 21 }}>{todayEntry.title}</span>
-                <span className="sub" style={{ fontSize: 13 }}>
-                  {todayEntries.length > 1
-                    ? `${todayEntries.length} things on deck today`
-                    : todayEntry.blurb || KIND_LABEL[todayEntry.kind]}
-                </span>
+            <div className="hero-stage">
+              <div className="hero-halo">
+                <Halo />
+                <div className="hero-sticker" key={todayEntry.completionId}>
+                  <Tile size={76} tilt={-5}>{todayEntry.icon}</Tile>
+                  {todayDone && (
+                    <span className="hero-stamp"><Icon name="check" size={15} stroke={3.2} /></span>
+                  )}
+                </div>
               </div>
+              <span className="display hero-title">{todayEntry.title}</span>
+              <span className="sub hero-blurb mt4">
+                {todayEntries.length > 1
+                  ? `${todayEntries.length} things on deck today`
+                  : todayEntry.blurb || KIND_LABEL[todayEntry.kind]}
+              </span>
+              {todayEntry.meta.length > 0 && !todayDone && (
+                <span className="tiny mt8">{todayEntry.meta.join(' · ')}</span>
+              )}
             </div>
-            {todayEntry.meta.length > 0 && !todayDone && (
-              <div className="row mt12" style={{ gap: 6 }}>
-                {todayEntry.meta.map((m, i) => (
-                  <span key={i} className="chip static" style={{ padding: '5px 12px', fontSize: 11.5 }}>
-                    <Icon name={i === 0 ? 'clock' : 'tag'} size={13} stroke={2.4} /> {m}
-                  </span>
-                ))}
-              </div>
-            )}
             {todayEntries.length > 1 && (
               <div className="col hero-lineup mt12">
                 {todayEntries.map(entry => (
@@ -297,14 +312,12 @@ export function Home({ ctx }) {
               </div>
             )}
             {todayDone ? (
-              <div className="row mt16" style={{ justifyContent: 'center', gap: 8, padding: '10px 0 2px' }}>
-                <span style={{ fontSize: 18 }}>💚</span>
-                <span className="display" style={{ fontSize: 15, color: '#9FE8C4' }}>
-                  Done — +{KIND_POINTS[todayEntry.kind]} pts. {name} is lucky.
-                </span>
+              <div className="col hero-actions mt16" style={{ alignItems: 'center', gap: 7, paddingBottom: 2 }}>
+                <span className="hero-done-pill">💚 done · +{KIND_POINTS[todayEntry.kind]} pts</span>
+                <span className="tiny">{name} is lucky</span>
               </div>
             ) : (
-              <div className="row mt16" style={{ gap: 10 }}>
+              <div className="row hero-actions mt16" style={{ gap: 10 }}>
                 {todayEntry.kind === 'small' ? (
                   <button className="btn soft wide" onClick={() => completeEntry(todayEntry)}>
                     Did it 💖 +{KIND_POINTS[todayEntry.kind]}
@@ -321,19 +334,29 @@ export function Home({ ctx }) {
           </>
         ) : (
           <>
-            <span className="kicker">rest day</span>
-            <div className="row mt12">
-              {bonus
-                ? <Tile size={58}>{bonus.icon || '🎁'}</Tile>
-                : <Buddy size={62} mood="💤" />}
-              <div className="col" style={{ gap: 3 }}>
-                <span className="h2" style={{ fontSize: 19 }}>{bonus ? bonus.title : 'Nothing scheduled today'}</span>
-                <span className="sub" style={{ fontSize: 13 }}>
-                  {bonus ? (bonus.blurb || 'A bonus little something.') : 'Feeling extra? Steal a bonus idea.'}
+            <div className="hero-eyebrow">
+              <span className="kicker">rest day</span>
+              {weekTotal > 0 && (
+                <span className="home-progress tnum" aria-label={`${weekDone} of ${weekTotal} weekly moments completed`}>
+                  {weekDone}/{weekTotal}
                 </span>
-              </div>
+              )}
             </div>
-            <button className="btn soft wide mt16" onClick={rollBonus}>
+            <div className="hero-stage">
+              <div className="hero-halo">
+                <Halo />
+                <div className="hero-sticker" key={bonus ? bonus.id || bonus.title : 'buddy'}>
+                  {bonus
+                    ? <Tile size={76} tilt={-5}>{bonus.icon || '🎁'}</Tile>
+                    : <Buddy size={72} mood="💤" />}
+                </div>
+              </div>
+              <span className="display hero-title">{bonus ? bonus.title : 'Nothing scheduled today'}</span>
+              <span className="sub hero-blurb mt4">
+                {bonus ? (bonus.blurb || 'A bonus little something.') : 'Feeling extra? Steal a bonus idea.'}
+              </span>
+            </div>
+            <button className="btn soft wide hero-actions mt16" onClick={rollBonus}>
               <Icon name="dice" size={17} /> {bonus ? 'Roll another' : 'Surprise me'}
             </button>
           </>

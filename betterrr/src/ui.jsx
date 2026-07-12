@@ -33,7 +33,6 @@ export function Shell({ world, ink, app, children }) {
         <span className="blob" style={{ width: 240, height: 220, top: -90, right: -80 }} />
         <span className="blob" style={{ width: 200, height: 190, bottom: 120, left: -110, animationDelay: '-5s', opacity: .1 }} />
         <span className="blob" style={{ width: 130, height: 120, top: '38%', right: -60, animationDelay: '-9s', opacity: .08 }} />
-        <div className="sprinkles" />
         <div className="grain" />
         {children}
       </div>

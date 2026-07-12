@@ -194,9 +194,12 @@ html[data-nav='tab']::view-transition-new(screen)  { animation: vt-thru-in .26s 
 .card.tap { cursor: pointer; transition: transform .18s cubic-bezier(.34, 1.4, .64, 1), box-shadow .18s ease; }
 .card.tap:active { transform: translateY(2px) scale(.99); box-shadow: 0 1px 0 var(--line), 0 8px 16px -16px var(--shade); }
 
-/* hero card — dipped in the bright accent, with a candy gloss */
+/* hero card — dipped in the bright accent, with a candy gloss and the
+   faintest wrapper stripes so the pour reads as material, not vector */
 .card.hero {
-  background: linear-gradient(150deg, color-mix(in srgb, var(--ink) 72%, #fff), var(--ink) 76%);
+  background:
+    repeating-linear-gradient(-55deg, rgba(255, 255, 255, .028) 0 13px, transparent 13px 26px),
+    linear-gradient(150deg, color-mix(in srgb, var(--ink) 72%, #fff), var(--ink) 76%);
   border-color: transparent;
   color: #fff;
   box-shadow:
@@ -641,15 +644,103 @@ input[type="date"].input, input[type="time"].input { color-scheme: light; }
 .home-progress {
   flex: none;
   min-width: 42px;
-  padding: 4px 9px;
+  padding: 5px 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, .18);
-  border: 1px solid rgba(255, 255, 255, .22);
-  color: #fff;
+  background: #fff;
+  color: var(--ink);
   font-size: 11px;
   font-weight: 900;
   line-height: 1;
   text-align: center;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--ink-edge) 65%, #00000030);
+}
+
+/* ── the stage: today's treat, center spotlight ──
+   The one centered composition in a row-based app: the day's emoji as a
+   big tilted sticker hovering on a slowly-turning ring of candy beads. */
+.hero-stage {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 14px 4px 2px;
+}
+.hero-halo {
+  position: relative;
+  width: 136px;
+  height: 136px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+/* soft pool of light so the sticker floats off the pour */
+.hero-halo::before {
+  content: '';
+  position: absolute;
+  inset: 12px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, .3), transparent 74%);
+}
+.hero-halo > svg {
+  position: absolute;
+  inset: 0;
+  animation: halo-spin 30s linear infinite;
+}
+@keyframes halo-spin { to { transform: rotate(360deg); } }
+.hero-sticker {
+  position: relative;
+  animation: sticker-in .55s cubic-bezier(.3, 1.55, .5, 1) backwards .1s;
+}
+@keyframes sticker-in {
+  from { transform: scale(.5) rotate(-16deg); opacity: 0; }
+}
+/* done — a candy stamp on the sticker's shoulder */
+.hero-stamp {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--good);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 0 #1F7A52, 0 0 0 3px rgba(255, 255, 255, .9);
+  animation: stamp-in .4s cubic-bezier(.34, 1.8, .64, 1) backwards .12s;
+}
+@keyframes stamp-in { from { transform: scale(0) rotate(-40deg); } }
+.hero-title {
+  font-size: 24px;
+  line-height: 1.12;
+  max-width: 300px;
+  text-wrap: balance;
+}
+.hero-blurb {
+  max-width: 280px;
+  font-size: 13px;
+}
+/* action rows ride above the drifting floaties */
+.hero-actions {
+  position: relative;
+  z-index: 1;
+}
+.hero-done-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 11px 22px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--good);
+  font-family: var(--font-display);
+  font-size: 15px;
+  letter-spacing: .3px;
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--ink-edge) 70%, #00000030);
 }
 .hero-lineup { gap: 8px; }
 .hero-lineup-item {
@@ -869,6 +960,7 @@ button.hero-circle:active { transform: scale(.92); }
 /* calm everything for reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .blob, .buddy, .floaties i, .pip.today .dot::after,
+  .hero-halo > svg, .hero-sticker, .hero-stamp,
   .shimmer, .dock > button.on .ico, .palcard.on .pj, .bar > i { animation: none; }
   .rise > * { animation-duration: .01s; }
   ::view-transition-group(*),
