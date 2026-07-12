@@ -1,0 +1,12 @@
+{
+  "name": "fusen",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "付箋 — sticky notes that do themselves. A Trello-style board where claude agents execute your notes, narrate progress in threads, and consult your company's dojo.",
+  "scripts": {
+    "start": "node server.js",
+    "demo": "FUSEN_FAKE_AGENT=1 node server.js",
+    "test": "node --test test/"
+  }
+}
