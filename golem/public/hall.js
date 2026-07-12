@@ -1,7 +1,19 @@
 // The hall: every bench you may work at, and open doors you may join.
 import { api, h } from './net.js';
 import { state, topbar, toast, sync } from './app.js';
-import { wallOf } from './board.js';
+import { wallOf, hash } from './board.js';
+
+// three tiny lanes of tiny slips — the board, seen through its door
+function miniBoard(card) {
+  const seed = hash(card.id);
+  return h('span.mini-board', { 'aria-hidden': 'true' },
+    ...[0, 1, 2].map(c => {
+      const n = Math.max(1, Math.min(4, Math.ceil(card.slips / 3) + (seed >> c) % 2));
+      return h('span.mini-lane', {},
+        ...Array.from({ length: n }, (_, i) =>
+          h('span', { className: `mini-slip hue-${(seed + c * 7 + i * 3) % 5}` })));
+    }));
+}
 
 function door(card, { joinable = false } = {}) {
   const enter = () => { location.hash = `#/w/${card.id}`; };
@@ -14,7 +26,7 @@ function door(card, { joinable = false } = {}) {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); enter(); }
     },
   },
-    h('div.door-band', {}, h('span.door-name', {}, card.name)),
+    h('div.door-band', {}, miniBoard(card), h('span.door-name', {}, card.name)),
     h('div.door-body', {},
       card.role && h('span', { className: `tag role-${card.role}` }, card.role),
       h('span.stamp', {}, `${card.members} ${card.members === 1 ? 'soul' : 'souls'} · ${card.slips} slips`),

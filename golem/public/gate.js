@@ -42,11 +42,16 @@ export function renderGate(root) {
   );
 
   root.replaceChildren(h('div.gate', {},
-    h('div.gate-card', {},
-      wordmark(),
-      h('p.gate-tagline', {}, 'write it a note. it does the work.'),
-      form,
-      flip,
+    h('div.gate-stack', {},
+      h('div.gate-note.peek-a', { 'aria-hidden': 'true' }),
+      h('div.gate-note.peek-b', { 'aria-hidden': 'true' }),
+      h('div.gate-card', {},
+        h('span.gate-tape', { 'aria-hidden': 'true' }),
+        wordmark(),
+        h('p.gate-tagline', {}, 'write it a note. it does the work.'),
+        form,
+        flip,
+      ),
     ),
   ));
   name.focus();
