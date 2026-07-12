@@ -71,6 +71,7 @@ export function createApi({ store, runner, artifactsRoot, publicDir }) {
     authorId: s.authorId, authorName: userName(s.authorId),
     runState: s.runState, runBy: s.runBy, runByName: userName(s.runBy),
     artifacts: [...s.artifacts],
+    logCount: (state.logs.get(s.id) ?? []).length,
   });
   const entryOut = e => ({
     id: e.id, ts: e.ts, kind: e.kind, body: e.body,

@@ -1,10 +1,12 @@
 // The hall: every bench you may work at, and open doors you may join.
 import { api, h } from './net.js';
 import { state, topbar, toast, sync } from './app.js';
+import { wallOf } from './board.js';
 
 function door(card, { joinable = false } = {}) {
   const enter = () => { location.hash = `#/w/${card.id}`; };
-  return h('div.door', {
+  return h('div', {
+    className: `door ${wallOf(card.id)}`,
     tabIndex: joinable ? -1 : 0,
     role: joinable ? undefined : 'link',
     onclick: joinable ? undefined : enter,
@@ -12,21 +14,21 @@ function door(card, { joinable = false } = {}) {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); enter(); }
     },
   },
-    h('span.door-name', {}, card.name),
-    h('span.door-meta', {},
+    h('div.door-band', {}, h('span.door-name', {}, card.name)),
+    h('div.door-body', {},
       card.role && h('span', { className: `tag role-${card.role}` }, card.role),
       h('span.stamp', {}, `${card.members} ${card.members === 1 ? 'soul' : 'souls'} · ${card.slips} slips`),
       card.open && !card.role && h('span.tag', {}, 'open'),
+      joinable && h('button.btn', {
+        onclick: async e => {
+          e.stopPropagation();
+          try {
+            await api('POST', `/api/workshops/${card.id}/join`);
+            location.hash = `#/w/${card.id}`;
+          } catch (err) { toast(err.message); }
+        },
+      }, 'join as artisan'),
     ),
-    joinable && h('button.btn', {
-      onclick: async e => {
-        e.stopPropagation();
-        try {
-          await api('POST', `/api/workshops/${card.id}/join`);
-          location.hash = `#/w/${card.id}`;
-        } catch (err) { toast(err.message); }
-      },
-    }, 'join as artisan'),
   );
 }
 

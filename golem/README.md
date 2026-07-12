@@ -20,15 +20,17 @@ executed by Claude via the streaming Messages API.
 ## how it works
 
 - **workshops** are Trello-style boards with **lanes** you can rename,
-  reorder, and add to. **Slips** are paper sticky notes — five clay hues,
-  drag them anywhere.
+  reorder, and add to. **Slips** are paper sticky notes — five glaze hues,
+  drag them anywhere. Every workshop hangs on its own gradient wall.
 - **fire** a slip (feed it to the golem) and it queues into the kiln. The
   agent gets three jailed file tools (`write_file`, `read_file`,
   `list_files`) scoped to that slip's artifact shelf, plus the note itself.
 - the **firing log** is the slip's thread: human comments, the golem's
-  progress, tool calls, and the result, streamed live over SSE. Comments
-  posted by artisans *while the slip is firing* become **whispers** — they're
-  injected into the run to steer it mid-flight.
+  progress, tool calls, and the result, streamed live over SSE. While a slip
+  fires, a **kiln window** on the card itself ticks the same stream across
+  the board, so everyone sees the golem's hand without opening the thread.
+  Comments posted by artisans *while the slip is firing* become
+  **whispers** — they're injected into the run to steer it mid-flight.
 - runs end **cooled** (done) or **cracked** (failed / pulled from the kiln).
   Artifacts download straight off the slip.
 
@@ -68,9 +70,11 @@ Workshops are private to their members; a foreman can flip a workshop
   server-side on every route and per-client on every SSE event.
 - **Auth**: scrypt passphrases, hashed session tokens, httpOnly SameSite=Lax
   cookie, an `x-golem` header on mutations, login rate limiting.
-- **Frontend** (`public/`): hand-rolled ES modules, no framework. The kiln
-  room at night: charred umber walls, paper slips carrying the light, and an
-  ember that breathes under whatever the golem is currently working on.
+- **Frontend** (`public/`): hand-rolled ES modules, no framework. The glaze
+  studio at noon: vivid gradient walls (one per workshop), frosted porcelain
+  lanes, handwritten slips dipped in real glaze — and a kiln window with a
+  molten ring around whatever the golem is currently working on. Type is
+  Patrick Hand (vendored woff2, OFL) for anything written by hand.
 
 Spec: `docs/superpowers/specs/2026-07-12-golem-design.md` ·
 Plan: `docs/superpowers/plans/2026-07-12-golem.md`

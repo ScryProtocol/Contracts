@@ -3,7 +3,7 @@
 import { api, openFeed, h } from './net.js';
 import { renderGate } from './gate.js';
 import { renderHall } from './hall.js';
-import { renderBoard } from './board.js';
+import { renderBoard, boardLive } from './board.js';
 import { thread } from './thread.js';
 
 const root = document.getElementById('root');
@@ -107,8 +107,8 @@ export function startFeed() {
   state.feed?.close();
   state.feed = openFeed((name, data) => {
     if (name === 'hello') return;
-    if (name === 'run.delta') { thread.delta(data); return; }
-    if (name === 'log.entry') { thread.entry(data); return; }
+    if (name === 'run.delta') { thread.delta(data); boardLive(name, data); return; }
+    if (name === 'log.entry') { thread.entry(data); boardLive(name, data); return; }
     // structural change somewhere visible to me — refetch the current view
     scheduleRefresh();
   });

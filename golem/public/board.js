@@ -8,17 +8,72 @@ const myRank = () => state.board.you.isKeeper ? 2 : (RANK[state.board.you.role] 
 const canWork = () => myRank() >= 1;
 const isForeman = () => myRank() >= 2;
 
-function tilt(id) {
+function hash(str) {
   let n = 0;
-  for (const ch of id) n = (n * 31 + ch.charCodeAt(0)) | 0;
-  return [-1.2, -0.6, 0, 0.6, 1.2][Math.abs(n) % 5];
+  for (const ch of str) n = (n * 31 + ch.charCodeAt(0)) | 0;
+  return Math.abs(n);
 }
+const tilt = id => [-1.2, -0.6, 0, 0.6, 1.2][hash(id) % 5];
+export const wallOf = id => `wall-${hash(id) % 5}`;
 
 async function act(promise) {
   try { await promise; } catch (err) { toast(err.message); sync(); }
 }
 
+// ---------- live kiln windows ----------
+// While a slip fires, its thread ticks by right on the card: streamed tokens,
+// tool calls, whispers. app.js routes run.delta / log.entry events here.
+
+const live = new Map(); // slipId -> {n, count, tick, buf}
+
+function tickLine(entry) {
+  if (entry.kind === 'tool') {
+    try {
+      const t = JSON.parse(entry.body);
+      return `⚒ ${t.name}${t.input?.path ? ` ${t.input.path}` : ''}`;
+    } catch { return '⚒ tool'; }
+  }
+  if (entry.kind === 'status') return entry.body;
+  if (entry.kind === 'whisper') return `🗣 ${entry.authorName ?? 'someone'}: ${entry.body}`;
+  if (entry.kind === 'result') return entry.body.startsWith('cracked:') ? '✕ cracked' : '✓ cooled';
+  return null; // comments and prose only bump the count — the stream shows prose itself
+}
+
+export function boardLive(name, data) {
+  const reg = live.get(data.slipId);
+  if (!reg) return;
+  if (name === 'run.delta' && reg.tick) {
+    reg.buf = (reg.buf + data.chunk).replace(/\s+/g, ' ').slice(-140);
+    reg.tick.textContent = reg.buf;
+  }
+  if (name === 'log.entry') {
+    if (reg.count) {
+      reg.n += 1;
+      reg.count.textContent = `💬 ${reg.n}`;
+      reg.count.style.display = '';
+    }
+    const line = reg.tick && tickLine(data);
+    if (line) { reg.buf = ''; reg.tick.textContent = line; }
+  }
+}
+
 // ---------- slips ----------
+
+function avatar(name) {
+  return h('span', {
+    className: `avatar av-${hash(name ?? '?') % 5}`,
+    title: name ?? '—',
+  }, (name ?? '?').slice(0, 1));
+}
+
+function kilnWindow(slip, reg) {
+  const waiting = slip.runState === 'queued';
+  reg.tick = h('span.kiln-tick', {}, waiting ? 'waiting for the kiln…' : 'the golem stirs…');
+  return h('div', { className: `kiln-window${waiting ? ' waiting' : ''}` },
+    h('span.kiln-live', {}, waiting ? 'next' : 'live'),
+    reg.tick,
+  );
+}
 
 function stateBits(slip) {
   const bits = [];
@@ -43,18 +98,29 @@ function slipCard(slip) {
   const classes = ['slip', `hue-${slip.hue}`];
   if (slip.runState === 'firing') classes.push('firing');
   if (slip.runState === 'queued') classes.push('queued');
+  const running = slip.runState === 'firing' || slip.runState === 'queued';
+
+  const reg = { n: slip.logCount ?? 0, count: null, tick: null, buf: '' };
+  reg.count = h('span.badge', {
+    title: 'in the firing log',
+    style: reg.n ? '' : 'display:none',
+  }, `💬 ${reg.n}`);
+  live.set(slip.id, reg);
+
   const card = h('article', {
     className: classes.join(' '),
     dataset: { id: slip.id, lane: slip.laneId },
     style: `--tilt:${tilt(slip.id)}deg`,
     tabIndex: 0,
-    'aria-label': `slip: ${slip.text.slice(0, 60)}`,
+    'aria-label': `slip by ${slip.authorName ?? 'unknown'}: ${slip.text.slice(0, 60)}`,
     onkeydown: e => { if (e.key === 'Enter') thread.open(slip.id); },
   },
     h('div.slip-text', {}, slip.text),
+    running ? kilnWindow(slip, reg) : null,
     h('div.slip-foot', {},
-      h('span.slip-author', {}, slip.authorName ?? '—'),
-      slip.artifacts.length ? h('span.slip-files', {}, `${slip.artifacts.length} file${slip.artifacts.length > 1 ? 's' : ''}`) : null,
+      avatar(slip.authorName),
+      reg.count,
+      slip.artifacts.length ? h('span.badge', { title: 'artifacts on the shelf' }, `📎 ${slip.artifacts.length}`) : null,
       h('span.spacer'),
       ...stateBits(slip),
     ),
@@ -332,6 +398,7 @@ function drawer() {
 
 export function renderBoard(root) {
   const board = state.board;
+  live.clear();
   const inKiln = board.lanes.flatMap(l => l.slips)
     .filter(s => s.runState === 'firing' || s.runState === 'queued').length;
 
@@ -346,7 +413,7 @@ export function renderBoard(root) {
         }, `crew · ${board.members.length}`),
       ],
     ),
-    h('main.board', {},
+    h('main', { className: `board ${wallOf(board.workshop.id)}` },
       h('div.lanes', {},
         ...board.lanes.map(laneColumn),
         isForeman() ? newLaneColumn() : null,

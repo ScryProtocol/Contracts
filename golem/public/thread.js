@@ -90,7 +90,7 @@ function buildHead(slip) {
     ? h('span', { className: `slip-state ${slip.runState}` },
         { queued: 'queued', firing: 'firing…', cooled: '✓ cooled', cracked: '✕ cracked' }[slip.runState])
     : null;
-  return h('div.thread-head', {},
+  return h('div', { className: `thread-head hue-${slip.hue}` },
     h('div.thread-head-row', {},
       h('span.stamp', {}, 'firing log'),
       stateChip,
