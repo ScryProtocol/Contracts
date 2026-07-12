@@ -1,0 +1,8 @@
+{
+  "name": "golem",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "write it a note — sticky notes an AI agent executes",
+  "scripts": { "start": "node server.js", "test": "node --test" }
+}
