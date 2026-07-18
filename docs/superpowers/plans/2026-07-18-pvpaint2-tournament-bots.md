@@ -36,7 +36,7 @@ keeps config, start, and pacing. No server or client changes.
   URL), plus `DOODLE_W = 256`, `DOODLE_H = 192`. Task 2 imports
   `{ doodleDataUrl }` from `./server/doodle.js`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `server/doodle.test.js`:
 
@@ -102,12 +102,12 @@ test("doodle: fits the tournament submit rules", () => {
 });
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `node --test server/doodle.test.js`
 Expected: FAIL — `Cannot find module … server/doodle.js`
 
-- [ ] **Step 3: Write the implementation**
+- [x] **Step 3: Write the implementation**
 
 `server/doodle.js`:
 
@@ -243,12 +243,12 @@ export function doodleDataUrl(seed) {
 }
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `node --test server/doodle.test.js` → 3 pass.
 Then the whole suite: `npm test` → 151 pass, 0 fail.
 
-- [ ] **Step 5: Eyeball one doodle** (agent: decode a sample to
+- [x] **Step 5: Eyeball one doodle** (agent: decode a sample to
 `/tmp/…/scratchpad/doodle.png` and view it — it should read as colorful
 strokes + splats on warm paper, not noise)
 
@@ -259,7 +259,7 @@ node -e 'import("./server/doodle.js").then(m => {
 })' /tmp/claude-1000/-workspaces-Contracts/fcfbdea9-4a1f-4e12-9d83-7b67bbff3816/scratchpad/doodle.png
 ```
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add server/doodle.js server/doodle.test.js
@@ -281,7 +281,7 @@ git commit -m "feat: seeded doodle painter — bots hang real pics"
   a note on host cancel, exit 1 + `FLOOD FAIL: <server message>` on rejected
   join, exit 1 after a silent hour.
 
-- [ ] **Step 1: Rework the header — options, mode, names, doodle import**
+- [x] **Step 1: Rework the header — options, mode, names, doodle import**
 
 Replace the option/const block at the top (keep `parseArgs` import, add the
 doodle import) so it reads:
@@ -338,7 +338,7 @@ const names = Array.from({ length: PAINTERS + JUDGES }, (_, i) =>
   `${POOL[i % POOL.length]}${i < POOL.length ? "" : Math.floor(i / POOL.length) + 1}_${suffix}`);
 ```
 
-- [ ] **Step 2: Teach `play()` patience and painting**
+- [x] **Step 2: Teach `play()` patience and painting**
 
 New signature `play(bot, index, { waitMs = 120_000, onState } = {})`; call
 `onState?.(s)` right after each state arrives; submit doodles:
@@ -376,7 +376,7 @@ async function play(bot, index, { waitMs = 120_000, onState } = {}) {
 In the bot-night `hostRun` loop, replace `imageDataUrl: PNG` with
 `imageDataUrl: doodleDataUrl(4099 + s.roundIndex * 131)`.
 
-- [ ] **Step 3: The join branch** — insert after the bots connect
+- [x] **Step 3: The join branch** — insert after the bots connect
 (`console.log(`   ${bots.length} bots at the studio door`)`), before
 `const host = bots[0];`:
 
@@ -430,7 +430,7 @@ if (JOIN) {
 The bot-night path below stays byte-for-byte except the two doodle swaps from
 Step 2 (`others` still runs `play(b, i + 1)` with default opts).
 
-- [ ] **Step 4: Syntax check + regression bot night**
+- [x] **Step 4: Syntax check + regression bot night**
 
 ```bash
 node --check flood.js
@@ -441,7 +441,7 @@ npm run flood            # default 16-painter swiss + pool
 
 Expected: both end `FLOOD OK`; painterly names (`Bristle_…`) in the wave logs.
 
-- [ ] **Step 5: Bad-code + already-started guards**
+- [x] **Step 5: Bad-code + already-started guards**
 
 ```bash
 npm run flood -- --code NOPE12 --painters 1 --judges 0
@@ -450,7 +450,7 @@ npm run flood -- --code NOPE12 --painters 1 --judges 0
 Expected: exit 1 with the server's own message (e.g. `FLOOD FAIL: No
 tournament with that code`). (Kill the background server when done.)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add flood.js
@@ -470,7 +470,7 @@ git commit -m "feat: flood join mode — bots fill your wall while you keep the 
 - Consumes: Task 2's CLI contract; `doodleDataUrl` (absolute import path).
 - Produces: proof the join mode works end-to-end; committed README recipe.
 
-- [ ] **Step 1: Write the host simulator** — it plays *you*: registers, hosts
+- [x] **Step 1: Write the host simulator** — it plays *you*: registers, hosts
 a wall, prints `CODE XXXXXX`, waits for `EXPECT` bots, configures
 single-elim + crowd on autopilot, starts, paints and judges, expects a
 champion, checks the archive keeps real pics.
@@ -574,7 +574,7 @@ process.exit(0);
 (If the archive's duel shape differs — check `server/tourney.js`'s archive
 builder for the pic field name before assuming; adjust the two `pic` lines.)
 
-- [ ] **Step 2: Run the full live night** — server + host-sim + two stacked
+- [x] **Step 2: Run the full live night** — server + host-sim + two stacked
 flood joins (covers re-running into the same wall AND `--painters 0`):
 
 ```bash
@@ -592,10 +592,10 @@ Expected: host-sim prints seats 11, a champion, `HOSTSIM OK`; both flood
 processes print the 🏆 line and `FLOOD OK`. 8 painters (7 bots + Maestro) →
 Wave of 4 → semis → final, ~1 min on autopilot.
 
-- [ ] **Step 3: Full checks** — `npm test` (151 pass) and, with the server
+- [x] **Step 3: Full checks** — `npm test` (151 pass) and, with the server
 still up, `node e2e-smoke.js` (ends `SMOKE OK`). Kill the background server.
 
-- [ ] **Step 4: README recipe** — under "### The flood, live", after the
+- [x] **Step 4: README recipe** — under "### The flood, live", after the
 existing multi-tab paragraph, add:
 
 ```markdown
@@ -616,7 +616,7 @@ and the terminal narrates waves through the ceremony. Run it again mid-
 gathering to add more bots; painterly names (`Bristle_x9k2p`) on the wall.
 ```
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add README.md
