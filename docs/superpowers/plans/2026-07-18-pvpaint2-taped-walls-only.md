@@ -30,7 +30,7 @@
 - Consumes: existing test harness `floodHarness(n)` / `floodRoom(h, painters, judges)` / `h.state(uid)` / `h.t.wall(uid, section)` / `h.last(uid, type)` / `h.of(uid, type)` / `PNG` / `sleep`.
 - Produces: snapshots where `rounds` is always the inline taped wall (played waves via `publicDuel` + future columns via `publicFutureDuel`) whenever `room.rounds` exists, at any seat count. `wallData` serves only `standings:N` and `roster:N`. Task 2's client relies on `snap.rounds` being present in every post-start phase.
 
-- [ ] **Step 1: Re-cut the two flood tests to the new contract (failing first)**
+- [x] **Step 1: Re-cut the two flood tests to the new contract (failing first)**
 
 In `pvpaint2/server/tourney.test.js`, replace the test `"flood room: dieted snapshots, paged walls, ticks, rate acks"` (starts ~line 1014) in full with:
 
@@ -127,12 +127,12 @@ test("a 1024-painter flood hangs the taped wall inline, dieted around it", async
 });
 ```
 
-- [ ] **Step 2: Run the flood tests, confirm they fail on the old behavior**
+- [x] **Step 2: Run the flood tests, confirm they fail on the old behavior**
 
 Run: `cd /workspaces/Contracts/pvpaint2 && node --test server/tourney.test.js 2>&1 | tail -20`
 Expected: FAIL — `"flood room: …"` dies on `s.rounds.length` (rounds is `null` over 32 seats), and the 1024 test dies the same way. All non-flood tests still pass.
 
-- [ ] **Step 3: Ungate the inline wall and retire the pager sections in `tourney.js`**
+- [x] **Step 3: Ungate the inline wall and retire the pager sections in `tourney.js`**
 
 Three edits:
 
@@ -164,12 +164,12 @@ with:
 
 (c) Delete the whole `wallSections(room)` helper and its comment block (~lines 1288–1313, the function feeding the pager), and inside `wallData` delete four branches: the `if (section === "minimap") { … }` block, the `const district = /^district:…/` block, the `if (section === "pairings" && …) { … }` block, and the `if (section === "stack") { … }` block. `wallData` keeps only the `!room.rounds` guard, the `standings:N` branch, the `roster:N` branch, and the trailing `return undefined;` — retired sections now fall through to the existing "That wall section is not taped up" error in `wall()`.
 
-- [ ] **Step 4: Run the full server suite**
+- [x] **Step 4: Run the full server suite**
 
 Run: `cd /workspaces/Contracts/pvpaint2 && npm test 2>&1 | tail -15`
 Expected: PASS — all suites (auth, doodle, game, mmr, pics, profiles, store, tourney-formats, tourney-jury, tourney) green, including the re-cut flood tests and the untouched 80-painter featured-archive / swiss / double flood runs.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 cd /workspaces/Contracts && git add pvpaint2/server/tourney.js pvpaint2/server/tourney.test.js && git commit -m "feat(pvpaint2): tape the wall inline at every size, retire the pager sections"
@@ -189,7 +189,7 @@ cd /workspaces/Contracts && git add pvpaint2/server/tourney.js pvpaint2/server/t
 - Consumes: Task 1's guarantee that `snap.rounds` is non-null in every post-start phase, and archive `tourney.rounds` (always stored, any size).
 - Produces: `TheWall({ snap, onWall, live })` and `WallWatch`/`Judging` without a `user` prop (it existed only for MegaWall's find-me). `StandingsShelf` pager uses class `ss-pager` (Task 3 adds the CSS rule).
 
-- [ ] **Step 1: TourneyScreen — pick the wall by format alone; drop the stack fetch**
+- [x] **Step 1: TourneyScreen — pick the wall by format alone; drop the stack fetch**
 
 In `pvpaint2/src/components/TourneyScreen.jsx`:
 
@@ -257,7 +257,7 @@ and in the `WallWatch` fallback inside `Judging`, change the headline ternary's 
 
 (e) Sanity: `useEffect` is still imported and used (Ceremony's standings effect); `pairingsFromRound` is still defined above `TheWall`; `StandingsShelf` import stays.
 
-- [ ] **Step 2: TourneyArchive — every archive rehangs a taped wall**
+- [x] **Step 2: TourneyArchive — every archive rehangs a taped wall**
 
 In `pvpaint2/src/components/TourneyArchive.jsx`:
 
@@ -307,13 +307,13 @@ function ArchiveWall({ tourney }) {
 }
 ```
 
-- [ ] **Step 3: StandingsShelf class rename + delete MegaWall.jsx**
+- [x] **Step 3: StandingsShelf class rename + delete MegaWall.jsx**
 
 In `pvpaint2/src/components/StandingsShelf.jsx`, change `<span className="mw-pager">` to `<span className="ss-pager">`.
 
 Then: `cd /workspaces/Contracts && git rm pvpaint2/src/components/MegaWall.jsx`
 
-- [ ] **Step 4: Build and sweep for stragglers**
+- [x] **Step 4: Build and sweep for stragglers**
 
 Run: `cd /workspaces/Contracts/pvpaint2 && npm run build 2>&1 | tail -5`
 Expected: vite build succeeds (no unresolved `./MegaWall.jsx`).
@@ -321,7 +321,7 @@ Expected: vite build succeeds (no unresolved `./MegaWall.jsx`).
 Run: `grep -rn "MegaWall\|wallsFromRounds\|mw-pager\|\"stack\"\|'stack'" pvpaint2/src --include="*.jsx" --include="*.js"`
 Expected: no output.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 cd /workspaces/Contracts && git add -A pvpaint2/src && git commit -m "feat(pvpaint2): tournaments hang only the taped walls — MegaWall comes down"
@@ -339,7 +339,7 @@ cd /workspaces/Contracts && git add -A pvpaint2/src && git commit -m "feat(pvpai
 - Consumes: Task 2's `ss-pager` class in StandingsShelf.
 - Produces: `.ss-pager` rule; `candle-flicker` keyframes.
 
-- [ ] **Step 1: styles.css — re-home the two survivors, delete the block**
+- [x] **Step 1: styles.css — re-home the two survivors, delete the block**
 
 (a) In the `.tw-gf-more` rule (~line 2306), change `animation: mw-flicker 1.4s infinite alternate;` to `animation: candle-flicker 1.4s infinite alternate;`, and immediately after that rule's closing brace add:
 
@@ -357,7 +357,7 @@ cd /workspaces/Contracts && git add -A pvpaint2/src && git commit -m "feat(pvpai
 .ss-pager { display: inline-flex; align-items: center; gap: .2rem; font-size: .8rem; }
 ```
 
-- [ ] **Step 2: README — one wall product**
+- [x] **Step 2: README — one wall product**
 
 Replace the paragraph starting `The wall itself scales: elimination nights keep the beloved hand-taped walls` and ending `…flood walls stay reachable from trophies and direct links.` with:
 
@@ -375,7 +375,7 @@ trophies and direct links.
 
 Then in the flood-protocol paragraph, replace `Flood rooms (>32 seats) ride a dieted protocol: tiny personal snapshots, paged wall sections, coalesced broadcasts, and a once-a-second ticker` with `Flood rooms (>32 seats) ride a dieted protocol: lean snapshots around the inline wall, coalesced broadcasts, and a once-a-second ticker` (keep the rest of the sentence and paragraph).
 
-- [ ] **Step 3: Rebuild and sweep**
+- [x] **Step 3: Rebuild and sweep**
 
 Run: `cd /workspaces/Contracts/pvpaint2 && npm run build 2>&1 | tail -3`
 Expected: build succeeds.
@@ -383,7 +383,7 @@ Expected: build succeeds.
 Run: `grep -rn "mw-\|megawall\|MegaWall\|minimap" pvpaint2/src pvpaint2/README.md`
 Expected: no output.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 cd /workspaces/Contracts && git add pvpaint2/src/styles.css pvpaint2/README.md && git commit -m "chore(pvpaint2): peel megawall css off the wall, README tells one-wall story"
@@ -395,12 +395,12 @@ cd /workspaces/Contracts && git add pvpaint2/src/styles.css pvpaint2/README.md &
 
 **Files:** none modified (verification only; a follow-up fix task is warranted if anything fails).
 
-- [ ] **Step 1: Full suite + build one more time**
+- [x] **Step 1: Full suite + build one more time**
 
 Run: `cd /workspaces/Contracts/pvpaint2 && npm test 2>&1 | tail -8 && npm run build 2>&1 | tail -3`
 Expected: every suite green; build clean.
 
-- [ ] **Step 2: Boot the server and run a flood-scale bot night (crosses BIG_SEATS=32)**
+- [x] **Step 2: Boot the server and run a flood-scale bot night (crosses BIG_SEATS=32)**
 
 ```bash
 cd /workspaces/Contracts/pvpaint2 && node server.js &   # or run_in_background
@@ -409,7 +409,7 @@ npm run flood -- --painters 40 --judges 4
 ```
 Expected: bots register, paint, judge; narration reaches a champion ("👑 … takes the night"), exit code 0. This exercises the full engine path with the pager sections gone.
 
-- [ ] **Step 3: Confirm the flood archive serves inline rounds for the taped wall**
+- [x] **Step 3: Confirm the flood archive serves inline rounds for the taped wall**
 
 ```bash
 curl -s http://localhost:8788/api/tourneys | head -c 400   # note: list shows only small nights — fetch the id from the flood output or store
@@ -417,6 +417,6 @@ node -e "const s=require('/workspaces/Contracts/pvpaint2/data/pvpaint.json'); co
 ```
 Expected: newest tourney has `size 40`, non-null `rounds` (6 columns, 32 first-wave duels) — exactly what `ArchiveWall` now feeds to `BracketWall`. Then stop the background server.
 
-- [ ] **Step 4: Done — hand back for review**
+- [x] **Step 4: Done — hand back for review**
 
 No commit (nothing changed). Summarize verification evidence.
