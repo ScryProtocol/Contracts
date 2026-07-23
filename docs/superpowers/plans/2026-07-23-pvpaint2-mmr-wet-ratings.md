@@ -38,12 +38,12 @@
   - `painterUpdate(self, opp, s, margin) -> { mmr, rd, delta }` where `self`/`opp` are `{ mmr, rd }`, `s ∈ {1, 0.5, 0}`; `mmr` int ≥ 0, `rd` clamped [60, 200] rounded to 0.1, `delta = mmr − round(self.mmr)` (post-floor honest)
   - `isProvisionalRd(rd) -> boolean` (missing/non-finite rd counts as `RD_INIT`)
 
-- [ ] **Step 1: Baseline — confirm the suite is green before touching anything**
+- [x] **Step 1: Baseline — confirm the suite is green before touching anything**
 
 Run: `cd /workspaces/Contracts/pvpaint2 && npm test 2>&1 | tail -5`
 Expected: all pass, 0 fail. If not green, stop and report.
 
-- [ ] **Step 2: Append failing painter tests to `server/mmr.test.js`**
+- [x] **Step 2: Append failing painter tests to `server/mmr.test.js`**
 
 Add to the import at the top of the file (keep existing names):
 
@@ -158,12 +158,12 @@ test("wet ratings converge: an 8-painter pool sorts itself", () => {
 });
 ```
 
-- [ ] **Step 3: Run to verify the new tests fail**
+- [x] **Step 3: Run to verify the new tests fail**
 
 Run: `npm test 2>&1 | tail -15`
 Expected: FAIL — `SyntaxError`-style import failure (`RD_INIT` not exported) or the new tests erroring; the pre-existing tests must not be the ones failing.
 
-- [ ] **Step 4: Implement the painter core in `server/mmr.js`**
+- [x] **Step 4: Implement the painter core in `server/mmr.js`**
 
 Replace the top block (lines 1–5: `INITIAL_MMR` … `TIE_EPS`) with:
 
@@ -226,12 +226,12 @@ export function painterUpdate(self, opp, s, margin) {
 
 (Leave `drawerDeltas`, `criticAccuracy`, `K`, and everything else untouched for now.)
 
-- [ ] **Step 5: Run the suite**
+- [x] **Step 5: Run the suite**
 
 Run: `npm test 2>&1 | tail -5`
 Expected: PASS, 0 fail (old `expectedScore symmetry` test must still pass — the `rdB = 0` default keeps it identical).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 cd /workspaces/Contracts && git add pvpaint2/server/mmr.js pvpaint2/server/mmr.test.js && git commit -m "feat(pvpaint2): glicko-lite wet-rating core for painters"
@@ -254,7 +254,7 @@ cd /workspaces/Contracts && git add pvpaint2/server/mmr.js pvpaint2/server/mmr.t
   - `expectedCriticPerformance(mmr) -> number`
   - `criticDelta({ mmr, matches, perf, panelSize }) -> integer`
 
-- [ ] **Step 1: Append failing critic tests to `server/mmr.test.js`**
+- [x] **Step 1: Append failing critic tests to `server/mmr.test.js`**
 
 Extend the import with `CRITIC_WET_MATCHES, looConsensus, criticPerformance, expectedCriticPerformance, criticDelta`. Append:
 
@@ -339,12 +339,12 @@ test("critic ladder has an equilibrium instead of infinite inflation", () => {
 });
 ```
 
-- [ ] **Step 2: Run to verify failure**
+- [x] **Step 2: Run to verify failure**
 
 Run: `npm test 2>&1 | tail -10`
 Expected: FAIL — import error for `looConsensus` etc.
 
-- [ ] **Step 3: Implement in `server/mmr.js`**
+- [x] **Step 3: Implement in `server/mmr.js`**
 
 Add near the other constants:
 
@@ -399,12 +399,12 @@ export function criticDelta({ mmr, matches, perf, panelSize }) {
 }
 ```
 
-- [ ] **Step 4: Run the suite**
+- [x] **Step 4: Run the suite**
 
 Run: `npm test 2>&1 | tail -5`
 Expected: PASS, 0 fail.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 cd /workspaces/Contracts && git add pvpaint2/server/mmr.js pvpaint2/server/mmr.test.js && git commit -m "feat(pvpaint2): critic performance-vs-expectation core"
@@ -423,7 +423,7 @@ cd /workspaces/Contracts && git add pvpaint2/server/mmr.js pvpaint2/server/mmr.t
 - Consumes: `RD_INIT`, `RD_FLOOR` from Task 1.
 - Produces: every user object in `store.data.users` has finite `drawerRd` and a `lastDrawerRankedAt` (ISO string or null). Fresh signups: `drawerRd: RD_INIT`, `lastDrawerRankedAt: null`.
 
-- [ ] **Step 1: Append failing migration tests to `server/store.test.js`**
+- [x] **Step 1: Append failing migration tests to `server/store.test.js`**
 
 The file's helper is `tmpFile()`; note existing migration tests first do `createStore(file).flush()` to create the parent directory before `writeFileSync` — copy that pattern exactly. Append:
 
@@ -454,12 +454,12 @@ test("migration wets fresh users and keeps veterans dry", () => {
 
 Also extend the existing test `legacy Elo fields migrate to MMR without losing ratings` with one line after its drawerMmr assert: `assert.equal(store.data.users.u1.drawerRd, 200);`.
 
-- [ ] **Step 2: Run to verify failure**
+- [x] **Step 2: Run to verify failure**
 
 Run: `npm test 2>&1 | tail -8`
 Expected: FAIL — `drawerRd` is `undefined`.
 
-- [ ] **Step 3: Implement migration in `server/store.js`**
+- [x] **Step 3: Implement migration in `server/store.js`**
 
 Change the import line to:
 
@@ -491,7 +491,7 @@ function migrateUser(user) {
 }
 ```
 
-- [ ] **Step 4: Add fields at signup in `server.js`**
+- [x] **Step 4: Add fields at signup in `server.js`**
 
 Extend the mmr import (line ~10, currently `INITIAL_MMR, rankForMmr` — check exact names) with `RD_INIT`. In the `/api/register` handler, change the user literal to include the two fields:
 
@@ -506,12 +506,12 @@ Extend the mmr import (line ~10, currently `INITIAL_MMR, rankForMmr` — check e
   };
 ```
 
-- [ ] **Step 5: Run the suite**
+- [x] **Step 5: Run the suite**
 
 Run: `npm test 2>&1 | tail -5`
 Expected: PASS, 0 fail.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 cd /workspaces/Contracts && git add pvpaint2/server/store.js pvpaint2/server/store.test.js pvpaint2/server.js && git commit -m "feat(pvpaint2): persist wet-paint rd fields with migration"
@@ -530,7 +530,7 @@ cd /workspaces/Contracts && git add pvpaint2/server/store.js pvpaint2/server/sto
 - Consumes: `painterUpdate`, `rewetRd`, `looConsensus`, `criticPerformance`, `criticDelta`, `RD_INIT`, `isProvisionalRd`, `CRITIC_WET_MATCHES` (Tasks 1–2), persisted fields (Task 3).
 - Produces: `publicUser(id)` additionally returns `drawerProvisional`/`criticProvisional` booleans (consumed by server.js responses and Task 6 UI). Results payload keys unchanged; critic entries' `err` is now leave-one-out. `finalize` writes `drawerRd` + `lastDrawerRankedAt` on ranked painters and honest post-floor deltas.
 
-- [ ] **Step 1: Update `server/game.test.js` fixtures and expectations (failing first)**
+- [x] **Step 1: Update `server/game.test.js` fixtures and expectations (failing first)**
 
 1a. In `makeUser`, add the two fields (dry veterans so numbers stay tame):
 
@@ -593,12 +593,12 @@ function makeUser(id, over = {}) {
   assert.equal(h.store.data.users.d1.lastDrawerRankedAt, null);
 ```
 
-- [ ] **Step 2: Run to verify the updated tests fail against old math**
+- [x] **Step 2: Run to verify the updated tests fail against old math**
 
 Run: `npm test 2>&1 | tail -15`
 Expected: FAIL — finalize assertions (±16 vs ±11 etc.).
 
-- [ ] **Step 3: Rewire `server/game.js`**
+- [x] **Step 3: Rewire `server/game.js`**
 
 3a. Replace the mmr import (lines 3–5) with:
 
@@ -682,17 +682,17 @@ import {
     });
 ```
 
-- [ ] **Step 4: Retire legacy math**
+- [x] **Step 4: Retire legacy math**
 
 In `server/mmr.js`, delete `export const K = 32;`, the whole `drawerDeltas` function, and the whole `criticAccuracy` function.
 In `server/mmr.test.js`: remove `drawerDeltas` and `criticAccuracy` from the import, and delete the three tests `drawerDeltas equal MMR: win +16/-16, tie 0`, `underdog win pays more`, and `criticAccuracy tiers + pick bonus`.
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npm test 2>&1 | tail -5`
 Expected: PASS, 0 fail (game, mmr, store, profiles, tourney — tourney only imports `matchScores`/`isValidScore`, untouched).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 cd /workspaces/Contracts && git add pvpaint2/server/game.js pvpaint2/server/mmr.js pvpaint2/server/game.test.js pvpaint2/server/mmr.test.js && git commit -m "feat(pvpaint2): wet ratings live in ranked finalize, legacy elo retired"
@@ -711,7 +711,7 @@ cd /workspaces/Contracts && git add pvpaint2/server/game.js pvpaint2/server/mmr.
 - Consumes: `isProvisionalRd`, `RD_INIT`, `CRITIC_WET_MATCHES` (Task 1–2).
 - Produces: profile users gain `drawerRd`, `drawerProvisional`, `criticProvisional`; each leaderboard row gains `provisional` (consumed by Task 6 UI).
 
-- [ ] **Step 1: Append failing test to `server/profiles.test.js`**
+- [x] **Step 1: Append failing test to `server/profiles.test.js`**
 
 The file's fixture builder is `seedStore()` (returns `{ data: { users, tokens, matches } }` with users `u1: bob` … `u2: bobby` etc., none carrying `drawerRd`). Append:
 
@@ -731,12 +731,12 @@ test("profiles expose wet-paint provisional flags", () => {
 });
 ```
 
-- [ ] **Step 2: Run to verify failure**
+- [x] **Step 2: Run to verify failure**
 
 Run: `npm test 2>&1 | tail -8`
 Expected: FAIL — `drawerRd` undefined on the profile.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 `server/profiles.js` — change the import to `import { rankForMmr, isProvisionalRd, RD_INIT, CRITIC_WET_MATCHES } from "./mmr.js";` and extend `publicProfileUser`:
 
@@ -762,12 +762,12 @@ function publicProfileUser(u) {
 
 `server.js` — extend the mmr import with `isProvisionalRd, CRITIC_WET_MATCHES`, and in `/api/leaderboards` add to the drawers row map `provisional: isProvisionalRd(u.drawerRd),` and to the critics row map `provisional: u.criticMatches < CRITIC_WET_MATCHES,`.
 
-- [ ] **Step 4: Run the suite**
+- [x] **Step 4: Run the suite**
 
 Run: `npm test 2>&1 | tail -5`
 Expected: PASS, 0 fail.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 cd /workspaces/Contracts && git add pvpaint2/server/profiles.js pvpaint2/server/profiles.test.js pvpaint2/server.js && git commit -m "feat(pvpaint2): provisional wet flags on profiles and leaderboards"
@@ -790,7 +790,7 @@ cd /workspaces/Contracts && git add pvpaint2/server/profiles.js pvpaint2/server/
 
 There are no client unit tests in this repo; verification is `npm run build` plus the live e2e in Task 7.
 
-- [ ] **Step 1: Extend `RankBadge.jsx`**
+- [x] **Step 1: Extend `RankBadge.jsx`**
 
 ```jsx
 export default function RankBadge({ rank, mmr, compact = false, progress = false, wet = false }) {
@@ -816,19 +816,19 @@ export default function RankBadge({ rank, mmr, compact = false, progress = false
 }
 ```
 
-- [ ] **Step 2: Thread the flag through call sites**
+- [x] **Step 2: Thread the flag through call sites**
 
 - `Lobby.jsx`: the small helper near line 35 renders `<RankBadge rank={rank} mmr={mmr} compact />` — add a `wet` parameter to that helper and pass `wet={wet}`; at the two call sites (~112 painter, ~121 critic) pass `wet={user.drawerProvisional}` / `wet={user.criticProvisional}`.
 - `ProfileScreen.jsx` ~153: `<RankBadge rank={user.drawerRank} mmr={user.drawerMmr} progress wet={user.drawerProvisional} />`; ~162 same with `criticRank`/`criticMmr`/`criticProvisional`.
 - `QueueScreen.jsx` ~34: add `wet={drawer ? user?.drawerProvisional : user?.criticProvisional}` to the badge props.
 - `Leaderboard.jsx` tier cell: `{col === "tier" ? <RankBadge rank={row.rank} compact wet={row.provisional} /> : row[col]}`.
 
-- [ ] **Step 3: Verify the client builds**
+- [x] **Step 3: Verify the client builds**
 
 Run: `npm run build 2>&1 | tail -3`
 Expected: `✓ built in …` with no errors. Also run `npm test 2>&1 | tail -3` (unchanged, PASS).
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 cd /workspaces/Contracts && git add pvpaint2/src/components/RankBadge.jsx pvpaint2/src/components/Lobby.jsx pvpaint2/src/components/ProfileScreen.jsx pvpaint2/src/components/QueueScreen.jsx pvpaint2/src/components/Leaderboard.jsx && git commit -m "feat(pvpaint2): still-wet badges for provisional ratings"
@@ -845,14 +845,14 @@ cd /workspaces/Contracts && git add pvpaint2/src/components/RankBadge.jsx pvpain
 **Interfaces:**
 - Consumes: everything above. Fresh signups are 1200 / rd 200; first ranked duel at 7-vs-4 (margin 3) moves exactly ±85.
 
-- [ ] **Step 1: Update `e2e-smoke.js` expectations**
+- [x] **Step 1: Update `e2e-smoke.js` expectations**
 
 Line ~97: `assert(res.a.mmrDelta === 85 && res.b.mmrDelta === -85, "wet first-duel deltas ±85");`
 Line ~112: `const expected = sideOfD1 === "A" ? 1285 : 1115;`
 After the `me.user.drawerRank?.label` assert, add:
 `assert(me.user.drawerProvisional === true, "first duel leaves the rating still wet");`
 
-- [ ] **Step 2: Rewrite README "How scoring works" and touch "Ranked ladder"**
+- [x] **Step 2: Rewrite README "How scoring works" and touch "Ranked ladder"**
 
 In "Ranked ladder", after the "New accounts begin at **1200 MMR / Silver III**." sentence, add:
 
@@ -885,7 +885,7 @@ Replace the whole "How scoring works" section body with:
 - All rating updates and ranked counters are bypassed for friend games.
 ```
 
-- [ ] **Step 3: Full verification — unit suite, live e2e, bot night**
+- [x] **Step 3: Full verification — unit suite, live e2e, bot night**
 
 ```bash
 cd /workspaces/Contracts/pvpaint2
@@ -900,13 +900,13 @@ kill %1
 
 All three must pass. The flood night exercises tournaments end-to-end, proving the MMR-freeze invariant survives against the live server.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 cd /workspaces/Contracts && git add pvpaint2/README.md pvpaint2/e2e-smoke.js && git commit -m "docs(pvpaint2): wet-ratings scoring docs + e2e expectations"
 ```
 
-- [ ] **Step 5: Mark plan executed**
+- [x] **Step 5: Mark plan executed**
 
 Check every box in this plan file, then:
 
