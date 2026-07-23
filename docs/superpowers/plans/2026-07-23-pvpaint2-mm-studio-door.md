@@ -35,7 +35,7 @@
   - `choosePairs(entries) -> Array<{ a: string, b: string }>` where an entry is `{ userId: string, mmr: number, rd: number, waitSec: number, lastOppId: string | null, order: number }`; `a` is the earlier joiner.
   - Constants: `BASE_RADIUS`, `RD_GAIN`, `WIDEN_PER_SEC`, `RADIUS_CAP`, `REMATCH_HOLD_SEC`, `REMATCH_PENALTY`, `PAIR_TICK_MS`, `RECENT_JUDGED_KEEP`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `server/matchmaking.test.js`:
 
@@ -101,12 +101,12 @@ test("rematch: held while fresh, allowed after the hold, dodged when alternative
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `node --test server/matchmaking.test.js`
 Expected: FAIL to load — `Cannot find module .../server/matchmaking.js` (ERR_MODULE_NOT_FOUND).
 
-- [ ] **Step 3: Write the implementation**
+- [x] **Step 3: Write the implementation**
 
 Create `server/matchmaking.js`:
 
@@ -166,12 +166,12 @@ export function choosePairs(entries) {
 
 (`CRITIC_WET_MATCHES` is imported now but first used in Task 2 — that is fine, it exists in `mmr.js`.)
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `node --test server/matchmaking.test.js`
 Expected: PASS — 5 tests, 0 fail.
 
-- [ ] **Step 5: Full suite stays green**
+- [x] **Step 5: Full suite stays green**
 
 Run: `npm test`
 Expected: 178 tests, 0 fail. Tick this task's checkboxes in the plan file. **No git commit (pvpaint2 is untracked).**
@@ -190,7 +190,7 @@ Expected: 178 tests, 0 fail. Tick this task's checkboxes in the plan file. **No 
   - `isDriedCritic(criticMatches) -> boolean`
   - `choosePanel({ candidates, seated = [], need }) -> string[]` (userIds to seat, in seating order) where a candidate is `{ userId: string, dried: boolean, tainted: boolean }` in queue order and a seated element is `{ dried: boolean }`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Append to `server/matchmaking.test.js` (extend the import list with `choosePanel, isDriedCritic`):
 
@@ -257,12 +257,12 @@ test("a tainted dried critic is not swapped in; need 0 picks nobody", () => {
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `node --test server/matchmaking.test.js`
 Expected: FAIL — `isDriedCritic`/`choosePanel` are not exported (SyntaxError on the named import).
 
-- [ ] **Step 3: Write the implementation**
+- [x] **Step 3: Write the implementation**
 
 Append to `server/matchmaking.js`:
 
@@ -288,12 +288,12 @@ export function choosePanel({ candidates, seated = [], need }) {
 }
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `node --test server/matchmaking.test.js`
 Expected: PASS — 11 tests, 0 fail.
 
-- [ ] **Step 5: Full suite stays green**
+- [x] **Step 5: Full suite stays green**
 
 Run: `npm test`
 Expected: 184 tests, 0 fail. Tick checkboxes. No git commit.
@@ -308,7 +308,7 @@ Expected: 184 tests, 0 fail. Tick checkboxes. No git commit.
 **Interfaces:**
 - Consumes: `choosePairs` from Task 1. Nothing new produced — this task pins behaviour so future constant edits fail loudly (same role as the mmr convergence sims).
 
-- [ ] **Step 1: Write the simulation test**
+- [x] **Step 1: Write the simulation test**
 
 Append to `server/matchmaking.test.js` (same LCG pattern as `mmr.test.js`):
 
@@ -352,12 +352,12 @@ test("arrival sim: nobody starves and realized gaps stay sane", () => {
 });
 ```
 
-- [ ] **Step 2: Run tests to verify the sim passes**
+- [x] **Step 2: Run tests to verify the sim passes**
 
 Run: `node --test server/matchmaking.test.js`
 Expected: PASS — 12 tests, 0 fail. (The sim is deterministic — seed 42. If an assertion fails, the pairing logic is wrong; fix Task 1's code, not the thresholds.)
 
-- [ ] **Step 3: Full suite stays green**
+- [x] **Step 3: Full suite stays green**
 
 Run: `npm test`
 Expected: 185 tests, 0 fail. Tick checkboxes. No git commit.
@@ -374,7 +374,7 @@ Expected: 185 tests, 0 fail. Tick checkboxes. No git commit.
 - Consumes: `choosePairs`, `searchRadius`, `PAIR_TICK_MS` (Task 1); existing `wetRd(u)` helper and injected `now` inside `createGame`.
 - Produces: drawer queue entries `{ userId, joinedAt }`; per-user drawer `queue:status` messages gain `radius: number` and `waitSec: number`; `createGame` gains an optional `pairTickMs = PAIR_TICK_MS` option; in-memory `lastRankedOpp` map set at ranked match creation. `_testEnqueue(userIds)` keeps its string-array signature.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Append to `server/game.test.js`:
 
@@ -442,12 +442,12 @@ test("no instant ranked rematch: held, then allowed", () => {
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `node --test server/game.test.js`
 Expected: the 3 new tests FAIL (e.g. `st.radius` is `undefined`, and far-apart painters pair instantly so `match:start` is not undefined). The 29 old tests still pass.
 
-- [ ] **Step 3: Implement the wiring**
+- [x] **Step 3: Implement the wiring**
 
 In `server/game.js`, make these exact edits:
 
@@ -587,12 +587,12 @@ export function createGame({
   }
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `node --test server/game.test.js`
 Expected: PASS — 32 tests, 0 fail. The pre-existing tests must pass untouched (harness painters are rd-60 equals → instant pairs; the `closest-MMR` test's 1000-vs-1900/1905 spread now leaves `a` waiting, which that test already asserts).
 
-- [ ] **Step 5: Full suite stays green**
+- [x] **Step 5: Full suite stays green**
 
 Run: `npm test`
 Expected: 188 tests, 0 fail. Tick checkboxes. No git commit.
@@ -609,7 +609,7 @@ Expected: 188 tests, 0 fail. Tick checkboxes. No git commit.
 - Consumes: `choosePanel`, `isDriedCritic`, `RECENT_JUDGED_KEEP` (Task 2); critic queue entries from Task 4.
 - Produces: in-memory `recentJudged` map (criticId → recent painter ids, newest first, capped at `RECENT_JUDGED_KEEP`), updated at ranked finalize for critics who submitted a card. `fillCritics` seats via `choosePanel`; backfill after disconnect uses the same path (it already calls `fillCritics`).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Append to `server/game.test.js`:
 
@@ -657,12 +657,12 @@ test("a critic who just judged a painter yields to clean eyes", () => {
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `node --test server/game.test.js`
 Expected: the 2 new tests FAIL (FIFO seats w1/w2/w3 so `vet` gets no reveal; c1 is re-seated so their reveal count is 2). Everything else passes.
 
-- [ ] **Step 3: Implement the wiring**
+- [x] **Step 3: Implement the wiring**
 
 In `server/game.js`:
 
@@ -727,12 +727,12 @@ import {
     }
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `node --test server/game.test.js`
 Expected: PASS — 34 tests, 0 fail (the FIFO jury tests keep passing because all-wet, all-clean candidates seat in queue order).
 
-- [ ] **Step 5: Full suite stays green**
+- [x] **Step 5: Full suite stays green**
 
 Run: `npm test`
 Expected: 190 tests, 0 fail. Tick checkboxes. No git commit.
@@ -752,7 +752,7 @@ Expected: 190 tests, 0 fail. Tick checkboxes. No git commit.
 - Consumes: drawer `queue:status` `radius`/`waitSec` fields from Task 4.
 - Produces: `QueueScreen` accepts a `door` prop `{ radius: number, waitSec: number } | null`. Nothing downstream depends on this task.
 
-- [ ] **Step 1: Plumb the door through App.jsx**
+- [x] **Step 1: Plumb the door through App.jsx**
 
 Next to the `queueSize` state (line 37):
 
@@ -781,7 +781,7 @@ Pass it to the screen (line 303):
       {screen === "queue" && <QueueScreen role={queueRole} size={queueSize} door={queueDoor} user={user} onCancel={cancelQueue} />}
 ```
 
-- [ ] **Step 2: Render the door in QueueScreen.jsx**
+- [x] **Step 2: Render the door in QueueScreen.jsx**
 
 Change the signature to `export default function QueueScreen({ role, size, user, door, onCancel })` and add, directly after the closing `</div>` of `.queue-rank`:
 
@@ -794,7 +794,7 @@ Change the signature to `export default function QueueScreen({ role, size, user,
         )}
 ```
 
-- [ ] **Step 3: Style it**
+- [x] **Step 3: Style it**
 
 In `src/styles.css`, after the `.queue-rank .tier-badge` rule (~line 1066), add:
 
@@ -802,7 +802,7 @@ In `src/styles.css`, after the `.queue-rank .tier-badge` rule (~line 1066), add:
 .queue-door { color: var(--muted); font-size: .72rem; font-weight: 700; margin: -.4rem 0 .9rem; }
 ```
 
-- [ ] **Step 4: README studio-door copy**
+- [x] **Step 4: README studio-door copy**
 
 In `README.md`, replace the line:
 
@@ -821,7 +821,7 @@ held for a short breath and dodged whenever someone else is waiting, and
 every jury tries to seat at least one dried critic beside the fresh eyes.
 ```
 
-- [ ] **Step 5: Full suite + build + live smoke**
+- [x] **Step 5: Full suite + build + live smoke**
 
 Run (from `/workspaces/Contracts/pvpaint2`):
 
@@ -836,7 +836,7 @@ kill %1
 
 Expected: 190 tests 0 fail; vite build succeeds; e2e-smoke prints its PASS summary (fresh accounts still pair instantly — wet doors are wide).
 
-- [ ] **Step 6: Tick all checkboxes and commit the plan file only**
+- [x] **Step 6: Tick all checkboxes and commit the plan file only**
 
 Mark every completed checkbox in this plan, then from `/workspaces/Contracts`:
 
