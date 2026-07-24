@@ -56,11 +56,12 @@ the keepers."
 ### Store
 
 - `data.reports` (new, newest first, cap 300): `{ id, reporterId,
-  targetId, matchId | null, context: "drawing" | "comment" | "profile",
-  note ("" | ≤140 chars), createdAt, status: "open" | "dismissed" |
-  "upheld", resolvedBy | null, resolvedAt | null }`. Over the cap, the
-  oldest **resolved** report is evicted first; open reports are only
-  evicted (oldest first) in the pathological all-open case.
+  targetId, matchId | null, side: "A" | "B" | null, context: "drawing" |
+  "comment" | "profile", note ("" | ≤140 chars), createdAt, status:
+  "open" | "dismissed" | "upheld", resolvedBy | null, resolvedAt | null }`.
+  Over the cap, the oldest **resolved** report is evicted first; open
+  reports are only evicted (oldest first) in the pathological all-open
+  case.
 - `data.hiddenPics` (new): array of `"<matchId>-<side>"` keys — the tape.
 - User gains `keeper: false` and `banned: null | { at, by, reason }`.
 - Matches now **persist critic comments** (stop stripping `commentA/B` in
@@ -71,30 +72,38 @@ the keepers."
 ### Keeper appointment
 
 `KEEPERS=alice,bob` (comma-separated usernames, case-insensitive) read at
-boot; each named existing user gets `keeper: true` written to the store.
-Additive only — removing a keeper is a data-file edit (documented in
-README). No env var → whoever is already flagged stays keeper.
+boot; each named existing user gets `keeper: true` written to the store,
+and a user who registers later under a listed name is stamped keeper at
+registration. Additive only — removing a keeper is a data-file edit
+(documented in README). No env var → whoever is already flagged stays
+keeper.
 
 ### Reporting — `POST /api/report`
 
-Authed. Body `{ target, matchId?, context, note? }` (`target` = username).
+Authed. Body `{ target?, matchId?, side?, context, note? }` (`target` =
+username). Drawing flags identify their target by **(matchId, side)** —
+canvases are anonymous during rating, so the client cannot (and must not
+need to) name the painter; the server resolves the side to a user.
 
 Validation, in order:
 
-- target exists, target ≠ reporter, note ≤ 140 (trimmed).
-- `context: "profile"` → no `matchId`.
-- `context: "drawing" | "comment"` → `matchId` must resolve to a stored
-  match **or a live one** (new `game.matchParticipants(matchId)` accessor:
-  `{ aUserId, bUserId, criticIds } | null`), and the target must actually
-  be a painter (drawing) / seated critic (comment) of it.
+- note ≤ 140 (trimmed); valid `context`; resolved target ≠ reporter.
+- `context: "profile"` → `target` username required, no `matchId`.
+- `context: "drawing"` → `matchId` + `side ∈ A|B` required; `matchId` must
+  resolve to a stored match **or a live one** (new
+  `game.matchParticipants(matchId)` accessor: `{ aUserId, bUserId,
+  criticIds } | null`); the target is that side's painter.
+- `context: "comment"` → `target` username + `matchId` required, and the
+  target must be a seated critic of that match.
 - Dedupe: an **open** report with the same (reporter, target, matchId,
   context) → 409 "Already flagged — the keepers have it."
 - Rate cap: > 10 open reports by one reporter → 429 "The keepers already
   have a stack from you."
 
-On accept: store the report; if `context: "drawing"` and the count of
-**distinct reporters** with open drawing-flags on that (matchId, target's
-side) reaches 2 → add the pic key to `hiddenPics` (auto-tape).
+On accept: store the report (drawing flags keep their `side`); if
+`context: "drawing"` and the count of **distinct reporters** with open
+drawing-flags on that (matchId, side) reaches 2 → add the pic key to
+`hiddenPics` (auto-tape).
 
 ### The tape
 
