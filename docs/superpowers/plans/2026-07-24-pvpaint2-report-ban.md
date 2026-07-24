@@ -32,7 +32,7 @@
 - Consumes: nothing new.
 - Produces: `data.reports` (array, newest first) and `data.hiddenPics` (array of `"<matchId>-<side>"`) on every store; `migrateUser` defaults `keeper: false` and `banned: null`; `createStore(filePath, { reportCap = 300, ... })`; `store.addReport(report)` — unshifts and evicts oldest **resolved** first, oldest open only when everything is open.
 
-- [ ] **Step 1: Update + write the failing tests**
+- [x] **Step 1: Update + write the failing tests**
 
 In `server/store.test.js`, the "fresh store has empty shape" assertion becomes:
 
@@ -76,12 +76,12 @@ test("addReport in the pathological all-open case drops the oldest", () => {
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `node --test server/store.test.js`
 Expected: FAIL — the edited shape assertion (no `reports` key yet), plus `s.addReport is not a function`.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 In `server/store.js`:
 
@@ -119,12 +119,12 @@ export function createStore(filePath, { matchCap = 200, tourneyCap = 40, reportC
   }
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `node --test server/store.test.js`
 Expected: PASS — 13 tests, 0 fail.
 
-- [ ] **Step 5: Full suite stays green, commit**
+- [x] **Step 5: Full suite stays green, commit**
 
 Run: `npm test`
 Expected: 207 tests, 0 fail. Then:
@@ -148,7 +148,7 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 - Consumes: nothing new.
 - Produces: `game.matchParticipants(matchId) -> { aUserId, bUserId, criticIds } | null` (live matches only; null once finalized/cleaned); stored match summaries keep `commentA`/`commentB` on each critic entry.
 
-- [ ] **Step 1: Update + write the failing tests**
+- [x] **Step 1: Update + write the failing tests**
 
 In `server/game.test.js`, find the stored-match assertion
 
@@ -178,12 +178,12 @@ test("matchParticipants answers for live matches and null after cleanup", () => 
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `node --test server/game.test.js`
 Expected: FAIL — the flipped assertion (comments are currently stripped) and `game.matchParticipants is not a function`.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 In `server/game.js`:
 
@@ -215,12 +215,12 @@ with:
 
 3c. Add `matchParticipants,` to the returned API object (next to `identifySnapshot, publicUser`).
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `node --test server/game.test.js`
 Expected: PASS — 43 tests, 0 fail.
 
-- [ ] **Step 5: Full suite stays green, commit**
+- [x] **Step 5: Full suite stays green, commit**
 
 Run: `npm test`
 Expected: 208 tests, 0 fail. Then:
@@ -254,7 +254,7 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
   - `parseKeepers(env) -> string[]` (lowercased names), `applyKeepers(store, names)` (additive)
   - Constants: `OPEN_REPORT_CAP = 10`, `AUTO_TAPE_REPORTERS = 2`, `NOTE_MAX = 140`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `server/moderation.test.js`:
 
@@ -446,12 +446,12 @@ test("KEEPERS parsing and additive appointment", () => {
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `node --test server/moderation.test.js`
 Expected: FAIL to load — `Cannot find module .../server/moderation.js`.
 
-- [ ] **Step 3: Write the implementation**
+- [x] **Step 3: Write the implementation**
 
 Create `server/moderation.js`:
 
@@ -664,12 +664,12 @@ export function createModeration({ store, now = Date.now, matchParticipants = ()
 }
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `node --test server/moderation.test.js`
 Expected: PASS — 12 tests, 0 fail.
 
-- [ ] **Step 5: Full suite stays green, commit**
+- [x] **Step 5: Full suite stays green, commit**
 
 Run: `npm test`
 Expected: 220 tests, 0 fail. Then:
@@ -694,7 +694,7 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 - Consumes: everything Tasks 1–3 produce; `sockets` map and `picsDir` already in `server.js`.
 - Produces REST: `POST /api/report`; `GET /api/keeper/reports`, `POST /api/keeper/reports/:id`, `POST /api/keeper/ban`, `POST /api/keeper/unban`, `GET /api/keeper/banned`, `GET /api/keeper/pic/:key`; 410 tape gate on `/pics`; 403s for banned login/me/identify; self-only `keeper` flag on register/login/me/identified. `profileFor(store, username, scrub?)` third parameter; banned users invisible to `searchUsers`, stub `{ user: { username, banned: true }, games: [] }` from `profileFor`.
 
-- [ ] **Step 1: Write the failing profile tests**
+- [x] **Step 1: Write the failing profile tests**
 
 Append to `server/profiles.test.js`:
 
@@ -719,7 +719,7 @@ test("profileFor scrubs pics through the provided scrub", () => {
 Run: `node --test server/profiles.test.js`
 Expected: the 2 new tests FAIL (bobby's full profile returns; no scrub parameter).
 
-- [ ] **Step 2: profiles.js — banned filter, stub, scrub parameter**
+- [x] **Step 2: profiles.js — banned filter, stub, scrub parameter**
 
 In `searchUsers`, the filter line becomes:
 
@@ -741,7 +741,7 @@ export function profileFor(store, username, scrub = (game) => game) {
 
 Run: `node --test server/profiles.test.js` → PASS, 10 tests.
 
-- [ ] **Step 3: server.js — moderation wiring**
+- [x] **Step 3: server.js — moderation wiring**
 
 3a. Imports:
 
@@ -915,7 +915,7 @@ app.use("/pics", (req, res, next) => {
     }
 ```
 
-- [ ] **Step 4: Full suite stays green, commit**
+- [x] **Step 4: Full suite stays green, commit**
 
 Run: `npm test`
 Expected: 222 tests, 0 fail. Then:
@@ -943,7 +943,7 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 - Consumes: `POST /api/report` (Task 4), scrubbed `pics`/`taped` in profile games and recent feed.
 - Produces: `onFlag(flagDescriptor)` prop threaded to `RatingPanel`, `ResultsScreen`, `ProfileScreen`; a flag descriptor is `{ context, matchId?, side?, target?, label }`. Task 6 reuses `.btn-flag` styles and App's toast plumbing.
 
-- [ ] **Step 1: ReportModal.jsx**
+- [x] **Step 1: ReportModal.jsx**
 
 ```jsx
 import { useState } from "react";
@@ -1006,7 +1006,7 @@ export default function ReportModal({ flag, onClose, onDone }) {
 }
 ```
 
-- [ ] **Step 2: App.jsx — flag state, modal, banned kick**
+- [x] **Step 2: App.jsx — flag state, modal, banned kick**
 
 Add the import `import ReportModal from "./components/ReportModal.jsx";` and state `const [flag, setFlag] = useState(null);` next to `toast`.
 
@@ -1033,7 +1033,7 @@ Inside the shell (`<div className="site-shell">`), directly after the toast div,
 
 Thread the callback: `RatingPanel` gains `onFlag={setFlag}`, `ResultsScreen` gains `onFlag={setFlag}`, `ProfileScreen` gains `onFlag={setFlag}`.
 
-- [ ] **Step 3: RatingPanel.jsx — flag the canvas you're staring at**
+- [x] **Step 3: RatingPanel.jsx — flag the canvas you're staring at**
 
 Import `Flag` from lucide (`import { Flag } from "lucide-react";`), accept `onFlag` in the props (`export default function RatingPanel({ reveal, progress, onRate, onFlag })`), and insert directly after the `<ScoreCards ... />` element:
 
@@ -1051,7 +1051,7 @@ Import `Flag` from lucide (`import { Flag } from "lucide-react";`), accept `onFl
       </div>
 ```
 
-- [ ] **Step 4: ResultsScreen.jsx — flag canvases and jury notes**
+- [x] **Step 4: ResultsScreen.jsx — flag canvases and jury notes**
 
 Add `Flag` to the lucide import; signature gains `onFlag`:
 
@@ -1097,7 +1097,7 @@ Replace the jury-comments list so each note carries an inline flag (skipping you
             </ul>
 ```
 
-- [ ] **Step 5: ProfileScreen.jsx — taped minis, gallery flags, artist flag, banned stub**
+- [x] **Step 5: ProfileScreen.jsx — taped minis, gallery flags, artist flag, banned stub**
 
 Add `Flag` to the lucide import. `MiniCanvas` gains a `taped` prop and branch:
 
@@ -1174,7 +1174,7 @@ In the artist header, after the `marker-tag` "splashing paint since" line, add:
           )}
 ```
 
-- [ ] **Step 6: styles.css — flags, modal, tape**
+- [x] **Step 6: styles.css — flags, modal, tape**
 
 Append after the `.any-door` rules:
 
@@ -1192,7 +1192,7 @@ Append after the `.any-door` rules:
 .artist-flag { justify-self: start; }
 ```
 
-- [ ] **Step 7: Verify build + suite, commit**
+- [x] **Step 7: Verify build + suite, commit**
 
 Run: `npm test && npm run build`
 Expected: 222 tests, 0 fail; vite build succeeds. Then:
@@ -1218,7 +1218,7 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 - Consumes: keeper REST from Task 4 (`keeper/reports`, `keeper/banned`, `keeper/ban`, `keeper/unban`, `keeper/pic/:key`), `user.keeper` self flag, `.btn-flag` styles from Task 5.
 - Produces: screen `"keeper"` in App; `Lobby` prop `onKeeperDesk`.
 
-- [ ] **Step 1: KeeperDesk.jsx**
+- [x] **Step 1: KeeperDesk.jsx**
 
 ```jsx
 import { useCallback, useEffect, useState } from "react";
@@ -1380,7 +1380,7 @@ export default function KeeperDesk({ onBack, onOpenProfile, onToast }) {
 }
 ```
 
-- [ ] **Step 2: App.jsx — keeper screen**
+- [x] **Step 2: App.jsx — keeper screen**
 
 Import: `import KeeperDesk from "./components/KeeperDesk.jsx";`
 Lobby render gains `onKeeperDesk={() => setScreen("keeper")}`.
@@ -1392,7 +1392,7 @@ Next to the profile screen render, add:
       )}
 ```
 
-- [ ] **Step 3: Lobby.jsx — the desk chip**
+- [x] **Step 3: Lobby.jsx — the desk chip**
 
 Add `Flag` to the lucide import list. Signature gains `onKeeperDesk` (after `onOpenProfile`). In the `.user-cluster` div, before the logout button:
 
@@ -1404,7 +1404,7 @@ Add `Flag` to the lucide import list. Signature gains `onKeeperDesk` (after `onO
           )}
 ```
 
-- [ ] **Step 4: styles.css — the desk**
+- [x] **Step 4: styles.css — the desk**
 
 Append:
 
@@ -1424,7 +1424,7 @@ Append:
 .keeper-banned-row { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; }
 ```
 
-- [ ] **Step 5: Verify build + suite, commit**
+- [x] **Step 5: Verify build + suite, commit**
 
 Run: `npm test && npm run build`
 Expected: 222 tests, 0 fail; vite build succeeds. Then:
@@ -1446,7 +1446,7 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 **Interfaces:**
 - Consumes: everything. Nothing new produced.
 
-- [ ] **Step 1: README — a "Red flags & keepers" section**
+- [x] **Step 1: README — a "Red flags & keepers" section**
 
 Insert after the "Profiles, search & kept paintings" section:
 
@@ -1468,7 +1468,7 @@ search. MMR, match history, and opponents' records are never touched;
 automation only ever tapes, only humans ban.
 ```
 
-- [ ] **Step 2: Full suite + build + live smoke**
+- [x] **Step 2: Full suite + build + live smoke**
 
 ```bash
 npm test
@@ -1481,7 +1481,7 @@ kill %1
 
 Expected: 222 tests 0 fail; build clean; e2e-smoke passes untouched (moderation is additive).
 
-- [ ] **Step 3: Live moderation round-trip**
+- [x] **Step 3: Live moderation round-trip**
 
 ```bash
 KEEPERS=keeper_k node server.js &
@@ -1521,7 +1521,9 @@ ok(list.data.reports.some((r) => r.target === `troll_${suffix}` && r.status === 
 ok((await get("keeper/reports", troll)).status === 403, "non-keepers are locked out of the desk");
 
 ok((await post("keeper/ban", { username: `troll_${suffix}`, reason: "conduct" }, keeper)).status === 200, "ban lands");
-ok((await get("me", troll)).status === 403, "banned token is dead");
+// revocation deletes the token, so a dead session reads as 401 (no token),
+// not 403 — the 403 gate only fires for a token that somehow survives
+ok((await get("me", troll)).status === 401, "banned token is revoked (dead session)");
 const login = await post("login", { username: `troll_${suffix}`, password: "test1" });
 ok(login.status === 403 && /keepers/.test(login.data.error), "banned login refused with keeper copy");
 ok((await post("keeper/unban", { username: `troll_${suffix}` }, keeper)).status === 200, "unban restores");
@@ -1535,7 +1537,7 @@ Expected: every `ok:` line prints, ending `LIVE MODERATION PASS`. (Tape + scrub 
 
 Re-runs: `keeper_k` already exists after the first pass — either delete `data/pvpaint.json` first or expect the keeper registration to 409 (in which case log in instead: the flag was stamped on the first run).
 
-- [ ] **Step 4: Commit (inner), then outer plan + pointer**
+- [x] **Step 4: Commit (inner), then outer plan + pointer**
 
 ```bash
 git add README.md
