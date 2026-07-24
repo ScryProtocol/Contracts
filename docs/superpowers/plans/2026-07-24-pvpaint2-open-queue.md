@@ -39,7 +39,7 @@
   - `pairScore(a, b)` — now adds `PREF_WEIGHT · (prefTier(a.pref) + prefTier(b.pref))`
   - `choosePanel({ candidates, seated, need })` — candidates gain optional `pref`; sort key becomes `(tainted, juryTier, seq)` with seq FIFO for judge/any and LIFO for paint
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Append to `server/matchmaking.test.js` (extend the import list with `prefTier, juryTier, juryReserveOrder, paintEligible, PREF_WEIGHT, FLEX_PAINT_SEC`):
 
@@ -124,12 +124,12 @@ test("clipboards go judge → any → paint (newest painter first), taint outran
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `node --test server/matchmaking.test.js`
 Expected: FAIL — the new named imports (`prefTier` etc.) do not exist (SyntaxError on import).
 
-- [ ] **Step 3: Write the implementation**
+- [x] **Step 3: Write the implementation**
 
 In `server/matchmaking.js`:
 
@@ -235,12 +235,12 @@ export function choosePanel({ candidates, seated = [], need }) {
 }
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `node --test server/matchmaking.test.js`
 Expected: PASS — 19 tests, 0 fail (12 old + 7 new; the old ones exercise the no-pref compat paths).
 
-- [ ] **Step 5: Full suite stays green, commit**
+- [x] **Step 5: Full suite stays green, commit**
 
 Run: `npm test`
 Expected: 197 tests, 0 fail. Then:
@@ -265,7 +265,7 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 - Consumes: everything Task 1 produces.
 - Produces: `joinQueue(userId, rawPref)` normalizing `drawer|critic` aliases and rejecting bad prefs with `"Bad pref"`; one `openQueue` of `{ userId, pref, joinedAt }`; unified `queue:status { size, pref, waitSec, radius? }`; `match:start`/`reveal` carry `drafted: true` for against-lean seats; `_testEnqueue(userIds)` keeps its string-array signature (entries get `pref: "paint"`).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Append to `server/game.test.js`:
 
@@ -373,12 +373,12 @@ test("one door: a judge joining a starving jury is seated before any pairing", (
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `node --test server/game.test.js`
 Expected: the 7 new tests FAIL (`pref` missing from `queue:status`, `"bogus"` produces `"Bad role"`, drafted flags absent, judges pair instantly, etc.). The 34 old tests still pass.
 
-- [ ] **Step 3: Implement the wiring**
+- [x] **Step 3: Implement the wiring**
 
 In `server/game.js`, make these exact edits:
 
@@ -590,12 +590,12 @@ and the `match:start` send inside its side loop gains one spread line (after the
         return game.joinQueue(userId, msg.pref ?? msg.role);
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `node --test server/game.test.js`
 Expected: PASS — 41 tests, 0 fail. The old tests ride the aliases (all `"drawer"`/`"critic"` joins normalize; harness users are rd-60 equals so pairing behaviour is unchanged; jury FIFO tests all join as `"critic"` → equal tier → order preserved).
 
-- [ ] **Step 5: Full suite stays green, commit**
+- [x] **Step 5: Full suite stays green, commit**
 
 Run: `npm test`
 Expected: 204 tests, 0 fail. Then:
@@ -622,7 +622,7 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 - Consumes: `queue:status { size, pref, waitSec, radius? }`, `drafted` flags from Task 2.
 - Produces: `onQueue(pref)` / `onQueueAgain(pref)` callbacks now carry `"paint" | "judge" | "any"`; `QueueScreen` props become `{ pref, size, user, door, onCancel }`. Nothing downstream depends on this task.
 
-- [ ] **Step 1: App.jsx — pref state, join payload, drafted toasts**
+- [x] **Step 1: App.jsx — pref state, join payload, drafted toasts**
 
 Replace the `queueRole` state line with:
 
@@ -666,7 +666,7 @@ Replace the queue screen render line:
       {screen === "queue" && <QueueScreen pref={queuePref} size={queueSize} door={queueDoor} user={user} onCancel={cancelQueue} />}
 ```
 
-- [ ] **Step 2: Lobby.jsx — preference cards + the anywhere button**
+- [x] **Step 2: Lobby.jsx — preference cards + the anywhere button**
 
 In the `mode-grid`, change the two `ModeBlob` call sites: the paint blob's `cta` becomes `"I'd rather paint"` and `onClick={() => onQueue("paint")}`; the judge blob's `cta` becomes `"I'd rather judge"` and `onClick={() => onQueue("judge")}`.
 
@@ -683,7 +683,7 @@ Directly after the closing `</div>` of `.mode-grid`, insert:
 
 (`Sparkles` is already imported in Lobby.jsx.)
 
-- [ ] **Step 3: QueueScreen.jsx — full replacement**
+- [x] **Step 3: QueueScreen.jsx — full replacement**
 
 ```jsx
 import { ArrowLeft } from "lucide-react";
@@ -744,11 +744,11 @@ export default function QueueScreen({ pref, size, user, door, onCancel }) {
 }
 ```
 
-- [ ] **Step 4: ResultsScreen.jsx — pref buttons**
+- [x] **Step 4: ResultsScreen.jsx — pref buttons**
 
 In the ranked `result-actions` block, change the two `onQueueAgain` calls: `onQueueAgain("drawer")` → `onQueueAgain("paint")` and `onQueueAgain("critic")` → `onQueueAgain("judge")`. Labels stay.
 
-- [ ] **Step 5: styles.css — lean chip + anywhere door**
+- [x] **Step 5: styles.css — lean chip + anywhere door**
 
 After the `.queue-door` rule (~line 1067), add:
 
@@ -758,7 +758,7 @@ After the `.queue-door` rule (~line 1067), add:
 .any-door p { color: var(--muted); font-size: .8rem; font-weight: 700; max-width: 44ch; }
 ```
 
-- [ ] **Step 6: Verify build + suite, commit**
+- [x] **Step 6: Verify build + suite, commit**
 
 Run: `npm test && npm run build`
 Expected: 204 tests, 0 fail; vite build succeeds. Then:
@@ -781,7 +781,7 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 **Interfaces:**
 - Consumes: the pref protocol from Task 2. Nothing new produced.
 
-- [ ] **Step 1: e2e-smoke.js — pref protocol (one legacy join stays on purpose)**
+- [x] **Step 1: e2e-smoke.js — pref protocol (one legacy join stays on purpose)**
 
 Replace the two drawer joins (~line 71):
 
@@ -798,7 +798,7 @@ for (const c of [c1, c2, c3]) c.client.send({ type: "queue:join", pref: "judge" 
 
 Leave the tournament-guard join (~line 317, `role: "drawer"`) untouched — it now doubles as live coverage of the legacy alias.
 
-- [ ] **Step 2: README — one door copy**
+- [x] **Step 2: README — one door copy**
 
 In the "Playing locally with 5 users" section, replace the sentence
 "Sign up a fresh user in each tab, queue the two drawers, draw, submit both,
@@ -822,7 +822,7 @@ be handed a clipboard when the jury runs short, and judges who wait a full
 minute with nothing to judge are walked to an easel so the night can start.
 ```
 
-- [ ] **Step 3: Full suite + build + live smoke**
+- [x] **Step 3: Full suite + build + live smoke**
 
 ```bash
 npm test
@@ -835,7 +835,7 @@ kill %1
 
 Expected: 204 tests 0 fail; build clean; e2e-smoke prints its final PASS summary (fresh accounts pair instantly through the one door; the tournament guard still bounces the legacy-alias join).
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add e2e-smoke.js README.md
@@ -852,9 +852,9 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 - Modify: `docs/superpowers/plans/2026-07-24-pvpaint2-open-queue.md` (checkboxes)
 - Modify: outer gitlink `pvpaint2`
 
-- [ ] **Step 1: Tick every completed checkbox in this plan file.**
+- [x] **Step 1: Tick every completed checkbox in this plan file.**
 
-- [ ] **Step 2: Commit docs + pointer (outer repo)**
+- [x] **Step 2: Commit docs + pointer (outer repo)**
 
 From `/workspaces/Contracts`:
 
