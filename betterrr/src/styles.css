@@ -198,7 +198,6 @@ html[data-nav='tab']::view-transition-new(screen)  { animation: vt-thru-in .26s 
    faintest wrapper stripes so the pour reads as material, not vector */
 .card.hero {
   background:
-    repeating-linear-gradient(-55deg, rgba(255, 255, 255, .028) 0 13px, transparent 13px 26px),
     linear-gradient(150deg, color-mix(in srgb, var(--ink) 72%, #fff), var(--ink) 76%);
   border-color: transparent;
   color: #fff;

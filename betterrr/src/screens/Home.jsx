@@ -263,17 +263,16 @@ export function Home({ ctx }) {
               )}
             </div>
             <div className="hero-stage">
-              <div className="hero-halo">
-                <Halo />
+              <div className="">
                 <div className="hero-sticker" key={todayEntry.completionId}>
-                  <Tile size={76} tilt={-5}>{todayEntry.icon}</Tile>
+                  <Tile size={64} tilt={-5}>{todayEntry.icon}</Tile>
                   {todayDone && (
                     <span className="hero-stamp"><Icon name="check" size={15} stroke={3.2} /></span>
                   )}
-                </div>
-              </div>
               <span className="display hero-title">{todayEntry.title}</span>
-              <span className="sub hero-blurb mt4">
+              
+                </div>
+              </div><span className="sub hero-blurb mt4">
                 {todayEntries.length > 1
                   ? `${todayEntries.length} things on deck today`
                   : todayEntry.blurb || KIND_LABEL[todayEntry.kind]}
