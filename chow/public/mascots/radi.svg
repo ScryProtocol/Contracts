@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-labelledby="radi-title">
+  <title id="radi-title">Radi, the radish</title>
+  <defs>
+    <clipPath id="radi-body-clip">
+      <path d="M120 86 C 156 82, 178 112, 176 142 C 174 176, 150 198, 120 198 C 90 198, 66 176, 64 142 C 62 112, 84 82, 120 86 Z"/>
+    </clipPath>
+  </defs>
+
+  <ellipse cx="120" cy="210" rx="54" ry="6" fill="#5A4840" opacity="0.12"/>
+
+  <g stroke="#5A4840" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- leaves -->
+    <g transform="rotate(-42 120 92)">
+      <path d="M120 92 C 100 74, 104 50, 120 40 C 136 50, 140 74, 120 92 Z" fill="#C7DCAD"/>
+      <path d="M120 84 L120 54" stroke="#9DBC84" stroke-width="3.5"/>
+    </g>
+    <g transform="rotate(42 120 92)">
+      <path d="M120 92 C 100 74, 104 50, 120 40 C 136 50, 140 74, 120 92 Z" fill="#C7DCAD"/>
+      <path d="M120 84 L120 54" stroke="#9DBC84" stroke-width="3.5"/>
+    </g>
+    <path d="M120 92 C 96 70, 102 40, 120 26 C 138 40, 144 70, 120 92 Z" fill="#C7DCAD"/>
+    <path d="M120 84 L120 42" stroke="#9DBC84" stroke-width="3.5"/>
+
+    <!-- feet -->
+    <ellipse cx="102" cy="198" rx="12" ry="8" fill="#E6B0C2"/>
+    <ellipse cx="138" cy="198" rx="12" ry="8" fill="#E6B0C2"/>
+
+    <!-- body -->
+    <path d="M120 86 C 156 82, 178 112, 176 142 C 174 176, 150 198, 120 198 C 90 198, 66 176, 64 142 C 62 112, 84 82, 120 86 Z" fill="#F1CFD8" stroke="none"/>
+    <path d="M40 166 Q120 184 200 164 L200 220 L40 220 Z" fill="#E6B0C2" stroke="none" clip-path="url(#radi-body-clip)"/>
+    <path d="M80 122 Q86 104 102 96" fill="none" stroke="#FFFFFF" stroke-width="6" opacity="0.7"/>
+    <path d="M120 86 C 156 82, 178 112, 176 142 C 174 176, 150 198, 120 198 C 90 198, 66 176, 64 142 C 62 112, 84 82, 120 86 Z" fill="none"/>
+  </g>
+
+  <!-- face -->
+  <ellipse cx="102" cy="128" rx="6" ry="7.5" fill="#45362F"/>
+  <ellipse cx="138" cy="128" rx="6" ry="7.5" fill="#45362F"/>
+  <circle cx="100" cy="125" r="2.2" fill="#FFFFFF"/>
+  <circle cx="136" cy="125" r="2.2" fill="#FFFFFF"/>
+  <ellipse cx="86" cy="143" rx="10" ry="6" fill="#EBA3B6"/>
+  <ellipse cx="154" cy="143" rx="10" ry="6" fill="#EBA3B6"/>
+  <path d="M112 141 Q116 146 120 141 Q124 146 128 141" fill="none" stroke="#45362F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- dietary-notes card -->
+  <g stroke="#5A4840" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="rotate(-5 120 176)">
+      <rect x="96" y="158" width="48" height="36" rx="5" fill="#FFFFFF" stroke-width="4"/>
+      <path d="M104 172 Q104 164 112 164 Q112 172 104 172 Z" fill="#C7DCAD" stroke-width="2.5"/>
+      <path d="M117 168 L136 168 M104 178 L136 178 M104 186 L126 186" fill="none" stroke-width="3" opacity="0.45"/>
+    </g>
+    <circle cx="97" cy="188" r="7.5" fill="#F1CFD8" stroke-width="4.5"/>
+    <circle cx="145" cy="184" r="7.5" fill="#F1CFD8" stroke-width="4.5"/>
+  </g>
+</svg>

@@ -1,0 +1,249 @@
+"use client";
+
+import { useEffect, useId, useRef, useState } from "react";
+import type { DinnerRecipe } from "../lib/types";
+import { planRecipe, saveRecipeToLibrary } from "../lib/client";
+import { PLAN_LIMITS } from "../lib/recipe";
+import { Icon } from "./icons";
+import { failure, plural } from "./kit";
+
+const MINUTES = [20, 30, 45, 60, 90];
+
+/**
+ * Keeps a recipe in My recipes, with no dinner involved. Saving one that's already there says so and adds nothing, and
+ * a press while one is in flight does nothing. The button stays in place once saved, so focus isn't lost.
+ */
+export function SaveRecipeButton({ recipe }: { recipe: DinnerRecipe }) {
+  const [phase, setPhase] = useState<"idle" | "busy" | "saved" | "error">("idle");
+  const [error, setError] = useState("");
+  const inFlight = useRef(false);
+  const saved = phase === "saved";
+
+  async function save() {
+    if (inFlight.current || saved) return;
+    inFlight.current = true;
+    setPhase("busy");
+    setError("");
+    try {
+      await saveRecipeToLibrary(recipe);
+      setPhase("saved");
+    } catch (e) {
+      setPhase("error");
+      setError(failure(e, "This recipe couldn’t be saved. Please try again."));
+    } finally {
+      inFlight.current = false;
+    }
+  }
+
+  return (
+    <div className="col" style={{ gap: 6 }}>
+      <button type="button" className={saved ? "btn ghost mini" : "btn soft mini"} aria-disabled={saved || phase === "busy"} aria-busy={phase === "busy"}
+        onClick={() => void save()}>
+        {phase === "busy" ? "Saving…" : saved ? "Saved to My recipes" : "Save recipe"}
+      </button>
+      <span className="tiny" role="status">{saved ? "Saved. Find it under My recipes, in People or in any dinner." : ""}</span>
+      {phase === "error" && <p className="err" role="alert">{error}</p>}
+    </div>
+  );
+}
+
+/**
+ * A recipe as the group reads it: what it takes at a glance, scaled ingredients, the method step by step, and, when
+ * Claude planned it, clearly estimated nutrition per serving. Drawn in the recipe's own colour where it has one (My
+ * recipes), else the accent.
+ */
+export function RecipeCard({ recipe }: { recipe: DinnerRecipe }) {
+  const n = recipe.nutrition;
+  const nutrition: [string, number, string][] = n ? [
+    ["Energy", n.kcal, "kcal"], ["Protein", n.proteinG, "g"], ["Carbs", n.carbsG, "g"],
+    ["Fat", n.fatG, "g"], ["Fibre", n.fiberG, "g"], ["Sodium", n.sodiumMg, "mg"],
+  ] : [];
+  return (
+    <div className="recipe">
+      <dl className="recipe-stats tnum">
+        <div><dt><Icon name="people" size={13} stroke={2.4} />Serves</dt><dd>{recipe.servings}</dd></div>
+        <div><dt><Icon name="clock" size={13} stroke={2.4} />Prep</dt><dd>{recipe.prepMinutes}<small> min</small></dd></div>
+        <div><dt><Icon name="bowl" size={13} stroke={2.4} />Cook</dt><dd>{recipe.cookMinutes}<small> min</small></dd></div>
+      </dl>
+      <div className="recipe-part">
+        <div className="spread">
+          <span className="kicker">ingredients</span>
+          <span className="chip static sm tnum">{plural(recipe.ingredients.length, "item")}</span>
+        </div>
+        <ul className="recipe-ingr">
+          {recipe.ingredients.map((i, k) => <li key={k}>{i.quantity && <><b className="tnum">{i.quantity}</b> </>}{i.item}</li>)}
+        </ul>
+      </div>
+      <div className="recipe-part">
+        <div className="spread">
+          <span className="kicker">method</span>
+          <span className="chip static sm tnum">{plural(recipe.steps.length, "step")}</span>
+        </div>
+        <ol className="recipe-steps">
+          {recipe.steps.map((s, k) => <li key={k}><span className="recipe-n tnum">{k + 1}</span><span>{s}</span></li>)}
+        </ol>
+      </div>
+      {recipe.allergens.length ? (
+        <div className="recipe-allergens">
+          <span className="tiny">Allergens named</span>
+          <ul className="tags">{recipe.allergens.map((a, k) => <li key={k} className="chip static sm allergen">{a}</li>)}</ul>
+        </div>
+      ) : <p className="tiny">No allergens named. Check the ingredients yourself.</p>}
+      {n ? (
+        <div className="recipe-part" role="group" aria-label="Estimated nutrition per serving">
+          <span className="kicker">estimated per serving</span>
+          <dl className="recipe-stats nutri tnum">
+            {nutrition.map(([label, value, unit]) => <div key={label}><dt>{label}</dt><dd>{value}<small> {unit}</small></dd></div>)}
+          </dl>
+          <span className="tiny">Estimated by Claude, not a verified nutrition lookup. Check the ingredients and allergens before you cook.</span>
+        </div>
+      ) : <p className="tiny">No nutrition estimate: this recipe was written by hand.</p>}
+    </div>
+  );
+}
+
+type Props = {
+  /** The dinner's group: Claude plans around its food style and food notes. Left out in My recipes, where none are sent. */
+  groupId?: string;
+  /** The plates booked for the dinner, or the group's diners for a new one: a starting point for portions. */
+  portions: number;
+  /** The recipe on the dinner now. Applying the one shown makes it this. */
+  current?: DinnerRecipe;
+  /** Given from a dinner's form: puts the recipe shown on the dinner. */
+  onApply?: (recipe: DinnerRecipe) => void;
+  /**
+   * Given from My recipes instead, where saving is the only way to keep a plan. The planner waits for a promise it
+   * returns, and a failure stays here with the plan.
+   */
+  onSave?: (recipe: DinnerRecipe) => Promise<void>;
+  onClose: () => void;
+};
+
+/**
+ * Plan a recipe from a short brief. From a dinner's form, nothing reaches the dinner until the cook applies it, and
+ * saving keeps it. From My recipes, it's planned without any group, and kept once it's saved there.
+ */
+export function RecipePlanner({ groupId, portions, current, onApply, onSave, onClose }: Props) {
+  const uid = useId();
+  const [brief, setBrief] = useState("");
+  const [serves, setServes] = useState(String(Math.min(PLAN_LIMITS.portions, Math.max(1, portions))));
+  const [minutes, setMinutes] = useState(45);
+  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [unavailable, setUnavailable] = useState(false);
+  const [result, setResult] = useState<DinnerRecipe | null>(null);
+  const savingNow = useRef(false);
+  const headingRef = useRef<HTMLSpanElement>(null);
+
+  // The button that opened the planner is gone, so focus starts at its heading.
+  useEffect(() => { headingRef.current?.focus(); }, []);
+
+  const count = Number(serves);
+  const countOk = Number.isInteger(count) && count >= 1 && count <= PLAN_LIMITS.portions;
+
+  async function plan() {
+    if (busy || saving || unavailable) return;
+    if (brief.trim().length < 3) { setError("Say what you’d like to cook, in a few words."); return; }
+    if (!countOk) { setError(`Portions must be a whole number from 1 to ${PLAN_LIMITS.portions}.`); return; }
+    setBusy(true);
+    setError("");
+    try {
+      setResult(await planRecipe({ groupId, brief: brief.trim(), portions: count, minutes }));
+    } catch (e) {
+      // 503 means planning isn't set up on this site: say so, and leave it to be written by hand.
+      if ((e as { status?: number }).status === 503) setUnavailable(true);
+      setError(failure(e, "That recipe couldn’t be planned. Please try again."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // From My recipes: keeps the plan there. A failure, such as a full collection, stays here with the plan.
+  async function save(recipe: DinnerRecipe) {
+    if (!onSave || savingNow.current) return;
+    savingNow.current = true;
+    setSaving(true);
+    setError("");
+    try {
+      await onSave(recipe);
+    } catch (e) {
+      setError(failure(e, "This recipe couldn’t be saved. Please try again."));
+    } finally {
+      savingNow.current = false;
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section className="well" aria-label="Plan with AI">
+      <div className="spread">
+        <span className="kicker" ref={headingRef} tabIndex={-1}>plan with ai</span>
+        <button type="button" className="btn ghost mini" disabled={saving} onClick={onClose}>Close</button>
+      </div>
+      <p className="tiny">{groupId
+        ? "Your brief, portions, time limit, the group’s food style and food notes go to Anthropic’s Claude to write this. Names, email addresses, links and phone numbers are removed from the notes. Group addresses and chat are never sent."
+        : "Only your brief, portions and time limit go to Anthropic’s Claude to write this, never anything about your groups or household. Put any food needs in the brief."}</p>
+      {unavailable && groupId && <p className="tiny">You can still write the dinner yourself.</p>}
+
+      <div className="field">
+        <label className="kicker" htmlFor={`${uid}-brief`}>what sort of dinner?</label>
+        <textarea id={`${uid}-brief`} className="input" rows={2} maxLength={500} value={brief} disabled={unavailable}
+          placeholder="Something warm and filling for a cold night, with lentils or beans" onChange={(e) => { setBrief(e.target.value); setError(""); }} />
+      </div>
+      <div className="two">
+        <div className="field">
+          <label className="kicker" htmlFor={`${uid}-serves`}>portions</label>
+          <input id={`${uid}-serves`} className="input tnum" type="number" inputMode="numeric" min={1} max={PLAN_LIMITS.portions} step={1} value={serves} disabled={unavailable}
+            onChange={(e) => { setServes(e.target.value); setError(""); }} />
+        </div>
+        <div className="field">
+          <span className="kicker" id={`${uid}-time`}>time limit</span>
+          <div className="wrap" role="group" aria-labelledby={`${uid}-time`}>
+            {MINUTES.map((m) => (
+              <button key={m} type="button" className={minutes === m ? "chip on" : "chip"} aria-pressed={minutes === m} disabled={unavailable}
+                onClick={() => setMinutes(m)}>{m} min</button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {error && <p className="err" role="alert">{error}</p>}
+      {!result && (
+        <button type="button" className="btn primary mini" disabled={busy || unavailable} aria-busy={busy} onClick={() => void plan()}>
+          {busy ? "Planning…" : "Plan recipe"}
+        </button>
+      )}
+
+      {result && (
+        <div className="col" style={{ gap: 10 }}>
+          <span className="sub"><b>{result.name}</b></span>
+          <RecipeCard recipe={result} />
+          <div className="wrap">
+            {onSave ? (
+              <button type="button" className="btn primary mini" disabled={busy} aria-disabled={saving} aria-busy={saving} onClick={() => void save(result)}>
+                {saving ? "Saving…" : "Save to My recipes"}
+              </button>
+            ) : (
+              <>
+                {current === result
+                  ? <span className="chip static sm">On this dinner</span>
+                  : <button type="button" className="btn primary mini" onClick={() => onApply?.(result)}>Use this recipe</button>}
+                {/* Keyed by the whole recipe, so a regenerated result starts with its own saved state. */}
+                <SaveRecipeButton key={JSON.stringify(result)} recipe={result} />
+              </>
+            )}
+            <button type="button" className="btn soft mini" disabled={busy || saving} aria-busy={busy} onClick={() => void plan()}>
+              {busy ? "Planning…" : "Regenerate"}
+            </button>
+          </div>
+          <span className="tiny">{onSave
+            ? "Saving keeps it in My recipes, where you can change it and use it in any dinner you cook."
+            : "Using it fills in the menu, ingredients and allergens. Save the dinner to keep the recipe on it, or save the recipe to My recipes to use in any dinner."}</span>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export default RecipePlanner;

@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1792487191639,
+      "tag": "0000_outstanding_warstar",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1792499698749,
+      "tag": "0001_melted_shadowcat",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1792669567785,
+      "tag": "0002_illegal_spitfire",
+      "breakpoints": true
+    }
+  ]
+}

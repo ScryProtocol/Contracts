@@ -1,0 +1,64 @@
+/* chow: controls you can find on any card. Imported last, after globals.css (the v8 base) and chow-additions.css.
+   No outlines: buttons, chips, segmented choices, option cards and the dock read by their fill and lip, as in v8.
+   On white (cards, sheets, bars) the white controls take a soft tint of the page's world so nothing is white on white;
+   on pastel wells they stay white, on the hero they stay milky. What's chosen is filled in the accent; keyboard focus
+   is a deeper soda ring. Static chips, badges and the map's own controls are left alone. */
+:root {
+  --ctl-fill: var(--surface);
+  --switch-off: color-mix(in srgb, var(--text-55), var(--text-40));
+  --focus: #3F6E92;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-mode="light"]) { --switch-off: var(--text-40); --focus: var(--soda-edge); }
+}
+:root[data-theme="dark"]:not([data-mode="light"]), :root[data-mode="dark"] { --switch-off: var(--text-40); --focus: var(--soda-edge); }
+/* white surfaces: controls step one shade toward the text, so they hold in both themes */
+.card, .sheet, .composer, .findbar, .week-panel { --ctl-fill: color-mix(in srgb, var(--w-soft, var(--soda-soft)) 94%, var(--text)); }
+/* pastel wells and the map: controls are white again */
+:is(.well, .swapbox, .thanks, .req, .banner, .detail-head, .chat-ev, .chow-map) { --ctl-fill: var(--surface); }
+/* hero cards stay pastel in both themes */
+.card.hero { --ctl-fill: rgba(255, 255, 255, 0.74); --focus: #3F6E92; }
+.card.hero :is(.well, .swapbox, .thanks, .req, .banner) { --ctl-fill: #FFFFFF; }
+
+:focus-visible, .opt:has(> input:focus-visible), .swatch:has(> input:focus-visible), .switchrow input:focus-visible, .night:focus-visible { outline-color: var(--focus); }
+
+/* buttons: v8 pills, filled to suit what they sit on */
+.btn.soft { background: var(--ctl-fill); }
+.btn.ghost { background: color-mix(in srgb, var(--ctl-fill) 75%, transparent); }
+.card.hero .btn.ghost { color: var(--on-fill); }
+.btn:disabled { opacity: .55; box-shadow: none; }
+.btn.ghost:active { transform: translateY(1px); }
+.iconbtn { background: var(--ctl-fill); }
+.card.hero .iconbtn:not(.lg) { color: var(--on-fill); }
+.iconbtn:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; transform: none; }
+
+/* chips you can press; static chips stay flat */
+.chip { background: var(--ctl-fill); }
+.card .chip:not(.static, .on, .practice) { background: var(--ctl-fill); }
+button.chip:not(.static):not(:disabled):active { transform: translateY(1px); }
+
+/* segmented: a tinted track, the chosen option a yolk thumb */
+.card .seg, .sheet .seg { background: color-mix(in srgb, var(--w-soft, var(--soda-soft)) 85%, var(--line)); }
+.card.hero .seg { background: rgba(255, 255, 255, 0.55); }
+.seg > button { color: var(--text-70); }
+.card.hero .seg > button.on { box-shadow: 0 2px 0 rgba(69, 54, 47, 0.14); }
+
+/* option cards: tinted at rest, filled in the accent when chosen; the border stays for size but shows nothing */
+.opt { border-color: transparent; background: var(--ctl-fill); }
+.opt .tiny { color: var(--text-70); }
+.opt.on { border-color: transparent; background: var(--accent); color: var(--on-fill); box-shadow: 0 2px 0 var(--accent-edge); }
+.opt.on :is(.tiny, .sub) { color: var(--on-fill); }
+
+/* switches */
+.switchrow input { background: var(--switch-off); }
+.switchrow input:checked { background: var(--good-fg); }
+
+@media (hover: hover) {
+  .btn.ghost:hover { transform: translateY(-1px); }
+  .btn:is(.soft, .ghost):not(:disabled):hover { background: color-mix(in srgb, var(--accent) 25%, var(--ctl-fill)); }
+  .card.hero .btn:is(.soft, .ghost):not(:disabled):hover { background: color-mix(in srgb, var(--accent) 30%, #FFFFFF); }
+  .chip:not(.static):not(:disabled):not(.on):hover { background: color-mix(in srgb, var(--accent) 25%, var(--ctl-fill)); }
+  .seg > button:not(.on):not(:disabled):hover { color: var(--text); background: color-mix(in srgb, var(--surface) 65%, transparent); }
+  .card.hero .seg > button:not(.on):not(:disabled):hover { color: var(--on-fill); background: rgba(255, 255, 255, 0.6); }
+  .opt:not(.on):not(.off):hover { background: color-mix(in srgb, var(--accent) 25%, var(--ctl-fill)); }
+}

@@ -1,0 +1,57 @@
+import { randomBytes, scrypt, timingSafeEqual, createHash } from "node:crypto";
+import { Buffer } from "node:buffer";
+
+// OWASP's 16 MiB scrypt profile fits the Worker's memory budget.
+const COST = { N: 16384, r: 8, p: 5, maxmem: 32 * 1024 * 1024 };
+const PREFIX = "scrypt$16384$8$5";
+const HEX32 = /^[a-f0-9]{64}$/;
+const derive = (password: string, salt: string) => new Promise<Buffer>((resolve, reject) => {
+  scrypt(password, Buffer.from(salt, "hex"), 32, COST, (error, key) => error ? reject(error) : resolve(key));
+});
+
+export async function hashPassword(password: string): Promise<string> {
+  const salt = randomBytes(16).toString("hex");
+  const key = await derive(password, salt);
+  try { return `${PREFIX}$${salt}$${key.toString("hex")}`; }
+  finally { key.fill(0); }
+}
+
+export async function verifyPassword(password: string, encoded: string | null): Promise<boolean> {
+  const parts = encoded?.split("$");
+  const valid = parts?.length === 6 && parts.slice(0, 4).join("$") === PREFIX
+    && /^[a-f0-9]{32}$/.test(parts[4]) && HEX32.test(parts[5]);
+  // Unknown accounts take the same expensive path as an incorrect password.
+  const salt = valid ? parts![4] : "00000000000000000000000000000000";
+  const key = await derive(password, salt);
+  const expected = Buffer.from(valid ? parts![5] : "0".repeat(64), "hex");
+  try { return timingSafeEqual(key, expected) && !!valid; }
+  finally { key.fill(0); expected.fill(0); }
+}
+
+export const randomSecret = () => randomBytes(32).toString("hex");
+export const secretHash = (purpose: string, value: string) => createHash("sha256").update(`${purpose}:${value}`).digest("hex");
+export const recoveryText = (secret: string) => secret.match(/.{1,8}/g)!.join("-");
+export const normalizeRecovery = (value: string) => value.replace(/[\s-]/g, "").toLowerCase();
+export function validRecovery(value: string, hash: string | null): boolean {
+  const normalized = normalizeRecovery(value);
+  const actual = Buffer.from(secretHash("recovery", normalized), "hex");
+  const expected = Buffer.from(hash && HEX32.test(hash) ? hash : "0".repeat(64), "hex");
+  return timingSafeEqual(actual, expected) && HEX32.test(normalized) && !!hash;
+}
+
+export function isLoopback(request: Request) {
+  const url = new URL(request.url);
+  return url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+}
+export const cookieName = (request: Request) => isLoopback(request) ? "chow_session" : "__Host-chow_session";
+export const SESSION_SECONDS = 30 * 24 * 60 * 60;
+export function sessionCookie(request: Request, secret: string, clear = false): string {
+  return `${cookieName(request)}=${clear ? "" : secret}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${clear ? 0 : SESSION_SECONDS}${isLoopback(request) ? "" : "; Secure"}`;
+}
+export function readSession(request: Request): string | null {
+  const name = cookieName(request);
+  const matches = (request.headers.get("Cookie") || "").split(";").map(x => x.trim()).filter(x => x.startsWith(name + "="));
+  if (matches.length !== 1) return null;
+  const token = matches[0].slice(name.length + 1);
+  return HEX32.test(token) ? token : null;
+}

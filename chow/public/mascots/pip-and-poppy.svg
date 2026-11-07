@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-labelledby="pod-title">
+  <title id="pod-title">Pip and Poppy, two peas in a pod</title>
+  <g transform="translate(0 8)">
+    <ellipse cx="120" cy="170" rx="84" ry="7" fill="#5A4840" opacity="0.12"/>
+
+    <g stroke="#5A4840" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+      <!-- tendril -->
+      <path d="M210 114 C 222 106, 224 96, 218 88 C 212 80, 222 72, 228 78" fill="none"/>
+
+      <!-- back of the pod -->
+      <path d="M22 126 C 46 84, 186 68, 216 112 C 186 142, 56 150, 22 126 Z" fill="#9DBF80"/>
+
+      <!-- peas -->
+      <circle cx="86" cy="120" r="32" fill="#C7DCAD"/>
+      <circle cx="152" cy="116" r="32" fill="#C7DCAD"/>
+      <path d="M64 106 Q68 98 78 94" fill="none" stroke="#FFFFFF" stroke-width="4" opacity="0.7"/>
+      <path d="M130 102 Q134 94 144 90" fill="none" stroke="#FFFFFF" stroke-width="4" opacity="0.7"/>
+
+      <!-- front of the pod -->
+      <path d="M22 126 C 44 174, 186 180, 216 112 C 186 142, 56 150, 22 126 Z" fill="#AFCD92"/>
+      <path d="M60 146 Q110 154 160 145" fill="none" stroke="#FFFFFF" stroke-width="4" opacity="0.55"/>
+
+      <!-- heart -->
+      <path d="M119 81.6 C 104.6 72, 107 60, 114.2 60 C 117.8 60, 119 63.6, 119 64.8 C 119 63.6, 120.2 60, 123.8 60 C 131 60, 133.4 72, 119 81.6 Z" fill="#F1CFD8" stroke-width="4"/>
+    </g>
+
+    <!-- Pip -->
+    <ellipse cx="76" cy="115" rx="4.8" ry="6" fill="#45362F"/>
+    <ellipse cx="96" cy="115" rx="4.8" ry="6" fill="#45362F"/>
+    <circle cx="74.6" cy="112.6" r="1.8" fill="#FFFFFF"/>
+    <circle cx="94.6" cy="112.6" r="1.8" fill="#FFFFFF"/>
+    <ellipse cx="67" cy="126" rx="6.5" ry="4" fill="#EFBDB2"/>
+    <ellipse cx="105" cy="126" rx="6.5" ry="4" fill="#EFBDB2"/>
+    <path d="M81 124 Q86 130 91 124" fill="none" stroke="#45362F" stroke-width="3.5" stroke-linecap="round"/>
+
+    <!-- Poppy -->
+    <path d="M137 112 Q142 106 147 112" fill="none" stroke="#45362F" stroke-width="4" stroke-linecap="round"/>
+    <path d="M157 112 Q162 106 167 112" fill="none" stroke="#45362F" stroke-width="4" stroke-linecap="round"/>
+    <ellipse cx="133" cy="122" rx="6.5" ry="4" fill="#EFBDB2"/>
+    <ellipse cx="171" cy="122" rx="6.5" ry="4" fill="#EFBDB2"/>
+    <path d="M147 120 Q152 129 157 120 Z" fill="#45362F" stroke="#45362F" stroke-width="2.5" stroke-linejoin="round"/>
+  </g>
+</svg>

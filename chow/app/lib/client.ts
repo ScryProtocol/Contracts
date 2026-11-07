@@ -1,0 +1,65 @@
+import type { Action, Bootstrap, DinnerRecipe, SavedRecipe, SavedRecipeSummary } from "./types";
+import { withBase } from "./base-path";
+export async function loadChow(invite?: string): Promise<Bootstrap> {
+  const res = await fetch(withBase("/api/chow") + (invite ? "?invite=" + encodeURIComponent(invite) : ""), { cache: "no-store" });
+  const data = await res.json() as Bootstrap & { error?: string };
+  if (!res.ok) throw new Error(data.error || "Chow couldn't load. Try again.");
+  return data;
+}
+export async function mutate(action: Action, data: Record<string, unknown>): Promise<{ ok: true; groupId?: string }> {
+  const res = await fetch(withBase("/api/chow"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ...data }) });
+  const value = await res.json() as { ok: true; groupId?: string; error?: string };
+  if (!res.ok) throw new Error(value.error || "That change couldn't be saved. Please retry.");
+  return value;
+}
+export async function searchAreas(query: string): Promise<{ label: string; lat: number; lng: number }[]> {
+  const res = await fetch(withBase("/api/areas") + "?q=" + encodeURIComponent(query));
+  const data = await res.json() as { results: { label: string; lat: number; lng: number }[]; error?: string };
+  if (!res.ok) throw new Error(data.error || "Area search is unavailable. You can still move the map.");
+  return data.results;
+}
+/**
+ * A recipe planned with Claude: only the brief, portions and time go up. For a dinner's form, with its group, whose food
+ * needs the server adds itself. For My recipes, with no group, so none are.
+ */
+export async function planRecipe(input: { groupId?: string; brief: string; portions: number; minutes: number }): Promise<DinnerRecipe> {
+  const res = await fetch(withBase("/api/recipe"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
+  const data = await res.json().catch(() => ({})) as { recipe?: DinnerRecipe; error?: string };
+  if (!res.ok || !data.recipe) throw Object.assign(new Error(data.error || "Recipe planning isn’t available right now."), { status: res.status });
+  return data.recipe;
+}
+/* ---------- My recipes: the signed-in account's own collection, never tied to a dinner ---------- */
+// Lists of saved recipes on screen. Saving, changing or removing one anywhere tells each of them to catch up.
+const recipeLists = new Set<() => void>();
+export function watchSavedRecipes(reload: () => void): () => void {
+  recipeLists.add(reload);
+  return () => { recipeLists.delete(reload); };
+}
+const recipesChanged = () => recipeLists.forEach((reload) => reload());
+async function libraryCall<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(path, { cache: "no-store", ...init });
+  const data = await res.json().catch(() => ({})) as T & { error?: string; code?: string };
+  if (!res.ok) throw Object.assign(new Error(data.error || "Your recipes couldn’t be loaded. Please try again."), { status: res.status, code: data.code });
+  return data;
+}
+export const listSavedRecipes = () => libraryCall<{ recipes: SavedRecipeSummary[] }>(withBase("/api/recipes"));
+// One that's gone, say removed on another device, leaves every list too.
+export const getSavedRecipe = (id: string) => libraryCall<SavedRecipe>(withBase("/api/recipes") + `?id=${encodeURIComponent(id)}`).catch((e: unknown) => {
+  if ((e as { status?: number }).status === 404) recipesChanged();
+  throw e;
+});
+export const saveRecipeToLibrary = (recipe: DinnerRecipe) => libraryCall<{ id: string; savedAt: number; duplicate: boolean }>(withBase("/api/recipes"), {
+  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(recipe),
+}).finally(recipesChanged);
+export const updateSavedRecipe = (id: string, recipe: DinnerRecipe) => libraryCall<{ id: string; savedAt: number }>(withBase("/api/recipes") + `?id=${encodeURIComponent(id)}`, {
+  method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(recipe),
+}).finally(recipesChanged);
+export const removeSavedRecipe = (id: string) => libraryCall<{ ok: true }>(withBase("/api/recipes") + `?id=${encodeURIComponent(id)}`, { method: "DELETE" }).finally(recipesChanged);
+
+export function monday(date = new Date()): string {
+  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+  return localDate(d);
+}
+export function localDate(d: Date): string { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+export function datePlus(day: string, n: number): string { const d = new Date(day + "T12:00:00"); d.setDate(d.getDate()+n); return localDate(d); }

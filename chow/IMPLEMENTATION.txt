@@ -1,0 +1,145 @@
+CHOW
+
+Frontend: Claude Opus 5.5, max effort, based on the supplied Chow v8.
+Backend and integration: Codex.
+
+Storage and accounts
+Chow stores email/password accounts in D1. Signup has no verification email
+and no third-party authentication service. Email is a login name, not proof
+of identity or an authorization claim. Passwords use salted scrypt with the
+OWASP 16 MiB profile (N=16384, r=8, p=5), using the native node:crypto runtime.
+Sessions are random 256-bit secrets in host-only, Secure, HttpOnly, SameSite=Lax
+cookies. Only their SHA-256 hashes are stored in D1. They expire after 30 days.
+Rate limits are atomic in D1 and apply by account, network address and globally.
+All account mutations enforce same-origin JSON requests and bounded input.
+
+Signup displays a 256-bit recovery code once; only its hash is retained.
+Recovery consumes the code atomically, changes the password, creates a new code,
+and invalidates every previous session. It sends no email. Without the password
+or saved recovery code, an account cannot be recovered through Chow.
+
+Platform ChatGPT sign-in remains only for an explicit migration option.
+Migration proves the old platform identity and keeps its stable record ID.
+An email match never links accounts or grants access to an existing household.
+D1 stores profiles and group records. Every mutation checks membership and role.
+Group updates use versioned compare-and-swap operations so competing approvals
+and reservations cannot overbook. Profile-size updates and approvals also check
+the profile version atomically. Couples have two diner identities on one account.
+
+Privacy
+Public discovery uses an explicit list of summary fields and coarsens every
+location to a 0.02-degree grid. Exact address text, dietary notes, chat, pending
+requests, and invite codes are excluded. Hosts opt in to discovery. Unlisted
+groups require the invite token even to submit a request. Acceptance is required
+for private group data. Ordinary members do not receive the host inbox.
+
+Maps
+Leaflet 1.9.4 is vendored with its official release integrity hashes checked.
+OpenStreetMap tiles are loaded on demand with attribution. Area searches use
+Nominatim only on explicit submission. Its server-side global rate limit is
+backed by D1, and results are cached for seven days. Private addresses are
+collected separately from neighbourhood/postcode search.
+Sample groups are fictional frontend fixtures in app/lib/sample-groups.ts.
+They appear in the regular map and list alongside real listings, without a
+separate mode, banner or badge, as requested by the owner.
+Their IDs cannot be used for join requests, and no sample accounts or group
+records are inserted into D1.
+
+Contribution and transfers
+Members who choose the Cook role can book dinners, ask for an unclaimed dinner,
+and join through their usual plan without paying or owing, even with no cooking
+night that week. Cooking credit still records whose turn a dinner fulfils.
+On the Week tab, a Cook's week with no cooking night of their own shows in
+orange, as a reminder to pick one, as requested by the owner. It never blocks
+joining.
+The Your week card's buttons say where the household stands, as requested by
+the owner: a night it cooks, or one someone covers for it, opens from "Your
+night"; a paid spot from "Your spot"; the first open night is offered as "Cook
+<day>" only while nothing is arranged (no cooking night, paid spot, owed night
+or earlier payment), and is always there to claim on the night itself. The To
+do list asks for a usual week until one is saved. Any row of the To do list
+can be put away with its ✕ (todo.hide; todo.show brings it back): it is hidden
+for that household in that group on every device, and what it asks for is still
+done where it always was. Only a listed row can be hidden, and the keys of rows
+that have gone are dropped as others are hidden (Member.hidden), so the list
+never piles up.
+Other roles and older memberships retain their existing weekly cover rules.
+The household rule covers both diners with one cooking turn. The individual
+rule covers one diner per cooking turn. Remaining diners can have paid weekly
+spots, or owe a cooking night, which covers the whole week. Cooking replaces
+paid spots for the diners covered. Amounts are integer minor units. Each paid
+spot is prorated by actual cooking nights against the dinner nights it was
+taken for, at the price it was taken at.
+Paying the group's price covers one of your own cooking nights only: the cook
+offers it to anyone in the group or asks one member, and whoever accepts
+cooks that dinner in their place. It still counts as the payer's cooking turn
+for that week, never the new cook's, and Money records the price owed from
+payer to new cook. Paying one cook for a whole week is no longer offered; such
+payments already saved keep covering their week as agreed and can only be
+stopped before that week starts.
+A cook who can't make a night uses one "Can't make it?" sheet, with two
+ways: swap with someone (they cook it in the cook's place, for the group's
+price or for a night the cook will owe them: night.ask), or release the night
+(meal.remove: the cook is off it at once, and it waits for a replacement cook
+with every booking kept). An owed swap creates one promise to the accepting
+replacement cook, only on acceptance; it adds no payment and does not also
+create weekly cover. After that dinner happens, the replacement can ask the
+debtor to cover one of their own nights. The debtor accepts and chooses the
+location. The older "ask for a swap" (meal.swap/meal.take) is no longer
+offered; a request already saved can still be taken over, or withdrawn by
+its cook, until it goes.
+Payments of kinds no longer made (one cook paid for a whole week, and one
+dinner's cook paid directly) keep covering what they were agreed for until
+their week is over, and the screens say no more of them than that they're in
+Money. Once the week is over, each is put away as one frozen line of what was
+owed then (GroupState.archivedPays), under the key Money marked it by, so
+marks hold and it can still be settled; nothing recomputes it.
+
+Calendar feed
+GET /api/calendar?u=<account id>&k=<key> answers with a calendar file
+(text/calendar) of every dinner the account cooks or is booked into, across
+its groups, from eight weeks back on, for calendar apps to subscribe to once.
+Calendar apps send no cookie, so the key is in the link: SHA-256 over the
+account id and its password hash, so nothing is stored, the link is the
+account's alone, and changing the password makes a new link. The signed-in
+Bootstrap carries the account's own link as `calendar`; the People tab offers it
+as webcal and copy. Private addresses are in the feed, as members see them.
+The hosting Site's visitor-access policy still applies: a Site private to its
+owner can't serve the feed to a calendar app.
+The app records externally sent/received transfers;
+it does not charge cards or move money. Recorded transfer amounts cannot be
+silently changed by editing the cooking schedule.
+
+Local development
+npm run dev
+Portable dev previews simulate the old ChatGPT identity on loopback only for
+migration tests. Normal email/password login works in dev and built previews.
+The production worker contains no mock sign-in route or test accounts.
+
+Checks
+node --test tests/*.test.mjs
+node node_modules/typescript/bin/tsc --noEmit
+The integration test requires a built loopback preview on port 5174 and the
+local migration applied. It uses test identities only on that local server:
+node tests/integration.mjs
+node tests/auth-integration.mjs
+node tests/night-pay-integration.mjs
+The test exercises four accounts, authorization, privacy, membership changes,
+CSRF, concurrent approvals, and concurrent household reservations.
+
+Operational notes
+Site audience is managed separately from group privacy. New Sites are private
+to their owner until the owner explicitly changes access. Group invite links
+do not override the Site's visitor-access policy.
+The contribution rule and currency are fixed after the first dinner, paid spot,
+owed night, weekly payment or paid night, to preserve historical balances.
+Start a fresh group to change those. Hosts can change the price and dinner
+nights at any time: the change applies from then on, the current week
+included, and everything already agreed keeps its terms. Paid spots already
+taken keep their price and nights (stored as keptSpots), weekly payments and
+paid nights (offers still waiting included) keep their amount, and older
+single-dinner payments keep their price. Ongoing paid spots keep the weeks they
+cover and add no more until their household accepts the new price. Dinners
+already claimed on a dropped night stay, with their bookings. No recorded
+transfer changes. Group records retain up to 500 chat messages within a 400 KB
+chat budget.

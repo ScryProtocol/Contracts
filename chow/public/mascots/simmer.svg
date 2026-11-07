@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-labelledby="simmer-title">
+  <title id="simmer-title">Simmer, the stockpot</title>
+  <defs>
+    <clipPath id="simmer-body-clip">
+      <path d="M56 104 L184 104 L180 174 Q178 202 150 202 L90 202 Q62 202 60 174 Z"/>
+    </clipPath>
+  </defs>
+
+  <ellipse cx="120" cy="212" rx="72" ry="7" fill="#5A4840" opacity="0.12"/>
+
+  <g fill="none" stroke="#5A4840" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- steam -->
+    <g stroke-width="4" opacity="0.4">
+      <path d="M84 62 c-7 -6 7 -12 0 -18 c-7 -6 7 -12 0 -18"/>
+      <path d="M148 52 c-7 -6 7 -12 0 -18 c-7 -6 7 -12 0 -18"/>
+    </g>
+
+    <!-- pot opening, seen under the lifted lid -->
+    <path d="M60 94 L180 94 L180 80 Z" fill="#5A4840" stroke="none"/>
+
+    <!-- wooden spoon -->
+    <path d="M156 106 L204 46" stroke-width="14"/>
+    <path d="M156 106 L204 46" stroke="#F2D58E"/>
+
+    <!-- feet -->
+    <ellipse cx="94" cy="202" rx="13" ry="8" fill="#A7C4DA"/>
+    <ellipse cx="146" cy="202" rx="13" ry="8" fill="#A7C4DA"/>
+
+    <!-- handles -->
+    <rect x="34" y="116" width="30" height="18" rx="9" fill="#A7C4DA"/>
+    <rect x="176" y="116" width="30" height="18" rx="9" fill="#A7C4DA"/>
+
+    <!-- body -->
+    <path d="M56 104 L184 104 L180 174 Q178 202 150 202 L90 202 Q62 202 60 174 Z" fill="#C3DAEA" stroke="none"/>
+    <path d="M30 180 Q120 194 210 180 L210 230 L30 230 Z" fill="#A7C4DA" stroke="none" clip-path="url(#simmer-body-clip)"/>
+    <path d="M71 124 L69 152" stroke="#FFFFFF" stroke-width="6" opacity="0.7"/>
+    <path d="M56 104 L184 104 L180 174 Q178 202 150 202 L90 202 Q62 202 60 174 Z"/>
+
+    <!-- rim -->
+    <rect x="46" y="92" width="148" height="18" rx="9" fill="#C3DAEA"/>
+    <path d="M66 101 L96 101" stroke="#FFFFFF" stroke-width="4" opacity="0.7"/>
+
+    <!-- lid, propped open by the spoon -->
+    <g transform="rotate(-8 60 96)">
+      <ellipse cx="120" cy="67" rx="11" ry="8" fill="#A7C4DA"/>
+      <path d="M58 96 Q120 46 182 96 Z" fill="#C3DAEA"/>
+      <path d="M80 88 Q90 80 102 78" stroke="#FFFFFF" stroke-width="4" opacity="0.7"/>
+    </g>
+  </g>
+
+  <!-- face -->
+  <ellipse cx="100" cy="146" rx="6" ry="7.5" fill="#45362F"/>
+  <ellipse cx="140" cy="146" rx="6" ry="7.5" fill="#45362F"/>
+  <circle cx="98" cy="143" r="2.2" fill="#FFFFFF"/>
+  <circle cx="138" cy="143" r="2.2" fill="#FFFFFF"/>
+  <ellipse cx="84" cy="160" rx="10" ry="6" fill="#EFBDB2"/>
+  <ellipse cx="156" cy="160" rx="10" ry="6" fill="#EFBDB2"/>
+  <path d="M110 155 Q120 172 130 155 Z" fill="#45362F" stroke="#45362F" stroke-width="3" stroke-linejoin="round"/>
+</svg>

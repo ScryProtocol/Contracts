@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-labelledby="crumb-title">
+  <title id="crumb-title">Crumb, the slice of toast</title>
+  <defs>
+    <clipPath id="crumb-mouth-clip">
+      <path d="M106 128 Q120 150 134 128 Z"/>
+    </clipPath>
+  </defs>
+
+  <ellipse cx="120" cy="212" rx="52" ry="6" fill="#5A4840" opacity="0.12"/>
+
+  <g fill="none" stroke="#5A4840" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- legs and shoes -->
+    <path d="M102 186 L100 204"/>
+    <path d="M138 186 L140 204"/>
+    <ellipse cx="94" cy="206" rx="11" ry="6" fill="#5A4840"/>
+    <ellipse cx="146" cy="206" rx="11" ry="6" fill="#5A4840"/>
+
+    <!-- arms, one waving -->
+    <path d="M76 140 Q60 148 52 162"/>
+    <path d="M164 134 Q186 128 202 110"/>
+    <circle cx="50" cy="164" r="7.5" fill="#FFFFFF" stroke-width="4.5"/>
+    <circle cx="205" cy="108" r="7.5" fill="#FFFFFF" stroke-width="4.5"/>
+
+    <!-- crust and crumb -->
+    <path d="M70 182 L70 116 C 46 110, 44 70, 82 60 Q120 50 158 60 C 196 70, 194 110, 170 116 L170 182 Q170 188 164 188 L76 188 Q70 188 70 182 Z" fill="#E3B47A"/>
+    <path d="M82 174 L82 108 C 60 102, 60 76, 88 70 Q120 62 152 70 C 180 76, 180 102, 158 108 L158 174 Q158 177 155 177 L85 177 Q82 177 82 174 Z" fill="#F2D58E" stroke="none"/>
+    <path d="M92 84 Q98 76 108 74" stroke="#FFFFFF" stroke-width="5" opacity="0.6"/>
+    <g fill="#E3B47A" stroke="none" opacity="0.8">
+      <circle cx="96" cy="160" r="2.5"/>
+      <circle cx="105" cy="167" r="2"/>
+      <circle cx="140" cy="164" r="2.5"/>
+      <circle cx="148" cy="155" r="2"/>
+    </g>
+
+    <!-- butter pat -->
+    <rect x="101" y="42" width="38" height="17" rx="5" fill="#FFF3C2" transform="rotate(-6 120 50)"/>
+  </g>
+
+  <!-- face -->
+  <ellipse cx="104" cy="112" rx="6" ry="7.5" fill="#45362F"/>
+  <ellipse cx="136" cy="112" rx="6" ry="7.5" fill="#45362F"/>
+  <circle cx="102" cy="109" r="2.2" fill="#FFFFFF"/>
+  <circle cx="134" cy="109" r="2.2" fill="#FFFFFF"/>
+  <ellipse cx="89" cy="128" rx="10" ry="6" fill="#EDAFA4"/>
+  <ellipse cx="151" cy="128" rx="10" ry="6" fill="#EDAFA4"/>
+  <path d="M106 128 Q120 150 134 128 Z" fill="#45362F" stroke="#45362F" stroke-width="3" stroke-linejoin="round"/>
+  <ellipse cx="120" cy="140" rx="8" ry="5" fill="#EFA9A0" clip-path="url(#crumb-mouth-clip)"/>
+</svg>

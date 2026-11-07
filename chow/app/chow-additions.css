@@ -1,0 +1,532 @@
+/* chow: everything that grew out of v8, imported after globals.css (which stays the v8 base).
+   Same lunchbox language: white cards with a lip, stitched edges, pastel worlds, Simmer the stockpot. */
+
+/* ---------- controls ---------- */
+select, textarea { font: inherit; color: inherit; }
+textarea, textarea.input { min-height: 90px; resize: vertical; line-height: 1.45; }
+:where(input:not([type="checkbox"], [type="radio"]), select, textarea) { min-width: 0; max-width: 100%; }
+select.input { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--text-55) 50%), linear-gradient(135deg, var(--text-55) 50%, transparent 50%); background-position: calc(100% - 20px) 52%, calc(100% - 15px) 52%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 36px; }
+a.btn { text-decoration: none; }
+a { color: inherit; text-underline-offset: 3px; }
+:is(button, input, select, textarea):disabled { opacity: .55; cursor: not-allowed; }
+input[type="number"].input { -moz-appearance: textfield; appearance: textfield; }
+input[type="number"].input::-webkit-outer-spin-button, input[type="number"].input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.center { justify-self: center; text-align: center; }
+.warn { color: var(--owe-fg); }
+.linkbtn { display: inline; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.linkbtn:disabled { opacity: .55; }
+
+/* ---------- forms: fieldset reset, wrapping labels, no overflow on narrow screens ---------- */
+:where(.form) fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+:where(.form) legend { padding: 0; margin-bottom: 6px; }
+.form > fieldset { display: grid; gap: 8px; }
+fieldset.well { padding: 12px 14px 14px; }
+fieldset.well > legend { float: left; width: 100%; margin-bottom: 4px; }
+fieldset.well > legend + * { clear: both; }
+:where(.form label) { display: grid; gap: 6px; min-width: 0; }
+:where(.form label:has(input[type="checkbox"], input[type="radio"])) { display: flex; align-items: center; gap: 8px; }
+:where(.form, .form > fieldset, .card:not(.row), .sheet) > * { min-width: 0; }
+:where(.form, .card, .sheet) { overflow-wrap: break-word; }
+.hdr .h1 { overflow-wrap: anywhere; }
+.tiny svg, .sub svg { display: inline-block; vertical-align: -2px; }
+
+/* .card is declared after .row in globals.css: keep card rows horizontal */
+.card.row { display: flex; }
+button.card { font: inherit; cursor: pointer; }
+:where(button.card) { color: inherit; border: 0; background: none; }
+
+/* ---------- sheets ---------- */
+.sheet { max-height: min(88%, calc(100dvh - 32px)); overflow-y: auto; overscroll-behavior: contain; }
+.sheetWrap :is(button, .btn, select, input:not([type="checkbox"], [type="radio"])) { min-height: 44px; min-width: 44px; }
+.sheetWrap .linkbtn { min-height: 0; min-width: 0; }
+.sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.sheet-head .h2 { font-size: 19px; overflow-wrap: anywhere; }
+.sheet-head .iconbtn { background: color-mix(in srgb, var(--app) 70%, var(--surface)); box-shadow: none; }
+.sheet .well { background: color-mix(in srgb, var(--w-soft) 70%, var(--surface)); }
+
+/* ---------- Simmer households, date tiles ---------- */
+.hh { position: relative; display: inline-block; flex: none; }
+.hh > .simmer { position: absolute; bottom: 0; }
+.datetile.hollow .p-body { fill: var(--hollow); stroke-dasharray: 12 10; }
+.tile { color: var(--text); }
+
+/* ---------- landing ---------- */
+.hello .btn.ghost.mini { width: auto; }
+.hello .btn svg { flex: none; }
+
+/* ---------- header ---------- */
+.hdr-lead { align-items: flex-start; min-width: 0; }
+.hdr-lead .iconbtn { margin-top: 4px; }
+.hdr .btn.mini { flex: none; }
+
+/* ---------- option cards (radios that look like v8 cards) ---------- */
+.opts { display: grid; gap: 10px; }
+.opts.two-up { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.opts.three-up { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.opt { position: relative; display: grid; justify-items: center; align-content: start; gap: 6px; padding: 14px 10px 12px; border: 1.5px solid var(--line); border-radius: 20px; background: color-mix(in srgb, var(--app) 55%, var(--surface)); color: var(--text); text-align: center; cursor: pointer; transition: background .18s var(--ease), border-color .18s, box-shadow .18s; }
+.form label.opt { display: grid; }
+.opt > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.opt > input:disabled { cursor: not-allowed; }
+.opt b { font-family: var(--font-display); font-size: 14.5px; line-height: 1.3; }
+.opt .tiny { font-weight: 500; line-height: 1.4; }
+.opt.on { border-color: var(--accent-edge); background: var(--accent-soft); box-shadow: 0 2px 0 var(--accent-edge); }
+.opt.off { opacity: .5; cursor: not-allowed; }
+.opt:has(> input:focus-visible) { outline: 3px solid var(--soda-edge); outline-offset: 2px; }
+.opt .hh { margin-bottom: 2px; }
+.opt.wide, .form label.opt.wide { grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; gap: 12px; padding: 10px 14px; text-align: start; }
+.opt.wide .tile { background: var(--surface); }
+.example { margin: 0; font-weight: 500; line-height: 1.45; }
+
+/* colour swatches as real radios */
+.swatch { position: relative; }
+.form label.swatch { display: grid; }
+.swatch > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; border-radius: 50%; }
+.swatch.on { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--text-55), inset 0 -3px 0 var(--sw-edge); }
+.swatch:has(> input:focus-visible) { outline: 3px solid var(--soda-edge); outline-offset: 5px; }
+
+/* household characters: the artwork sits on the household colour, a little larger so faces read at 22px */
+.av { position: relative; overflow: hidden; }
+.av-art { position: absolute; top: -9%; left: -8%; width: 116%; height: 116%; max-width: none; pointer-events: none; user-select: none; }
+.look-preview b { font-family: var(--font-display); font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
+.look-preview .tiny { font-weight: 500; }
+/* three cards, then two centred: every character stays big enough to tap and see */
+.mascot-picker { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.mascot-opt, .form label.mascot-opt { flex: 0 1 calc((100% - 20px) / 3); min-width: 0; gap: 2px; padding: 12px 6px 10px; }
+.mascot-opt .av { width: 60px; height: 60px; margin-bottom: 6px; }
+.mascot-opt.on .av { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--text-55); }
+.mascot-opt b { font-size: 13.5px; }
+.mascot-opt .tiny { font-size: 11.5px; line-height: 1.3; }
+.mascot-tick { position: absolute; top: 7px; right: 7px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--text); color: var(--surface); pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .look-preview .av { animation: mascot-pop .32s var(--ease); }
+  @keyframes mascot-pop { from { transform: scale(.88); } }
+}
+
+/* switch row */
+.switchrow, .form label.switchrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 14px; border-radius: 18px; background: color-mix(in srgb, var(--app) 55%, var(--surface)); cursor: pointer; }
+.switchrow .col { min-width: 0; gap: 2px; }
+.switchrow .tiny { font-weight: 500; }
+.switchrow input { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 48px; height: 30px; margin: 0; border-radius: 999px; background: var(--line); cursor: pointer; transition: background .18s; }
+.switchrow input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 3px var(--shadow); transition: transform .18s var(--ease); }
+.switchrow input:checked { background: var(--matcha-edge); }
+.switchrow input:checked::after { transform: translateX(18px); }
+.switchrow input:focus-visible { outline: 3px solid var(--soda-edge); outline-offset: 2px; }
+
+/* stepper */
+.stepper { display: inline-flex; flex: none; align-items: center; gap: 4px; padding: 4px; border: 1.5px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--app) 55%, var(--surface)); }
+.stepper .input { width: 64px; padding: 8px 0; border: 0; background: transparent; text-align: center; font-family: var(--font-display); font-weight: 700; }
+.stepper .input:focus { background: var(--surface); }
+.stepper .iconbtn { width: 36px; height: 36px; box-shadow: none; }
+.stepper:focus-within { border-color: var(--accent-edge); }
+
+/* ---------- map: a lunchbox window onto the neighbourhood ---------- */
+.chow-map { --map-stitch: rgb(255 255 255 / .82); --map-press: rgb(40 28 22 / .4); position: relative; z-index: 0; isolation: isolate; display: grid; gap: 8px; }
+.map-frame { position: relative; isolation: isolate; overflow: hidden; border-radius: 26px; background: var(--soda-soft); box-shadow: 0 0 0 5px var(--surface), 0 3px 0 5px var(--lip), 0 18px 30px -22px var(--frame-shadow); }
+/* the lunchbox's stitched edge: over the tiles, under every control and the credit; solid while the map has keyboard focus */
+.map-frame::after { content: ""; position: absolute; inset: 7px; z-index: 450; border: 1.5px dashed var(--map-stitch); border-radius: 19px; pointer-events: none; }
+.map-frame:has(.leaflet-container:focus-visible)::after { inset: 4px; border: 3px solid var(--soda-edge); border-radius: 22px; }
+.chow-map.still .map-frame { border-radius: 18px; box-shadow: 0 0 0 1.5px var(--line); }
+.chow-map.still .map-frame::after { display: none; }
+.map-el { position: absolute; inset: 0; }
+.map-veil { position: absolute; inset: 0; z-index: 900; display: grid; place-items: center; align-content: center; gap: 8px; padding: 16px; background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--surface) 65%, var(--soda-soft)), var(--soda-soft) 72%); color: var(--text-55); font-size: 12.5px; font-weight: 700; text-align: center; }
+.chow-map .leaflet-container { width: 100%; height: 100%; font-family: inherit; background: var(--soda-soft); outline-offset: -3px; }
+.chow-map .leaflet-tile-pane { filter: saturate(.62) sepia(.14) brightness(1.04) contrast(.96); }
+.chow-map .leaflet-container .leaflet-control-attribution { margin: 0 10px 8px 0; padding: 2px 8px; border-radius: 10px; font-size: 11px; line-height: 1.4; color: var(--text-70); background: color-mix(in srgb, var(--surface) 90%, transparent); }
+.chow-map .leaflet-control-attribution a { color: var(--text); }
+
+/* hotspots: one soft patch per group; practice groups are stitched, the chosen one is ringed like a sticker */
+.chow-map path.hs { fill-opacity: .42; stroke-width: 2px; stroke-opacity: .95; transition: fill-opacity .22s var(--ease), stroke-opacity .22s var(--ease), stroke-width .22s var(--ease); }
+.chow-map path.hs.practice { stroke-dasharray: 6px 5px; }
+.chow-map path.hs.on { fill-opacity: .6; stroke-width: 3.5px; stroke-opacity: 1; }
+.chow-map.picking path.hs:not(.on) { fill-opacity: .2; stroke-opacity: .55; }
+@media (hover: hover) { .chow-map path.hs.leaflet-interactive:not(.on):hover { fill-opacity: .6; stroke-opacity: 1; } }
+
+/* names: Simmer on the group's colour sits on the patch's centre; the name runs right from him (left near the edge)
+   and folds away where names would pile up, leaving just his face in place */
+.chow-map .hs-pin { background: none; border: 0; }
+.hs-label { --hs: var(--soda); --hs-edge: var(--soda-edge); --hs-face: 15px; --hs-x: calc(-1 * var(--hs-face)); --hs-ox: var(--hs-face); --hs-lift: 0px; --hs-scale: 1; position: absolute; top: 0; left: 0; display: inline-flex; align-items: center; gap: 6px; width: max-content; max-width: 176px; height: 30px; margin: 0; padding: 3px 12px 3px 3px; border: 0; border-radius: 999px; background: var(--surface); color: var(--text); font-family: var(--font-display); font-size: 12.5px; font-weight: 700; line-height: 1; white-space: nowrap; cursor: pointer; transform: translate(var(--hs-x), calc(-50% + var(--hs-lift))) scale(var(--hs-scale)); transform-origin: var(--hs-ox) 50%; box-shadow: 0 2px 0 var(--hs-edge), 0 8px 16px -8px var(--map-press); transition: transform .2s var(--ease), box-shadow .2s var(--ease), background .2s var(--ease); }
+.hs-label.flip { --hs-x: calc(-100% + var(--hs-face)); --hs-ox: calc(100% - var(--hs-face)); flex-direction: row-reverse; padding: 3px 3px 3px 12px; }
+span.hs-label { cursor: default; }
+.hs-face { --s: 24px; --sim: var(--hs); }
+.hs-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.hs-label.practice::after { content: ""; position: absolute; inset: -4px; border: 1.5px dashed var(--hs-edge); border-radius: inherit; pointer-events: none; }
+.hs-label.mini { gap: 0; padding: 3px; }
+.hs-label.mini .hs-name { display: none; }
+.hs-label.mini.hot { gap: 6px; padding-right: 12px; }
+.hs-label.mini.hot .hs-name { display: block; }
+.hs-label.on { --hs-scale: 1.08; background: var(--hs); color: var(--on-fill); box-shadow: 0 0 0 2.5px var(--surface), 0 3px 0 2.5px var(--hs-edge), 0 12px 20px -8px var(--map-press); }
+@media (hover: hover) { button.hs-label:hover { --hs-lift: -1px; } }
+button.hs-label:active { --hs-lift: 1px; }
+.chow-map .hs-label:focus-visible, .map-ctrl button:focus-visible, .map-here:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+.chow-map.still .hs-label { --hs-face: 12px; --hs-scale: 1; height: 26px; padding: 2px 10px 2px 2px; font-size: 12px; }
+.chow-map.still .hs-label.flip { padding: 2px 2px 2px 10px; }
+.chow-map.still .hs-face { --s: 20px; }
+
+/* controls: chunky lunchbox buttons, big enough for a thumb */
+.map-ctrl { position: absolute; z-index: 900; top: 14px; right: 14px; display: grid; justify-items: center; gap: 8px; }
+.map-zoom { display: grid; border-radius: 999px; background: var(--surface); box-shadow: 0 2px 0 var(--lip), 0 10px 18px -12px var(--map-press); }
+.map-zoom > button, .map-fit { position: relative; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 999px; background: var(--surface); color: var(--text); cursor: pointer; transition: transform .18s var(--ease), background .18s; }
+.map-zoom > button:first-child { border-radius: 21px 21px 8px 8px; }
+.map-zoom > button:last-child { border-radius: 8px 8px 21px 21px; }
+.map-zoom > button + button::before { content: ""; position: absolute; top: -.75px; left: 11px; right: 11px; height: 1.5px; border-radius: 1px; background: var(--line); }
+.map-fit { box-shadow: 0 2px 0 var(--lip), 0 10px 18px -12px var(--map-press); }
+.map-ctrl button:active:not(:disabled) { transform: translateY(1px); }
+@media (hover: hover) { .map-ctrl button:not(:disabled):hover { background: color-mix(in srgb, var(--accent-soft) 70%, var(--surface)); } }
+.map-here { position: absolute; z-index: 900; top: 14px; left: 50%; gap: 6px; transform: translateX(-50%); white-space: nowrap; box-shadow: 0 2px 0 var(--lip), 0 10px 20px -10px var(--map-press); }
+.btn.soft.map-here:hover { transform: translateX(-50%) translateY(-1px); }
+.btn.soft.map-here:active { transform: translateX(-50%) translateY(1px); }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-mode="light"]) .chow-map { --map-stitch: rgb(255 255 255 / .22); --map-press: rgb(0 0 0 / .55); }
+  :root:not([data-theme="light"]):not([data-mode="light"]) .chow-map .leaflet-tile-pane { filter: brightness(.68) saturate(.55) contrast(1.08); }
+}
+:root[data-theme="dark"]:not([data-mode="light"]) .chow-map, :root[data-mode="dark"] .chow-map { --map-stitch: rgb(255 255 255 / .22); --map-press: rgb(0 0 0 / .55); }
+:root[data-theme="dark"]:not([data-mode="light"]) .chow-map .leaflet-tile-pane, :root[data-mode="dark"] .chow-map .leaflet-tile-pane { filter: brightness(.68) saturate(.55) contrast(1.08); }
+
+/* the Find screen's map, the group picked on it, and the privacy line */
+.map-hero { display: grid; gap: 14px; }
+.map-note { display: flex; align-items: center; gap: 6px; margin-top: -4px; padding-inline: 6px; font-weight: 500; }
+.map-note svg { flex: none; }
+.map-peek { grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 4px 12px; padding: 14px 14px 14px 16px; box-shadow: 0 0 0 2.5px var(--g-edge, var(--accent-edge)), 0 2px 0 3px var(--lip), 0 14px 26px -18px var(--shadow); }
+.map-peek > .hh { margin-top: 2px; }
+.map-peek-main { display: grid; gap: 3px; min-width: 0; }
+.map-peek .gcard-top { justify-content: flex-start; }
+.map-peek .tags { margin-top: 4px; }
+.map-peek .chip.practice { padding: 3.5px 9.5px; border: 1.5px dashed var(--text-40); background: transparent; color: var(--text-70); }
+.map-peek-x { margin: -4px -4px 0 0; background: color-mix(in srgb, var(--app) 70%, var(--surface)); box-shadow: none; }
+.map-peek-go { grid-column: 1 / -1; margin-top: 8px; }
+@media (prefers-reduced-motion: no-preference) {
+  .map-veil.loading .simmer { animation: map-bob 1.6s ease-in-out infinite; }
+  .map-here { animation: map-drop .28s var(--ease); }
+  .map-peek { animation: map-peek .32s var(--ease); }
+  @keyframes map-bob { 50% { transform: translateY(-5px) rotate(-4deg); } }
+  @keyframes map-drop { from { opacity: 0; transform: translate(-50%, -8px); } }
+  @keyframes map-peek { from { opacity: 0; transform: translateY(-10px); } }
+}
+
+/* search pill */
+.findbar { display: flex; align-items: center; gap: 6px; padding: 5px 5px 5px 16px; border-radius: 999px; background: var(--surface); color: var(--text-55); box-shadow: 0 2px 0 var(--lip), 0 10px 24px -18px var(--shadow); transition: box-shadow .18s; }
+.findbar .input { flex: 1; min-width: 0; padding: 9px 4px; border: 0; border-radius: 999px; background: transparent; }
+.findbar .input:focus { background: transparent; }
+.findbar:focus-within { box-shadow: 0 0 0 2px var(--accent-edge), 0 10px 24px -18px var(--shadow); }
+.findbar .iconbtn { box-shadow: none; background: color-mix(in srgb, var(--app) 70%, var(--surface)); }
+.findbar .iconbtn.go { background: var(--accent); color: var(--on-fill); }
+.findbar.small { padding: 4px 4px 4px 14px; border: 1.5px solid var(--line); box-shadow: none; background: color-mix(in srgb, var(--app) 55%, var(--surface)); }
+.findbar.small:focus-within { border-color: var(--accent-edge); box-shadow: none; }
+.findbar.small .btn { flex: none; }
+/* searches that clear themselves bring their own x, so the browser's is hidden */
+.findbar input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.find-under { display: grid; gap: 8px; margin-top: -8px; }
+.dots { display: inline-block; width: 18px; height: 6px; background: radial-gradient(circle, currentColor 2px, transparent 2.5px) 0 50% / 6px 6px repeat-x; opacity: .7; }
+
+.filters { display: grid; gap: 10px; }
+.list-head { margin-bottom: -6px; padding-inline: 4px; }
+
+/* group cards */
+.glist { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.gcard { width: 100%; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; padding: 14px 16px; text-align: start; }
+.gcard.on { box-shadow: 0 0 0 3px var(--g-edge, var(--accent-edge)), 0 10px 24px -18px var(--shadow); }
+.gcard-main { display: grid; gap: 3px; min-width: 0; }
+.gcard-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
+.gcard-name { font-family: var(--font-display); font-weight: 700; font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
+.gcard .tags { margin-top: 4px; }
+@media (hover: hover) { .gcard:hover { transform: translateY(-1px); } }
+.gcard { transition: transform .18s var(--ease), box-shadow .18s var(--ease); }
+
+/* status tones */
+.chip.info { color: var(--text); background: var(--soda-soft); }
+.chip.static.sent { color: var(--text); background: var(--yolk-soft); }
+
+/* rows and lists */
+.plain { display: grid; margin: 0; padding: 0; list-style: none; }
+.plain > li + li { border-top: 1px solid var(--line); }
+.plain .prow + .prow { border-top: 0; }
+.rowbtn { width: 100%; padding-inline: 4px; border: 0; border-radius: 16px; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+@media (hover: hover) { .rowbtn:hover { background: color-mix(in srgb, var(--w-soft) 55%, transparent); } }
+.prow > .hh, .prow > .tile { justify-self: start; }
+.prow .nm .tiny { font-weight: 500; overflow-wrap: anywhere; }
+.prow-acts { padding: 0 0 12px 46px; }
+.card.empty { justify-items: center; padding: 26px 20px; text-align: center; }
+.card.empty .btn { justify-self: center; }
+
+/* banners: one soft line of state with Simmer */
+.banner { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: color-mix(in srgb, var(--app) 70%, var(--surface)); color: var(--text); font-size: 13.5px; line-height: 1.45; }
+.banner.good { background: var(--good-bg); }
+.banner.wait { background: var(--yolk-soft); }
+.banner.bad { background: var(--owe-bg); }
+.banner.info { background: var(--soda-soft); }
+.banner > svg { justify-self: center; color: var(--text-55); }
+.banner > .acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.banner .btn.soft { background: var(--surface); }
+
+/* a group, in its sheet */
+.listing-head { align-items: center; }
+.listing-desc { font-size: 14px; }
+.listing .facts li span { min-width: 0; }
+.who .diners li .tiny { font-weight: 500; }
+.diners { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.diners li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; overflow-wrap: anywhere; }
+.diners li .tiny { font-weight: 500; }
+
+/* booking */
+.rsvp { display: grid; gap: 8px; }
+.card.hero .seg { background: rgba(255, 255, 255, 0.55); }
+.card.hero .seg > button { color: var(--on-fill); }
+.card.hero .seg > button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 0 rgba(69, 54, 47, 0.14); }
+.card.hero .err { color: var(--on-fill); background: rgba(255, 255, 255, 0.7); padding: 6px 10px; border-radius: 12px; }
+.card.hero .linkbtn { color: var(--on-fill); }
+.needcover { display: grid; gap: 8px; justify-items: start; }
+.card.hero .needcover .sub { color: var(--on-fill); }
+
+/* week */
+.notice { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 16px; text-align: start; }
+.notice .col { min-width: 0; }
+.cover { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cover-one { display: inline-grid; }
+.cover-one:not(.on) .simmer { border-style: dashed; }
+.cover .tiny { margin-left: 4px; }
+/* a cook's week with no cooking night of their own: in for every dinner all the same, in orange as a reminder to pick
+   one. A pastel fill like the other discs, in both themes; the words in a deeper orange that reads on either surface. */
+:root { --remind: #F6B179; --remind-fg: #9E5219; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-mode="light"]) { --remind-fg: #F2B482; }
+}
+:root[data-theme="dark"]:not([data-mode="light"]), :root[data-mode="dark"] { --remind-fg: #F2B482; }
+.cover .remind { color: var(--remind-fg); }
+/* a dinner's card folds to its lid: the date, who's cooking and what, one line of the essentials and where you stand.
+   Tap the lid and the rest unfolds beneath it. The lid wears the night's own colour, as in its details, paler once
+   it's past; folded, the lid is the whole card. */
+.night { padding: 0; }
+.night-top { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; padding: 14px 16px 12px; }
+/* a button beside the lid (I'll cook, Cook it after all) drops under it rather than squeeze the night's words */
+.night-top > .btn { margin-left: auto; }
+.night:not(.open) > .night-top { border-radius: var(--r-card) var(--r-card) 0 0; background: color-mix(in srgb, var(--ds, var(--w-soft)) 85%, var(--surface)); }
+.night.past:not(.open) > .night-top { background: color-mix(in srgb, var(--ds, var(--w-soft)) 45%, var(--surface)); }
+.night.is-shut > .night-top { border-radius: var(--r-card); padding-bottom: 14px; }
+.night.open > .night-top { padding: 16px 16px 14px; }
+.night.open.is-shut > .night-top, .night.open > .night-top:last-child { padding-bottom: 16px; }
+.night-head { flex: 1 1 230px; display: flex; align-items: flex-start; gap: 14px; min-width: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+div.night-head { cursor: default; }
+.night-head .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.night-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.night-chev { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: var(--text-55); background: color-mix(in srgb, var(--surface) 72%, transparent); transition: transform .22s var(--ease), background .18s; }
+.night.is-open .night-chev { transform: rotate(180deg); }
+.night-brief { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 5px; }
+.night-brief .tiny { font-weight: 500; }
+.night-body { display: grid; gap: 14px; padding: 12px 16px 16px; }
+.night.open .night-body { padding-top: 0; }
+.night.open .night-top .btn { align-self: center; }
+.night:not(.open) > .night-top .plates { background: var(--surface); }
+.night .ttl.tbd { color: var(--text-55); }
+/* and its foot, under a stitch: who's coming, with its details to the right */
+.night-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding-top: 12px; border-top: 1.5px dashed var(--line); }
+.night-foot > .wrap { margin-left: auto; }
+.night:focus-visible { outline: 3px solid var(--soda-edge); outline-offset: 3px; }
+.night-head:focus-visible { outline: 3px solid var(--soda-edge); outline-offset: 4px; border-radius: 12px; }
+@media (hover: hover) { .night-head:not(:disabled):hover .night-chev { background: var(--surface); } }
+@media (prefers-reduced-motion: no-preference) {
+  .night-body { animation: unfold .22s var(--ease); }
+  @keyframes unfold { from { opacity: 0; transform: translateY(-4px); } }
+}
+
+/* to do: one list of everything waiting on you, each row going straight to where it's done, or put away with its ✕ */
+.todo-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.todo-list > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px; }
+.todo-list > li + li { border-top: 1px solid var(--line); }
+.todo-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 10px 4px; border: 0; border-radius: 14px; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.todo-row:disabled { cursor: default; opacity: 1; }
+.todo-row > .col { min-width: 0; gap: 1px; }
+.todo-row b { font-family: var(--font-display); font-size: 14.5px; line-height: 1.3; overflow-wrap: anywhere; }
+.todo-row .tiny { font-weight: 500; overflow-wrap: anywhere; }
+.todo-row > svg { color: var(--text-40); }
+.todo-ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: var(--w-soft); color: var(--text-70); }
+.todo-ic.hot { background: var(--salmon-soft); color: var(--owe-fg); }
+.todo-more { justify-self: start; }
+/* the ✕: a quiet round target beside the row, never inside it, so each is its own button */
+.todo-x { display: grid; place-items: center; width: 32px; height: 32px; margin-inline-end: -4px; border: 0; border-radius: 50%; background: none; color: var(--text-40); cursor: pointer; }
+.todo-x:disabled { opacity: .45; cursor: default; }
+.todo-undo { margin: -4px 4px 0; }
+@media (hover: hover) {
+  .todo-row:not(:disabled):hover { background: color-mix(in srgb, var(--w-soft) 55%, transparent); }
+  .todo-x:not(:disabled):hover { background: color-mix(in srgb, var(--w-soft) 55%, transparent); color: var(--text-70); }
+}
+
+/* your calendar, in People: a stitched card with a calendar badge in the world's colour, Subscribe and Copy link side by side */
+.feed .btn-row .btn { gap: 6px; }
+/* Three buttons in a row of two: the odd one out takes the whole second line. */
+.btn-row > :nth-child(odd):last-child:not(:only-child) { grid-column: 1 / -1; }
+.tile.feed-badge { width: 46px; height: 46px; border-radius: 16px; background: var(--w-deep); color: var(--on-fill); box-shadow: inset 0 -3px 0 var(--w-edge); }
+/* seven nights fit on a 360px phone: beads shrink, never overflow */
+.weekrow { gap: 2px; }
+.pip { flex: 1 1 0; min-width: 0; max-width: 60px; }
+.pip .dot { width: 100%; max-width: 48px; height: auto; aspect-ratio: 1; }
+/* a disc a little inside the bead, so tonight's halo still shows around it */
+.pip .simmer { width: 80%; height: auto; aspect-ratio: 1; }
+/* an open night someone asked for, waiting for a cook: marked like a swap, in yolk */
+.pip.wait .dot::after { content: ""; position: absolute; top: 3px; right: 3px; width: 11px; height: 11px; border-radius: 50%; background: var(--yolk-edge); box-shadow: 0 0 0 2px var(--surface); }
+.night.open .swapbox { background: color-mix(in srgb, var(--yolk-soft) 85%, var(--surface)); }
+/* your usual week on a night: one line, with "Not this one" beside it */
+.autonote { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.autonote .tiny { flex: 1 1 180px; }
+/* your usual week: a badge in the colour of the night you cook, and each coming week its own compartment in it.
+   A week that isn't yours to cook is stitched and empty, like an open night. */
+.tile.uw-badge { width: 46px; height: 46px; border-radius: 16px; background: var(--d, var(--w-deep)); color: var(--on-fill); box-shadow: inset 0 -3px 0 var(--de, var(--w-edge)); }
+.uw-weeks { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.uw-night { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px 12px; padding: 10px 12px 10px 10px; border-radius: 18px; background: color-mix(in srgb, var(--ds, var(--w-soft)) 75%, var(--surface)); }
+.uw-night:not(.off) { --ctl-fill: var(--surface); }
+.uw-night.off { padding: 8.5px 10.5px 8.5px 8.5px; border: 1.5px dashed color-mix(in srgb, var(--text) 16%, transparent); background: transparent; }
+.uw-night > .col { gap: 1px; }
+.uw-night > .acts { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.uw-date { display: grid; justify-items: center; align-content: center; width: 44px; height: 48px; padding-bottom: 2px; border-radius: 14px; background: var(--d, var(--w-deep)); color: var(--on-fill); line-height: 1.15; box-shadow: inset 0 -3px 0 var(--de, var(--w-edge)); }
+.uw-date small { font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+.uw-date span { font-family: var(--font-display); font-size: 18px; font-weight: 700; }
+.uw-night.off .uw-date { border: 1.5px dashed color-mix(in srgb, var(--text) 24%, transparent); background: var(--surface); color: var(--text-55); box-shadow: none; }
+.uw-ttl { font-family: var(--font-display); font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+.uw-ttl.tbd { color: var(--text-55); }
+
+/* dinner details */
+.detail-head { align-items: center; padding: 12px 14px; border-radius: 20px; background: color-mix(in srgb, var(--ds, var(--yolk-soft)) 85%, var(--surface)); }
+.detail-head .hero-title { font-size: 18px; }
+.who-list .prow { padding-block: 9px; }
+.who-list .prow .tnum { justify-self: end; padding: 2px 9px; border-radius: 999px; background: var(--surface); }
+
+/* hosts' desk */
+.req { display: grid; gap: 10px; padding: 14px; border-radius: 20px; background: color-mix(in srgb, var(--w-soft) 70%, var(--surface)); }
+.req-head { display: flex; align-items: center; gap: 12px; }
+.req-head .col { min-width: 0; }
+.quote { margin: 0; padding: 10px 14px; border-radius: 16px 16px 16px 6px; background: var(--surface); font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap; box-shadow: 0 1px 0 var(--lip); }
+
+/* ---------- people: around the table, households, your recipes ---------- */
+.card.hero.people { background: var(--ube); box-shadow: 0 2px 0 var(--ube-edge), 0 14px 28px -22px var(--ube-edge); }
+.faces { display: flex; align-items: center; }
+.faces > .av + .av { margin-left: -10px; }
+.av.faces-more { --c: rgba(255, 255, 255, 0.85); font-family: var(--font-display); font-size: 14px; }
+/* a seat per place: diners in their household's colour, open places dashed */
+.seats { display: flex; flex-wrap: wrap; gap: 6px; }
+.seats > i { width: 16px; height: 16px; border: 1.5px solid var(--o-line); border-radius: 50%; background: var(--c); }
+.seats > i.open { border-style: dashed; border-color: rgba(69, 54, 47, 0.38); background: rgba(255, 255, 255, 0.5); }
+
+/* households: a soft card each, yours tinted in your own colour */
+.hrows { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.hrow { --ctl-fill: var(--surface); display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 12px; padding: 12px 14px; border-radius: 20px; background: color-mix(in srgb, var(--w-soft) 65%, var(--surface)); }
+.hrow.me { background: color-mix(in srgb, var(--accent-soft) 80%, var(--surface)); box-shadow: inset 0 0 0 1.5px var(--accent-edge); }
+.hrow-main { display: grid; gap: 6px; min-width: 0; }
+.hrow-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 24px; }
+.hrow-name b { font-family: var(--font-display); font-size: 15.5px; line-height: 1.3; overflow-wrap: anywhere; }
+.hrow-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.hrow-tag { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; background: var(--surface); color: var(--text-70); font-size: 11.5px; font-weight: 700; line-height: 1.3; }
+.hrow-tag svg { flex: none; }
+.hrow-tag.you { background: var(--accent); color: var(--on-fill); box-shadow: 0 1px 0 var(--accent-edge); }
+.hrow-diners { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.45; }
+.hrow-diners li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-width: 0; overflow-wrap: anywhere; }
+.hrow-diners span { color: var(--text-70); font-weight: 500; }
+
+/* how the group works: each rule's icon on a soft dot */
+.rules { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; color: var(--text-70); font-size: 13.5px; font-weight: 500; line-height: 1.5; }
+.rules li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 12px; overflow-wrap: anywhere; }
+.rules li > span:last-child { padding-top: 5px; }
+.rules b { color: var(--text); }
+.rule-dot { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--w-soft); color: var(--text-70); }
+
+/* my recipes: each recipe on a candy tile of its own colour, the same in People, in the list and once it's open */
+.shelf { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.shelf-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 10px 12px 10px 10px; border: 0; border-radius: 18px; background: color-mix(in srgb, var(--w-soft) 65%, var(--surface)); color: var(--text); font: inherit; text-align: start; cursor: pointer; transition: background .18s var(--ease), transform .18s var(--ease); }
+.shelf-row b { font-family: var(--font-display); font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+.shelf-row > svg { color: var(--text-55); }
+.shelf-row:active { transform: translateY(1px); }
+@media (hover: hover) { .shelf-row:hover { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); } }
+.shelf-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+.shelf-meta > span { display: inline-flex; align-items: center; gap: 4px; }
+.shelf-meta svg { flex: none; }
+.tile.shelf-tile { width: 44px; height: 44px; border-radius: 14px; background: var(--t); color: var(--on-fill); box-shadow: inset 0 -3px 0 var(--te); }
+.shelf-empty { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: color-mix(in srgb, var(--w-soft) 65%, var(--surface)); }
+.shelf-empty .tiny { font-weight: 500; }
+/* nothing saved yet: an empty, stitched place on the shelf with Simmer waiting by it */
+.shelf-empty.big { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 4px; padding: 22px 20px; border: 1.5px dashed color-mix(in srgb, var(--text) 16%, transparent); background: transparent; text-align: center; }
+.shelf-empty.big b { margin-top: 6px; font-family: var(--font-display); font-size: 16px; line-height: 1.3; }
+.shelf-empty.big .tiny { max-width: 32ch; }
+
+/* loading: the shape of what's coming, so nothing jumps when it arrives */
+.shelf-skel { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 10px 12px 10px 10px; border-radius: 18px; background: color-mix(in srgb, var(--w-soft) 65%, var(--surface)); }
+.shelf-skel .tile.shelf-tile { background: color-mix(in srgb, var(--line) 80%, var(--surface)); box-shadow: none; }
+.skel-bar { display: block; width: 62%; height: 12px; border-radius: 99px; background: color-mix(in srgb, var(--line) 80%, var(--surface)); }
+.skel-bar + .skel-bar { width: 38%; height: 9px; }
+.recipe-head.skel .skel-bar { background: color-mix(in srgb, var(--surface) 70%, transparent); }
+
+/* an open recipe: a back pill, a stitched header in the recipe's colour, and a quiet foot for removing it */
+.btn.back { gap: 4px; padding-left: 10px; }
+.recipe-head { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; padding: 16px; border-radius: 22px; background: color-mix(in srgb, var(--ts, var(--accent-soft)) 85%, var(--surface)); }
+.recipe-head::before { content: ""; position: absolute; inset: 5px; border: 1.5px dashed var(--stitch); border-radius: 17px; pointer-events: none; }
+.recipe-head .tile.shelf-tile { width: 56px; height: 56px; border-radius: 18px; box-shadow: inset 0 -4px 0 var(--te); }
+.recipe-head .hero-title { font-size: 18px; }
+.recipe-foot { display: grid; gap: 8px; padding-top: 14px; border-top: 1.5px dashed var(--line); }
+
+/* a recipe, wherever it's read: tiles tinted on white and white on pastel wells, in its own colour or else the accent */
+.recipe { --rc-fill: color-mix(in srgb, var(--w-soft, var(--app)) 65%, var(--surface)); display: grid; gap: 18px; }
+.well .recipe { --rc-fill: var(--surface); }
+.recipe .chip.static:not(.allergen) { background: var(--rc-fill); }
+.recipe-part { display: grid; gap: 8px; }
+.recipe-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.recipe-stats > div { display: grid; align-content: start; gap: 2px; min-width: 0; padding: 10px 10px 9px; border-radius: 16px; background: var(--rc-fill); }
+.recipe-stats dt { display: flex; align-items: center; gap: 4px; color: var(--text-55); font-size: 11px; font-weight: 700; letter-spacing: .8px; line-height: 1.3; text-transform: uppercase; }
+.recipe-stats dt svg { flex: none; }
+.recipe-stats dd { font-family: var(--font-display); font-size: 19px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.recipe-stats dd small { color: var(--text-70); font-size: 12px; }
+.recipe-stats.nutri dd { font-size: 16px; }
+.recipe-ingr { display: grid; margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.45; }
+.recipe-ingr li { position: relative; padding: 8px 0 8px 20px; overflow-wrap: anywhere; }
+.recipe-ingr li + li { border-top: 1px solid var(--line); }
+.recipe-ingr li::before { content: ""; position: absolute; top: 14px; left: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--t, var(--accent)); box-shadow: inset 0 0 0 1.5px var(--te, var(--accent-edge)); }
+.recipe-steps { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.5; }
+.recipe-steps li { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: start; gap: 12px; overflow-wrap: anywhere; }
+.recipe-steps li > span:last-child { padding-top: 3px; }
+/* a stitched thread from each step to the next */
+.recipe-steps li:not(:last-child)::before { content: ""; position: absolute; top: 32px; bottom: -12px; left: 13px; border-left: 1.5px dashed var(--te, var(--accent-edge)); }
+.recipe-n { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--t, var(--accent)); color: var(--on-fill); font-family: var(--font-display); font-size: 13px; font-weight: 700; line-height: 1; box-shadow: inset 0 -2.5px 0 var(--te, var(--accent-edge)); }
+.recipe-allergens { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.recipe-allergens .tags { margin: 0; padding: 0; list-style: none; }
+
+/* changing a recipe: its parts in reading order, ingredients as amount and name, the method numbered as it reads */
+.well.redit { gap: 14px; }
+.redit-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.redit-rows { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.redit-rows.steps { gap: 12px; }
+.redit-ingr { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 44px; align-items: center; gap: 6px; }
+.redit-ingr > .tiny { padding: 0 4px; }
+.redit-ingr .input, .redit-step textarea.input { padding: 10px 12px; }
+.redit-ingr .iconbtn { justify-self: center; }
+.redit-step { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 6px 10px; }
+.redit-step .recipe-n { margin-top: 9px; }
+.redit-step textarea.input { min-height: 0; }
+.redit-acts { grid-column: 2; display: flex; justify-content: flex-end; gap: 6px; }
+@media (prefers-reduced-motion: no-preference) {
+  .lib-view { animation: lib-in .28s var(--ease); }
+  .shelf-skel, .recipe-head.skel { animation: skel 1s ease-in-out infinite alternate; }
+  @keyframes lib-in { from { opacity: 0; transform: translateY(6px); } }
+  @keyframes skel { to { opacity: .45; } }
+}
+
+/* chat */
+.composer-err { position: absolute; left: 10px; right: 10px; bottom: calc(100% + 8px); padding: 8px 12px; border-radius: 14px; background: var(--owe-bg); }
+.chat-ev .btn { justify-self: center; }
+
+/* location fields */
+.location { gap: 12px; }
+
+@media (max-width: 370px) {
+  .opts.three-up { gap: 6px; }
+  .opt { padding: 12px 6px 10px; }
+  .opt b { font-size: 13.5px; }
+  .mascot-picker { gap: 6px; }
+  .mascot-opt, .form label.mascot-opt { flex-basis: calc((100% - 12px) / 3); }
+  .mascot-opt .av { width: 52px; height: 52px; }
+  .mascot-opt b { font-size: 12.5px; }
+  .gcard { gap: 12px; padding: 12px 14px; }
+  .btn-row { grid-template-columns: minmax(0, 1fr); }
+  .recipe-stats { gap: 6px; }
+  .recipe-stats dt svg { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
