@@ -11,6 +11,7 @@
     "build": "node scripts/run-framework.mjs build",
     "test": "node --test tests/*.test.mjs",
     "test:components": "vitest run",
+    "test:e2e": "playwright test",
     "test:integration": "node scripts/integration-tests.mjs",
     "typecheck": "tsc --noEmit",
     "start": "node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js dev --config dist/server/wrangler.json --local --persist-to .wrangler/state --ip 127.0.0.1 --inspector-port 0",
@@ -30,6 +31,7 @@
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.37.1",
     "@cloudflare/workers-types": "4.20260515.1",
+    "@playwright/test": "^1.65.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "22.19.19",

@@ -29,6 +29,8 @@ jobs:
           cache: npm
           cache-dependency-path: chow/package-lock.json
       - run: npm ci
+      # The browser for the end-to-end smoke (tests/e2e), matched to the installed @playwright/test.
+      - run: npx playwright install --with-deps chromium
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
@@ -44,6 +46,16 @@ jobs:
       - run: npm run test:integration
         env:
           CHOW_NOTIFY_SECRET: ci-notify-secret
+      # One flow through the real app in a real browser, against the same Worker: sign up, a group, tonight claimed, a
+      # second account joins by invite and books, Money all square (tests/e2e/smoke.spec.ts).
+      - run: npm run test:e2e
       - name: Worker log
         if: failure()
         run: tail -n 200 worker.log
+      - name: Browser traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chow-e2e-traces
+          path: chow/test-results/
+          if-no-files-found: ignore

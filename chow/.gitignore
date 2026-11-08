@@ -60,3 +60,7 @@ next-env.d.ts
 
 # The repository root ignores every package-lock.json; this app pins its own.
 !/package-lock.json
+
+# Playwright's traces and reports from npm run test:e2e.
+/test-results/
+/playwright-report/

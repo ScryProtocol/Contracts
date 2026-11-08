@@ -249,6 +249,7 @@ The production worker contains no mock sign-in route or test accounts.
 Checks
 node --test tests/*.test.mjs
 npm run test:components   # the sheets that carry the most logic, rendered (vitest, tests/components)
+npm run test:e2e          # one flow in a real browser against the test Worker (playwright, tests/e2e)
 node node_modules/typescript/bin/tsc --noEmit
 The integration tests require the built Worker on port 5174 (npm run start:test)
 with the local migrations applied (npm run db:migrate). They use disposable

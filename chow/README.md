@@ -192,8 +192,10 @@ Everything a second person needs to run or move this deployment.
   together.
 - **Check it.** `curl -fsS https://pogchamp.tv/chow/api/health` answers with the build id and the latest migration; the
   header probe above must answer `{"legacyName":null}`; `npm run check` runs the types, lint, the rules' tests and the
-  component tests (React Testing Library in jsdom, `tests/components`), and `npm run test:integration` against a local
-  `npm run start:test` exercises every HTTP flow before a release.
+  component tests (React Testing Library in jsdom, `tests/components`); against a local `npm run start:test`,
+  `npm run test:integration` exercises every HTTP flow and `npm run test:e2e` walks the one flow everything hangs off in a
+  real browser (sign up, a group, tonight claimed, a second account joins by invite and books, Money all square; set
+  `CHOW_CHROME` to a Chromium of your own where Playwright's can't be downloaded).
 
 The app installs to a home screen: `app/manifest.ts` is the web manifest, served at `/chow/manifest.webmanifest`, and the
 icons in `public/icons/` come from `node scripts/make-icons.mjs` (needs `rsvg-convert`), which renders Simmer's face from
