@@ -33,6 +33,14 @@ D1 stores profiles and group records. Every mutation checks membership and role.
 Group updates use versioned compare-and-swap operations so competing approvals
 and reservations cannot overbook. Profile-size updates and approvals also check
 the profile version atomically. Couples have two diner identities on one account.
+A group is one JSON document; three generated columns (owner_id, listed,
+invite_code) and the group_people table, which triggers keep in step with the
+document's members and requests (drizzle/0003_group_index.sql), let every read
+find its groups by index rather than scanning and parsing the table. Reads
+write nothing: GET /api/chow serves each group as it stands today and the next
+change saves that; it answers 304 to a poll whose ETag it already gave.
+Whether a group write landed is read back with RETURNING, since the triggers'
+own rows would make a count of changed rows ambiguous.
 
 Privacy
 Public discovery uses an explicit list of summary fields and coarsens every

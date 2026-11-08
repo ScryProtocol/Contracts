@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { requestOrigin } from "../../lib/origin";
 import { withBase } from "../../lib/base-path";
 import { calendarKey, getChowUser } from "../../lib/chow-auth";
-import { changeGroup, createGroup, ChowError, keepMascot, need, privateGroup, profileSchema, publicGroup, rollForward, uid } from "../../lib/domain";
+import { changeGroup, createGroup, ChowError, keepMascot, need, privateGroup, profileSchema, publicGroup, uid } from "../../lib/domain";
 import { mascotId } from "../../lib/mascots";
 import type { GroupState, Profile, Bootstrap } from "../../lib/types";
 import { readBody } from "../../lib/request-body";
@@ -11,9 +11,22 @@ import { z } from "zod";
 
 type Row = { id: string; data: string; version: number };
 const db = () => env.DB as D1Database;
-const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "private, no-store", "Vary": "Cookie", "X-Content-Type-Options": "nosniff" } });
+// Private to the signed-in person, and stored only to be asked about again: an idle poll answers 304 (see conditional).
+const headers = { "Cache-Control": "private, no-cache", "Vary": "Cookie", "X-Content-Type-Options": "nosniff" };
+const json = (data: unknown, status = 200) => Response.json(data, { status, headers });
 async function profileRow(id: string) { return db().prepare("SELECT * FROM profiles WHERE id = ?").bind(id).first<Row>(); }
-async function allGroups() { return (await db().prepare("SELECT * FROM groups").all<Row>()).results; }
+/**
+ * Every group `userId` may see, each once, found by index rather than by reading the whole table (see db/schema.ts):
+ * the listed ones, their own and the ones they've asked to join (group_people), and the one an invite names.
+ */
+async function visibleGroups(userId: string | null, invite: string | null): Promise<GroupState[]> {
+  const rows = (await db().prepare(`
+    SELECT g.id, g.data, g.version FROM groups g WHERE g.listed=1
+    UNION SELECT g.id, g.data, g.version FROM groups g JOIN group_people p ON p.group_id=g.id WHERE p.account_id=?
+    UNION SELECT g.id, g.data, g.version FROM groups g WHERE g.invite_code=?
+  `).bind(userId ?? "", invite ?? "").all<Row>()).results;
+  return rows.map(r => JSON.parse(r.data) as GroupState).sort((a, b) => a.createdAt - b.createdAt);
+}
 function hydrate(g: GroupState, profiles: Map<string, Profile>) {
   g.members = g.members.map(m => {
     const p = profiles.get(m.userId);
@@ -24,35 +37,28 @@ function hydrate(g: GroupState, profiles: Map<string, Profile>) {
 }
 const fitsRow = (serialized: string) => new TextEncoder().encode(serialized).byteLength < 750000;
 /**
- * A group with its households' usual weeks rolled forward to today (see rollForward), saved with the same
- * compare-and-swap as any change, so reloads advance the weeks even when nobody changes anything. Whoever saves
- * first wins; anyone else finds the work done. If it can't be saved now, the next load or change saves the same.
+ * The body as JSON with an ETag over it, or 304 with no body when the browser's If-None-Match already names it: the
+ * 20-second poll then costs a few hundred bytes while nothing has changed.
  */
-async function rolled(row: Row): Promise<GroupState> {
-  let current = row;
-  for (let retry = 0; retry < 4; retry++) {
-    const g: GroupState = JSON.parse(current.data);
-    const next = rollForward(g);
-    if (!next) return g;
-    const serialized = JSON.stringify(next);
-    if (!fitsRow(serialized)) return g;
-    const result = await db().prepare("UPDATE groups SET data=?,version=version+1 WHERE id=? AND version=?").bind(serialized, current.id, current.version).run();
-    if (result.meta.changes === 1) return next;
-    const fresh = await db().prepare("SELECT * FROM groups WHERE id=?").bind(current.id).first<Row>();
-    if (!fresh) return g;
-    current = fresh;
-  }
-  return JSON.parse(current.data);
+async function conditional(request: Request, body: Bootstrap) {
+  const text = JSON.stringify(body);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  const etag = `"${[...new Uint8Array(digest)].slice(0, 16).map(b => b.toString(16).padStart(2, "0")).join("")}"`;
+  const known = (request.headers.get("If-None-Match") ?? "").split(",").map(t => t.trim().replace(/^W\//, ""));
+  if (known.includes(etag)) return new Response(null, { status: 304, headers: { ...headers, ETag: etag } });
+  return new Response(text, { status: 200, headers: { ...headers, ETag: etag, "Content-Type": "application/json" } });
 }
+/**
+ * Everything the app shows, in one answer. A read writes nothing: own groups are served as they stand today (usual
+ * weeks and ongoing spots rolled forward in the view, see privateGroup), and the next change saves that for real.
+ */
 export async function GET(request: Request) {
   try {
     const user = await getChowUser(request);
-    const rows = await allGroups();
-    const data = rows.map(r => JSON.parse(r.data) as GroupState);
-    const profile = user ? await profileRow(user.userId) : null;
+    const invite = new URL(request.url).searchParams.get("invite");
+    const [profile, groups] = await Promise.all([user ? profileRow(user.userId) : null, visibleGroups(user?.userId ?? null, invite)]);
     const mine = (g: GroupState) => !!user && g.members.some(m => m.userId === user.userId);
-    // Only your own groups are rolled forward, and only the ones where someone saved a usual week can change.
-    const own = (await Promise.all(rows.filter((_, i) => mine(data[i])).map(rolled))).filter(mine);
+    const own = groups.filter(mine);
     const profiles = new Map<string, Profile>();
     const people = [...new Set(own.flatMap(g => g.members.map(m => m.userId)))];
     if (people.length) {
@@ -63,19 +69,18 @@ export async function GET(request: Request) {
         for (const r of result.results) profiles.set(r.id, JSON.parse(r.data));
       }
     }
-    const invite = new URL(request.url).searchParams.get("invite");
-    const invited = invite && data.find(g => g.inviteCode === invite);
+    const invited = invite && groups.find(g => g.inviteCode === invite);
     // Their own calendar feed, once they have a household: the link is theirs alone (see app/api/calendar).
     const key = user && profile ? await calendarKey(user.userId) : null;
     const body: Bootstrap = {
       user: user ? { id: user.userId, name: user.fullName || "Your household" } : null,
       profile: profile ? JSON.parse(profile.data) : null,
-      listings: data.filter(g => g.listed || !!user && (g.members.some(m => m.userId === user.userId) || g.requests.some(r => r.userId === user.userId && r.status !== "accepted"))).map(g => publicGroup(g, user?.userId)),
+      listings: groups.filter(g => g.listed || !!user && (g.members.some(m => m.userId === user.userId) || g.requests.some(r => r.userId === user.userId && r.status !== "accepted"))).map(g => publicGroup(g, user?.userId)),
       groups: own.map(g => privateGroup(hydrate(g, profiles), user!.userId)),
       inviteGroup: invited ? publicGroup(invited, user?.userId) : null,
       ...(user && key ? { calendar: `${withBase("/api/calendar")}?u=${encodeURIComponent(user.userId)}&k=${key}` } : {}),
     };
-    return json(body);
+    return conditional(request, body);
   } catch (e) { return failure(e, { method: "GET" }); }
 }
 export async function POST(request: Request) {
@@ -111,7 +116,7 @@ export async function POST(request: Request) {
         const sameHousehold = previous!.diners.length === diners.length && diners.every(d => previous!.diners.some(p => p.id === d.id));
         // Atomic exclusion with group acceptance: size edits cannot race an approval.
         const r = await db().prepare(`UPDATE profiles SET data=?,version=version+1 WHERE id=? AND version=? AND (? OR NOT EXISTS (
-          SELECT 1 FROM groups, json_each(groups.data,'$.members') m WHERE json_extract(m.value,'$.userId')=?
+          SELECT 1 FROM group_people WHERE account_id=? AND kind='member'
         ))`).bind(next, actor, old.version, sameHousehold ? 1 : 0, actor).run();
         need(r.meta.changes === 1, "To change household size, leave your groups first; otherwise refresh and retry.", 409);
       }
@@ -122,9 +127,11 @@ export async function POST(request: Request) {
     const profile: Profile = JSON.parse(profileRecord.data);
     if (action === "group.create") {
       const g = createGroup(actor, profile, input);
-      const r = await db().prepare(`INSERT INTO groups (id,data,version) SELECT ?,?,1 WHERE EXISTS(SELECT 1 FROM profiles WHERE id=? AND version=?) AND (SELECT COUNT(*) FROM groups WHERE json_extract(data,'$.ownerId')=?) < 20`)
-        .bind(g.id, JSON.stringify(g), actor, profileRecord.version, actor).run();
-      need(r.meta.changes === 1, "Refresh your profile and retry. Each account can own up to 20 groups.", 409);
+      // Whether a group was written is read back as its id: the triggers that keep group_people in step write rows of
+      // their own, so a count of rows changed would not be 1.
+      const written = await db().prepare(`INSERT INTO groups (id,data,version) SELECT ?,?,1 WHERE EXISTS(SELECT 1 FROM profiles WHERE id=? AND version=?) AND (SELECT COUNT(*) FROM groups WHERE owner_id=?) < 20 RETURNING id`)
+        .bind(g.id, JSON.stringify(g), actor, profileRecord.version, actor).first<{ id: string }>();
+      need(written, "Refresh your profile and retry. Each account can own up to 20 groups.", 409);
       return json({ ok: true, groupId: g.id });
     }
     const groupId = z.string().uuid().parse(input.groupId);
@@ -140,9 +147,9 @@ export async function POST(request: Request) {
       const next = changeGroup(g, actor, action === "request.approve" ? profile : currentProfile, action, input, action === "request.approve" ? currentProfile : undefined);
       const serialized = JSON.stringify(next);
       need(fitsRow(serialized), "This group's history is full. Start a fresh group.");
-      const result = await db().prepare(`UPDATE groups SET data=?,version=version+1 WHERE id=? AND version=? AND EXISTS(SELECT 1 FROM profiles WHERE id=? AND version=?)`)
-        .bind(serialized, groupId, row.version, guardId, guard.version).run();
-      if (result.meta.changes === 1) return json({ ok: true, groupId });
+      const written = await db().prepare(`UPDATE groups SET data=?,version=version+1 WHERE id=? AND version=? AND EXISTS(SELECT 1 FROM profiles WHERE id=? AND version=?) RETURNING id`)
+        .bind(serialized, groupId, row.version, guardId, guard.version).first<{ id: string }>();
+      if (written) return json({ ok: true, groupId });
     }
     throw new ChowError("Someone else just updated the group. Please try again.", 409);
   } catch (e) { return failure(e, { method: "POST", action }); }

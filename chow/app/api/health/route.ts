@@ -6,7 +6,7 @@ import { reportFailure } from "../../lib/report";
  * the tables the app needs that are missing, and the latest migration scripts/migrate.mjs recorded. 200 when all is
  * well, 503 otherwise, so a monitor or a deploy script can tell at a glance, and production and local can be compared.
  */
-const TABLES = ["profiles", "groups", "area_cache", "rate_limits", "chow_accounts", "chow_sessions", "chow_auth_limits", "saved_recipes"];
+const TABLES = ["profiles", "groups", "group_people", "area_cache", "rate_limits", "chow_accounts", "chow_sessions", "chow_auth_limits", "saved_recipes"];
 const headers = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
 
 export async function GET() {

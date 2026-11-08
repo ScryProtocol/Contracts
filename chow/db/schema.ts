@@ -1,15 +1,41 @@
-import { sqliteTable, text, integer, index, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
+import { sqliteTable, text, integer, index, primaryKey, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const profiles = sqliteTable("profiles", {
   id: text("id").primaryKey(),
   data: text("data").notNull(),
   version: integer("version").notNull().default(1),
 });
+/**
+ * A group is one JSON document (`data`, a GroupState) saved under compare-and-swap on `version`. The three generated
+ * columns read what the queries need to find a group by out of the document, so finding your own groups, the listed
+ * ones, an invite or an owner's groups is an index lookup, never a scan that parses every row (see app/api/chow).
+ */
 export const groups = sqliteTable("groups", {
   id: text("id").primaryKey(),
   data: text("data").notNull(),
   version: integer("version").notNull().default(1),
-});
+  ownerId: text("owner_id").generatedAlwaysAs(sql`json_extract(data, '$.ownerId')`, { mode: "virtual" }),
+  listed: integer("listed").generatedAlwaysAs(sql`json_extract(data, '$.listed')`, { mode: "virtual" }),
+  inviteCode: text("invite_code").generatedAlwaysAs(sql`json_extract(data, '$.inviteCode')`, { mode: "virtual" }),
+}, table => [
+  index("groups_owner").on(table.ownerId),
+  index("groups_listed").on(table.listed),
+  index("groups_invite").on(table.inviteCode),
+]);
+/**
+ * Who is in, or has asked to join, each group: one row per member (`kind` "member") and per request of any status
+ * (`kind` "request"), kept in step with `groups.data` by the triggers in drizzle/0003_group_index.sql, never written by
+ * the app itself. The index that answers "which groups are this account's" (see app/api/chow, app/api/calendar).
+ */
+export const groupPeople = sqliteTable("group_people", {
+  groupId: text("group_id").notNull(),
+  accountId: text("account_id").notNull(),
+  kind: text("kind", { enum: ["member", "request"] }).notNull(),
+}, table => [
+  primaryKey({ columns: [table.groupId, table.accountId, table.kind] }),
+  index("group_people_account").on(table.accountId, table.kind),
+]);
 export const areaCache = sqliteTable("area_cache", {
   query: text("query").primaryKey(),
   data: text("data").notNull(),

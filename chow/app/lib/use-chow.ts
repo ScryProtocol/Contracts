@@ -60,12 +60,16 @@ export function useChow(onLoad?: (data: Bootstrap, invite: string) => void): {
       if (!latest()) return;
       serverRef.current = next;
       const merged = withDemoGroups(next, next.user ? readDemoGroups(deviceStorage(), next.user.id) : []);
-      dataRef.current = merged;
-      setData(merged);
+      // An idle poll that brought the same answer (a 304 behind the scenes) changes nothing on screen.
+      const same = dataRef.current !== null && JSON.stringify(dataRef.current) === JSON.stringify(merged);
+      if (!same) {
+        dataRef.current = merged;
+        setData(merged);
+      }
       setError("");
       setWarning("");
       setLoading(false);
-      onLoadRef.current?.(merged, invite);
+      onLoadRef.current?.(dataRef.current ?? merged, invite);
     }).catch((err: unknown) => {
       // Superseded by a newer load, a mutation or unmount: that owner sets the state.
       if (!latest()) return;

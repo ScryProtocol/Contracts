@@ -1,7 +1,8 @@
 import type { Action, Bootstrap, DinnerRecipe, SavedRecipe, SavedRecipeSummary } from "./types";
 import { withBase } from "./base-path";
 export async function loadChow(invite?: string): Promise<Bootstrap> {
-  const res = await fetch(withBase("/api/chow") + (invite ? "?invite=" + encodeURIComponent(invite) : ""), { cache: "no-store" });
+  // Always asked of the server, with the ETag of the last answer: an idle poll comes back 304 and the browser serves its copy.
+  const res = await fetch(withBase("/api/chow") + (invite ? "?invite=" + encodeURIComponent(invite) : ""), { cache: "no-cache" });
   const data = await res.json() as Bootstrap & { error?: string };
   if (!res.ok) throw new Error(data.error || "Chow couldn't load. Try again.");
   return data;
