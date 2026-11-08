@@ -1,9 +1,14 @@
 import handler from "vinext/server/fetch-handler";
+import { trustsPlatformHeaders, withoutPlatformHeaders } from "../app/lib/platform-headers";
 import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 
 export default {
-  fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
+  fetch(incoming: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
+    // The platform's identity headers are only believed from an edge that sets them itself: the dev middleware, which
+    // strips a visitor's first (sites-vite-plugin.ts), or a hosting layer declared with TRUST_PLATFORM_HEADERS=1.
+    // Self-hosted behind nginx, whatever arrives was written by the visitor, so it goes (app/lib/platform-headers.ts).
+    const request = import.meta.env.DEV || trustsPlatformHeaders(env) ? incoming : withoutPlatformHeaders(incoming);
     let binding = ctx.props?.CONNECTORS;
     // Local preview emulates the same request-scoped capability. This branch and
     // the auxiliary service binding are absent from production builds.

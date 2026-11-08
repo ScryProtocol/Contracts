@@ -39,15 +39,14 @@ assert.equal((await auth("login", { email, password })).status, 401);
 assert.equal((await auth("login", { email, password: newPassword })).status, 200);
 assert.equal((await auth("recover", { email, password, recoveryCode: signup.data.recoveryCode })).status, 401);
 
-// A legacy identity alone no longer authorizes Chow API calls.
-const legacyId = `legacy-${tag}`;
-const legacyHeaders = { "oai-authenticated-user-id": legacyId, "oai-authenticated-user-email": `legacy-${tag}@example.test` };
+// A legacy identity alone no longer authorizes Chow API calls, and self-hosted the Worker drops the platform's identity
+// headers at its door: only an edge that sets them itself may be trusted (TRUST_PLATFORM_HEADERS=1), never the visitor,
+// so no account can be created over a legacy id by naming it (see app/lib/platform-headers.ts).
+const legacyHeaders = { "oai-authenticated-user-id": `legacy-${tag}`, "oai-authenticated-user-email": `legacy-${tag}@example.test` };
 assert.equal((await call("/api/chow", null, "", legacyHeaders)).data.user, null);
+assert.equal((await call("/api/auth?legacy=1", null, "", legacyHeaders)).data.legacyName, null, "Visitor-written identity headers are dropped");
 assert.equal((await auth("signup", { email: `no-proof-${tag}@example.test`, password, linkLegacy: true })).status, 401);
-const linked = await auth("signup", { email: `moved-${tag}@example.test`, password, linkLegacy: true }, "", legacyHeaders);
-assert.equal(linked.status, 200);
-assert.equal((await call("/api/chow", null, linked.cookie)).data.user.id, legacyId, "Migration keeps the original data owner ID");
-assert.equal((await auth("signup", { email: `second-link-${tag}@example.test`, password, linkLegacy: true }, "", legacyHeaders)).status, 409);
+assert.equal((await auth("signup", { email: `moved-${tag}@example.test`, password, linkLegacy: true }, "", legacyHeaders)).status, 401, "Spoofed headers prove nothing");
 
 // Exercise the same email's throttle without weakening the password hasher.
 const throttled = `limit-${tag}@example.test`;
@@ -59,4 +58,4 @@ assert.equal(limited.status, 429); assert.equal(limited.headers.get("Retry-After
 // Keep the foreign-Origin request last: Wrangler's local proxy reconnects after it.
 const denied = await auth("login", { email, password }, "", { Origin: "https://other.example" });
 assert.equal(denied.status, 403);
-console.log("Auth integration passed: signup without verification, login, fresh sessions, logout, recovery replay/race protection, revocation, migration proof, CSRF and rate limiting.");
+console.log("Auth integration passed: signup without verification, login, fresh sessions, logout, recovery replay/race protection, revocation, spoofed identity headers dropped, CSRF and rate limiting.");

@@ -54,6 +54,45 @@ The Site's audience is separate from group membership. An owner-private Site
 must have its visitor-access policy changed before other people can open group
 invitations. Group invitations never bypass that hosting policy.
 
+## Deploying behind nginx
+
+Production is the built Worker (`npm run build`, then `npm start`) on loopback,
+with nginx in front at `https://pogchamp.tv/chow`. nginx is the only thing that
+may speak for the visitor, so it must pass the public scheme and the visitor's
+address, which the Worker reads for its same-origin check and its per-address
+sign-in limit (`app/lib/origin.ts`), and drop the headers a visitor could write
+to pass as the hosting platform or as another address:
+
+```nginx
+location /chow/ {
+    proxy_pass http://127.0.0.1:8787;   # the port `npm start` prints
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header CF-Connecting-IP "";
+    proxy_set_header oai-authenticated-user-id "";
+    proxy_set_header oai-authenticated-user-email "";
+    proxy_set_header oai-authenticated-user-full-name "";
+    proxy_set_header oai-authenticated-user-full-name-encoding "";
+}
+```
+
+The Worker protects itself as well. Unless the deployment sets
+`TRUST_PLATFORM_HEADERS=1`, which is only right where a hosting platform such
+as ChatGPT Sites sets those headers itself, it drops every
+`oai-authenticated-user-*` header at its door (`build/sites-worker.ts`,
+`app/lib/platform-headers.ts`), so "Move an existing ChatGPT account" is
+unavailable self-hosted. The visitor's address is the last hop of
+`X-Forwarded-For`, the one nginx appends, so a visitor's own `X-Forwarded-For`
+or `CF-Connecting-IP` can't pick their rate-limit bucket. Local variables and
+secrets for `npm start` go in `.dev.vars`, which Git ignores. Check a deployment
+with the headers a visitor might send:
+
+```sh
+curl -H 'oai-authenticated-user-id: probe' -H 'oai-authenticated-user-email: probe@example.com' \
+  'https://pogchamp.tv/chow/api/auth?legacy=1'   # must answer {"legacyName":null}
+```
+
 See `IMPLEMENTATION.txt` for storage, privacy, and contribution details.
 The platform authentication reference below is used only by the legacy-account
 migration option. Normal Chow sign-in uses `/api/auth` and a secure HttpOnly cookie.

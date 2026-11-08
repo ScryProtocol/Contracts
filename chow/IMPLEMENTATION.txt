@@ -20,6 +20,14 @@ or saved recovery code, an account cannot be recovered through Chow.
 
 Platform ChatGPT sign-in remains only for an explicit migration option.
 Migration proves the old platform identity and keeps its stable record ID.
+That proof is the platform's own oai-authenticated-user-* headers, which only
+its dispatch layer may set. Self-hosted behind nginx nothing sets them, so the
+Worker drops whatever a visitor sends at its door (build/sites-worker.ts,
+app/lib/platform-headers.ts) unless the deployment declares a trusted edge with
+TRUST_PLATFORM_HEADERS=1; migration is unavailable there. The sign-in limiter's
+address is the hop the reverse proxy appended to X-Forwarded-For, else
+Cloudflare's CF-Connecting-IP at its edge (app/lib/origin.ts). The README says
+what nginx must set and drop.
 An email match never links accounts or grants access to an existing household.
 D1 stores profiles and group records. Every mutation checks membership and role.
 Group updates use versioned compare-and-swap operations so competing approvals

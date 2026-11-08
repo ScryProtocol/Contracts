@@ -30,6 +30,8 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+# Wrangler's local secrets for `npm start` (TRUST_PLATFORM_HEADERS, ANTHROPIC_API_KEY, …)
+.dev.vars*
 
 # vercel
 .vercel
@@ -55,3 +57,6 @@ next-env.d.ts
 /.codex/
 /outputs/
 /work/
+
+# The repository root ignores every package-lock.json; this app pins its own.
+!/package-lock.json

@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { requestOrigin } from "../../lib/origin";
+import { clientAddress, requestOrigin } from "../../lib/origin";
 import { z } from "zod";
 import { getChatGPTUser } from "../../chatgpt-auth";
 import { hashPassword, verifyPassword, randomSecret, secretHash, recoveryText, validRecovery,
@@ -45,7 +45,7 @@ async function readInput(request: Request) {
 
 async function rateLimit(request: Request, email: string) {
   const now = Date.now(), end = now + 15 * 60 * 1000;
-  const ip = (request.headers.get("CF-Connecting-IP") || "unknown").slice(0, 100);
+  const ip = clientAddress(request).slice(0, 100);
   const buckets = [
     { key: "ip:" + secretHash("ip", ip), max: 100 },
     { key: "email:" + secretHash("email", email), max: 20 },
