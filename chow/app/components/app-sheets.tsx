@@ -11,6 +11,8 @@ import { Icon } from "./icons";
 import ProfileForm from "./profile-form";
 import { ListingDetail, allListings } from "./discovery";
 import GroupForm from "./group-form";
+import HotspotMap from "./hotspot-map";
+import { publicGroup } from "../lib/domain";
 import MealForm from "./meal-form";
 import MealDetail from "./meal-detail";
 import CantMakeIt from "./cant-make-it";
@@ -28,7 +30,8 @@ export type SheetState =
   | { kind: "discovery" | "groups" | "create" | "auth" | "invite-code" }
   | { kind: "recipes"; id?: string; make?: RecipeMake }
   | { kind: "profile"; next?: SheetState }
-  | { kind: "settings" | "location" | "plan"; groupId: string }
+  /** "on-map": a new group's own last step, whether neighbours find it on the map (see ListOnMap). */
+  | { kind: "settings" | "location" | "plan" | "on-map"; groupId: string }
   | { kind: "meal"; groupId: string; mealId: string; focus?: "take" }
   /** Can't make a night you cook: swap with someone, or release the night. */
   | { kind: "cant"; groupId: string; mealId: string }
@@ -71,6 +74,46 @@ function Note({ text, children }: { text: string; children: ReactNode }) {
         <p className="sub">{text}</p>
       </div>
       {children}
+    </div>
+  );
+}
+
+/**
+ * A new group's last step, on its own: whether neighbours find it on the map, with the soft patch exactly as they would
+ * see it (see publicGroup), or only by its invite link. The group is already open underneath; settings can change this
+ * any time.
+ */
+function ListOnMap({ group, userId, act, done }: { group: GroupState; userId: string; act: Act; done: () => void }) {
+  const notify = useToast();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const shown = publicGroup(group, userId);
+  async function list() {
+    if (busy) return;
+    setBusy(true);
+    setErr("");
+    try {
+      await act("group.update", { groupId: group.id, listed: true });
+      notify(`${group.name} is on the map. Neighbours can find it and ask to join.`);
+      done();
+    } catch (e) {
+      setErr(failure(e, "That didn’t save. Please try again."));
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="form">
+      <p className="sub">Neighbours would see the name, your few words, the dinner nights, who it’s for, what it cooks, the spot price and a soft patch around {group.area}. Addresses, menus and chat stay with members, and you approve every request.</p>
+      {shown.locations.length > 0 && (
+        <HotspotMap still height={150} selectedId={group.id} label={`Rough area of ${group.name}, as people outside the group would see it`}
+          groups={[{ id: group.id, name: group.name, color: group.color, locations: shown.locations }]} />
+      )}
+      <div className="col" style={{ gap: 10 }}>
+        <button type="button" className="btn primary wide" disabled={busy} onClick={() => void list()}>{busy ? "Saving…" : "Show it on the map"}</button>
+        <button type="button" className="btn ghost wide" disabled={busy} onClick={() => { notify("Invite only. Share your link from People to bring people in."); done(); }}>Keep it invite only</button>
+      </div>
+      <p className="tiny">You can change this any time in the group’s settings.</p>
+      {err && <p className="err" role="alert">{err}</p>}
     </div>
   );
 }
@@ -215,8 +258,9 @@ export default function AppSheets({ sheet, data, invite, act, onSheet, onSelectG
     if (s.kind === "create") return view("Start a group", (
       <GroupForm partySize={partySize} onCancel={close} save={async (fields) => {
         const r = await act("group.create", fields);
-        notify("Group started! Copy your invite link to bring people in.");
-        if (r.groupId) onSelectGroup(r.groupId); else close();
+        notify("Group started!");
+        // The group opens underneath, and one last question sits on top: on the map, or by invite only.
+        if (r.groupId) { onSelectGroup(r.groupId); onSheet({ kind: "on-map", groupId: r.groupId }); } else close();
       }} />
     ));
 
@@ -236,6 +280,9 @@ export default function AppSheets({ sheet, data, invite, act, onSheet, onSelectG
         close();
       }} />
     ), "Changes apply from now on, this week included. Anything already agreed stays as agreed.");
+    if (s.kind === "on-map") return view("Show it on the map?", (
+      <ListOnMap group={group} userId={userId} act={act} done={close} />
+    ), `${group.name} is ready. Neighbours could find it on the map, or only by your invite link.`);
     if (s.kind === "location") return view("Add a cook location", <AddLocation groupId={group.id} mine={getCookLocation(group, userId)} act={act} close={close} />);
     if (s.kind === "plan") return view("Your usual week", (
       <PlanSheet key={group.id} group={group} userId={userId} act={act} onClose={close} onAddLocation={() => onSheet({ kind: "location", groupId: group.id })} />

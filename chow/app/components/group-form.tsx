@@ -193,7 +193,7 @@ export default function GroupForm({ group, partySize, save, onCancel }: Props) {
 
   return (
     <form className="form" onSubmit={submit} aria-busy={saving} noValidate>
-      {!group && <p className="sub">You can change most of this later.</p>}
+      {!group && <p className="sub">You can change most of this later. Whether neighbours find it on the map, or only by your invite link, is the next step.</p>}
       <div className="field">
         <label className="kicker" htmlFor={`${uid}-name`}>group name</label>
         <input id={`${uid}-name`} className="input" maxLength={70} value={draft.name} placeholder="Elm Street dinners" onChange={(e) => set("name", e.target.value)} required />
@@ -336,28 +336,31 @@ export default function GroupForm({ group, partySize, save, onCancel }: Props) {
         </div>
       </div>
 
-      <fieldset className="field">
-        <legend className="kicker">who can find it</legend>
-        <div className="opts two-up">
-          <label className={"opt" + (!draft.listed ? " on" : "")}>
-            <input type="radio" name={`${uid}-vis`} checked={!draft.listed} onChange={() => set("listed", false)} />
-            <Icon name="lock" size={22} />
-            <b>Invite only</b>
-            <span className="tiny">Only people with your link can see it and ask.</span>
-          </label>
-          <label className={"opt" + (draft.listed ? " on" : "")}>
-            <input type="radio" name={`${uid}-vis`} checked={draft.listed} onChange={() => set("listed", true)} />
-            <Icon name="map" size={22} />
-            <b>On the map</b>
-            <span className="tiny">Neighbours can find it and ask to join.</span>
-          </label>
-        </div>
-        <span className="tiny">
-          {draft.listed
-            ? "People nearby see the name, description, nights and a soft patch around your area. Addresses, menus and chat stay with members, and you approve every request."
-            : "It stays off the map. You approve everyone who asks with your link."}
-        </span>
-      </fieldset>
+      {/* A new group is asked this on its own, once it exists, with the patch as neighbours would see it (see ListOnMap). */}
+      {group && (
+        <fieldset className="field">
+          <legend className="kicker">who can find it</legend>
+          <div className="opts two-up">
+            <label className={"opt" + (!draft.listed ? " on" : "")}>
+              <input type="radio" name={`${uid}-vis`} checked={!draft.listed} onChange={() => set("listed", false)} />
+              <Icon name="lock" size={22} />
+              <b>Invite only</b>
+              <span className="tiny">Only people with your link can see it and ask.</span>
+            </label>
+            <label className={"opt" + (draft.listed ? " on" : "")}>
+              <input type="radio" name={`${uid}-vis`} checked={draft.listed} onChange={() => set("listed", true)} />
+              <Icon name="map" size={22} />
+              <b>On the map</b>
+              <span className="tiny">Neighbours can find it and ask to join.</span>
+            </label>
+          </div>
+          <span className="tiny">
+            {draft.listed
+              ? "People nearby see the name, description, nights and a soft patch around your area. Addresses, menus and chat stay with members, and you approve every request."
+              : "It stays off the map. You approve everyone who asks with your link."}
+          </span>
+        </fieldset>
+      )}
 
       <label className="switchrow">
         <span className="col">
