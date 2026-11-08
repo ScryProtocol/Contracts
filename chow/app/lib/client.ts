@@ -7,9 +7,10 @@ export async function loadChow(invite?: string): Promise<Bootstrap> {
   if (!res.ok) throw new Error(data.error || "Chow couldn't load. Try again.");
   return data;
 }
-export async function mutate(action: Action, data: Record<string, unknown>): Promise<{ ok: true; groupId?: string }> {
+/** `nudged`: how many households a cook's "meal.remind" reached. */
+export async function mutate(action: Action, data: Record<string, unknown>): Promise<{ ok: true; groupId?: string; nudged?: number }> {
   const res = await fetch(withBase("/api/chow"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ...data }) });
-  const value = await res.json() as { ok: true; groupId?: string; error?: string };
+  const value = await res.json() as { ok: true; groupId?: string; nudged?: number; error?: string };
   if (!res.ok) throw new Error(value.error || "That change couldn't be saved. Please retry.");
   return value;
 }

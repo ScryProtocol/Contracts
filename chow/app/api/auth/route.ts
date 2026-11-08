@@ -169,12 +169,20 @@ export async function POST(request: Request) {
   let action: string | undefined;
   try {
     const input = await readInput(request);
-    action = z.enum(["signup", "login", "recover", "logout"]).parse(input.action);
+    action = z.enum(["signup", "login", "recover", "logout", "notify"]).parse(input.action);
     const now = Date.now();
     if (action === "logout") {
       const token = readSession(request);
       if (token) await db().prepare("DELETE FROM chow_sessions WHERE id=?").bind(secretHash("session", token)).run();
       return json({ ok: true }, 200, { "Set-Cookie": sessionCookie(request, "", true) });
+    }
+    if (action === "notify") {
+      // What the account wants email about (see app/lib/notify.ts): the one setting kept on the account itself.
+      const user = await getChowUser(request);
+      need(user, "Sign in first.", 401);
+      const level = z.enum(["all", "some", "none"], { errorMap: () => ({ message: "Choose everything, requests and bookings, or nothing." }) }).parse(input.notify);
+      await db().prepare("UPDATE chow_accounts SET notify=? WHERE id=?").bind(level, user.userId).run();
+      return json({ ok: true });
     }
     const email = emailSchema.parse(input.email);
     await rateLimit(request, email);

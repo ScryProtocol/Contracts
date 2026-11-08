@@ -182,6 +182,8 @@ export function changeDemoGroups(groups: GroupState[], actor: string, profile: P
   const listing = SAMPLE_GROUPS.find(g => g.id === fields.groupId);
   need(listing, "This practice group isn’t available.", 404);
   const g = currentGroup(groups.find(g => g.id === listing.id) || baseGroup(listing));
+  // Nobody real to nudge in a practice group: nothing changes.
+  if (action === "meal.remind") return groups;
   if (action === "group.leave") {
     need(g.members.some(m => m.userId === actor), "Join this group first.");
     // Same rule as real groups: owed nights are never dropped silently.

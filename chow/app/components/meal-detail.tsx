@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import type { Action, Dinner, GroupState } from "../lib/types";
 import type { Act } from "../lib/use-chow";
 import { calledMeals, needsCook, owedTurns, paidMeals, returnMeals } from "../lib/calculations";
+import { isDemoGroup } from "../lib/demo-groups";
 import { MealCallIn, placeNote } from "./call-in";
 import { Icon } from "./icons";
 import { MealNightPay } from "./night-pay";
@@ -58,6 +59,22 @@ export function MealDetail({ group, meal, userId, act, onEdit, onClose, focus, o
     return showDiet && diet ? `${firstName(d.name)} (${diet})` : firstName(d.name);
   }));
   const tableDiners = t.table.reduce((n, [, ids]) => n + ids.length, 0);
+  // A nudge to everyone still deciding: an email asking whether they're coming, once a day a dinner (see "meal.remind").
+  async function remind() {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setBusy("remind");
+    setErr("");
+    try {
+      const r = await act("meal.remind", { groupId: group.id, mealId: meal.id });
+      notify(`Nudged ${plural(r.nudged ?? t.deciding.length, "household")}.`);
+    } catch (e) {
+      setErr(failure(e, "That nudge didn’t go. Please try again."));
+    } finally {
+      inFlight.current = false;
+      setBusy("");
+    }
+  }
   const pickupDiners = t.pickup.reduce((n, [, ids]) => n + ids.length, 0);
   const booked = [
     ...t.table.map(([uid, ids]) => ({ mode: "table" as const, uid, ids })),
@@ -188,6 +205,12 @@ export function MealDetail({ group, meal, userId, act, onEdit, onClose, focus, o
             .filter(Boolean).join(" · ") || (tableDiners + pickupDiners ? "" : "No bookings yet.")}
         </span>
         {showDiet && !isCook && <span className="tiny">You see food notes because you host this group.</span>}
+        {isCook && !past && !waits && t.deciding.length > 0 && !isDemoGroup(group.id) && (
+          <div className="wrap" style={{ alignItems: "center" }}>
+            <button type="button" className="btn ghost mini" disabled={busy === "remind"} onClick={() => void remind()}>{busy === "remind" ? "Nudging…" : `Nudge ${plural(t.deciding.length, "household")}`}</button>
+            <span className="tiny">An email asking whether they’re coming. Once a day at most.</span>
+          </div>
+        )}
       </section>
 
       <MealCallIn group={group} meal={meal} userId={userId} act={act} />

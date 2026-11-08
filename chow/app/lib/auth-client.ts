@@ -1,8 +1,10 @@
 import { withBase } from "./base-path";
+import type { NotifyLevel } from "./types";
 
 export type AuthMode = "login" | "signup" | "recover";
-export async function authRequest(action: AuthMode | "logout", fields: {
-  email?: string; password?: string; recoveryCode?: string; linkLegacy?: boolean;
+/** "notify": what the signed-in account wants email about (see app/lib/notify.ts). */
+export async function authRequest(action: AuthMode | "logout" | "notify", fields: {
+  email?: string; password?: string; recoveryCode?: string; linkLegacy?: boolean; notify?: NotifyLevel;
 } = {}): Promise<{ ok: true; recoveryCode?: string }> {
   const res = await fetch(withBase("/api/auth"), {
     method: "POST", headers: { "Content-Type": "application/json" },

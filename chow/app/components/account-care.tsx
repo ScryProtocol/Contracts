@@ -1,18 +1,45 @@
 "use client";
 
 import { useId, useState, type FormEvent } from "react";
-import { deleteAccount, exportUrl } from "../lib/auth-client";
+import { authRequest, deleteAccount, exportUrl } from "../lib/auth-client";
+import type { NotifyLevel } from "../lib/types";
 import { Icon } from "./icons";
 import { failure } from "./kit";
+
+const LEVEL_NOTE: Record<NotifyLevel, string> = {
+  all: "Email about everything in your groups.",
+  some: "Email about requests and bookings only.",
+  none: "No more email from chow.",
+};
 
 /**
  * The account itself, under the household: a copy of everything Chow holds about it, and deleting it. Deleting asks
  * for the password, leaves every group by the usual rules, and holds an owner until their groups are handed over or
  * closed (see DELETE /api/auth); the server's reason shows here when something holds it.
  */
-export function AccountCare({ ownsGroups, onDeleted }: { ownsGroups: boolean; onDeleted: () => void }) {
+export function AccountCare({ ownsGroups, notify, onDeleted }: { ownsGroups: boolean; notify: NotifyLevel; onDeleted: () => void }) {
   const uid = useId();
+  const [level, setLevel] = useState<NotifyLevel>(notify);
+  const [levelBusy, setLevelBusy] = useState(false);
+  const [levelNote, setLevelNote] = useState("");
   const [open, setOpen] = useState(false);
+
+  // What the account wants email about: saved on the account, so it holds on every device (see app/lib/notify.ts).
+  async function changeLevel(next: NotifyLevel) {
+    const before = level;
+    setLevel(next);
+    setLevelBusy(true);
+    setLevelNote("");
+    try {
+      await authRequest("notify", { notify: next });
+      setLevelNote(LEVEL_NOTE[next]);
+    } catch (e) {
+      setLevel(before);
+      setLevelNote(failure(e, "That didn’t save. Please try again."));
+    } finally {
+      setLevelBusy(false);
+    }
+  }
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -34,7 +61,16 @@ export function AccountCare({ ownsGroups, onDeleted }: { ownsGroups: boolean; on
   return (
     <section className="well col" style={{ gap: 10 }} aria-label="Your account">
       <span className="kicker">your account</span>
-      <p className="tiny">Everything Chow holds about you, as one file: your household, your groups as you see them, and your recipes.</p>
+      <div className="field">
+        <label className="tiny" htmlFor={`${uid}-notify`}>Email me about</label>
+        <select id={`${uid}-notify`} className="input" value={level} disabled={levelBusy} onChange={(e) => void changeLevel(e.target.value as NotifyLevel)} aria-describedby={`${uid}-notify-note`}>
+          <option value="all">Everything in my groups</option>
+          <option value="some">Requests and bookings only</option>
+          <option value="none">Nothing</option>
+        </select>
+        <span className="tiny" id={`${uid}-notify-note`} aria-live="polite">{levelNote || "Requests to join and answers to yours, bookings, nights given up, offers and asks, nudges, and new messages gathered up. Every email has a link to change this."}</span>
+      </div>
+      <p className="tiny">Everything Chow holds about you, as one file: your household, your groups as you see them, your messages and your recipes.</p>
       <div className="wrap">
         <a className="btn soft mini" href={exportUrl()} download><Icon name="copy" size={15} stroke={2.3} /> Download your data</a>
         {!open && <button type="button" className="btn ghost mini" onClick={() => setOpen(true)}>Delete account</button>}

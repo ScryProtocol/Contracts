@@ -235,8 +235,10 @@ export type GroupListing = Pick<GroupState, "id" | "name" | "description" | "are
   requestRole?: JoiningRole;
   requestSpot?: SpotTerms;
 };
+/** What an account wants email about (see app/lib/notify.ts): everything in its groups, requests and bookings only, or nothing. */
+export type NotifyLevel = "all" | "some" | "none";
 export type Bootstrap = {
-  user: { id: string; name: string } | null;
+  user: { id: string; name: string; notify?: NotifyLevel } | null;
   profile: Profile | null;
   listings: GroupListing[];
   groups: GroupState[];
@@ -250,7 +252,7 @@ export type Bootstrap = {
 export type Action =
   "profile.save" | "group.create" | "group.update" | "group.request" | "group.leave" | "group.invite" | "group.transfer" | "group.close" |
   "request.withdraw" | "request.approve" | "request.decline" | "demo.approve" | "member.role" | "member.remove" | "member.joining" | "member.spot" |
-  "venue.add" | "venue.remove" | "venue.default" | "meal.save" | "meal.remove" | "meal.swap" | "meal.take" | "meal.accept" |
+  "venue.add" | "venue.remove" | "venue.default" | "meal.save" | "meal.remove" | "meal.swap" | "meal.take" | "meal.accept" | "meal.remind" |
   "rsvp.set" | "week.spots" | "week.cover" | "turn.settle" | "turn.confirm" | "day.request" | "day.withdraw" |
   "plan.save" | "plan.skipWeek" | "plan.skipDay" | "call.ask" | "call.cancel" | "call.accept" | "call.decline" |
   "night.ask" | "night.cancel" | "night.accept" | "night.decline" |

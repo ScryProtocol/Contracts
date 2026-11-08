@@ -2,7 +2,9 @@ import { env } from "cloudflare:workers";
 import { requestOrigin } from "../../lib/origin";
 import { withBase } from "../../lib/base-path";
 import { calendarKey, getChowUser } from "../../lib/chow-auth";
-import { changeGroup, createGroup, ChowError, keepMascot, need, privateGroup, profileSchema, publicGroup, uid } from "../../lib/domain";
+import { changeGroup, createGroup, ChowError, keepMascot, need, privateGroup, profileSchema, publicGroup, today, uid } from "../../lib/domain";
+import { notices } from "../../lib/notices";
+import { noticeStatements } from "../../lib/notify";
 import { mascotId } from "../../lib/mascots";
 import type { GroupState, Profile, Bootstrap, Message } from "../../lib/types";
 import { readBody } from "../../lib/request-body";
@@ -108,7 +110,7 @@ export async function GET(request: Request) {
     // Their own calendar feed, once they have a household: the link is theirs alone (see app/api/calendar).
     const key = user && profile ? await calendarKey(user.userId) : null;
     const body: Bootstrap = {
-      user: user ? { id: user.userId, name: user.fullName || "Your household" } : null,
+      user: user ? { id: user.userId, name: user.fullName || "Your household", notify: user.notify } : null,
       profile: profile ? JSON.parse(profile.data) : null,
       listings: groups.filter(g => g.listed || !!user && (g.members.some(m => m.userId === user.userId) || g.requests.some(r => r.userId === user.userId && r.status !== "accepted"))).map(g => publicGroup(g, user?.userId)),
       groups: own.map(g => privateGroup(hydrate(g, profiles), user!.userId)),
@@ -173,12 +175,34 @@ export async function POST(request: Request) {
       const message: Message = { id: uid(), userId: actor, name: profile.name, text: said, at: Date.now() };
       await db().batch([
         db().prepare("INSERT INTO messages (id,group_id,account_id,name,text,at) VALUES (?,?,?,?,?,?)").bind(message.id, groupId, actor, message.name, message.text, message.at),
+        // Everyone else hears of it, gathered up with the rest of the conversation when it's sent (see app/lib/notify.ts).
+        db().prepare("INSERT INTO notices (id,account_id,kind,group_id,payload,created) SELECT lower(hex(randomblob(16))), p.account_id, 'chat', ?, json_object('name', ?, 'text', ?), ? FROM group_people p WHERE p.group_id=? AND p.kind='member' AND p.account_id<>?")
+          .bind(groupId, message.name, message.text, message.at, groupId, actor),
         // Only the last CHAT_KEEP are kept: the oldest go as new ones arrive.
         db().prepare("DELETE FROM messages WHERE group_id=? AND id IN (SELECT id FROM messages WHERE group_id=? ORDER BY at DESC, id DESC LIMIT -1 OFFSET ?)").bind(groupId, groupId, CHAT_KEEP),
         // Said by you, read by you.
         db().prepare("INSERT INTO chat_seen (group_id,account_id,at) VALUES (?,?,?) ON CONFLICT(group_id,account_id) DO UPDATE SET at=MAX(at, excluded.at)").bind(groupId, actor, message.at),
       ]);
       return json({ ok: true, groupId });
+    }
+    if (action === "meal.remind") {
+      // The cook's nudge to everyone who hasn't answered for one of their dinners: a notice each, once a day a dinner.
+      const groupId = z.string().uuid().parse(input.groupId), mealId = z.string().max(100).parse(input.mealId);
+      const row = await db().prepare("SELECT data FROM groups WHERE id=?").bind(groupId).first<Row>();
+      need(row, "Group not found.", 404);
+      const g: GroupState = JSON.parse(row.data);
+      need(!g.closed, "This group has closed.", 410);
+      need(g.members.some(m => m.userId === actor), "Join this group first.", 403);
+      const d = g.dinners.find(x => x.id === mealId);
+      need(d, "Dinner not found.", 404);
+      need(d.cookId === actor, "Only the cook can send a nudge.", 403);
+      need(d.date >= today(g), "That dinner has passed.");
+      const quiet = g.members.filter(m => m.userId !== actor && !d.rsvps?.[m.userId]).map(m => m.userId);
+      need(quiet.length, "Everyone has answered already.");
+      const lately = await db().prepare("SELECT COUNT(*) AS n FROM notices WHERE kind='remind' AND group_id=? AND json_extract(payload, '$.mealId')=? AND created>?").bind(groupId, mealId, Date.now() - 86400000).first<{ n: number }>();
+      need(!lately?.n, "You’ve nudged everyone about this dinner today. Once a day is plenty.", 429);
+      await db().batch(noticeStatements([{ kind: "remind", groupId, to: quiet, at: Date.now(), payload: { group: g.name, date: d.date, cook: profile.name, menu: d.menu, mealId } }]));
+      return json({ ok: true, groupId, nudged: quiet.length });
     }
     if (action === "group.create") {
       const g = createGroup(actor, profile, input);
@@ -202,9 +226,14 @@ export async function POST(request: Request) {
       const next = changeGroup(g, actor, action === "request.approve" ? profile : currentProfile, action, input, action === "request.approve" ? currentProfile : undefined);
       const serialized = JSON.stringify(next);
       need(fitsRow(serialized), "This group's history is full. Start a fresh group.");
-      const written = await db().prepare(`UPDATE groups SET data=?,version=version+1 WHERE id=? AND version=? AND EXISTS(SELECT 1 FROM profiles WHERE id=? AND version=?) RETURNING id`)
-        .bind(serialized, groupId, row.version, guardId, guard.version).first<{ id: string }>();
-      if (written) return json({ ok: true, groupId });
+      // What this change means to the people in the group goes in the same batch, and lands only if the write did
+      // (see noticeStatements): told once, and never of a change that didn't happen.
+      const [wrote] = await db().batch([
+        db().prepare(`UPDATE groups SET data=?,version=version+1 WHERE id=? AND version=? AND EXISTS(SELECT 1 FROM profiles WHERE id=? AND version=?) RETURNING id`)
+          .bind(serialized, groupId, row.version, guardId, guard.version),
+        ...noticeStatements(notices(g, next, actor, Date.now()), true),
+      ]);
+      if (wrote.results.length) return json({ ok: true, groupId });
     }
     throw new ChowError("Someone else just updated the group. Please try again.", 409);
   } catch (e) { return failure(e, { method: "POST", action }); }

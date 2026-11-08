@@ -169,6 +169,31 @@ Money. Once the week is over, each is put away as one frozen line of what was
 owed then (GroupState.archivedPays), under the key Money marked it by, so
 marks hold and it can still be settled; nothing recomputes it.
 
+Notifications
+What a change means to the people in a group is read off the group before and
+after it (app/lib/notices.ts, pure and tested): a request to the hosts, its
+answer to who asked, a booking to the cook, a menu or a claimed night to the
+booked, a night given up to the booked, asks and offers to cook in someone's
+place to the one asked (or everyone, for an open offer) and answers back, an
+owed night made up to both sides, a removal to who went. The actor is never
+told of their own doing. The route saves them in the same batch as the group
+write, gated on changes()=1 so they land only if the write did; a chat message
+adds a 'chat' notice for every other member; the cook's nudge (meal.remind,
+"Nudge N households" on their dinner) adds one for everyone still deciding,
+once a day a dinner. The sender (app/lib/notify.ts) runs every five minutes
+from the Worker's cron trigger (scheduled in build/sites-worker.ts) or from a
+timer calling POST /api/notices with NOTIFY_SECRET: one plain-text email per
+notice with a link into the app, chat gathered into one digest per group once
+its oldest message has waited fifteen minutes, each as the account asked
+(chow_accounts.notify: all, some = requests and bookings, none; set from the
+household sheet, POST /api/auth notify), and a one-tap manage link under every
+email (GET /api/notices?prefs=1, keyed like the calendar feed on the password
+hash) that turns email off. With RESEND_API_KEY and NOTIFY_FROM set, Resend
+sends them; with neither, each is logged as one line and marked sent, so the
+queue never grows. Unsent for a day, a notice is let go with a warning. Links
+use APP_ORIGIN. Not yet: verification mail at signup, password reset by email,
+changing the account's email.
+
 Money
 The Money tab says what to pay whom, now (app/lib/money.ts): lines of weeks
 that are over are due, grouped by person with a total each way and that

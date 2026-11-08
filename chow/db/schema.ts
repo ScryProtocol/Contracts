@@ -52,7 +52,27 @@ export const chowAccounts = sqliteTable("chow_accounts", {
   passwordHash: text("password_hash").notNull(),
   recoveryHash: text("recovery_hash").notNull(),
   version: integer("version").notNull().default(1),
+  /** What the account wants email about: everything, requests and bookings only, or nothing (see app/lib/notify.ts). */
+  notify: text("notify", { enum: ["all", "some", "none"] }).notNull().default("all"),
 });
+/**
+ * What to tell each account, as it happens (see app/lib/notices.ts): saved in the same batch as the change that
+ * caused it, then sent as email by the sender (app/lib/notify.ts, run by the cron trigger or POST /api/notices) and
+ * marked `sent`. `payload` is the notice's facts as JSON; `group_id` is "" for notices about the account itself.
+ */
+export const notices = sqliteTable("notices", {
+  id: text("id").primaryKey(),
+  accountId: text("account_id").notNull(),
+  kind: text("kind").notNull(),
+  groupId: text("group_id").notNull(),
+  payload: text("payload").notNull(),
+  created: integer("created").notNull(),
+  sent: integer("sent"),
+  read: integer("read"),
+}, table => [
+  index("notices_unsent").on(table.sent, table.created),
+  index("notices_account").on(table.accountId, table.created),
+]);
 export const chowSessions = sqliteTable("chow_sessions", {
   id: text("id").primaryKey(),
   accountId: text("account_id").notNull().references(() => chowAccounts.id),

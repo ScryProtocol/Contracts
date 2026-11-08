@@ -245,7 +245,7 @@ export default function AppSheets({ sheet, data, invite, act, onSheet, onSelectG
               </button>
             )}
           </section>
-          {data.profile && <AccountCare ownsGroups={data.groups.some((g) => g.ownerId === userId)} onDeleted={() => window.location.assign(withBase("/"))} />}
+          {data.profile && <AccountCare ownsGroups={data.groups.some((g) => g.ownerId === userId)} notify={data.user?.notify ?? "all"} onDeleted={() => window.location.assign(withBase("/"))} />}
         </>
       ));
     }

@@ -36,9 +36,12 @@ jobs:
       # The HTTP integration tests: a fresh local database with the migrations applied, the built Worker on the
       # test port, then tests/*integration.mjs in turn (scripts/integration-tests.mjs waits for /api/health).
       - run: npm run db:migrate
+      # The notice sender's door needs a secret the tests know (tests/notify-integration.mjs); links want the app's address.
       - name: Start the built Worker
-        run: npm run start:test > worker.log 2>&1 &
+        run: npm run start:test -- --var NOTIFY_SECRET:ci-notify-secret --var APP_ORIGIN:http://127.0.0.1:5174 > worker.log 2>&1 &
       - run: npm run test:integration
+        env:
+          CHOW_NOTIFY_SECRET: ci-notify-secret
       - name: Worker log
         if: failure()
         run: tail -n 200 worker.log

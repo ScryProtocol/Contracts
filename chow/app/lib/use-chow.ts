@@ -5,7 +5,7 @@ import { loadChow, mutate } from "./client";
 import { changeDemoGroups, checkDemoProfile, isDemoGroup, readDemoGroups, saveDemoGroups, withDemoGroups } from "./demo-groups";
 import type { Action, Bootstrap } from "./types";
 
-export type Act = (action: Action, fields: Record<string, unknown>) => Promise<{ ok: true; groupId?: string }>;
+export type Act = (action: Action, fields: Record<string, unknown>) => Promise<{ ok: true; groupId?: string; nudged?: number }>;
 
 const POLL_MS = 20_000;
 const LOAD_FAILED = "Chow couldn't load. Try again.";

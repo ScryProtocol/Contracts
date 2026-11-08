@@ -47,6 +47,30 @@ the same base path. No Site registration or publication is needed for local work
 - Chat is its own table: a message never makes a booking retry, the tab pages
   back through earlier messages and stays where you're reading, and where you've
   read up to follows your account to every device.
+- Email, when set up (below): requests and their answers, bookings, nights given
+  up, offers and asks, nudges from a cook, and new messages gathered up, each as
+  you ask from your household sheet, with a link to change that under every one.
+
+## Email
+
+Notices are saved as things happen and sent every five minutes by the Worker's
+cron trigger, or by a timer on a self-hosted deployment. To send real email, set
+two secrets on the Worker (`wrangler secret put`, or the hosting platform's
+secrets): `RESEND_API_KEY` (a Resend key) and `NOTIFY_FROM` (the From address,
+on a domain verified with Resend, e.g. `chow <chow@example.com>`), and the
+variable `APP_ORIGIN` (where the app is reached, e.g. `https://pogchamp.tv`) so
+the links in email point home. With no provider set, every notice is logged as
+one line and marked sent, so nothing piles up.
+
+Self-hosted without cron triggers, set `NOTIFY_SECRET` and run the sender from
+a timer (systemd, cron) every few minutes:
+
+```sh
+curl -fsS -X POST -H "Authorization: Bearer $NOTIFY_SECRET" https://pogchamp.tv/chow/api/notices
+```
+
+It answers with what became of the waiting notices (sent, logged, skipped,
+waiting, failed, dropped).
 - Each account has a calendar feed to subscribe to once (`/api/calendar`, from
   the People tab): every dinner it cooks or is booked into, kept up as plans change.
 

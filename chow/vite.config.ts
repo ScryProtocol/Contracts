@@ -17,6 +17,9 @@ const managedLinux = readExecutionProfile() === "managed-linux";
 const localBindingConfig = {
   main: "./build/sites-worker.ts",
   compatibility_flags: ["nodejs_compat"],
+  // Every five minutes, the Worker emails whatever notices are waiting (see scheduled in build/sites-worker.ts). A
+  // self-hosted deployment without cron triggers calls POST /api/notices from a timer instead (see README).
+  triggers: { crons: ["*/5 * * * *"] },
   d1_databases: d1
     ? [
         {
