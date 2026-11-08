@@ -41,6 +41,9 @@ the same base path. No Site registration or publication is needed for local work
   to share (`/chow/g/<id>`), and it and invite links unfurl in chats.
 - Each group keeps its own time zone (the device's, for a new one): tonight is
   tonight where the group is, and the calendar feed's times follow it.
+- Money says what to pay whom now: weeks that are over, by person, with their
+  "how to pay me" note; weeks still running wait under Coming up, and the Money
+  dot only shows for something to do.
 - Each account has a calendar feed to subscribe to once (`/api/calendar`, from
   the People tab): every dinner it cooks or is booked into, kept up as plans change.
 

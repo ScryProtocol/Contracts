@@ -6,7 +6,8 @@ export type FoodStyle = "meat" | "vegetarian" | "vegan" | "pescatarian";
 /** A household's character. Profiles saved before characters existed have none, which shows as Simmer. */
 export type MascotId = "simmer" | "pip-and-poppy" | "brew" | "radi" | "crumb";
 export type Diner = { id: string; name: string; diet: string };
-export type Profile = { name: string; color: Color; diners: Diner[]; mascot?: MascotId };
+/** `payNote`: how to pay this household, in their words ("monzo.me/dee", "cash is fine"): shown only to people in their groups, beside what they owe them. */
+export type Profile = { name: string; color: Color; diners: Diner[]; mascot?: MascotId; payNote?: string };
 export type Venue = { id: string; name: string; address: string; area: string; lat: number; lng: number; by: string };
 export type PublicLocation = { lat: number; lng: number; area: string };
 /** The dinner settings a regular night is claimed with each week, at its cook's cook location. `night`: 0 = Monday. */
@@ -51,7 +52,7 @@ export type OngoingSpot = SpotTerms & { from: string; at: number; paused?: true;
  * todoKey in lib/todo.ts): hidden in this group on every device, until brought back. Only rows that are listed are ever
  * kept, and ones that have gone are dropped as others are put away, so it never piles up.
  */
-export type Member = { userId: string; name: string; color: Color; diners: Diner[]; role: "owner" | "host" | "member"; joinedAt: number; cookVenueId?: string | null; mascot?: MascotId; plan?: WeeklyPlan; joiningRole?: JoiningRole; spot?: OngoingSpot; hidden?: string[] };
+export type Member = { userId: string; name: string; color: Color; diners: Diner[]; role: "owner" | "host" | "member"; joinedAt: number; cookVenueId?: string | null; mascot?: MascotId; payNote?: string; plan?: WeeklyPlan; joiningRole?: JoiningRole; spot?: OngoingSpot; hidden?: string[] };
 /** `spot`: for a paid spot, the terms the household was shown as it asked, which approval holds to. */
 export type JoinRequest = { userId: string; name: string; diners: Diner[]; message: string; status: "pending" | "declined" | "withdrawn" | "accepted"; at: number; joiningRole?: JoiningRole; spot?: SpotTerms };
 /** `auto`: booked (or skipped) by the household's usual week. Any answer they give themselves replaces it and sticks. */

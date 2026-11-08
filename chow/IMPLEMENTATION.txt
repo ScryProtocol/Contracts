@@ -159,6 +159,17 @@ Money. Once the week is over, each is put away as one frozen line of what was
 owed then (GroupState.archivedPays), under the key Money marked it by, so
 marks hold and it can still be settled; nothing recomputes it.
 
+Money
+The Money tab says what to pay whom, now (app/lib/money.ts): lines of weeks
+that are over are due, grouped by person with a total each way and that
+person's "how to pay me" note (Profile.payNote, optional, kept with the
+household and shown only to members of their groups, through hydrate); lines
+of weeks still running or ahead are coming up, and marking one paid early asks
+first, since the amount can still change as nights are claimed (a mark fixes
+it, see checkLedger). The Money dot and the To do list follow the same rule:
+a due line of yours not yet sent, a line sent to you to confirm, or a cooking
+night you owe; never what is merely coming.
+
 Time zones
 Each group has an IANA time zone (GroupState.timeZone; app/lib/zones.ts), the
 clock its days turn on: what "today", "past", "coming" and "tonight" mean for

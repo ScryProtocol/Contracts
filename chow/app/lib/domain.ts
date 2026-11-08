@@ -36,7 +36,7 @@ const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Choose a time.");
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 export const mascot = z.enum(MASCOT_IDS, { errorMap: () => ({ message: "Choose Simmer, Pip & Poppy, Brew, Radi or Crumb." }) });
 // Optional so older clients that don't send a character can still save; see keepMascot.
-export const profileSchema = z.object({ name, color, mascot: mascot.optional(), diners: z.array(z.object({ id: z.string().max(80).optional(), name, diet: text(500) })).min(1).max(2) });
+export const profileSchema = z.object({ name, color, mascot: mascot.optional(), payNote: text(120).optional(), diners: z.array(z.object({ id: z.string().max(80).optional(), name, diet: text(500) })).min(1).max(2) });
 /** The character to store: a new choice, else the saved one. Nothing stored reads as Simmer. */
 export function keepMascot(chosen: MascotId | undefined, previous: Pick<Profile, "mascot"> | null): MascotId | undefined {
   const saved = previous?.mascot;

@@ -39,6 +39,7 @@ export default function ProfileForm({ profile, hasGroups, userName, save, onCanc
   const [nameTouched, setNameTouched] = useState(() => !!profile?.name);
   const [color, setColor] = useState<Color>(profile?.color ?? "yolk");
   const [mascot, setMascot] = useState<MascotId>(() => mascotId(profile?.mascot));
+  const [payNote, setPayNote] = useState(() => profile?.payNote ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -67,7 +68,7 @@ export default function ProfileForm({ profile, hasGroups, userName, save, onCanc
     setBusy(true);
     setError("");
     try {
-      await save({ name: household, color, mascot, diners: payload });
+      await save({ name: household, color, mascot, payNote: payNote.trim(), diners: payload });
     } catch (err) {
       // The draft stays in state, so nothing typed is lost; show why and allow a retry.
       setError(failure(err, "Couldn’t save your household. Please try again."));
@@ -127,6 +128,13 @@ export default function ProfileForm({ profile, hasGroups, userName, save, onCanc
         <label className="kicker" htmlFor={`${uid}-name`}>name your group sees</label>
         <input id={`${uid}-name`} className="input" value={shownName} maxLength={NAME_MAX} placeholder={derived || "Mia and Jo"}
           disabled={busy} onChange={(e) => { setName(e.target.value); setNameTouched(true); setError(""); }} />
+      </div>
+
+      <div className="field">
+        <label className="kicker" htmlFor={`${uid}-pay`}>how to pay you (optional)</label>
+        <input id={`${uid}-pay`} className="input" value={payNote} maxLength={120} placeholder="monzo.me/you, PayPal, bank transfer, cash is fine"
+          disabled={busy} autoComplete="off" onChange={(e) => { setPayNote(e.target.value); setError(""); }} aria-describedby={`${uid}-pay-hint`} />
+        <span className="tiny" id={`${uid}-pay-hint`}>Shown only to people in your groups, in Money beside what they owe you. chow never moves money.</span>
       </div>
 
       <fieldset className="field">

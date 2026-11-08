@@ -32,7 +32,7 @@ function hydrate(g: GroupState, profiles: Map<string, Profile>) {
   g.members = g.members.map(m => {
     const p = profiles.get(m.userId);
     // Membership identities and headcounts remain invariant for existing bookings.
-    return p ? { ...m, name: p.name, color: p.color, mascot: mascotId(p.mascot), diners: m.diners.map(d => p.diners.find(x => x.id === d.id) || d) } : m;
+    return p ? { ...m, name: p.name, color: p.color, mascot: mascotId(p.mascot), payNote: p.payNote, diners: m.diners.map(d => p.diners.find(x => x.id === d.id) || d) } : m;
   });
   return g;
 }
@@ -109,7 +109,8 @@ export async function POST(request: Request) {
       if (previous) need(diners.every(d => previous.diners.some(p => p.id === d.id)) || diners.length !== previous.diners.length, "Keep the existing diners when editing names.");
       // An older client omits the character: keep the one already saved.
       const mascot = keepMascot(parsed.mascot, previous);
-      const next = JSON.stringify({ name: parsed.name, color: parsed.color, ...(mascot ? { mascot } : {}), diners });
+      const payNote = parsed.payNote?.trim();
+      const next = JSON.stringify({ name: parsed.name, color: parsed.color, ...(mascot ? { mascot } : {}), ...(payNote ? { payNote } : {}), diners });
       if (!old) {
         const r = await db().prepare("INSERT OR IGNORE INTO profiles (id,data,version) VALUES (?,?,1)").bind(actor, next).run();
         need(r.meta.changes === 1, "Your profile changed. Reload and try again.", 409);

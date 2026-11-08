@@ -15,7 +15,7 @@ const str = z.string();
 const num = z.number().finite();
 const strings = z.array(str);
 const diner = z.object({ id: str, name: str, diet: str });
-const profile = z.object({ name: str, color: z.enum(["yolk", "salmon", "matcha", "sakura", "ube", "soda"]), diners: z.array(diner).min(1).max(2) });
+const profile = z.object({ name: str, color: z.enum(["yolk", "salmon", "matcha", "sakura", "ube", "soda"]), payNote: str.max(120).optional(), diners: z.array(diner).min(1).max(2) });
 // A usual week, as the server keeps it. Optional, so practice spaces saved before usual weeks still load.
 const plan = z.object({
   cook: z.object({ night: num, time: str, pickupTime: str, allowTable: z.boolean(), allowPickup: z.boolean(), seats: num }).optional(),
@@ -172,7 +172,7 @@ export function withDemoGroups(data: Bootstrap, saved: GroupState[]): Bootstrap 
   // As the server shows real groups: requests for days that have passed are gone (see currentGroup).
   const groups = own.filter(g => g.members.some(m => m.userId === actor)).map(currentGroup).map(g => ({
     ...g, members: g.members.map(m => m.userId === actor && data.profile
-      ? { ...m, name: data.profile.name, color: data.profile.color, mascot: mascotId(data.profile.mascot), diners: m.diners.map(d => data.profile!.diners.find(p => p.id === d.id) || d) }
+      ? { ...m, name: data.profile.name, color: data.profile.color, mascot: mascotId(data.profile.mascot), payNote: data.profile.payNote, diners: m.diners.map(d => data.profile!.diners.find(p => p.id === d.id) || d) }
       : m),
   }));
   return { ...data, listings: [...data.listings, ...listings], groups: [...data.groups, ...groups] };

@@ -5,13 +5,13 @@ import AppSheets, { type SheetState } from "./components/app-sheets";
 import Discovery from "./components/discovery";
 import { loadMode } from "./components/group-sheets";
 import { Icon, type IconName } from "./components/icons";
-import { defaultWeek, failure, greet, householdNames, isHostIn } from "./components/kit";
+import { defaultWeek, failure, greet, householdNames, isHostIn, todayIn } from "./components/kit";
 import { Landing, Welcome } from "./components/landing";
 import PeopleView from "./components/people-view";
 import { ChatComposer, ChatView, MoneyView } from "./components/social-views";
 import { Avatar, Mascot, ToastProvider, accentVars, worldVars } from "./components/ui";
 import WeekView from "./components/week-view";
-import { ledger, ledgerWeeks, pendingTurns } from "./lib/calculations";
+import { moneyDue } from "./lib/money";
 import { useChow } from "./lib/use-chow";
 import { authRequest } from "./lib/auth-client";
 import { withBase } from "./lib/base-path";
@@ -58,12 +58,6 @@ const seenStore = {
     return () => { seenListeners.delete(hear); };
   },
 };
-
-/** Money still to confirm, or cooking nights this household still owes. */
-function unsettled(group: GroupState, uid: string): boolean {
-  return pendingTurns(group, uid).length > 0
-    || ledgerWeeks(group).some((w) => ledger(group, w).some((l) => (l.from === uid || l.to === uid) && !l.received));
-}
 
 export default function ChowClient() {
   const [wantedGroup, setWantedGroup] = useState<string | null>(() => fromDevice(() => localStorage.getItem(GROUP_KEY), null));
@@ -187,8 +181,9 @@ export default function ChowClient() {
   }, [groupId, onChat, lastAny]);
 
   const unread = !!shown && tab !== "chat" && lastOther > seenAt;
-  // Settling walks every week with money in it: once per load of the group, not once per render.
-  const owes = useMemo(() => (shown && user ? unsettled(shown, user.id) : false), [shown, user]);
+  // Something to do in Money now (a due line to pay, one to confirm, a night owed), never what's merely coming (see
+  // moneyDue). Walks every week with money in it: once per load of the group, not once per render.
+  const owes = useMemo(() => (shown && user ? moneyDue(shown, user.id, todayIn(shown)) : false), [shown, user]);
   const asks = shown && user ? isHostIn(shown, user.id) && shown.requests.some((r) => r.status === "pending") : false;
 
   const retry = () => { void refresh().catch(() => {}); };
