@@ -171,8 +171,9 @@ export default function GroupForm({ group, partySize, save, onCancel }: Props) {
     if (!group || JSON.stringify(draft.roles) !== JSON.stringify(joiningRoles(group))) fields.joiningRoles = draft.roles;
     let payload = fields;
     if (group) {
-      // Send only what changed, so untouched rules never trip the "fixed after commitments" check.
-      const before = group as unknown as Record<string, unknown>;
+      // Send only what changed, so untouched rules never trip the "fixed after commitments" check. An older group with no
+      // zone saved is London's (see zoneOf), so the zone goes only when it's been changed from that.
+      const before: Record<string, unknown> = { ...(group as unknown as Record<string, unknown>), timeZone: group.timeZone ?? DEFAULT_ZONE };
       payload = Object.fromEntries(Object.entries(fields).filter(([k, v]) => JSON.stringify(before[k]) !== JSON.stringify(v)));
       if (!Object.keys(payload).length) { onCancel(); return; }
     } else {

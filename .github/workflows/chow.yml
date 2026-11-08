@@ -32,6 +32,8 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+      # The sheets that carry the most logic, rendered: React Testing Library in jsdom (tests/components).
+      - run: npm run test:components
       - run: npm run build
       # The HTTP integration tests: a fresh local database with the migrations applied, the built Worker on the
       # test port, then tests/*integration.mjs in turn (scripts/integration-tests.mjs waits for /api/health).
