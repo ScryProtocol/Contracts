@@ -151,7 +151,7 @@ export function eligibilityText(e: Eligibility): string {
 }
 export const peopleFor = (e: Eligibility): 1 | 2 | 3 => (e === "singles" ? 1 : e === "couples" ? 2 : 3);
 export const RULE_LABEL: Record<ContributionRule, string> = { household: "Cooking counts per household", individual: "Cooking counts per diner" };
-/** `rest`: what covers the other one of a couple cooking once, as their way of taking part allows (see COOK_REST). */
+/** `rest`: what covers the other one of a couple cooking once, as their way of taking part allows (see canAddSpots). */
 export function ruleText(rule: ContributionRule, party?: number | null, rest = "a paid spot or an owed night"): string {
   if (rule === "household") {
     if (party === 2) return "Cook one night and both of you eat all week.";
@@ -162,8 +162,7 @@ export function ruleText(rule: ContributionRule, party?: number | null, rest = "
   if (party === 1) return "Cook one night and you eat all week.";
   return `Each night you cook covers one person. A couple cooks twice, or once plus ${rest}.`;
 }
-/** What a cook adds beside cooking once: an owed night, never a shared spot (see canAddSpots). */
-export const COOK_REST = "an owed night";
+
 /** A cook's way of taking part, in a line: in for every dinner, whether or not they cook (see needsCover). */
 export const COOK_IN = "Cooks are in for every dinner, whether or not they cook that week, and never pay or owe to book one.";
 export const fits = (e: Eligibility, size: number) => e === "mixed" || size === (e === "singles" ? 1 : 2);
@@ -276,7 +275,7 @@ export function waitingWords(group: GroupState, list: DinnerRequest[], userId: s
 }
 
 /** Which option led to the "Can't cook?" sheet. It opens on what's saved either way, with nothing new picked. */
-export type CoverPrefer = "pay" | "owe";
+
 export const perNight = (group: Pick<GroupState, "weeklyPrice" | "nights">) => (group.nights.length ? group.weeklyPrice / group.nights.length : 0);
 /**
  * "swap with someone from Can’t make it?: they cook it in your place for £25 or a night you’ll owe them": having a night

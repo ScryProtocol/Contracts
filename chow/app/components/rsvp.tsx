@@ -6,7 +6,7 @@ import type { Act } from "../lib/use-chow";
 import { coverage, monday, needsCook, paidPlates, payBasis, pickedTurns } from "../lib/calculations";
 import { canAddSpots, needsCover } from "../lib/joining";
 import { Seg, useToast } from "./ui";
-import { cap, dayName, failure, firstName, householdOf, londonToday, memberOf, owesWord, plural, savedReturn, seatsFor, type CoverPrefer } from "./kit";
+import { cap, dayName, failure, firstName, householdOf, londonToday, memberOf, owesWord, plural, savedReturn, seatsFor } from "./kit";
 
 type Mode = RSVP["mode"];
 
@@ -26,7 +26,7 @@ export function pickText(r: RSVP | undefined, past: boolean, diners: number): st
  * can change or be skipped as ever, and nobody new books until someone takes it over.
  */
 export function RsvpControl({ group, meal, userId, act, onSpots, onOwe }: {
-  group: GroupState; meal: Dinner; userId: string; act: Act; onSpots?: (prefer: CoverPrefer) => void; onOwe?: () => void;
+  group: GroupState; meal: Dinner; userId: string; act: Act; onSpots?: () => void; onOwe?: () => void;
 }) {
   const notify = useToast();
   const [busy, setBusy] = useState(false);
@@ -72,10 +72,10 @@ export function RsvpControl({ group, meal, userId, act, onSpots, onOwe }: {
         <p className="sub">{diners.length === 2 ? "Neither of you is in this week yet." : "You’re not in this week yet."}</p>
         {(onSpots || onOwe) && (
           <div className="wrap">
-            {onSpots && spotsOk && <button type="button" className="btn soft mini" onClick={() => onSpots("pay")}>{price ? "Take a paid spot, shared by the week’s cooks" : "Take a free spot"}</button>}
+            {onSpots && spotsOk && <button type="button" className="btn soft mini" onClick={() => onSpots()}>{price ? "Take a paid spot, shared by the week’s cooks" : "Take a free spot"}</button>}
             {onOwe
               ? <button type="button" className="btn soft mini" onClick={onOwe}>Owe {cook} a night</button>
-              : onSpots && <button type="button" className="btn soft mini" onClick={() => onSpots("owe")}>Owe a night to the cook</button>}
+              : onSpots && <button type="button" className="btn soft mini" onClick={() => onSpots()}>Owe a night to the cook</button>}
           </div>
         )}
       </div>
@@ -161,7 +161,7 @@ export function RsvpControl({ group, meal, userId, act, onSpots, onOwe }: {
       {diners.length === 2 && cover === 1 && (
         <p className="tiny">
           {"Only one of you is covered this week. "}
-          {onSpots ? <button type="button" className="linkbtn" onClick={() => onSpots("pay")}>{spotsOk ? "Take a paid spot or owe a night" : "Owe a night"}</button> : spotsOk ? "Take a paid spot or owe a night" : "Owe a night"}
+          {onSpots ? <button type="button" className="linkbtn" onClick={() => onSpots()}>{spotsOk ? "Take a paid spot or owe a night" : "Owe a night"}</button> : spotsOk ? "Take a paid spot or owe a night" : "Owe a night"}
           {" to bring both."}
         </p>
       )}

@@ -7,7 +7,7 @@ import { monday, nightPays } from "../lib/calculations";
 import { needsCover } from "../lib/joining";
 import { NO_PLACE, PlacePicker, TakeOverPreview, placeChoice, type PlaceDraft } from "./call-in";
 import { Icon } from "./icons";
-import { Simmer, money, useToast } from "./ui";
+import { money, useToast } from "./ui";
 import { tryChange } from "./usual-week";
 import { cap, dayLabel, dayName, failure, householdOf, londonToday, memberOf, owesWord, plural, tally, weekPhrase } from "./kit";
 
@@ -264,24 +264,3 @@ export function NightOffer({ group, meal, userId, onMeal }: { group: GroupState;
   );
 }
 
-/** On the Week tab: someone asked you to cook their night, for pay or a night owed, or offers theirs to anyone. */
-export function NightPayNotice({ group, userId, onMeal }: { group: GroupState; userId: string; onMeal: (meal: Dinner) => void }) {
-  const offers = offersFor(group, userId);
-  const first = offers[0];
-  const meal = first ? group.dinners.find((d) => d.id === first.mealId) : undefined;
-  if (!first || !meal) return null;
-  const by = householdOf(group, first.byUserId), price = money(first.cents, group.currency);
-  const asked = first.toUserId === userId;
-  return (
-    <button type="button" className="card notice" onClick={() => onMeal(meal)}>
-      <Simmer size={40} />
-      <span className="col">
-        <b>{first.owe
-          ? (asked ? `${cap(by)} asked you to cook their night, for a night they’d owe you.` : `${cap(by)} would owe a night to whoever cooks their night.`)
-          : (asked ? `${cap(by)} asked you to cook their night, for ${price}.` : `${cap(by)} would pay ${price} for someone to cook their night.`)}</b>
-        <span className="tiny">{`${dayLabel(first.date)}. It stays their cooking night. See what it means, then ${asked ? "accept or decline" : "take it if you can"}.${offers.length > 1 ? ` ${offers.length - 1} more waiting.` : ""}`}</span>
-      </span>
-      <Icon name="chevronR" size={18} stroke={2.4} />
-    </button>
-  );
-}

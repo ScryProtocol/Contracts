@@ -1,0 +1,35 @@
+name: chow
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "chow/**"
+      - ".github/workflows/chow.yml"
+  pull_request:
+    paths:
+      - "chow/**"
+      - ".github/workflows/chow.yml"
+
+defaults:
+  run:
+    working-directory: chow
+
+jobs:
+  check:
+    name: types, lint, tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # The unit tests import .ts files directly, which needs Node's type stripping (22.18+ or 24).
+          node-version: 24
+          cache: npm
+          cache-dependency-path: chow/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build

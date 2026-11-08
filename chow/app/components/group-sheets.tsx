@@ -24,10 +24,17 @@ import {
 
 const MODE_KEY = "chow.mode";
 type Mode = "auto" | "light" | "dark";
+/** The app's background in each mode, as globals.css has it: what the phone paints behind the status bar. */
+const THEME_COLOR = { light: "#EEF2F5", dark: "#171C26" };
 export function applyMode(m: string | null) {
   const el = document.documentElement;
   if (m === "light" || m === "dark") el.setAttribute("data-mode", m);
   else el.removeAttribute("data-mode");
+  // The theme-color tags in the layout follow the system's choice; a choice made here overrides both of them.
+  for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+    const system = meta.media.includes("dark") ? "dark" : "light";
+    meta.content = THEME_COLOR[m === "light" || m === "dark" ? m : system];
+  }
 }
 export function loadMode() {
   try { applyMode(localStorage.getItem(MODE_KEY)); } catch { /* storage off */ }

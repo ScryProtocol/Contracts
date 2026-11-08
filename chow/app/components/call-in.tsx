@@ -7,7 +7,7 @@ import { callIns, callProblem, calledMeals, ledger, monday, needsCook, openCall,
 import { getCookLocation } from "../lib/cook-location";
 import { Icon } from "./icons";
 import LocationFields, { type LocationDraft } from "./location-fields";
-import { Simmer, useToast } from "./ui";
+import { useToast } from "./ui";
 import { tryChange } from "./usual-week";
 import { cap, dayLabel, failure, fmtTime, householdOf, joinAnd, londonToday, memberOf, owesWord, plural, tally, weekPhrase } from "./kit";
 
@@ -364,20 +364,3 @@ export function MealCallIn({ group, meal, userId, act }: { group: GroupState; me
   );
 }
 
-/** On the Week tab: a request to cover a cooking night, for a night you owe, waiting for your answer. */
-export function CallNotice({ group, userId, onMeal }: { group: GroupState; userId: string; onMeal: (meal: Dinner) => void }) {
-  const asks = callIns(group).filter((c) => c.status === "pending" && c.toUserId === userId).sort(byDate);
-  const first = asks[0];
-  const meal = first ? group.dinners.find((d) => d.id === first.mealId) : undefined;
-  if (!first || !meal) return null;
-  return (
-    <button type="button" className="card notice" onClick={() => onMeal(meal)}>
-      <Simmer size={40} />
-      <span className="col">
-        <b>{`${cap(householdOf(group, first.byUserId))} asked you to cover a cooking night.`}</b>
-        <span className="tiny">{`${dayLabel(first.date)}, for the night you owe. See what it means, then accept or decline.${asks.length > 1 ? ` ${asks.length - 1} more waiting in Money.` : ""}`}</span>
-      </span>
-      <Icon name="chevronR" size={18} stroke={2.4} />
-    </button>
-  );
-}

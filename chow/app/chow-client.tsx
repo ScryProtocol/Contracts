@@ -5,7 +5,7 @@ import AppSheets, { type SheetState } from "./components/app-sheets";
 import Discovery from "./components/discovery";
 import { loadMode } from "./components/group-sheets";
 import { Icon, type IconName } from "./components/icons";
-import { defaultWeek, failure, greet, householdNames, isHostIn, type CoverPrefer } from "./components/kit";
+import { defaultWeek, failure, greet, householdNames, isHostIn } from "./components/kit";
 import { Landing, Welcome } from "./components/landing";
 import PeopleView from "./components/people-view";
 import { ChatComposer, ChatView, MoneyView } from "./components/social-views";
@@ -256,7 +256,7 @@ export default function ChowClient() {
     const onMeal = (meal: { id: string }, focus?: "take") =>
       setSheet(focus ? { kind: "meal", groupId: g.id, mealId: meal.id, focus } : { kind: "meal", groupId: g.id, mealId: meal.id });
     const onWeek = (w: string) => setWeekPick({ groupId: g.id, week: w });
-    const onSpots = (w: string, prefer?: CoverPrefer) => setSheet({ kind: "spots", groupId: g.id, week: w, prefer });
+    const onSpots = (w: string) => setSheet({ kind: "spots", groupId: g.id, week: w });
     body = (
       <>
         <div className="spread hdr">

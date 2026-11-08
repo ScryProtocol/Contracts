@@ -18,7 +18,7 @@ import {
   addDinnerToCalendar, allergenList, cap, colorOf, coverRoom, covered, dayLabel, dayName, dayOfMonth, dayShort, dayVars,
   dinnerOn, firstName, fmtTime, householdNames, householdOf, joinAnd, londonToday, mapsUrl, mascotOf, memberOf, nameOf,
   namesFor, nextOpenNight, nightDates, owedFor, plural, relWeek, replacementWords, shortDate, tally, thisMonday,
-  waitingWords, weekPhrase, weekday, worldOf, type CoverPrefer, type Tally,
+  waitingWords, weekPhrase, weekday, worldOf, type Tally,
 } from "./kit";
 
 type Props = {
@@ -31,7 +31,7 @@ type Props = {
   /** Can't make a night you cook? Swap with someone, or release the night (see CantMakeIt). */
   onCant: (meal: Dinner) => void;
   act: Act;
-  onSpots?: (week: string, prefer?: CoverPrefer) => void;
+  onSpots?: (week: string) => void;
   /** Pick a dinner night and owe a night for it: wait for a cook, or book the one already cooking. */
   onAsk?: (date: string) => void;
   onMenu?: (week: string) => void;
@@ -269,7 +269,7 @@ function UpNext({ group, userId, act, onMeal, onCook, onSpots, onAsk }: {
       {mine ? (
         <p className="sub">{headline(t, cookWho(group, next, userId), false)}</p>
       ) : (
-        <RsvpControl group={group} meal={next} userId={userId} act={act} onSpots={onSpots ? (prefer) => onSpots(monday(next.date), prefer) : undefined}
+        <RsvpControl group={group} meal={next} userId={userId} act={act} onSpots={onSpots ? () => onSpots(monday(next.date)) : undefined}
           onOwe={onAsk ? () => onAsk(next.date) : undefined} />
       )}
       {next.swapRequested && !mine && (
@@ -662,7 +662,7 @@ function NightCard({ group, userId, day, open, onToggle, act, onMeal, onCook, on
           {mine ? (
             <CookPanel group={group} meal={d} userId={userId} act={act} onEdit={() => onCook(day)} onCant={() => onCant(d)} />
           ) : (
-            <RsvpControl group={group} meal={d} userId={userId} act={act} onSpots={onSpots ? (prefer) => onSpots(monday(day), prefer) : undefined}
+            <RsvpControl group={group} meal={d} userId={userId} act={act} onSpots={onSpots ? () => onSpots(monday(day)) : undefined}
               onOwe={onAsk ? () => onAsk(day) : undefined} />
           )}
           {!mine && !past && <AutoNote group={group} userId={userId} day={day} act={act} />}

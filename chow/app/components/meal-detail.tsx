@@ -15,7 +15,6 @@ import { AutoNote, KeepCover, giveUpPlan, giveUpWith, tryChange, type Keep } fro
 import {
   addDinnerToCalendar, cap, colorOf, dayLabel, dayName, dayOfMonth, dayShort, dayVars, dinerLookup, failure, firstName, fmtTime,
   householdNames, householdOf, isHostIn, joinAnd, londonToday, longDate, mapsUrl, mascotOf, memberOf, nameOf, plural, replacementWords, tally, weekPhrase, worldOf,
-  type CoverPrefer,
 } from "./kit";
 
 type Confirm = "" | "remove" | "take";
@@ -24,7 +23,7 @@ type Props = {
   act: Act;
   onEdit: () => void; onClose: () => void;
   focus?: "take";
-  onSpots?: (prefer: CoverPrefer) => void;
+  onSpots?: () => void;
   /** Owe this dinner's cook a night and book it. */
   onOwe?: () => void;
   /** Can't make a night you cook? Swap with someone, or release the night (see CantMakeIt). */

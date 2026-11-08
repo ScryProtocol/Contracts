@@ -1,4 +1,70 @@
-@import url('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap');
+/* Zen Maru Gothic, served from here rather than Google Fonts: no third-party request on load. The latin and latin-ext
+   subsets of the four weights used, as woff2 (SIL Open Font License, app/fonts/OFL.txt); other scripts fall back to the
+   system font. `font-display: swap` shows text in the fallback until each file lands. */
+@font-face {
+  font-family: "Zen Maru Gothic";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(./fonts/zen-maru-gothic-400-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Zen Maru Gothic";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(./fonts/zen-maru-gothic-400-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Zen Maru Gothic";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(./fonts/zen-maru-gothic-500-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Zen Maru Gothic";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(./fonts/zen-maru-gothic-500-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Zen Maru Gothic";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(./fonts/zen-maru-gothic-700-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Zen Maru Gothic";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(./fonts/zen-maru-gothic-700-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Zen Maru Gothic";
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url(./fonts/zen-maru-gothic-900-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Zen Maru Gothic";
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url(./fonts/zen-maru-gothic-900-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
 
 /* chow, the calm edition: a quiet lunchbox. Layout: a soft misty background, plain white cards with a
    gentle lip, muted pastel accents, a softly stitched "up next" card and Simmer the stockpot for the week,
@@ -103,7 +169,7 @@ h1, h2, h3, p, dl, dd { margin: 0; }
 @media (min-width: 521px) {
   .phone { width: 404px; height: min(872px, calc(100% - 36px)); border-radius: 48px; box-shadow: 0 0 0 8px var(--bezel), 0 0 0 9.5px var(--lip), 0 40px 70px -34px var(--frame-shadow); }
 }
-.scr { position: relative; z-index: 2; flex: 1; display: grid; grid-auto-rows: max-content; align-content: start; gap: 18px; overflow-y: auto; overflow-x: hidden; padding: 28px max(22px, env(safe-area-inset-right, 0px)) 136px max(22px, env(safe-area-inset-left, 0px)); scrollbar-width: none; overscroll-behavior: contain; }
+.scr { position: relative; z-index: 2; flex: 1; display: grid; grid-auto-rows: max-content; align-content: start; gap: 18px; overflow-y: auto; overflow-x: hidden; padding: calc(28px + env(safe-area-inset-top, 0px)) max(22px, env(safe-area-inset-right, 0px)) calc(136px + env(safe-area-inset-bottom, 0px)) max(22px, env(safe-area-inset-left, 0px)); scrollbar-width: none; overscroll-behavior: contain; }
 .scr::-webkit-scrollbar { display: none; }
 .scr.noTab { padding-bottom: 40px; }
 .scr > * { min-width: 0; }
@@ -271,8 +337,8 @@ img.av { display: inline-block; }
 .code { justify-self: start; padding: 2px 12px; border-radius: 14px; background: var(--accent-soft); color: var(--text); font-family: var(--font-display); font-weight: 700; font-size: 25px; line-height: 1.35; letter-spacing: 3px; }
 
 /* dock: a floating lunchbox */
-.dockfade { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; height: 112px; pointer-events: none; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--app) 85%, transparent) 60%, var(--app)); }
-.dock { position: absolute; z-index: 30; left: max(14px, env(safe-area-inset-left, 0px)); right: max(14px, env(safe-area-inset-right, 0px)); bottom: 14px; display: flex; gap: 2px; padding: 8px; border-radius: 999px; background: var(--surface); box-shadow: 0 2px 0 var(--lip), 0 14px 28px -18px var(--shadow); }
+.dockfade { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; height: calc(112px + env(safe-area-inset-bottom, 0px)); pointer-events: none; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--app) 85%, transparent) 60%, var(--app)); }
+.dock { position: absolute; z-index: 30; left: max(14px, env(safe-area-inset-left, 0px)); right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 2px; padding: 8px; border-radius: 999px; background: var(--surface); box-shadow: 0 2px 0 var(--lip), 0 14px 28px -18px var(--shadow); }
 .dock > button { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 6px; border: none; border-radius: 999px; background: transparent; color: var(--text-55); cursor: pointer; font-weight: 700; font-size: 11px; transition: color 0.2s; }
 .dock > button svg { opacity: 0.65; transition: opacity 0.2s; }
 .dock > button.on { color: var(--on-fill); background: var(--accent); }
@@ -282,7 +348,7 @@ img.av { display: inline-block; }
 /* sheet */
 .sheetWrap { position: absolute; inset: 0; z-index: 50; display: flex; align-items: flex-end; }
 .sheetWrap .scrim { position: absolute; inset: 0; background: var(--scrim); }
-.sheet { position: relative; width: 100%; max-height: 86%; overflow-y: auto; scrollbar-width: none; padding: 16px max(22px, env(safe-area-inset-right, 0px)) 32px max(22px, env(safe-area-inset-left, 0px)); border-radius: 30px 30px 0 0; background: var(--surface); box-shadow: 0 -12px 30px -20px var(--shadow); }
+.sheet { position: relative; width: 100%; max-height: 86%; overflow-y: auto; scrollbar-width: none; padding: 16px max(22px, env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) max(22px, env(safe-area-inset-left, 0px)); border-radius: 30px 30px 0 0; background: var(--surface); box-shadow: 0 -12px 30px -20px var(--shadow); }
 .sheet::-webkit-scrollbar { display: none; }
 .sheet:focus { outline: none; }
 .sheet .grab { width: 44px; height: 5px; margin: 0 auto 16px; border-radius: 99px; background: var(--line); }
@@ -297,8 +363,8 @@ img.av { display: inline-block; }
 .money > span { position: absolute; top: 50%; left: 16px; color: var(--text-55); font-weight: 700; transform: translateY(-50%); }
 .money .input { padding-left: 34px; }
 .err { color: var(--owe-fg); font-weight: 700; font-size: 13.5px; }
-.toast { position: absolute; z-index: 60; left: 50%; bottom: 96px; display: flex; align-items: center; width: max-content; max-width: calc(100% - 44px); padding: 10px 16px; border-radius: 999px; background: var(--toast-bg); color: var(--toast-fg); font-size: 13.5px; font-weight: 700; line-height: 1.3; box-shadow: 0 12px 24px -14px var(--shadow); transform: translateX(-50%); }
-.toast.low { bottom: 24px; }
+.toast { position: absolute; z-index: 60; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; width: max-content; max-width: calc(100% - 44px); padding: 10px 16px; border-radius: 999px; background: var(--toast-bg); color: var(--toast-fg); font-size: 13.5px; font-weight: 700; line-height: 1.3; box-shadow: 0 12px 24px -14px var(--shadow); transform: translateX(-50%); }
+.toast.low { bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
 .toast:empty { display: none; }
 
 /* dish details, weekly menu and chat */
@@ -342,12 +408,12 @@ img.av { display: inline-block; }
 .chat-ev { justify-self: center; display: grid; justify-items: center; gap: 8px; max-width: 94%; margin-block: 4px; padding: 9px 16px; border-radius: 18px; background: var(--soda-soft); color: var(--text-70); font-size: 13px; font-weight: 700; line-height: 1.45; text-align: center; }
 .chat-ev svg { display: inline-block; margin-right: 6px; vertical-align: -2px; color: var(--text-55); }
 .empty-chat { justify-items: center; padding: 26px 20px; text-align: center; }
-.composer { position: absolute; z-index: 31; left: max(14px, env(safe-area-inset-left, 0px)); right: max(14px, env(safe-area-inset-right, 0px)); bottom: 88px; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 8px; border-radius: 999px; background: var(--surface); box-shadow: 0 2px 0 var(--lip), 0 14px 28px -18px var(--shadow); }
+.composer { position: absolute; z-index: 31; left: max(14px, env(safe-area-inset-left, 0px)); right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(88px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 8px; border-radius: 999px; background: var(--surface); box-shadow: 0 2px 0 var(--lip), 0 14px 28px -18px var(--shadow); }
 .composer .input { flex: 1; padding: 10px 12px; border: none; border-radius: 999px; background: transparent; }
 .composer .input:focus { background: color-mix(in srgb, var(--app) 60%, var(--surface)); }
 .composer .btn { flex: none; width: 44px; height: 44px; padding: 0; }
 .scr.chatting { padding-bottom: 176px; }
-.toast.high { bottom: 156px; }
+.toast.high { bottom: calc(156px + env(safe-area-inset-bottom, 0px)); }
 
 /* v7: dinner facts, tags, thanks, calendar, settling up, getting started */
 .facts { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; color: var(--text-70); font-size: 13.5px; font-weight: 500; }

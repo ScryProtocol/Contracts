@@ -20,7 +20,7 @@ import LocationFields, { type LocationDraft } from "./location-fields";
 import EmailAuth from "./email-auth";
 import { CoverSheet, GroupsSheet, InviteCodeSheet, MenuSheet, ModePicker } from "./group-sheets";
 import { RecipeLibrary, type RecipeMake } from "./saved-recipes";
-import { dayName, failure, householdNames, isHostIn, londonToday, memberOf, shortDate, type CoverPrefer } from "./kit";
+import { dayName, failure, householdNames, isHostIn, londonToday, memberOf, shortDate } from "./kit";
 
 export type SheetState =
   | { kind: "discovery" | "groups" | "create" | "auth" | "invite-code" }
@@ -33,7 +33,7 @@ export type SheetState =
   | { kind: "cook"; groupId: string; date: string; mealId?: string }
   | { kind: "ask"; groupId: string; date: string }
   | { kind: "listing"; listingId: string; from?: "discover" | "invite" | "elsewhere" }
-  | { kind: "spots"; groupId: string; week: string; prefer?: CoverPrefer }
+  | { kind: "spots"; groupId: string; week: string }
   | { kind: "menu"; groupId: string; week: string };
 
 type Props = {
@@ -139,7 +139,7 @@ export default function AppSheets({ sheet, data, invite, act, onSheet, onSelectG
   const groupId = "groupId" in s ? s.groupId : "";
   const mealId = ("mealId" in s && s.mealId) || "";
   // Same record keeps the same key, so drafts survive background refreshes but reset per record.
-  const key = [s.kind, groupId, mealId, s.kind === "cook" || s.kind === "ask" ? s.date : "",s.kind === "listing" ? s.listingId : "", "week" in s ? s.week : "", s.kind === "spots" ? s.prefer ?? "" : ""].join(":");
+  const key = [s.kind, groupId, mealId, s.kind === "cook" || s.kind === "ask" ? s.date : "", s.kind === "listing" ? s.listingId : "", "week" in s ? s.week : ""].join(":");
   const signOut = onSignOut ?? (() => {});
 
   function content(): View {
@@ -288,7 +288,7 @@ export default function AppSheets({ sheet, data, invite, act, onSheet, onSelectG
     return meal ? view(`${dayName(meal.date)}’s dinner`, (
       <MealDetail group={group} meal={meal} userId={userId} act={act} onClose={close} focus={s.kind === "meal" ? s.focus : undefined}
         onEdit={() => onSheet({ kind: "cook", groupId: group.id, date: meal.date, mealId: meal.id })}
-        onSpots={(prefer) => onSheet({ kind: "spots", groupId: group.id, week: monday(meal.date), prefer })}
+        onSpots={() => onSheet({ kind: "spots", groupId: group.id, week: monday(meal.date) })}
         onOwe={() => onSheet({ kind: "ask", groupId: group.id, date: meal.date })}
         onCant={() => onSheet({ kind: "cant", groupId: group.id, mealId: meal.id })} />
     )) : gone;

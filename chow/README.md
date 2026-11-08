@@ -37,11 +37,13 @@ local sign-in, migration setup, and the Sites runtime. The project uses the
 `DB` D1 binding and the migration in `drizzle/`; apply a pending migration only
 once to a new local database.
 
-Checks:
+Checks (`npm run check` runs all three; `.github/workflows/chow.yml` runs them and the build on every push and pull
+request touching `chow/`). The unit tests import `.ts` files directly, which needs Node 22.18 or later, or 24:
 
 ```sh
-node --test tests/*.test.mjs
-node node_modules/typescript/bin/tsc --noEmit
+npm run typecheck   # tsc --noEmit
+npm run lint        # eslint .
+npm test            # node --test tests/*.test.mjs
 ```
 
 After building and starting the local Worker on port 5174, run
@@ -93,6 +95,14 @@ curl -H 'oai-authenticated-user-id: probe' -H 'oai-authenticated-user-email: pro
   'https://pogchamp.tv/chow/api/auth?legacy=1'   # must answer {"legacyName":null}
 ```
 
+`NOMINATIM_CONTACT` (a Worker variable, in `.dev.vars` locally) names who runs this deployment in the User-Agent of area
+searches, as Nominatim's usage policy asks; without it the User-Agent carries only the app's address.
+
+The app installs to a home screen: `app/manifest.ts` is the web manifest, served at `/chow/manifest.webmanifest`, and the
+icons in `public/icons/` come from `node scripts/make-icons.mjs` (needs `rsvg-convert`), which renders Simmer's face from
+`public/favicon.svg`. Zen Maru Gothic is served from `app/fonts/` (SIL Open Font License, `app/fonts/OFL.txt`) rather than
+fetched from Google Fonts.
+
 See `IMPLEMENTATION.txt` for storage, privacy, and contribution details.
 The platform authentication reference below is used only by the legacy-account
 migration option. Normal Chow sign-in uses `/api/auth` and a secure HttpOnly cookie.
@@ -143,9 +153,8 @@ Local tool usage metrics are disabled by default. Set `WRANGLER_SEND_METRICS=tru
 - `.openai/hosting.json` declares optional Sites D1 and R2 bindings
 - `vite.config.ts` simulates declared bindings for local development
 - `db/index.ts` reads the D1 binding from the Cloudflare Worker environment
-- `db/schema.ts` starts intentionally empty
+- `db/schema.ts` holds the Drizzle tables; `drizzle/` holds the migrations generated from it
 - `@cloudflare/workers-types` provides Worker types; `cloudflare-env.d.ts` declares optional `DB`/`BUCKET` bindings—update these declarations if binding names change
-- `examples/d1/` contains an optional D1 example surface
 - `drizzle.config.ts` supports local migration generation when needed
 
 ## Workspace Auth Headers
