@@ -399,6 +399,8 @@ export function sharedNights(g: GroupState, week: string, from: string, free = r
   return paidNights(g, week, from, free).filter(d => parts.some(p => p.nights.includes(weekdayOf(d.date))));
 }
 
+/** A line's marks as Money last saved them: sent, received, and whether a host wrote it off rather than anyone settling it. */
+const marks = (old?: Payment) => ({ sent: !!old?.sent, received: !!old?.received, ...(old?.writtenOff ? { writtenOff: old.writtenOff } : {}) });
 export function ledger(g: GroupState, week: string): Payment[] {
   const lines: Payment[] = [];
   const free = returnMeals(g);
@@ -417,7 +419,7 @@ export function ledger(g: GroupState, week: string): Payment[] {
       const cents = Math.round(parts.reduce((sum, p, i) => sum + p.cents * p.spots * nights[i] / p.nights.length, 0));
       const key = `${week}|${from}|${to}`;
       const old = g.payments.find(p => p.key === key && p.cents === cents);
-      if (cents) lines.push({ key, week, from, to, cents, sent: !!old?.sent, received: !!old?.received });
+      if (cents) lines.push({ key, week, from, to, cents, ...marks(old) });
     }
   }
   // One cook paid for the whole week: the amount agreed, all to the cook chosen, on a line of its own.
@@ -425,7 +427,7 @@ export function ledger(g: GroupState, week: string): Payment[] {
     if (p.week !== week || !p.cents) continue;
     const key = `${week}|${p.userId}|${p.toUserId}|week`;
     const old = g.payments.find(x => x.key === key && x.cents === p.cents);
-    lines.push({ key, week, from: p.userId, to: p.toUserId, cents: p.cents, sent: !!old?.sent, received: !!old?.received, kind: "week" });
+    lines.push({ key, week, from: p.userId, to: p.toUserId, cents: p.cents, ...marks(old), kind: "week" });
   }
   // Someone paid to cook a night in its cook's place: the amount agreed, all to whoever cooks it, a line for each night.
   // One cooked for a night owed instead has no amount, so no line (see OwedTurn.night).
@@ -433,7 +435,7 @@ export function ledger(g: GroupState, week: string): Payment[] {
     if (monday(p.date) !== week || !p.cents || !p.toUserId) continue;
     const key = `${week}|${p.byUserId}|${p.toUserId}|night|${p.mealId}`;
     const old = g.payments.find(x => x.key === key && x.cents === p.cents);
-    lines.push({ key, week, from: p.byUserId, to: p.toUserId, cents: p.cents, sent: !!old?.sent, received: !!old?.received, kind: "night", night: p.mealId });
+    lines.push({ key, week, from: p.byUserId, to: p.toUserId, cents: p.cents, ...marks(old), kind: "night", night: p.mealId });
   }
   // Earlier direct payments, each on a line of its own, all to that dinner's cook: once for a household, or for each diner paid for.
   const seen = new Set<string>();
@@ -445,14 +447,14 @@ export function ledger(g: GroupState, week: string): Payment[] {
     seen.add(key);
     const cents = paidCents(g, p.userId, d, free);
     const old = g.payments.find(x => x.key === key && x.cents === cents);
-    if (cents) lines.push({ key, week, from: p.userId, to: d.cookId, cents, sent: !!old?.sent, received: !!old?.received, mealId: d.id });
+    if (cents) lines.push({ key, week, from: p.userId, to: d.cookId, cents, ...marks(old), mealId: d.id });
   }
   // Payments of kinds no longer made, put away once their week was over: each exactly as it was then, under its old key,
   // so its marks still hold and it can still be settled (see ArchivedPay).
   for (const a of archivedPays(g)) {
     if (a.week !== week) continue;
     const old = g.payments.find(x => x.key === a.key && x.cents === a.cents);
-    lines.push({ key: a.key, week, from: a.from, to: a.to, cents: a.cents, sent: !!old?.sent, received: !!old?.received, archived: true, ...(a.kind === "week" ? { kind: "week" as const } : a.mealId ? { mealId: a.mealId } : {}) });
+    lines.push({ key: a.key, week, from: a.from, to: a.to, cents: a.cents, ...marks(old), archived: true, ...(a.kind === "week" ? { kind: "week" as const } : a.mealId ? { mealId: a.mealId } : {}) });
   }
   return lines;
 }
@@ -501,6 +503,11 @@ export function addDays(date: string, n: number) {
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 }
+/** The calendar date the moment `ms` falls on in `timeZone`, as YYYY-MM-DD. */
+export const dateIn = (ms: number, timeZone = "Europe/London") =>
+  new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
+/** Whole days from `from` to `to`, both YYYY-MM-DD: negative when `to` is the earlier. */
+export const daysBetween = (from: string, to: string) => Math.round((Date.parse(to + "T12:00:00Z") - Date.parse(from + "T12:00:00Z")) / 86400000);
 /** Monday = 0 through Sunday = 6, as in `GroupState.nights`. */
 export const weekdayOf = (date: string) => (new Date(date + "T12:00:00Z").getUTCDay() + 6) % 7;
 /** The last day usual weeks reach from `today`. */

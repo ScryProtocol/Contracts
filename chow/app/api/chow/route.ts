@@ -25,7 +25,8 @@ async function visibleGroups(userId: string | null, invite: string | null): Prom
     UNION SELECT g.id, g.data, g.version FROM groups g JOIN group_people p ON p.group_id=g.id WHERE p.account_id=?
     UNION SELECT g.id, g.data, g.version FROM groups g WHERE g.invite_code=?
   `).bind(userId ?? "", invite ?? "").all<Row>()).results;
-  return rows.map(r => JSON.parse(r.data) as GroupState).sort((a, b) => a.createdAt - b.createdAt);
+  // A closed group is history: out of every list, and no invite opens it.
+  return rows.map(r => JSON.parse(r.data) as GroupState).filter(g => !g.closed).sort((a, b) => a.createdAt - b.createdAt);
 }
 function hydrate(g: GroupState, profiles: Map<string, Profile>) {
   g.members = g.members.map(m => {

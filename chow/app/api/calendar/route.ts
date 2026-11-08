@@ -29,7 +29,7 @@ export async function GET(request: Request) {
     if (!expected || !timingSafeEqual(Buffer.from(key, "hex"), Buffer.from(expected, "hex"))) return gone();
     // Only the groups they're an accepted member of, as they stand today: usual weeks and all (see currentGroup).
     const rows = (await db().prepare("SELECT g.id, g.data, g.version FROM groups g JOIN group_people p ON p.group_id=g.id WHERE p.account_id=? AND p.kind='member'").bind(userId).all<Row>()).results;
-    const groups = rows.map(r => currentGroup(JSON.parse(r.data) as GroupState)).filter(g => g.members.some(m => m.userId === userId));
+    const groups = rows.map(r => JSON.parse(r.data) as GroupState).filter(g => !g.closed).map(currentGroup).filter(g => g.members.some(m => m.userId === userId));
     // Names as households have them now, as the app shows them.
     const people = [...new Set(groups.flatMap(g => g.members.map(m => m.userId)))];
     const profiles = new Map<string, Profile>();

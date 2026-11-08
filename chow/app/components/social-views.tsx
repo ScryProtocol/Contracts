@@ -182,6 +182,8 @@ function LedgerRow({ group, l, userId, act, showWeek }: { group: GroupState; l: 
     ? `${l.kind === "week" ? "whole week" : `${dinnerDate ? dayLabel(dinnerDate) : "one"} dinner`} · earlier payment${l.archived ? ", kept as history" : ""}`
     : `${nights.length ? `${plural(nights.length, "night")}: ${nights.join(", ")}` : "cooked nights"} · paid spot share`;
   const which = l.mealId ? { mealId: l.mealId } : l.kind === "week" ? { weekPay: true } : l.kind === "night" ? { night: l.night } : {};
+  // Marked paid by a host as one side left the group (see "member.remove"): settled as far as Chow is concerned, and final.
+  const writtenOff = l.writtenOff ? `written off by ${firstName(nameOf(group, l.writtenOff.by))}` : "";
 
   async function toggle() {
     if (busy) return;
@@ -211,15 +213,15 @@ function LedgerRow({ group, l, userId, act, showWeek }: { group: GroupState; l: 
       </span>
       <div className="col" style={{ minWidth: 0 }}>
         <b>{label}</b>
-        <span className="tiny">{showWeek ? `Week of ${shortDate(l.week)} · ` : ""}{what}</span>
+        <span className="tiny">{showWeek ? `Week of ${shortDate(l.week)} · ` : ""}{what}{writtenOff ? ` · ${writtenOff}` : ""}</span>
       </div>
       <span className="amt tnum">{money(l.cents, group.currency)}</span>
       <div className="acts">
-        {l.received ? <span className="chip static sm like">Paid</span> : l.sent ? <span className="chip static sm sent">Sent</span> : <span className="chip static sm love">Owed</span>}
+        {writtenOff ? <span className="chip static sm sent">Written off</span> : l.received ? <span className="chip static sm like">Paid</span> : l.sent ? <span className="chip static sm sent">Sent</span> : <span className="chip static sm love">Owed</span>}
         {fromMe && !l.received && (
           <button type="button" className="btn soft mini" disabled={busy} onClick={() => void toggle()}>{busy ? "Saving…" : l.sent ? "Not sent yet" : `I paid ${to}`}</button>
         )}
-        {toMe && (
+        {toMe && !writtenOff && (
           <button type="button" className={l.received ? "btn soft mini" : "btn primary mini"} disabled={busy} onClick={() => void toggle()}>
             {busy ? "Saving…" : l.received ? "Undo paid" : `${cap(from)} paid me`}
           </button>

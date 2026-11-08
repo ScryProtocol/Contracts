@@ -50,7 +50,7 @@ test("approve Dee, add Tuesday's menu, mark Cleo's money as paid: the host's lis
   jump(t, THU);
   const list = todos(g, "ada", THU);
   assert.deepEqual(kinds(list), ["approve", "menu"], "Tuesday the 8th has passed; the 15th is within the week, the 22nd isn't nagged about yet");
-  assert.deepEqual(list[0], { kind: "approve", userId: "dee", name: "Dee", diners: dee.diners });
+  assert.deepEqual(list[0], { kind: "approve", userId: "dee", name: "Dee", diners: dee.diners, waited: 9 }, "Dee asked on the 1st: nine days waiting by the 10th, for the row to say");
   assert.deepEqual(list[1], { kind: "menu", mealId: on(g, "2030-01-15").id, date: "2030-01-15", planned: true });
   // Cleo, meanwhile, has the coming Tuesdays to answer and nothing to pay until the week is over.
   assert.deepEqual(todos(g, "cleo", THU).map(x => [x.kind, x.date]), [["answer", "2030-01-15"], ["answer", "2030-01-22"], ["usual", undefined]]);

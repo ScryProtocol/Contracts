@@ -6,6 +6,9 @@ import { hashPassword, verifyPassword, randomSecret, secretHash, recoveryText, v
   readSession, sessionCookie, SESSION_SECONDS } from "../../lib/auth-crypto";
 import { readBody } from "../../lib/request-body";
 import { reportFailure, withRef } from "../../lib/report";
+import { getChowUser } from "../../lib/chow-auth";
+import { ChowError, changeGroup, privateGroup } from "../../lib/domain";
+import type { GroupState, Profile } from "../../lib/types";
 
 type Account = { id: string; email: string; password_hash: string; recovery_hash: string; version: number };
 const db = () => env.DB as D1Database;
@@ -18,10 +21,107 @@ const emailSchema = z.string().trim().toLowerCase().max(254).email();
 const passwordSchema = z.string().min(8, "Use at least 8 characters for your password.").max(128);
 
 export async function GET(request: Request) {
+  const params = new URL(request.url).searchParams;
+  if (params.get("export") === "1") return exportAccount(request);
   // Platform identity is used only by the explicit migration flow, never as the new login.
-  if (new URL(request.url).searchParams.get("legacy") !== "1") return json({ legacyName: null });
+  if (params.get("legacy") !== "1") return json({ legacyName: null });
   const user = await getChatGPTUser();
   return json({ legacyName: user?.displayName || null });
+}
+
+type Row = { id: string; data: string; version: number };
+/** The groups `userId` is in (`member`) or has asked to join (`request`), found by index (see group_people in db/schema.ts). */
+async function peopleRows(userId: string, kind: "member" | "request"): Promise<Row[]> {
+  return (await db().prepare("SELECT g.id, g.data, g.version FROM groups g JOIN group_people p ON p.group_id=g.id WHERE p.account_id=? AND p.kind=?").bind(userId, kind).all<Row>()).results;
+}
+
+/**
+ * GET /api/auth?export=1: everything Chow holds about the signed-in account, as one JSON file to keep: the account,
+ * the household, each group they're in as its members see it (closed ones included: their record is kept), each
+ * request they've made to join one, and the saved recipes.
+ */
+async function exportAccount(request: Request) {
+  try {
+    const user = await getChowUser(request);
+    need(user, "Sign in to download your data.", 401);
+    const profile = await db().prepare("SELECT data FROM profiles WHERE id=?").bind(user.userId).first<{ data: string }>();
+    const groups = (await peopleRows(user.userId, "member")).map(r => privateGroup(JSON.parse(r.data) as GroupState, user.userId));
+    const requests = (await peopleRows(user.userId, "request")).flatMap(r => {
+      const g = JSON.parse(r.data) as GroupState;
+      return g.requests.filter(x => x.userId === user.userId).map(x => ({ groupId: g.id, group: g.name, ...x }));
+    }).sort((a, b) => a.at - b.at);
+    const recipes = (await db().prepare("SELECT id, data, saved_at FROM saved_recipes WHERE owner_id=? ORDER BY saved_at").bind(user.userId).all<{ id: string; data: string; saved_at: number }>()).results
+      .map(r => ({ id: r.id, savedAt: r.saved_at, recipe: JSON.parse(r.data) }));
+    const body = { exportedAt: new Date().toISOString(), account: { id: user.userId, email: user.email }, profile: profile ? JSON.parse(profile.data) : null, groups, requests, recipes };
+    return json(body, 200, { "Content-Disposition": `attachment; filename="chow-${new Date().toISOString().slice(0, 10)}.json"` });
+  } catch (error) {
+    if (error instanceof AuthError) return json({ error: error.message }, error.status);
+    const ref = reportFailure("api/auth", error, { action: "export" });
+    return json({ error: withRef("Chow couldn't put your data together. Please try again.", ref), ref }, 500);
+  }
+}
+
+/**
+ * Applies `action` for `userId` to the group in `row` under compare-and-swap, reading it again when it moved on. A
+ * closed group is history and holds nobody, and a request no longer waiting has nothing to withdraw: both are left as
+ * they are. What still holds them is said in a 409.
+ */
+async function leave(row: Row, userId: string, profile: Profile | null, action: "group.leave" | "request.withdraw") {
+  let current = row;
+  for (let retry = 0; ; retry++) {
+    const g: GroupState = JSON.parse(current.data);
+    if (g.closed) return;
+    if (action === "group.leave" && !g.members.some(m => m.userId === userId)) return;
+    if (action === "request.withdraw" && !g.requests.some(r => r.userId === userId && r.status === "pending")) return;
+    need(action !== "group.leave" || g.ownerId !== userId, `You own ${g.name}. Hand it over to a host, or close it, before deleting your account.`, 409);
+    let next: GroupState;
+    // Neither action reads the household, so an account that never set one up (and so is in no group) is fine here.
+    try { next = changeGroup(g, userId, profile as Profile, action, {}); }
+    catch (e) { throw new AuthError(`${g.name}: ${e instanceof ChowError ? e.message : "you can't leave it yet."}`, 409); }
+    const written = await db().prepare("UPDATE groups SET data=?,version=version+1 WHERE id=? AND version=? RETURNING id")
+      .bind(JSON.stringify(next), current.id, current.version).first<{ id: string }>();
+    if (written) return;
+    need(retry < 5, "The group changed as you left it. Please try again.", 409);
+    const fresh = await db().prepare("SELECT id, data, version FROM groups WHERE id=?").bind(current.id).first<Row>();
+    if (!fresh) return;
+    current = fresh;
+  }
+}
+
+/**
+ * DELETE /api/auth, with the password: the account goes, with its sessions, household and saved recipes, after
+ * leaving every group by the same rules as leaving from People and withdrawing every request still waiting. A group
+ * the account owns has to be handed over or closed first, and a group that still holds them says what to settle.
+ * Group history keeps what happened. The password is checked under the sign-in limits: a stolen session gets no run
+ * at guessing it here.
+ */
+export async function DELETE(request: Request) {
+  try {
+    const input = await readInput(request);
+    const user = await getChowUser(request);
+    need(user, "Sign in to delete your account.", 401);
+    const password = z.string().min(1).max(128).parse(input.password);
+    const account = await db().prepare("SELECT * FROM chow_accounts WHERE id=?").bind(user.userId).first<Account>();
+    need(account, "Sign in to delete your account.", 401);
+    await rateLimit(request, account.email);
+    need(await verifyPassword(password, account.password_hash), "That password isn't right.", 401);
+    const profileRow = await db().prepare("SELECT data FROM profiles WHERE id=?").bind(user.userId).first<{ data: string }>();
+    const profile: Profile | null = profileRow ? JSON.parse(profileRow.data) : null;
+    for (const row of await peopleRows(user.userId, "member")) await leave(row, user.userId, profile, "group.leave");
+    for (const row of await peopleRows(user.userId, "request")) await leave(row, user.userId, profile, "request.withdraw");
+    await db().batch([
+      db().prepare("DELETE FROM saved_recipes WHERE owner_id=?").bind(user.userId),
+      db().prepare("DELETE FROM chow_sessions WHERE account_id=?").bind(user.userId),
+      db().prepare("DELETE FROM profiles WHERE id=?").bind(user.userId),
+      db().prepare("DELETE FROM chow_accounts WHERE id=?").bind(user.userId),
+    ]);
+    return json({ ok: true }, 200, { "Set-Cookie": sessionCookie(request, "", true) });
+  } catch (error) {
+    if (error instanceof AuthError) return json({ error: error.message }, error.status, error.status === 429 ? { "Retry-After": "900" } : {});
+    if (error instanceof z.ZodError) return json({ error: "Enter your password to delete your account." }, 422);
+    const ref = reportFailure("api/auth", error, { action: "delete" });
+    return json({ error: withRef("Chow couldn't delete your account. Please try again.", ref), ref }, 500);
+  }
 }
 
 async function readInput(request: Request) {

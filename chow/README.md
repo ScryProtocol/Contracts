@@ -29,6 +29,9 @@ the same base path. No Site registration or publication is needed for local work
 - A night nobody is cooking offers both ways in from its card: “I'll cook”,
   beside “Ask for dinner” (“Change”, once that household has asked).
 - Money records confirm transfers made elsewhere; Chow does not move money.
+- Hosts can remove a household, writing off what it still owed if need be; the
+  owner can hand the group to a host or close it; anyone can download their
+  data or delete their account from the household sheet.
 - Each account has a calendar feed to subscribe to once (`/api/calendar`, from
   the People tab): every dinner it cooks or is booked into, kept up as plans change.
 

@@ -779,6 +779,41 @@ export function rollForward(g: GroupState): GroupState | null {
   rollPlans(next, now);
   return JSON.stringify(next) === JSON.stringify(g) ? null : next;
 }
+/**
+ * What keeps `userId` in the group for now, as leaving and being removed check it: coming dinners they cook, lines of
+ * money with them on that aren't marked paid once their ongoing spot has let go of the weeks it can, and cooking nights
+ * they still owe. All empty, and they can go. The screens show the same before asking.
+ */
+export function leaveBlockers(g: GroupState, userId: string, now = today()) {
+  const view = currentGroup(g);
+  const m = view.members.find(x => x.userId === userId);
+  if (m) pauseSpot(view, m, now, true);
+  return {
+    cooking: view.dinners.filter(d => d.date >= now && d.cookId === userId).sort((a, b) => a.date.localeCompare(b.date)),
+    transfers: ledgerWeeks(view).flatMap(w => ledger(view, w)).filter(l => (l.from === userId || l.to === userId) && !l.received),
+    owed: pendingTurns(view, userId),
+  };
+}
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+/** Why a host can't simply remove `target` yet, in a sentence, or "" when nothing holds them (see leaveBlockers). */
+export function stillHere(target: Member, b: ReturnType<typeof leaveBlockers>): string {
+  const parts: string[] = [];
+  if (b.cooking.length) parts.push(`still cooks ${plural(b.cooking.length, "coming night")}`);
+  if (b.transfers.length) parts.push(`has ${plural(b.transfers.length, "payment")} not marked paid`);
+  if (b.owed.length) parts.push(`owes ${plural(b.owed.length, "cooking night")}`);
+  if (!parts.length) return "";
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0];
+  return `${target.name} ${list}. Settle that first, or remove them anyway: their nights wait for a replacement cook, money with them on it is marked paid by you, and owed nights are written off.`;
+}
+/** `m` goes: their coming plates, dinner requests and spots in weeks still to come go with them. History stays. */
+function dropMember(g: GroupState, m: Member, now: string) {
+  for (const d of g.dinners) if (d.date >= now) delete d.rsvps[m.userId];
+  if (g.dinnerRequests) g.dinnerRequests = g.dinnerRequests.filter(r => r.userId !== m.userId);
+  for (const w of Object.keys(g.paidSpots)) if (w >= monday(now)) delete g.paidSpots[w][m.userId];
+  g.members = g.members.filter(x => x.userId !== m.userId);
+}
+/** A coming dinner that exists only because a usual week claimed it: no menu yet, and nobody booked it by hand. */
+const onlyPlanned = (d: Dinner) => !!d.planned && !d.menu && Object.values(d.rsvps).every(r => r.auto);
 export function publicGroup(g: GroupState, actor?: string): GroupListing {
   const request = g.requests.find(r => r.userId === actor), requestStatus = request?.status;
   // Explicit projection: never return private address, IDs, food notes, invites, or chat.
@@ -831,6 +866,7 @@ export function createGroup(actor: string, p: Profile, input: unknown): GroupSta
 }
 type Input = Record<string, unknown>;
 export function changeGroup(original: GroupState, actor: string, profile: Profile, action: string, input: Input, applicant?: Profile): GroupState {
+  need(!original.closed, "This group has closed.", 410);
   const g = structuredClone(original);
   tidyDays(g, today());
   // Every change starts from the usual weeks as they stand today, as everyone sees them.
@@ -952,20 +988,70 @@ export function changeGroup(original: GroupState, actor: string, profile: Profil
     need(target.role !== "owner", "The owner role cannot be changed.");
     target.role = z.enum(["host", "member"]).parse(input.role);
   } else if (action === "group.leave") {
-    need(m.role !== "owner", "The group owner must stay.");
-    need(!g.dinners.some(d => d.date >= today() && d.cookId === actor), m.plan?.cook
+    need(m.role !== "owner", "The group owner must stay. Hand the group over to a host, or close it, first.");
+    const blockers = leaveBlockers(g, actor);
+    need(!blockers.cooking.length, m.plan?.cook
       ? "Stop your usual cooking night, then hand over the nights still planned, before leaving."
       : "Arrange your upcoming cooking turns before leaving.");
     // Leaving ends an ongoing spot: its spots go from coming weeks, but a week that has started or a payment already
     // marked keeps them, to be settled like any other.
     pauseSpot(g, m, today(), true);
-    const weeks = Object.keys(g.paidSpots);
-    need(!ledgerWeeks(g).some(w => ledger(g, w).some(p => (p.from === actor || p.to === actor) && !p.received)), "Settle outstanding transfers before leaving.");
-    need(!pendingTurns(g, actor).length, "Make up your owed cooking nights before leaving. An owed night for a week that hasn’t started can be removed from that week instead.");
-    for (const d of g.dinners) if (d.date >= today()) delete d.rsvps[actor];
-    if (g.dinnerRequests) g.dinnerRequests = g.dinnerRequests.filter(r => r.userId !== actor);
-    for (const w of weeks) if (w >= monday(today())) delete g.paidSpots[w][actor];
-    g.members = g.members.filter(x => x.userId !== actor);
+    need(!blockers.transfers.length, "Settle outstanding transfers before leaving.");
+    need(!blockers.owed.length, "Make up your owed cooking nights before leaving. An owed night for a week that hasn’t started can be removed from that week instead.");
+    dropMember(g, m, today());
+  } else if (action === "member.remove") {
+    // A host removes a household, with the same checks as leaving. `writeOff` is the host's way past them: the nights
+    // they cook wait for a replacement cook with every booking kept (one only a usual week claimed just goes), owed
+    // nights are marked made up as written off, and every unsettled line with them on it is marked paid, by the host.
+    need(isHost, "Only hosts can remove a household.", 403);
+    const userId = str("userId");
+    need(userId !== actor, "Leave the group from People instead.");
+    const target = membership(g, userId);
+    need(target.role !== "owner", "The owner can’t be removed. They can hand the group over first.");
+    need(m.role === "owner" || target.role !== "host", "Only the owner can remove a host.", 403);
+    const writeOff = z.boolean().optional().parse(input.writeOff) === true;
+    const blockers = leaveBlockers(g, userId);
+    if (!writeOff) need(!stillHere(target, blockers), stillHere(target, blockers));
+    else {
+      const at = Date.now();
+      for (const d of [...g.dinners]) {
+        if (d.date < today() || d.cookId !== userId) continue;
+        if (onlyPlanned(d)) g.dinners = g.dinners.filter(x => x.id !== d.id);
+        else needCook(g, d);
+      }
+      // Nothing waits on them any more: asks to cook in someone's place, or to cover a night they owe, just go.
+      if (g.callIns) g.callIns = g.callIns.filter(c => c.status !== "pending" || (c.byUserId !== userId && c.toUserId !== userId));
+      if (g.nightPays) g.nightPays = g.nightPays.filter(p => p.status !== "pending" || (p.byUserId !== userId && p.toUserId !== userId));
+      for (const t of g.owedTurns ?? []) if (t.status === "pending" && t.userId === userId) Object.assign(t, { status: "fulfilled", fulfilledAt: at, confirmedBy: actor, writtenOff: { by: actor, at } });
+    }
+    pauseSpot(g, target, today(), true);
+    if (writeOff) {
+      const at = Date.now();
+      for (const l of leaveBlockers(g, userId).transfers) g.payments = [...g.payments.filter(p => p.key !== l.key), { ...l, sent: true, received: true, writtenOff: { by: actor, at } }];
+    }
+    dropMember(g, target, today());
+  } else if (action === "group.transfer") {
+    // The owner hands the group to one of its hosts, and becomes a host, so they can leave like anyone.
+    need(m.role === "owner", "Only the owner can hand the group over.", 403);
+    const target = membership(g, str("userId"));
+    need(target.userId !== actor, "You already own this group.");
+    need(target.role === "host", "Make them a host first, then hand the group over.");
+    target.role = "owner";
+    m.role = "host";
+    g.ownerId = target.userId;
+  } else if (action === "group.close") {
+    // Off the map and out of everyone's list, with nothing changed again: once every dinner has happened and Money is
+    // settled. Nights only a usual week claimed just go; requests still waiting are declined.
+    need(m.role === "owner", "Only the owner can close the group.", 403);
+    // Usual weeks and ongoing spots stop: nothing is claimed or covered in a group that's closing.
+    for (const x of g.members) { delete x.plan; pauseSpot(g, x, today(), true); }
+    g.dinners = g.dinners.filter(d => d.date < today() || !onlyPlanned(d));
+    need(!g.dinners.some(d => d.date >= today()), "Dinners are still coming up. Close the group once they’ve happened, or once their cooks have given them up.");
+    need(!ledgerWeeks(g).some(w => ledger(g, w).some(l => !l.received)), "Settle what’s owed in Money first. Then the group can close.");
+    for (const r of g.requests) if (r.status === "pending") r.status = "declined";
+    g.closed = { at: Date.now(), by: actor };
+    g.listed = false;
+    g.accepting = false;
   } else if (action === "venue.add") {
     need(g.venues.length < 30, "A group can have up to 30 locations.");
     const makeDefault = z.boolean().optional().parse(input.makeDefault);

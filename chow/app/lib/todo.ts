@@ -1,5 +1,5 @@
 import type { Diner, GroupState, JoiningRole, Payment } from "./types";
-import { addDays, callIns, coverage, ledger, ledgerWeeks, monday, needsCook, nightPays, owedTurns, repayMeal, settleProblem, turnFixed, weekEnd, weekdayOf } from "./calculations.ts";
+import { addDays, callIns, coverage, dateIn, daysBetween, ledger, ledgerWeeks, monday, needsCook, nightPays, owedTurns, repayMeal, settleProblem, turnFixed, weekEnd, weekdayOf } from "./calculations.ts";
 import { needsCover } from "./joining.ts";
 
 // Everything waiting on one household in a group, as one list for the Week tab: requests to approve, nights to cover
@@ -9,7 +9,8 @@ import { needsCover } from "./joining.ts";
 // `todos` is everything waiting all the same, and `shownTodos` is the list as the tab shows it, by `todoKey`.
 
 export type Todo =
-  | { kind: "approve"; userId: string; name: string; diners: Diner[]; role?: JoiningRole }
+  /** `waited`: whole days since they asked, so the row can say how long they've waited. */
+  | { kind: "approve"; userId: string; name: string; diners: Diner[]; role?: JoiningRole; waited: number }
   /** More households asked to join than are listed one by one. */
   | { kind: "requests"; count: number }
   /** Someone you owe a night asked you to cover one of their cooking nights. */
@@ -51,7 +52,7 @@ export function todos(g: GroupState, userId: string, today: string): Todo[] {
 
   if (host) {
     const pending = g.requests.filter((r) => r.status === "pending").sort((a, b) => a.at - b.at);
-    for (const r of pending.slice(0, EACH)) out.push({ kind: "approve", userId: r.userId, name: r.name, diners: r.diners, ...(r.joiningRole ? { role: r.joiningRole } : {}) });
+    for (const r of pending.slice(0, EACH)) out.push({ kind: "approve", userId: r.userId, name: r.name, diners: r.diners, waited: Math.max(0, daysBetween(dateIn(r.at), today)), ...(r.joiningRole ? { role: r.joiningRole } : {}) });
     if (pending.length > EACH) out.push({ kind: "requests", count: pending.length - EACH });
   }
   for (const c of callIns(g).filter((c) => c.status === "pending" && c.toUserId === userId && c.date >= today).sort(byDate)) {

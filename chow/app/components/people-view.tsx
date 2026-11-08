@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import type { Action, GroupState, JoinRequest, JoiningRole, Member, SpotTerms } from "../lib/types";
 import type { Act } from "../lib/use-chow";
 import { getCookLocation } from "../lib/cook-location";
+import { isDemoGroup } from "../lib/demo-groups";
+import { leaveBlockers } from "../lib/domain";
 import { addDays, coverage, dinnerRequests, monday, nextWeek, planWeeks, sameTerms, spotTerms, spotTotal, spotWeek, weekStarted, type SpotStatus } from "../lib/calculations";
 import { canAddSpots, joiningRoles, roleName, roleNoun, rolesNoun, takesEvery, takesRole } from "../lib/joining";
 import { Icon, type IconName } from "./icons";
@@ -13,7 +15,7 @@ import { MyRecipes, type RecipeMake } from "./saved-recipes";
 import { FeedCard } from "./calendar-feed";
 import { UsualWeekCard, platesLost, tryChange } from "./usual-week";
 import {
-  COOK_IN, COVER_RULE, DAY_LONG, ELIGIBILITY_LABEL, RULE_LABEL, ago, cap, copyText, dayLabel, dinerCount, eligibilityText, failure, fits, foodStyleLabel, foodStyleText, inviteUrl, isHostIn,
+  COOK_IN, COVER_RULE, DAY_LONG, ELIGIBILITY_LABEL, RULE_LABEL, ago, cap, copyText, dayLabel, dinerCount, eligibilityText, failure, firstName, fits, foodStyleLabel, foodStyleText, inviteUrl, isHostIn,
   joinAnd, londonToday, longDate, nightLongNames, nightPayHelp, owedRuleText, pendingOwed, plural, ruleText, shortDate, spotPrice, spotSplit, useOrigin,
 } from "./kit";
 
@@ -161,6 +163,8 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
 
   const demo = group.eligibility === "couples" ? DEMO_COUPLE : DEMO_SINGLE;
   const nights = nightLongNames(group.nights);
+  // What keeps the group open for now, by the server's own rule, so the owner sees it before asking.
+  const closeProblem = isOwner && me ? tryChange(group, me, "group.close", {}).problem : "";
   const faces = members.slice(0, FACES);
   // Your cook location comes first: it's where new dinners you cook start.
   const place = !group.venues.length ? { title: "No cook locations yet", text: "Add yours so new dinners you cook start there." }
@@ -237,7 +241,8 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
               </article>
             );
           })}
-          <DemoRequest key={group.id} request={demo} fit={fitLine(demo, true)} />
+          {/* A practice group's empty inbox offers a pretend request to try; a real inbox holds only real requests. */}
+          {isDemoGroup(group.id) && pending.length === 0 && <DemoRequest key={group.id} request={demo} fit={fitLine(demo, true)} />}
         </section>
       )}
 
@@ -248,6 +253,9 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
             const self = m.userId === userId;
             const key = "role:" + m.userId;
             const next = m.role === "host" ? "member" : "host";
+            // Hosts remove members; only the owner removes a host, and nobody removes the owner (they hand over first).
+            const canRemove = !self && m.role !== "owner" && (isOwner || (isHost && m.role === "member"));
+            const are = m.diners.length === 2 ? "are" : "is";
             return (
               <li key={m.userId} className={self ? "hrow me" : "hrow"}>
                 <Avatar large mascot={m.mascot} color={m.color} />
@@ -270,7 +278,7 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
                   <ul className="hrow-diners">
                     {m.diners.map((d, i) => <li key={d.id || i}><b>{d.name}</b>{d.diet.trim() && <span>{d.diet.trim()}</span>}</li>)}
                   </ul>
-                  {(self || (isOwner && m.role !== "owner")) && (
+                  {(self || canRemove || (isOwner && m.role !== "owner")) && (
                     <div className="wrap">
                       {self && <button type="button" className="btn soft mini" onClick={onProfile}>Edit your household</button>}
                       {isOwner && !self && m.role !== "owner" && (
@@ -279,9 +287,17 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
                           {doing(key, "member.role") ? "Saving…" : next === "host" ? "Make a host" : "Stop hosting"}
                         </button>
                       )}
+                      {isOwner && m.role === "host" && ask("transfer:" + m.userId, "Hand over the group",
+                        `Make ${m.name} the owner of ${group.name}? You’d become a host, and could leave like anyone.`, "Hand over",
+                        () => void run("transfer:" + m.userId, "group.transfer", { userId: m.userId }, () => notify(`${m.name} ${are} the owner now.`)), true)}
+                      {canRemove && (
+                        <RemoveHousehold group={group} member={m} busy={!!busy} working={doing("remove:" + m.userId, "member.remove")}
+                          onRemove={(writeOff) => void run("remove:" + m.userId, "member.remove", { userId: m.userId, ...(writeOff ? { writeOff: true } : {}) },
+                            () => notify(`${m.name} ${are} no longer in ${group.name}.`))} />
+                      )}
                     </div>
                   )}
-                  {err(key)}
+                  {err(key)}{err("transfer:" + m.userId)}{err("remove:" + m.userId)}
                 </div>
               </li>
             );
@@ -401,6 +417,16 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
         <p className="tiny"><Icon name="lock" size={12} stroke={2.4} /> Members see full addresses. The map only shows a soft patch around each area.</p>
       </section>
 
+      {isOwner && me && (
+        <section className="col" style={{ gap: 10 }} aria-label="Close group">
+          {ask("close", "Close this group", `Close ${group.name}? It leaves the map and everyone’s groups for good. Dinners that happened and what was settled stay as history.`, "Close the group",
+            () => void run("close", "group.close", {}, () => { notify(`${group.name} has closed.`); onLeft(); }), true)}
+          <p className={closeProblem ? "tiny center warn" : "tiny center"}>
+            {closeProblem || "Once every dinner has happened and Money is settled. To leave without closing, make someone a host and hand the group over above."}
+          </p>
+          {err("close")}
+        </section>
+      )}
       {!isOwner && (
         <section className="col" style={{ gap: 10 }} aria-label="Leave group">
           {ask("leave", "Leave group", `Leave ${group.name}? You’d need a new invite or approval to come back.`, "Leave",
@@ -645,6 +671,34 @@ function TakePart({ group, me, act, onPlan, onSpots }: { group: GroupState; me: 
       {tried?.problem && <p className="err" role="alert">{tried.problem}</p>}
       {err && <p className="err" role="alert">{err}</p>}
     </section>
+  );
+}
+
+/**
+ * A host's Remove button, and what it asks: with nothing holding the household, a plain confirmation; otherwise what
+ * still holds them (see leaveBlockers), and what removing them anyway does, as the server will do it.
+ */
+function RemoveHousehold({ group, member, busy, working, onRemove }: { group: GroupState; member: Member; busy: boolean; working: boolean; onRemove: (writeOff: boolean) => void }) {
+  const [open, setOpen] = useState(false);
+  if (!open) return <button type="button" className="btn ghost mini" disabled={busy} onClick={() => setOpen(true)}>Remove</button>;
+  const b = leaveBlockers(group, member.userId, londonToday());
+  const they = member.diners.length === 2 ? "They" : firstName(member.name);
+  const held: string[] = [];
+  if (b.cooking.length) held.push(`${they} still cook${member.diners.length === 2 ? "" : "s"} ${joinAnd(b.cooking.map((d) => dayLabel(d.date)))}.`);
+  if (b.transfers.length) held.push(`${plural(b.transfers.length, "payment")} with them on ${b.transfers.length === 1 ? "it isn’t" : "them aren’t"} marked paid (${joinAnd(b.transfers.map((l) => money(l.cents, group.currency)))}).`);
+  if (b.owed.length) held.push(`${they} owe${member.diners.length === 2 ? "" : "s"} ${plural(b.owed.length, "cooking night")}.`);
+  const question = held.length
+    ? `${held.join(" ")} Remove them anyway, and their nights wait for a replacement cook with every booking kept, money with them on it is marked paid by you, and owed nights are written off.`
+    : `Remove ${member.name} from ${group.name}? They’d need a new invite or approval to come back.`;
+  return (
+    <div className="banner wait" role="group" aria-label={`Remove ${member.name}`}>
+      <Icon name="info" size={20} />
+      <span>{question}</span>
+      <div className="acts">
+        <button type="button" className="btn primary mini" disabled={busy} onClick={() => onRemove(held.length > 0)}>{working ? "Working…" : held.length ? "Remove and write off" : "Remove"}</button>
+        <button type="button" className="btn soft mini" disabled={working} onClick={() => setOpen(false)}>Cancel</button>
+      </div>
+    </div>
   );
 }
 

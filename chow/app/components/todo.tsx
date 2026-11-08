@@ -79,8 +79,9 @@ export function ToDo({ group, userId, act, onMeal, onCook, onPeople, onMoney, on
   function wordsFor(t: Todo): { icon: IconName; hot?: boolean; title: string; hint: string; go: (() => void) | null } | null {
     switch (t.kind) {
       case "approve":
+        // A request left waiting is a person left waiting: from two days on, the row says how long.
         return { icon: "userPlus", hot: true, title: `Approve ${firstName(t.name)}`, go: onPeople ?? null,
-          hint: `${householdNames(t.diners)} asked to join${t.role ? ` ${roleAs(group, t.role)}` : ""}. Say yes or no in People.` };
+          hint: `${householdNames(t.diners)} asked to join${t.role ? ` ${roleAs(group, t.role)}` : ""}${t.waited >= 2 ? `, ${t.waited} days ago` : ""}. Say yes or no in People.` };
       case "requests":
         return { icon: "people", title: `${t.count} more asked to join`, hint: "Have a look in People.", go: onPeople ?? null };
       case "cover": {

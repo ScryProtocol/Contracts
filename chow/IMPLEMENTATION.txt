@@ -42,6 +42,27 @@ change saves that; it answers 304 to a poll whose ETag it already gave.
 Whether a group write landed is read back with RETURNING, since the triggers'
 own rows would make a count of changed rows ambiguous.
 
+Hosts and accounts
+A host removes a household (member.remove) under the same checks as leaving:
+no coming night they cook, no payment with them on it unmarked, no owed night.
+Hosts remove members; only the owner removes a host; nobody removes the owner.
+With writeOff the host goes past the checks, and the record says so: their
+coming nights wait for a replacement cook with every booking kept (a night
+only a usual week claimed just goes), owed nights are marked made up as
+written off by the host, and every unsettled line with them on it is marked
+paid with a writtenOff note Money shows instead of Paid. The owner hands the
+group to one of its hosts (group.transfer) and becomes a host, so can leave.
+The owner closes a group (group.close) once every arranged dinner has happened
+and Money is settled: usual weeks stop, planned nights go, waiting requests are
+declined, and the record is kept but refuses every change (410) and leaves
+every list, feed and invite. DELETE /api/auth, with the password (checked under
+the sign-in rate limits), leaves every group by the leaving rules (an owner must
+hand over or close first), withdraws every request still waiting, then deletes
+recipes, sessions, household and account; GET /api/auth?export=1 hands the
+signed-in account everything held about it as one JSON file: account, household,
+every group it is in as it sees it (closed ones included), its waiting requests,
+and its recipes.
+
 Privacy
 Public discovery uses an explicit list of summary fields and coarsens every
 location to a 0.02-degree grid. Exact address text, dietary notes, chat, pending
@@ -143,13 +164,13 @@ The production worker contains no mock sign-in route or test accounts.
 Checks
 node --test tests/*.test.mjs
 node node_modules/typescript/bin/tsc --noEmit
-The integration test requires a built loopback preview on port 5174 and the
-local migration applied. It uses test identities only on that local server:
-node tests/integration.mjs
-node tests/auth-integration.mjs
-node tests/night-pay-integration.mjs
-The test exercises four accounts, authorization, privacy, membership changes,
-CSRF, concurrent approvals, and concurrent household reservations.
+The integration tests require the built Worker on port 5174 (npm run start:test)
+with the local migrations applied (npm run db:migrate). They use disposable
+test identities only on that local server; npm run test:integration runs every
+tests/*-integration.mjs in turn (one at a time: they share one database and
+its rate limits). Between them they exercise accounts, authorization, privacy,
+membership changes, CSRF, concurrent approvals and household reservations,
+usual weeks, paid nights, cover, recipes, settings, export and deletion.
 
 Operational notes
 Site audience is managed separately from group privacy. New Sites are private

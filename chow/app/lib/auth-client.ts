@@ -12,3 +12,18 @@ export async function authRequest(action: AuthMode | "logout", fields: {
   if (!res.ok) throw new Error(data.error || "That didn't work. Please try again.");
   return data;
 }
+
+/** Everything Chow holds about the signed-in account, as one JSON file (see GET /api/auth?export=1). */
+export const exportUrl = () => withBase("/api/auth?export=1");
+
+/**
+ * Deletes the signed-in account with its password: sessions, household and saved recipes go, after leaving every
+ * group by the usual rules (see DELETE /api/auth). Throws with the server's reason when something holds it.
+ */
+export async function deleteAccount(password: string): Promise<void> {
+  const res = await fetch(withBase("/api/auth"), {
+    method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }),
+  });
+  const data = await res.json().catch(() => ({})) as { ok?: true; error?: string };
+  if (!res.ok) throw new Error(data.error || "Couldn’t delete your account. Please try again.");
+}

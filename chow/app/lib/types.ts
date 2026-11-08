@@ -89,7 +89,9 @@ export type Message = { id: string; userId: string; name: string; text: string; 
  * WeekPay). `kind: "night"`: someone paid to cook `night`, the dinner of one of `from`'s own cooking nights, in their
  * place (see NightPay). None of these: a share of weekly paid spots.
  */
-export type Payment = { key: string; week: string; from: string; to: string; cents: number; sent: boolean; received: boolean; mealId?: string; kind?: "week" | "night"; night?: string; archived?: true };
+export type Payment = { key: string; week: string; from: string; to: string; cents: number; sent: boolean; received: boolean; mealId?: string; kind?: "week" | "night"; night?: string; archived?: true;
+  /** Marked paid by a host as its payer or payee was removed from the group, rather than settled (see "member.remove"). */
+  writtenOff?: { by: string; at: number } };
 /**
  * A payment of a kind no longer made, put away once its week was over: `kind: "week"`, one cook paid for a household's
  * whole week (see WeekPay); `kind: "dinner"`, one dinner's cook paid directly (see DinnerPay), for the dinner `mealId`
@@ -171,6 +173,8 @@ export type OwedTurn = {
   mealId?: string; mealDate?: string; fulfilledAt?: number;
   toUserId?: string | null; fromMealId?: string; returnMealId?: string; confirmedBy?: string;
   date?: string; chosen?: true; night?: string;
+  /** Marked made up by a host as its debtor was removed from the group, never cooked (see "member.remove"). */
+  writtenOff?: { by: string; at: number };
 };
 /**
  * A member asking for dinner on a dinner night nobody has claimed yet, with the plate they want. Whoever claims
@@ -205,6 +209,11 @@ export type GroupState = {
   keptSpots?: Record<string, Record<string, SpotPart[]>>;
   /** Increased when priced terms change. New shared spots must quote the revision their member reviewed. */
   termsRevision?: number;
+  /**
+   * Closed by its owner (see "group.close"): off the map and out of everyone's group list, and no change is saved to it
+   * again. Its record stays as history. Groups still going have none.
+   */
+  closed?: { at: number; by: string };
 };
 export type GroupListing = Pick<GroupState, "id" | "name" | "description" | "area" | "color" | "eligibility" | "contributionRule" | "listed" | "accepting" | "maxDiners" | "weeklyPrice" | "currency" | "nights" | "foodStyle" | "joiningRoles"> & {
   memberCount: number; householdCount: number; locations: PublicLocation[];
@@ -226,8 +235,8 @@ export type Bootstrap = {
   calendar?: string;
 };
 export type Action =
-  "profile.save" | "group.create" | "group.update" | "group.request" | "group.leave" | "group.invite" |
-  "request.withdraw" | "request.approve" | "request.decline" | "demo.approve" | "member.role" | "member.joining" | "member.spot" |
+  "profile.save" | "group.create" | "group.update" | "group.request" | "group.leave" | "group.invite" | "group.transfer" | "group.close" |
+  "request.withdraw" | "request.approve" | "request.decline" | "demo.approve" | "member.role" | "member.remove" | "member.joining" | "member.spot" |
   "venue.add" | "venue.remove" | "venue.default" | "meal.save" | "meal.remove" | "meal.swap" | "meal.take" | "meal.accept" |
   "rsvp.set" | "week.spots" | "week.cover" | "turn.settle" | "turn.confirm" | "day.request" | "day.withdraw" |
   "plan.save" | "plan.skipWeek" | "plan.skipDay" | "call.ask" | "call.cancel" | "call.accept" | "call.decline" |

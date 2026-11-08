@@ -18,6 +18,8 @@ import DayRequest from "./day-request";
 import PlanSheet from "./usual-week";
 import LocationFields, { type LocationDraft } from "./location-fields";
 import EmailAuth from "./email-auth";
+import { withBase } from "../lib/base-path";
+import { AccountCare } from "./account-care";
 import { CoverSheet, GroupsSheet, InviteCodeSheet, MenuSheet, ModePicker } from "./group-sheets";
 import { RecipeLibrary, type RecipeMake } from "./saved-recipes";
 import { dayName, failure, householdNames, isHostIn, londonToday, memberOf, shortDate } from "./kit";
@@ -200,6 +202,7 @@ export default function AppSheets({ sheet, data, invite, act, onSheet, onSelectG
               </button>
             )}
           </section>
+          {data.profile && <AccountCare ownsGroups={data.groups.some((g) => g.ownerId === userId)} onDeleted={() => window.location.assign(withBase("/"))} />}
         </>
       ));
     }
