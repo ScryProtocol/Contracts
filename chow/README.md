@@ -44,6 +44,9 @@ the same base path. No Site registration or publication is needed for local work
 - Money says what to pay whom now: weeks that are over, by person, with their
   "how to pay me" note; weeks still running wait under Coming up, and the Money
   dot only shows for something to do.
+- Chat is its own table: a message never makes a booking retry, the tab pages
+  back through earlier messages and stays where you're reading, and where you've
+  read up to follows your account to every device.
 - Each account has a calendar feed to subscribe to once (`/api/calendar`, from
   the People tab): every dinner it cooks or is booked into, kept up as plans change.
 

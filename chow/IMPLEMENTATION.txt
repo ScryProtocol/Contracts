@@ -41,6 +41,16 @@ write nothing: GET /api/chow serves each group as it stands today and the next
 change saves that; it answers 304 to a poll whose ETag it already gave.
 Whether a group write landed is read back with RETURNING, since the triggers'
 own rows would make a count of changed rows ambiguous.
+Chat is its own table (messages, drizzle/0004_messages.sql, which also moved
+every message out of the group documents): chat.send is one insert that moves
+no group's version, so a message never makes a booking retry and a group's row
+stays small however much is said. A group keeps its last 2,000 messages; the
+bootstrap carries each group's last 50 with the count (chatTotal), and GET
+/api/messages pages older ones from a cursor, members only. How far each
+account has read is kept per account (chat_seen, POST /api/messages, never
+backwards; said by you is read by you), so the dock's dot is the same on every
+device; practice groups keep their chat in the document on the device. A
+member's messages stay with the group as history, and come with their export.
 
 Hosts and accounts
 A host removes a household (member.remove) under the same checks as leaving:
@@ -229,5 +239,5 @@ paid nights (offers still waiting included) keep their amount, and older
 single-dinner payments keep their price. Ongoing paid spots keep the weeks they
 cover and add no more until their household accepts the new price. Dinners
 already claimed on a dropped night stay, with their bookings. No recorded
-transfer changes. Group records retain up to 500 chat messages within a 400 KB
-chat budget.
+transfer changes. Chat is kept apart from the group record (see Storage and
+accounts), the last 2,000 messages a group.

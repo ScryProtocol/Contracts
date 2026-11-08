@@ -80,3 +80,24 @@ export const savedRecipes = sqliteTable("saved_recipes", {
   index("saved_recipe_owner_time").on(table.ownerId, table.savedAt),
   uniqueIndex("saved_recipe_owner_fingerprint").on(table.ownerId, table.fingerprint),
 ]);
+
+/**
+ * Chat, one row per message, out of the group document (see "chat.send" in app/api/chow and app/api/messages): a
+ * message is an insert that touches no group's version, so chat never makes a booking retry, and a group's row stays
+ * small however much is said. `name` is the sender's household name as it was then. Read newest first by
+ * (group_id, at, id); the bootstrap carries each group's last 50, and the Chat tab pages older ones.
+ */
+export const messages = sqliteTable("messages", {
+  id: text("id").primaryKey(),
+  groupId: text("group_id").notNull(),
+  accountId: text("account_id").notNull(),
+  name: text("name").notNull(),
+  text: text("text").notNull(),
+  at: integer("at").notNull(),
+}, table => [index("messages_group_time").on(table.groupId, table.at, table.id)]);
+/** How far each account has read each group's chat (`at` of the newest message seen), so the dock's dot is the same on every device. */
+export const chatSeen = sqliteTable("chat_seen", {
+  groupId: text("group_id").notNull(),
+  accountId: text("account_id").notNull(),
+  at: integer("at").notNull(),
+}, table => [primaryKey({ columns: [table.groupId, table.accountId] })]);

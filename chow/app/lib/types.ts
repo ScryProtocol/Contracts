@@ -221,6 +221,12 @@ export type GroupState = {
    * none, and are London's (see zoneOf in lib/zones.ts).
    */
   timeZone?: string;
+  /**
+   * Set on reads only, never stored (see app/api/chow): how many messages the group has, `chat` holding the last 50
+   * of them, and how far the signed-in account has read (the `at` of the newest message it has seen, see
+   * app/api/messages). Practice groups keep their chat in the document and have neither.
+   */
+  chatTotal?: number; chatSeen?: number;
 };
 export type GroupListing = Pick<GroupState, "id" | "name" | "description" | "area" | "color" | "eligibility" | "contributionRule" | "listed" | "accepting" | "maxDiners" | "weeklyPrice" | "currency" | "nights" | "foodStyle" | "joiningRoles" | "timeZone"> & {
   memberCount: number; householdCount: number; locations: PublicLocation[];

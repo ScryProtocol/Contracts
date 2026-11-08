@@ -52,7 +52,11 @@ async function exportAccount(request: Request) {
     }).sort((a, b) => a.at - b.at);
     const recipes = (await db().prepare("SELECT id, data, saved_at FROM saved_recipes WHERE owner_id=? ORDER BY saved_at").bind(user.userId).all<{ id: string; data: string; saved_at: number }>()).results
       .map(r => ({ id: r.id, savedAt: r.saved_at, recipe: JSON.parse(r.data) }));
-    const body = { exportedAt: new Date().toISOString(), account: { id: user.userId, email: user.email }, profile: profile ? JSON.parse(profile.data) : null, groups, requests, recipes };
+    // Everything they've said in any group's chat, with the group's name (see db/schema.ts, messages).
+    const messages = (await db().prepare("SELECT m.id, m.group_id, json_extract(g.data, '$.name') AS group_name, m.text, m.at FROM messages m LEFT JOIN groups g ON g.id=m.group_id WHERE m.account_id=? ORDER BY m.at").bind(user.userId)
+      .all<{ id: string; group_id: string; group_name: string | null; text: string; at: number }>()).results
+      .map(r => ({ id: r.id, groupId: r.group_id, group: r.group_name ?? "", text: r.text, at: r.at }));
+    const body = { exportedAt: new Date().toISOString(), account: { id: user.userId, email: user.email }, profile: profile ? JSON.parse(profile.data) : null, groups, requests, recipes, messages };
     return json(body, 200, { "Content-Disposition": `attachment; filename="chow-${new Date().toISOString().slice(0, 10)}.json"` });
   } catch (error) {
     if (error instanceof AuthError) return json({ error: error.message }, error.status);

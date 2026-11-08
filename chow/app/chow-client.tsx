@@ -14,6 +14,7 @@ import WeekView from "./components/week-view";
 import { moneyDue } from "./lib/money";
 import { useChow } from "./lib/use-chow";
 import { authRequest } from "./lib/auth-client";
+import { markChatSeen } from "./lib/client";
 import { withBase } from "./lib/base-path";
 import { isDemoGroup } from "./lib/demo-groups";
 import type { Bootstrap, Color, GroupState } from "./lib/types";
@@ -41,8 +42,9 @@ function fromDevice<T>(read: () => T, fallback: T): T {
   try { return read(); } catch { return fallback; }
 }
 
-// Chat: the newest message seen in each group, kept on the device so the dock can show a dot for newer ones. Read
-// through useSyncExternalStore and written while the Chat tab is open; one store, so every reader hears of a write.
+// Chat: the newest message seen in each group. The server keeps it per account (GroupState.chatSeen, see
+// app/api/messages), so the dot is the same on every device; this device's own copy answers at once, before the next
+// load, and is all a practice group has. Read through useSyncExternalStore and written while the Chat tab is open.
 const seenKey = (id: string) => "chow.seen." + id;
 const seenListeners = new Set<() => void>();
 const seenStore = {
@@ -174,11 +176,15 @@ export default function ChowClient() {
   // Chat: the newest message seen in this group, so the dock can show a dot for newer ones (see seenStore).
   const lastAny = group ? group.chat.reduce((m, x) => Math.max(m, x.at), 0) : 0;
   const lastOther = group && user ? group.chat.reduce((m, x) => (x.userId !== user.id && x.at > m ? x.at : m), 0) : 0;
-  const seenAt = useSyncExternalStore(seenStore.subscribe, () => (groupId ? seenStore.read(groupId) : 0), () => 0);
+  const deviceSeen = useSyncExternalStore(seenStore.subscribe, () => (groupId ? seenStore.read(groupId) : 0), () => 0);
+  const seenAt = Math.max(deviceSeen, group?.chatSeen ?? 0);
   const onChat = !!shown && tab === "chat";
   useEffect(() => {
-    if (groupId && onChat && lastAny) seenStore.write(groupId, lastAny);
-  }, [groupId, onChat, lastAny]);
+    if (!groupId || !onChat || !lastAny) return;
+    seenStore.write(groupId, lastAny);
+    // A real group's mark goes to the account, so another device's dot clears too; a practice group's stays here.
+    if (!isDemoGroup(groupId) && lastAny > (group?.chatSeen ?? 0)) void markChatSeen(groupId, lastAny);
+  }, [groupId, onChat, lastAny, group?.chatSeen]);
 
   const unread = !!shown && tab !== "chat" && lastOther > seenAt;
   // Something to do in Money now (a due line to pay, one to confirm, a night owed), never what's merely coming (see

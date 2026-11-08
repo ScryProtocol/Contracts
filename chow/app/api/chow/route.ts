@@ -4,7 +4,7 @@ import { withBase } from "../../lib/base-path";
 import { calendarKey, getChowUser } from "../../lib/chow-auth";
 import { changeGroup, createGroup, ChowError, keepMascot, need, privateGroup, profileSchema, publicGroup, uid } from "../../lib/domain";
 import { mascotId } from "../../lib/mascots";
-import type { GroupState, Profile, Bootstrap } from "../../lib/types";
+import type { GroupState, Profile, Bootstrap, Message } from "../../lib/types";
 import { readBody } from "../../lib/request-body";
 import { reportFailure, withRef } from "../../lib/report";
 import { z } from "zod";
@@ -37,6 +37,29 @@ function hydrate(g: GroupState, profiles: Map<string, Profile>) {
   return g;
 }
 const fitsRow = (serialized: string) => new TextEncoder().encode(serialized).byteLength < 750000;
+/** How many of a group's messages the bootstrap carries, and how many a group keeps: the oldest go as new ones arrive. */
+const CHAT_PAGE = 50, CHAT_KEEP = 2000;
+type ChatRow = { id: string; group_id: string; account_id: string; name: string; text: string; at: number };
+/**
+ * Each group's chat as the bootstrap carries it (see db/schema.ts): its last CHAT_PAGE messages, oldest first, how
+ * many it has, and how far `userId` has read. Read in bounded batches, like profiles.
+ */
+async function recentChat(groupIds: string[], userId: string): Promise<Map<string, { chat: Message[]; total: number; seen?: number }>> {
+  const out = new Map<string, { chat: Message[]; total: number; seen?: number }>();
+  for (let i = 0; i < groupIds.length; i += 40) {
+    const ids = groupIds.slice(i, i + 40), marks = ids.map(() => "?").join(",");
+    const [recent, totals, seen] = await db().batch([
+      db().prepare(`SELECT id, group_id, account_id, name, text, at FROM (SELECT m.*, ROW_NUMBER() OVER (PARTITION BY group_id ORDER BY at DESC, id DESC) AS rn FROM messages m WHERE group_id IN (${marks})) WHERE rn<=? ORDER BY group_id, at, id`).bind(...ids, CHAT_PAGE),
+      db().prepare(`SELECT group_id, COUNT(*) AS n FROM messages WHERE group_id IN (${marks}) GROUP BY group_id`).bind(...ids),
+      db().prepare(`SELECT group_id, at FROM chat_seen WHERE account_id=? AND group_id IN (${marks})`).bind(userId, ...ids),
+    ]);
+    for (const id of ids) out.set(id, { chat: [], total: 0 });
+    for (const r of recent.results as ChatRow[]) out.get(r.group_id)!.chat.push({ id: r.id, userId: r.account_id, name: r.name, text: r.text, at: r.at });
+    for (const r of totals.results as { group_id: string; n: number }[]) out.get(r.group_id)!.total = r.n;
+    for (const r of seen.results as { group_id: string; at: number }[]) out.get(r.group_id)!.seen = r.at;
+  }
+  return out;
+}
 /**
  * The body as JSON with an ETag over it, or 304 with no body when the browser's If-None-Match already names it: the
  * 20-second poll then costs a few hundred bytes while nothing has changed.
@@ -68,6 +91,17 @@ export async function GET(request: Request) {
         const ids = people.slice(i, i + 80);
         const result = await db().prepare(`SELECT id,data FROM profiles WHERE id IN (${ids.map(() => "?").join(",")})`).bind(...ids).all<Row>();
         for (const r of result.results) profiles.set(r.id, JSON.parse(r.data));
+      }
+    }
+    // Chat lives in its own table: each group gets its last messages, their count and this account's read mark.
+    if (own.length) {
+      const chats = await recentChat(own.map(g => g.id), user!.userId);
+      for (const g of own) {
+        const c = chats.get(g.id);
+        if (!c) continue;
+        g.chat = c.chat;
+        g.chatTotal = c.total;
+        if (c.seen !== undefined) g.chatSeen = c.seen;
       }
     }
     const invited = invite && groups.find(g => g.inviteCode === invite);
@@ -127,6 +161,25 @@ export async function POST(request: Request) {
     const profileRecord = await profileRow(actor);
     need(profileRecord, "Set up your household first.");
     const profile: Profile = JSON.parse(profileRecord.data);
+    if (action === "chat.send") {
+      // A message is a row of its own (see db/schema.ts): no group's version moves, so chat never makes a booking retry
+      // and a group's document stays small however much is said. Members only, in a group still open.
+      const groupId = z.string().uuid().parse(input.groupId);
+      const said = z.string().trim().min(1, "Say something first.").max(1000).parse(input.text);
+      const member = await db().prepare("SELECT json_extract(g.data, '$.closed') AS closed FROM groups g JOIN group_people p ON p.group_id=g.id WHERE g.id=? AND p.account_id=? AND p.kind='member'")
+        .bind(groupId, actor).first<{ closed: string | null }>();
+      need(member, "Join this group first.", 403);
+      need(!member.closed, "This group has closed.", 410);
+      const message: Message = { id: uid(), userId: actor, name: profile.name, text: said, at: Date.now() };
+      await db().batch([
+        db().prepare("INSERT INTO messages (id,group_id,account_id,name,text,at) VALUES (?,?,?,?,?,?)").bind(message.id, groupId, actor, message.name, message.text, message.at),
+        // Only the last CHAT_KEEP are kept: the oldest go as new ones arrive.
+        db().prepare("DELETE FROM messages WHERE group_id=? AND id IN (SELECT id FROM messages WHERE group_id=? ORDER BY at DESC, id DESC LIMIT -1 OFFSET ?)").bind(groupId, groupId, CHAT_KEEP),
+        // Said by you, read by you.
+        db().prepare("INSERT INTO chat_seen (group_id,account_id,at) VALUES (?,?,?) ON CONFLICT(group_id,account_id) DO UPDATE SET at=MAX(at, excluded.at)").bind(groupId, actor, message.at),
+      ]);
+      return json({ ok: true, groupId });
+    }
     if (action === "group.create") {
       const g = createGroup(actor, profile, input);
       // Whether a group was written is read back as its id: the triggers that keep group_people in step write rows of

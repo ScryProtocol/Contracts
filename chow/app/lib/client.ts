@@ -1,4 +1,4 @@
-import type { Action, Bootstrap, DinnerRecipe, SavedRecipe, SavedRecipeSummary } from "./types";
+import type { Action, Bootstrap, DinnerRecipe, Message, SavedRecipe, SavedRecipeSummary } from "./types";
 import { withBase } from "./base-path";
 export async function loadChow(invite?: string): Promise<Bootstrap> {
   // Always asked of the server, with the ETag of the last answer: an idle poll comes back 304 and the browser serves its copy.
@@ -12,6 +12,20 @@ export async function mutate(action: Action, data: Record<string, unknown>): Pro
   const value = await res.json() as { ok: true; groupId?: string; error?: string };
   if (!res.ok) throw new Error(value.error || "That change couldn't be saved. Please retry.");
   return value;
+}
+/** A group's messages before `before`, oldest first, and whether there are more before those (see app/api/messages). */
+export async function olderMessages(groupId: string, before: { at: number; id: string }): Promise<{ messages: Message[]; more: boolean }> {
+  const q = new URLSearchParams({ groupId, beforeAt: String(before.at), beforeId: before.id });
+  const res = await fetch(withBase("/api/messages") + "?" + q, { cache: "no-store" });
+  const data = await res.json().catch(() => ({})) as { messages?: Message[]; more?: boolean; error?: string };
+  if (!res.ok || !data.messages) throw new Error(data.error || "Earlier messages couldn’t be loaded. Please try again.");
+  return { messages: data.messages, more: !!data.more };
+}
+/** Records that the signed-in account has read `groupId`'s chat up to `at`, for every device (see app/api/messages). Quietly: a dot is not worth an error. */
+export async function markChatSeen(groupId: string, at: number): Promise<void> {
+  try {
+    await fetch(withBase("/api/messages"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ groupId, at }), keepalive: true });
+  } catch { /* the next load says where it stands */ }
 }
 export async function searchAreas(query: string): Promise<{ label: string; lat: number; lng: number }[]> {
   const res = await fetch(withBase("/api/areas") + "?q=" + encodeURIComponent(query));

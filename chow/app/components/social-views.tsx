@@ -1,8 +1,9 @@
 "use client";
 
 import { moneyTotals, openLines, perPerson } from "../lib/money";
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
-import type { Dinner, GroupState, OwedTurn, Payment } from "../lib/types";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { olderMessages } from "../lib/client";
+import type { Dinner, GroupState, Message, OwedTurn, Payment } from "../lib/types";
 import type { Act } from "../lib/use-chow";
 import { archivedPays, callIns, ledger, monday, owedTurns, repayMeal, sameNights, settleProblem, settlingMeals, sharedNights, spotParts, spotWeek, turnFixed, weekPayOf } from "../lib/calculations";
 import { canAddSpots, needsCover } from "../lib/joining";
@@ -31,20 +32,64 @@ function chatDay(at: number): string {
   return new Date(at).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 }
 
+/** How many messages a group keeps (see CHAT_KEEP in app/api/chow): past that, the oldest have gone. */
+const CHAT_KEPT = 2000;
 export function ChatView({ group, userId, onMeal }: { group: GroupState; userId: string; onMeal?: (meal: Dinner, focus?: "take") => void }) {
   const logRef = useRef<HTMLDivElement>(null);
-  const messages = [...group.chat].sort((a, b) => a.at - b.at);
+  // Earlier messages paged in (see olderMessages), kept while this group's tab is open; the group carries its last 50.
+  const [older, setOlder] = useState<{ groupId: string; messages: Message[]; more: boolean | null }>({ groupId: group.id, messages: [], more: null });
+  const [loading, setLoading] = useState(false);
+  const [loadErr, setLoadErr] = useState("");
+  const page = older.groupId === group.id ? older : { groupId: group.id, messages: [], more: null };
+  const seen = new Set<string>();
+  const messages = [...page.messages, ...group.chat].filter((m) => !seen.has(m.id) && seen.add(m.id)).sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
   const count = messages.length;
   const last = messages[count - 1]?.id ?? "";
+  const lastMine = messages[count - 1]?.userId === userId;
+  // Whether there's anything before what's shown: the server's count says so until a page has been asked for.
+  const more = page.more ?? ((group.chatTotal ?? group.chat.length) > group.chat.length);
   const today = todayIn(group);
   // Nights someone would like taken, and nights given up waiting for a replacement cook.
   const swaps = group.dinners.filter((d) => (d.swapRequested || d.replacing) && d.date >= today).sort((a, b) => a.date.localeCompare(b.date));
 
-  // Keep the newest message in view (the whole screen scrolls, not the log).
+  // The reader's place: at the bottom, a new message scrolls into view; reading back, it doesn't pull them away.
+  const atBottom = useRef(true);
+  const keep = useRef<{ height: number; top: number } | null>(null);
   useEffect(() => {
     const scr = logRef.current?.closest(".scr");
-    if (scr) scr.scrollTop = scr.scrollHeight;
-  }, [last, group.id]);
+    if (!scr) return;
+    const watch = () => { atBottom.current = scr.scrollHeight - scr.scrollTop - scr.clientHeight < 120; };
+    scr.addEventListener("scroll", watch, { passive: true });
+    return () => scr.removeEventListener("scroll", watch);
+  }, [group.id]);
+  // Keep the newest message in view (the whole screen scrolls, not the log) when the reader was there, or just spoke.
+  useEffect(() => {
+    const scr = logRef.current?.closest(".scr");
+    if (scr && (atBottom.current || lastMine)) scr.scrollTop = scr.scrollHeight;
+  }, [last, lastMine, group.id]);
+  // Earlier messages arriving above: the reader stays on the message they were looking at.
+  useLayoutEffect(() => {
+    const scr = logRef.current?.closest(".scr");
+    const k = keep.current;
+    if (scr && k) { scr.scrollTop = k.top + (scr.scrollHeight - k.height); keep.current = null; }
+  }, [page.messages.length]);
+
+  async function loadOlder() {
+    const first = messages[0];
+    if (!first || loading) return;
+    setLoading(true);
+    setLoadErr("");
+    try {
+      const got = await olderMessages(group.id, { at: first.at, id: first.id });
+      const scr = logRef.current?.closest(".scr");
+      if (scr) keep.current = { height: scr.scrollHeight, top: scr.scrollTop };
+      setOlder((o) => (o.groupId === group.id ? { groupId: group.id, messages: [...got.messages, ...o.messages], more: got.more } : { groupId: group.id, messages: got.messages, more: got.more }));
+    } catch (e) {
+      setLoadErr(failure(e, "Earlier messages couldn’t be loaded. Please try again."));
+    } finally {
+      setLoading(false);
+    }
+  }
 
   const rows: ReactNode[] = [];
   let prevDay = "";
@@ -111,7 +156,15 @@ export function ChatView({ group, userId, onMeal }: { group: GroupState; userId:
           <span className="sub">Say hi, sort out who’s cooking, or ask if anyone has a spare container.</span>
         </section>
       ) : (
-        <div ref={logRef} className="chat" role="log" aria-label={`${group.name} chat`}>{rows}</div>
+        <div ref={logRef} className="chat" role="log" aria-label={`${group.name} chat`}>
+          {more ? (
+            <button type="button" className="btn soft mini" style={{ justifySelf: "center" }} disabled={loading} onClick={() => void loadOlder()}>{loading ? "Loading…" : "Earlier messages"}</button>
+          ) : (group.chatTotal ?? 0) >= CHAT_KEPT ? (
+            <span className="tiny" style={{ justifySelf: "center" }}>Only the last {CHAT_KEPT.toLocaleString("en-GB")} messages are kept.</span>
+          ) : null}
+          {loadErr && <p className="err" role="alert" style={{ justifySelf: "center" }}>{loadErr}</p>}
+          {rows}
+        </div>
       )}
       <p className="tiny chat-note">Only people in {group.name} can read this.</p>
     </>
