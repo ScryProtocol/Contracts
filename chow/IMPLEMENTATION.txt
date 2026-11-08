@@ -63,6 +63,14 @@ for that household in that group on every device, and what it asks for is still
 done where it always was. Only a listed row can be hidden, and the keys of rows
 that have gone are dropped as others are hidden (Member.hidden), so the list
 never piles up.
+A night nobody's cooking offers both ways in side by side on its card, as
+requested by the owner: "I'll cook" with "Ask for dinner", or "Change" once
+that household has asked there (day.request; app/lib/open-night.ts says
+what's there). Beneath the lid is only what else there is to say: what the
+request owes, a night the group stopped having (no new requests, cooking it
+still allowed for whoever waits), or the usual week's note; with nothing, the
+lid is the whole card. Up next offers the same pair for the first open night
+while no dinner is coming.
 Other roles and older memberships retain their existing weekly cover rules.
 The household rule covers both diners with one cooking turn. The individual
 rule covers one diner per cooking turn. Remaining diners can have paid weekly

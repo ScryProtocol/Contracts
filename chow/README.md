@@ -26,6 +26,8 @@ the same base path. No Site registration or publication is needed for local work
   previews, and cannot receive requests.
 - Cooking turns and paid weekly spots cover diners according to the group's
   contribution rule. Couple bookings reserve both selected places atomically.
+- A night nobody is cooking offers both ways in from its card: “I'll cook”,
+  beside “Ask for dinner” (“Change”, once that household has asked).
 - Money records confirm transfers made elsewhere; Chow does not move money.
 - Each account has a calendar feed to subscribe to once (`/api/calendar`, from
   the People tab): every dinner it cooks or is booked into, kept up as plans change.

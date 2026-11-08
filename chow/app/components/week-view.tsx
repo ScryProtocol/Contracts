@@ -6,6 +6,7 @@ import type { Act } from "../lib/use-chow";
 import { datePlus } from "../lib/client";
 import { calledMeals, ledger, monday, needsCook, owedTurns, paidMeals, paysIn, pickedTurns, settlingMeals, sharedNights, spotWeek, waitingOn, weekCredit } from "../lib/calculations";
 import { canAddSpots, needsCover } from "../lib/joining";
+import { openNight } from "../lib/open-night";
 import { MealCallIn, placeNote } from "./call-in";
 import { Icon } from "./icons";
 import { MealNightPay, NightOffer, offersFor } from "./night-pay";
@@ -205,6 +206,8 @@ function UpNext({ group, userId, act, onMeal, onCook, onSpots, onAsk }: {
     const open = nextOpenNight(group, today);
     if (!open) return null;
     const waiting = waitingOn(group, open);
+    // Both ways in, side by side: I'll cook, with Ask for dinner, or Change once you've asked (see openNight).
+    const ask = onAsk ? openNight(group, userId, open, today).ask : null;
     return (
       <section className="card hero" aria-label="Up next">
         <div className="hero-eyebrow"><span className="kicker">{open === today ? "tonight" : `up next · ${dayLabel(open)}`}</span></div>
@@ -215,7 +218,10 @@ function UpNext({ group, userId, act, onMeal, onCook, onSpots, onAsk }: {
             <span className="sub">{waiting.length ? `${cap(waitingWords(group, waiting, userId))}. ` : ""}Claim {dayName(open)} and cook for the group.{needsCover(me) ? ` ${coverWords(group, me?.diners.length ?? 1)}` : ""}</span>
           </div>
         </div>
-        <button type="button" className="btn soft wide" onClick={() => onCook(open)}>I’ll cook {dayName(open)}</button>
+        <div className={ask ? "btn-row" : "btn-row one"}>
+          <button type="button" className="btn soft wide" onClick={() => onCook(open)}>I’ll cook {dayName(open)}</button>
+          {ask && <button type="button" className="btn soft wide" onClick={() => onAsk?.(open)}>{ask === "change" ? "Change" : "Ask for dinner"}</button>}
+        </div>
       </section>
     );
   }
@@ -531,14 +537,16 @@ function NightCard({ group, userId, day, open, onToggle, act, onMeal, onCook, on
     </div>
   ));
   if (!d) {
-    // Anyone can ask for an open night and owe a night for it; anyone can claim it with the usual cooking form. A night
-    // the group stopped having shows only while someone already waits on it, and takes no new requests.
+    // Anyone can ask for an open night and owe a night for it; anyone can claim it with the usual cooking form. Both
+    // ways in sit side by side on the lid, as requested by the owner: I'll cook, with Ask for dinner, or Change once
+    // you've asked (see openNight). A night the group stopped having shows only while someone already waits on it, and
+    // takes no new requests. Beneath the lid is only what else there is to say; with nothing, the lid is the card.
     const waiting = past ? [] : waitingOn(group, day);
     const asked = waiting.find((r) => r.userId === userId);
     const owed = asked ? pickedTurns(group, userId, day)[0] : undefined;
-    const me = memberOf(group, userId);
-    const coveredHere = !!me && covered(group, userId, monday(day)) >= me.diners.length;
-    const more = !past;
+    const ways = openNight(group, userId, day, today);
+    const ask = onAsk ? ways.ask : null;
+    const more = ways.more;
     return (
       <article id={"night-" + day} tabIndex={-1} className={base + " open"} style={dayVars(day)} aria-label={label}>
         <div className="night-top">
@@ -547,23 +555,22 @@ function NightCard({ group, userId, day, open, onToggle, act, onMeal, onCook, on
             <span className="ttl">{past ? "Nobody cooked" : waiting.length ? "Waiting for a cook" : "Open night"}</span>
             {!past && <span className="sub">{waiting.length ? `${cap(waitingWords(group, waiting, userId))}.` : "Nobody’s cooking yet."}</span>}
           </>, more)}
-          {!past && <button type="button" className="btn primary mini" onClick={() => onCook(day)}>I’ll cook</button>}
+          {ways.cook && (
+            <span className="night-ways">
+              <button type="button" className="btn primary mini" onClick={() => onCook(day)}>I’ll cook</button>
+              {ask && <button type="button" className="btn soft mini" onClick={() => onAsk?.(day)}>{ask === "change" ? "Change" : "Ask for dinner"}</button>}
+            </span>
+          )}
         </div>
         {open && more && (
           <div id={bodyId} className="night-body">
-            {onAsk && (asked ? (
-              <div className="swapbox">
-                <span className="sub">{owed?.chosen && owed.toUserId ? `You asked for dinner here, owing ${householdOf(group, owed.toUserId)} a night for it.`
-                  : owed ? "You asked for dinner here. Whoever cooks it, you’ll owe them a night." : "You asked for dinner here. You’re booked in as soon as someone cooks."}</span>
-                <button type="button" className="btn soft mini" onClick={() => onAsk(day)}>Change or withdraw</button>
-              </div>
-            ) : group.nights.includes(weekday(day)) ? (
-              <div className="wrap">
-                <button type="button" className="btn soft mini" onClick={() => onAsk(day)}>{coveredHere ? "Ask for dinner" : "Can’t cook? Owe a night"}</button>
-              </div>
-            ) : (
+            {asked && (
+              <p className="sub">{owed?.chosen && owed.toUserId ? `You asked for dinner here, owing ${householdOf(group, owed.toUserId)} a night for it.`
+                : owed ? "You asked for dinner here. Whoever cooks it, you’ll owe them a night." : "You asked for dinner here. You’re booked in as soon as someone cooks."}</p>
+            )}
+            {!group.nights.includes(weekday(day)) && (
               <p className="tiny">{`${dayName(day)} isn’t one of the group’s dinner nights any more. It stays open for whoever was already waiting.`}</p>
-            ))}
+            )}
             <AutoNote group={group} userId={userId} day={day} act={act} />
           </div>
         )}

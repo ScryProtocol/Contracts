@@ -298,8 +298,10 @@ button.hs-label:active { --hs-lift: 1px; }
    it's past; folded, the lid is the whole card. */
 .night { padding: 0; }
 .night-top { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; padding: 14px 16px 12px; }
-/* a button beside the lid (I'll cook, Cook it after all) drops under it rather than squeeze the night's words */
-.night-top > .btn { margin-left: auto; }
+/* a button beside the lid (I'll cook, Cook it after all) drops under it rather than squeeze the night's words; on an
+   open night both ways in sit together there, I'll cook with Ask for dinner, or Change once you've asked */
+.night-top > .btn, .night-top > .night-ways { margin-left: auto; }
+.night-ways { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
 .night:not(.open) > .night-top { border-radius: var(--r-card) var(--r-card) 0 0; background: color-mix(in srgb, var(--ds, var(--w-soft)) 85%, var(--surface)); }
 .night.past:not(.open) > .night-top { background: color-mix(in srgb, var(--ds, var(--w-soft)) 45%, var(--surface)); }
 .night.is-shut > .night-top { border-radius: var(--r-card); padding-bottom: 14px; }
@@ -315,7 +317,7 @@ div.night-head { cursor: default; }
 .night-brief .tiny { font-weight: 500; }
 .night-body { display: grid; gap: 14px; padding: 12px 16px 16px; }
 .night.open .night-body { padding-top: 0; }
-.night.open .night-top .btn { align-self: center; }
+.night.open .night-top .btn, .night.open .night-top .night-ways { align-self: center; }
 .night:not(.open) > .night-top .plates { background: var(--surface); }
 .night .ttl.tbd { color: var(--text-55); }
 /* and its foot, under a stitch: who's coming, with its details to the right */
