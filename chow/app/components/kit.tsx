@@ -5,16 +5,20 @@
 
 import { withBase } from "../lib/base-path";
 import { useSyncExternalStore, type CSSProperties } from "react";
-import type { Color, ContributionRule, Diner, Dinner, DinnerRequest, Eligibility, FoodStyle, GroupState, MascotId, Member, OwedTurn, SpotTerms, Venue } from "../lib/types";
-import { FOOD_STYLES, cookCredit, coverage, dinnerRequests, monday, owedTurns, returnMeals, settleProblem, spotTotal } from "../lib/calculations";
+import type { Color, ContributionRule, Diner, Dinner, DinnerRequest, Eligibility, GroupState, MascotId, Member, OwedTurn, SpotTerms, Venue } from "../lib/types";
+import { cookCredit, coverage, dinnerRequests, monday, owedTurns, returnMeals, settleProblem, spotTotal } from "../lib/calculations";
+import {
+  DAY_LONG, DAY_SHORT, ELIGIBILITY_LABEL, FOOD_STYLE_LABEL, FOOD_STYLE_LIST, FOOD_STYLE_UNSET, eligibilityText, foodStyleLabel, foodStyleText,
+  isFoodStyle, joinAnd, nightLongNames, nightNames, plural,
+} from "../lib/words";
 import { needsCover } from "../lib/joining";
 import { mascotId } from "../lib/mascots";
 import { datePlus } from "../lib/client";
 import { isDemoGroup } from "../lib/demo-groups";
 import { money } from "./ui";
 
-export const DAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-export const DAY_LONG = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+// Words shared with the server-rendered group page live in ../lib/words; the screens take them from here as before.
+export { DAY_LONG, DAY_SHORT, ELIGIBILITY_LABEL, FOOD_STYLE_LABEL, FOOD_STYLE_LIST, FOOD_STYLE_UNSET, eligibilityText, foodStyleLabel, foodStyleText, isFoodStyle, joinAnd, nightLongNames, nightNames, plural };
 const DAY_WORLD: Color[] = ["salmon", "matcha", "yolk", "sakura", "ube", "soda", "salmon"];
 export const COLORS: Color[] = ["yolk", "salmon", "matcha", "sakura", "ube", "soda"];
 export const COLOR_NAME: Record<Color, string> = { yolk: "Yolk", salmon: "Salmon", matcha: "Matcha", sakura: "Sakura", ube: "Ube", soda: "Soda" };
@@ -119,11 +123,6 @@ export function ago(at: number): string {
 
 /* ---------- words ---------- */
 
-export const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
-export function joinAnd(items: string[]): string {
-  if (items.length < 2) return items.join("");
-  return items.slice(0, -1).join(", ") + " and " + items[items.length - 1];
-}
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const firstName = (name: string) => (name || "").trim().split(/\s+/)[0] || name || "Someone";
 /** "Mia and Jo" for a couple, "Sam" for one. */
@@ -137,18 +136,9 @@ export const failure = (e: unknown, fallback: string) => (e instanceof Error && 
 export function allergenList(text: string): string[] {
   return (text || "").split(/[,;\n]+|\s+and\s+/i).map((s) => s.trim()).filter(Boolean).slice(0, 12);
 }
-export const nightNames = (nights: number[]) => [...nights].sort((a, b) => a - b).map((n) => DAY_SHORT[n] ?? "").filter(Boolean);
-export const nightLongNames = (nights: number[]) => [...nights].sort((a, b) => a - b).map((n) => DAY_LONG[n] ?? "").filter(Boolean);
 
 /* ---------- groups, rules ---------- */
 
-/** One name for each everywhere: the Find screen, listings, the group form and the group's own screens. */
-export const ELIGIBILITY_LABEL: Record<Eligibility, string> = { singles: "Singles only", couples: "Couples only", mixed: "Everyone" };
-export function eligibilityText(e: Eligibility): string {
-  if (e === "singles") return "Everyone joins on their own and books one plate.";
-  if (e === "couples") return "Every household is two people, and one account books for both.";
-  return "Solo diners and couples at the same table. Couples book for two.";
-}
 export const peopleFor = (e: Eligibility): 1 | 2 | 3 => (e === "singles" ? 1 : e === "couples" ? 2 : 3);
 export const RULE_LABEL: Record<ContributionRule, string> = { household: "Cooking counts per household", individual: "Cooking counts per diner" };
 /** `rest`: what covers the other one of a couple cooking once, as their way of taking part allows (see canAddSpots). */
@@ -168,20 +158,6 @@ export const COOK_IN = "Cooks are in for every dinner, whether or not they cook 
 export const fits = (e: Eligibility, size: number) => e === "mixed" || size === (e === "singles" ? 1 : 2);
 
 /* ---------- food style: the group's cooking, never anyone's allergies ---------- */
-
-export const FOOD_STYLE_LABEL: Record<FoodStyle, string> = { meat: "Meat", vegetarian: "Vegetarian", vegan: "Vegan", pescatarian: "Pescatarian" };
-export const FOOD_STYLE_UNSET = "Food style not set";
-export const FOOD_STYLE_LIST: FoodStyle[] = [...FOOD_STYLES];
-export const isFoodStyle = (v: unknown): v is FoodStyle => typeof v === "string" && (FOOD_STYLES as readonly string[]).includes(v);
-/** Older groups have no style: say so plainly rather than guessing one. */
-export const foodStyleLabel = (s?: string) => (isFoodStyle(s) ? FOOD_STYLE_LABEL[s] : FOOD_STYLE_UNSET);
-export function foodStyleText(s?: string): string {
-  if (s === "meat") return "Dinners can include meat and fish, alongside veg.";
-  if (s === "vegetarian") return "No meat or fish. Eggs and dairy can be used.";
-  if (s === "vegan") return "Nothing from animals: no meat, fish, eggs, dairy or honey.";
-  if (s === "pescatarian") return "Fish and veg, but no meat.";
-  return "The hosts haven’t said what the group cooks yet. Ask them before you join.";
-}
 
 export const memberOf = (group: GroupState, uid: string): Member | undefined => group.members.find((m) => m.userId === uid);
 export function isHostIn(group: GroupState, uid: string): boolean {

@@ -109,14 +109,8 @@ export function worldVars(color: Color): CSSProperties {
   return { "--w-deep": `var(--${color})`, "--w-soft": `var(--${color}-soft)`, "--w-edge": `var(--${color}-edge)` } as CSSProperties;
 }
 
-export function money(cents: number, currency: string): string {
-  const whole = Math.round(cents) % 100 === 0;
-  try {
-    return new Intl.NumberFormat("en-GB", { style: "currency", currency, minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 }).format(cents / 100);
-  } catch {
-    return `${(cents / 100).toFixed(2)} ${currency}`; // unknown currency code: never break a render
-  }
-}
+// Shared with the server-rendered group page: see ../lib/words.
+export { money } from "../lib/words";
 
 export function ErrorText({ error }: { error: string }) {
   return error ? (

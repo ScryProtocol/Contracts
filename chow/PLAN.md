@@ -16,13 +16,17 @@ next, in that order unless something below says otherwise.
 | Phase 8 (part) — health endpoint, failure references, error boundary, tracked migrations, drained bodies | d1738a5 |
 | Phase 2 (part) — groups by index, no writes on reads, ETag / 304 on idle polls | c50274e |
 | Phase 6 — member.remove with write-off, group.transfer, group.close, practice request out of the real inbox, waiting-days nudge, account export and deletion | a6508c7 |
+| Phase 7 — the map opens where you last looked and the list follows it; honest empty state and real-only counts; stitched practice rows that say they are examples; Singles / Couples include groups for everyone, one name "Everyone", "£25 a week each"; short editable area names; landing rows nearest you with a Start button; "Show it on the map?" as a new group's own last step; shareable group pages with Open Graph tags, invite and shared links unfurling | 9a09718 and the two after it |
 
-**Still open:** Phase 7 (discovery), Phase 4 (time zones), Phase 5's "Make
-Money say what to pay whom, now" (the deletions wait for the production
-census), Phase 2's chat table and settled-week freeze, Phase 1 (notifications
-and email: the event log can land without a provider), the rest of Phase 8.
-Phase 6's "Remind" on an unanswered booking and the notice to a removed member
-wait for Phase 1's pipe.
+**Still open:** Phase 4 (time zones), Phase 5's "Make Money say what to pay
+whom, now" (the deletions wait for the production census), Phase 2's chat
+table and settled-week freeze, Phase 1 (notifications and email: the event log
+can land without a provider), the rest of Phase 8. Phase 6's "Remind" on an
+unanswered booking and the notice to a removed member wait for Phase 1's pipe.
+Phase 7's server-side bounding box is deferred: the bootstrap carries every
+listed group, which at the present count costs little; it needs a places table
+kept by trigger like group_people, and is worth doing once listings number in
+the hundreds.
 
 ## Where it stands
 

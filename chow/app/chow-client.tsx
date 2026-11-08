@@ -98,6 +98,15 @@ export default function ChowClient() {
       else if (g.relationship === "member") { setWantedGroup(g.id); setDiscovering(false); }
       else { setPicked(g.id); setSheet({ kind: "listing", listingId: g.id, from: "invite" }); }
     }
+    // A group's shared page (app/g/[id]) comes into the app with ?g=<id>: that group's sheet once, or the group itself
+    // for one of its members.
+    const shared = new URLSearchParams(window.location.search).get("g");
+    if (shared && !inviteCode && !invitePrompted.current && !(loaded.user && !loaded.profile)) {
+      invitePrompted.current = true;
+      if (loaded.groups.some((g) => g.id === shared)) { setWantedGroup(shared); setDiscovering(false); }
+      else if (loaded.listings.some((l) => l.id === shared)) { setPicked(shared); setSheet({ kind: "listing", listingId: shared, from: "elsewhere" }); }
+      else notify("That group isn’t on the map any more. Ask its host for an invite link.");
+    }
     // After signing in from a group's sheet, come straight back to that group; after signing in to start one, start it.
     if (loaded.user && loaded.profile) {
       let target: string | null = null;

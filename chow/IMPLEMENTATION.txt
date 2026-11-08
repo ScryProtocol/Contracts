@@ -66,9 +66,16 @@ and its recipes.
 Privacy
 Public discovery uses an explicit list of summary fields and coarsens every
 location to a 0.02-degree grid. Exact address text, dietary notes, chat, pending
-requests, and invite codes are excluded. Hosts opt in to discovery. Unlisted
-groups require the invite token even to submit a request. Acceptance is required
-for private group data. Ordinary members do not receive the host inbox.
+requests, and invite codes are excluded. Hosts opt in to discovery: a new group
+starts unlisted and is asked on its own, once it exists, whether to show on the
+map, with the patch as it would be seen. Unlisted groups require the invite
+token even to submit a request. Acceptance is required for private group data.
+Ordinary members do not receive the host inbox.
+GET /g/<id> renders that same public listing (publicGroup, app/lib/listing-page.ts)
+on the server with Open Graph tags, for a listed group, or an unlisted one with
+its invite code in the query (and then noindex); a closed group has no page. The
+app's own address carries the same tags for ?invite= and ?g= links, so either
+unfurls in a chat. The HTML never holds more than a listing does.
 
 Maps
 Leaflet 1.9.4 is vendored with its official release integrity hashes checked.
