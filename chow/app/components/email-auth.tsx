@@ -10,7 +10,9 @@ type Result = Awaited<ReturnType<typeof authRequest>>;
 const TEXT: Record<AuthMode, { title: string; submit: string }> = {
   login: { title: "Welcome back", submit: "Sign in" },
   signup: { title: "Make yourself at home", submit: "Create account" },
-  recover: { title: "Reset your password", submit: "Reset password" },
+  recover: { title: "Reset with your recovery code", submit: "Reset password" },
+  forgot: { title: "Forgot your password?", submit: "Email me a reset link" },
+  reset: { title: "Choose a new password", submit: "Set it and sign in" },
 };
 
 // Lets an input share a .row with a button without squeezing the button.
@@ -22,14 +24,18 @@ export default function EmailAuth({
   onDone,
   invite,
   legacyName,
+  reset,
 }: {
   onDone: () => void;
   invite: string;
   legacyName?: string | null;
+  /** The token from a reset link (?reset=…): opens straight on choosing a new password. */
+  reset?: string;
 }) {
   const id = useId();
-  const [picked, setPicked] = useState<AuthMode>(legacyName ? "signup" : "login");
+  const [picked, setPicked] = useState<AuthMode>(legacyName ? "signup" : reset ? "reset" : "login");
   const mode: AuthMode = legacyName ? "signup" : picked; // moving a legacy account is signup-only
+  const [linkSent, setLinkSent] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [recovery, setRecovery] = useState("");
@@ -58,9 +64,9 @@ export default function EmailAuth({
     if (inFlight.current) return;
     const code = recovery.trim();
     const problem =
-      !email.trim() ? "Enter your email." :
+      mode !== "reset" && !email.trim() ? "Enter your email." :
       mode === "recover" && !code ? "Enter your recovery code."
-      : !password ? "Enter your password."
+      : mode !== "forgot" && !password ? "Enter your password."
       : password.length > 128 ? "Passwords can be up to 128 characters."
       : newPw && password.length < 8 ? "Use at least 8 characters for your password."
       : "";
@@ -68,7 +74,7 @@ export default function EmailAuth({
       setError(problem);
       return;
     }
-    const fields: Fields = { email: email.trim(), password };
+    const fields: Fields = mode === "forgot" ? { email: email.trim() } : mode === "reset" ? { token: reset, password } : { email: email.trim(), password };
     if (mode === "recover") fields.recoveryCode = code;
     if (mode === "signup" && legacyName) fields.linkLegacy = true;
 
@@ -87,6 +93,7 @@ export default function EmailAuth({
     if (!result) return;
     setPassword("");
     setRecovery("");
+    if (mode === "forgot") { setLinkSent(true); return; }
     if (result.recoveryCode) setIssued(result.recoveryCode);
     else onDone();
   }
@@ -158,6 +165,22 @@ export default function EmailAuth({
   const back = withBase("/") + (invite ? `?move=1&invite=${encodeURIComponent(invite)}` : "?move=1");
   const moveHref = `/signin-with-chatgpt?return_to=${encodeURIComponent(back)}`;
 
+  if (linkSent) {
+    return (
+      <div className="form">
+        <div className="row" style={{ alignItems: "flex-start" }}>
+          <Simmer size={48} />
+          <div className="col grow" style={{ gap: 4 }}>
+            <h3 className="h2" tabIndex={-1} ref={focusOnMount}>Check your email</h3>
+            <p className="sub">If {email.trim()} has a chow account, a link to choose a new password is on its way. It works for an hour. Nothing arrived? Check spam, or use your recovery code.</p>
+          </div>
+        </div>
+        <button type="button" className="btn soft wide" onClick={() => { setLinkSent(false); switchMode("recover", true); }}>Use my recovery code instead</button>
+        <button type="button" className="btn ghost wide" onClick={() => { setLinkSent(false); switchMode("login", true); }}>Back to sign in</button>
+      </div>
+    );
+  }
+
   return (
     <form className="form" aria-labelledby={`${id}-title`} onSubmit={(e) => void submit(e)} noValidate>
       <div className="row" style={{ alignItems: "flex-start" }}>
@@ -168,6 +191,8 @@ export default function EmailAuth({
             {legacyName ? `Move ${legacyName}’s groups to an email sign-in. Everything comes with you.`
               : mode === "signup" ? "Just an email and a password. No emails to confirm, straight to dinner."
               : mode === "recover" ? "Use the recovery code you saved when you made your account."
+              : mode === "forgot" ? "We’ll email you a link to choose a new one. It works for an hour."
+              : mode === "reset" ? "Your reset link checks out. Pick a new password and you’re back in; other devices are signed out."
               : "Sign in to see your groups and dinners."}
           </p>
         </div>
@@ -182,11 +207,13 @@ export default function EmailAuth({
           ))}
         </div>
       )}
-      <div className="field">
-        <label className="kicker" htmlFor={`${id}-email`}>email</label>
-        <input id={`${id}-email`} className="input" type="email" name="email" autoComplete="email" inputMode="email"
-          required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} />
-      </div>
+      {mode !== "reset" && (
+        <div className="field">
+          <label className="kicker" htmlFor={`${id}-email`}>email</label>
+          <input id={`${id}-email`} className="input" type="email" name="email" autoComplete="email" inputMode="email"
+            required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} />
+        </div>
+      )}
       {mode === "recover" && (
         <div className="field">
           <label className="kicker" htmlFor={`${id}-rc`}>recovery code</label>
@@ -194,8 +221,9 @@ export default function EmailAuth({
             required maxLength={200} value={recovery} onChange={(e) => setRecovery(e.target.value)} />
         </div>
       )}
+      {mode !== "forgot" && (
       <div className="field">
-        <label className="kicker" htmlFor={`${id}-pw`}>{mode === "recover" ? "new password" : "password"}</label>
+        <label className="kicker" htmlFor={`${id}-pw`}>{mode === "recover" || mode === "reset" ? "new password" : "password"}</label>
         <div className="row">
           <input id={`${id}-pw`} className="input" style={grow} name="password" {...verbatim}
             type={showPw ? "text" : "password"} autoComplete={newPw ? "new-password" : "current-password"}
@@ -208,16 +236,22 @@ export default function EmailAuth({
         </div>
         {newPw && <p className="tiny" id={`${id}-hint`}>At least 8 characters.</p>}
       </div>
+      )}
       {error && <p className="err" role="alert">{error}</p>}
       <button type="submit" className="btn primary wide" disabled={busy}>
         {busy ? "One sec…" : TEXT[mode].submit}
       </button>
       {mode === "login" && (
-        <button type="button" className="btn ghost" disabled={busy} onClick={() => switchMode("recover", true)}>
+        <button type="button" className="btn ghost" disabled={busy} onClick={() => switchMode("forgot", true)}>
           Forgot your password?
         </button>
       )}
-      {mode === "recover" && (
+      {mode === "forgot" && (
+        <button type="button" className="btn ghost" disabled={busy} onClick={() => switchMode("recover", true)}>
+          Use my recovery code instead
+        </button>
+      )}
+      {(mode === "recover" || mode === "forgot" || mode === "reset") && (
         <button type="button" className="btn ghost" disabled={busy} onClick={() => switchMode("login", true)}>
           Back to sign in
         </button>

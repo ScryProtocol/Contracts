@@ -1,7 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { hashPassword, verifyPassword, randomSecret, secretHash, recoveryText,
-  validRecovery, readSession, sessionCookie } from "../app/lib/auth-crypto.ts";
+  validRecovery, readSession, sessionCookie, RESET_MINUTES, parseResetToken, resetToken, validReset } from "../app/lib/auth-crypto.ts";
+
+test("a reset link's token names its account and hour, and holds only for the password as it stood", () => {
+  const now = Date.parse("2030-01-01T12:00:00Z"), expires = now + RESET_MINUTES * 60 * 1000;
+  const token = resetToken("email:abc-123", "scrypt$16384$8$5$salt$hash", expires);
+  const parsed = parseResetToken(token);
+  assert.deepEqual({ userId: parsed.userId, expires: parsed.expires }, { userId: "email:abc-123", expires });
+  assert.ok(validReset(parsed, "scrypt$16384$8$5$salt$hash", now), "within the hour, for that password");
+  assert.ok(validReset(parsed, "scrypt$16384$8$5$salt$hash", expires), "up to the minute");
+  assert.ok(!validReset(parsed, "scrypt$16384$8$5$salt$hash", expires + 1), "and not after");
+  assert.ok(!validReset(parsed, "scrypt$16384$8$5$salt$other", now), "a changed password is a used link");
+  assert.ok(!validReset({ ...parsed, expires: parsed.expires + 60000 }, "scrypt$16384$8$5$salt$hash", now), "the hour can't be stretched");
+  assert.equal(parseResetToken("nonsense"), null);
+  assert.equal(parseResetToken(token.slice(0, -1)), null);
+  assert.equal(parseResetToken(token + "0"), null);
+});
 
 test("salted scrypt accepts only the original password, including spaces", async () => {
   const password = " a long passphrase with spaces ";

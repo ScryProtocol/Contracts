@@ -86,7 +86,9 @@ export async function sendPending(origin: string, now = Date.now()): Promise<Sen
       if (!wanted) { report.skipped++; done.push(r.id); continue; }
       const p = payload(r);
       if (r.group_name && !p.group) p.group = r.group_name;
-      outcome(await deliver(provider, email, renderNotice({ kind: r.kind, payload: p }, groupLink(origin, r.group_id), manage)), [r.id]);
+      // About the account itself, an address of its own: the old one, told its email changed.
+      const to = ACCOUNT.has(r.kind) && typeof p.email === "string" && p.email ? p.email : email;
+      outcome(await deliver(provider, to, renderNotice({ kind: r.kind, payload: p }, groupLink(origin, r.group_id), manage)), [r.id]);
     }
     // Chat, one digest per group, once its oldest message has waited its turn.
     const chats = new Map<string, Row[]>();

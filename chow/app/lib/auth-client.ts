@@ -1,16 +1,17 @@
 import { withBase } from "./base-path";
 import type { NotifyLevel } from "./types";
 
-export type AuthMode = "login" | "signup" | "recover";
-/** "notify": what the signed-in account wants email about (see app/lib/notify.ts). */
-export async function authRequest(action: AuthMode | "logout" | "notify", fields: {
-  email?: string; password?: string; recoveryCode?: string; linkLegacy?: boolean; notify?: NotifyLevel;
-} = {}): Promise<{ ok: true; recoveryCode?: string }> {
+/** The sign-in sheet's ways in: "forgot" asks for a reset link by email, "reset" uses one (see POST /api/auth). */
+export type AuthMode = "login" | "signup" | "recover" | "forgot" | "reset";
+/** "notify": what the signed-in account wants email about; "password" and "email": change them, with the password (see POST /api/auth). */
+export async function authRequest(action: AuthMode | "logout" | "notify" | "password" | "email", fields: {
+  email?: string; password?: string; recoveryCode?: string; linkLegacy?: boolean; notify?: NotifyLevel; token?: string; current?: string;
+} = {}): Promise<{ ok: true; recoveryCode?: string; email?: string }> {
   const res = await fetch(withBase("/api/auth"), {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action, ...fields }),
   });
-  const data = await res.json() as { ok: true; recoveryCode?: string; error?: string };
+  const data = await res.json() as { ok: true; recoveryCode?: string; email?: string; error?: string };
   if (!res.ok) throw new Error(data.error || "That didn't work. Please try again.");
   return data;
 }

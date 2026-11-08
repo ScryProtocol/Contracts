@@ -48,6 +48,37 @@ assert.equal((await call("/api/auth?legacy=1", null, "", legacyHeaders)).data.le
 assert.equal((await auth("signup", { email: `no-proof-${tag}@example.test`, password, linkLegacy: true })).status, 401);
 assert.equal((await auth("signup", { email: `moved-${tag}@example.test`, password, linkLegacy: true }, "", legacyHeaders)).status, 401, "Spoofed headers prove nothing");
 
+// Forgot: the same answer whether or not the address has an account; the link itself arrives by email (see notify).
+assert.equal((await auth("forgot", { email: `nobody-${tag}@example.test` })).status, 200);
+assert.equal((await auth("forgot", { email })).status, 200);
+assert.equal((await auth("reset", { token: "not.a.token", password: "a brand new password" })).status, 401);
+// A second account for changing things with the password, so the first one's own sign-in limit isn't spent here.
+const mail = `mail-${tag}@example.test`, mailPw = "a mail password " + tag;
+const made = await auth("signup", { email: mail, password: mailPw });
+assert.equal(made.status, 200);
+const mailId = (await call("/api/chow", null, made.cookie)).data.user.id;
+assert.equal((await auth("reset", { token: `${encodeURIComponent(mailId)}.${Date.now() + 60000}.${"0".repeat(64)}`, password: "a brand new password" })).status, 401, "a forged key opens nothing");
+// Signed in, the password changes with the password: other devices out, this one in afresh.
+const other = await auth("login", { email: mail, password: mailPw });
+assert.equal((await auth("password", { current: "wrong " + tag, password: "a third password" }, made.cookie)).status, 401);
+assert.equal((await auth("password", { current: mailPw, password: "short" }, made.cookie)).status, 422);
+assert.equal((await auth("password", { current: mailPw, password: "a third password" })).status, 401, "signed in only");
+const changed = await auth("password", { current: mailPw, password: "a third password" }, made.cookie);
+assert.equal(changed.status, 200, JSON.stringify(changed.data));
+assert.ok(changed.cookie && changed.cookie !== made.cookie, "a fresh session for this device");
+assert.equal((await call("/api/chow", null, other.cookie)).data.user, null, "the other device is signed out");
+assert.equal((await call("/api/chow", null, changed.cookie)).data.user.id, mailId);
+assert.equal((await auth("login", { email: mail, password: mailPw })).status, 401);
+// And the email, with the password: never one already in use, and the old address is told.
+assert.equal((await auth("email", { password: "wrong " + tag, email: `fresh-${tag}@example.test` }, changed.cookie)).status, 401);
+assert.equal((await auth("email", { password: "a third password", email }, changed.cookie)).status, 409, "in use by the first account");
+assert.equal((await auth("email", { password: "a third password", email: mail }, changed.cookie)).status, 400, "already yours");
+const moved = await auth("email", { password: "a third password", email: `fresh-${tag}@example.test` }, changed.cookie);
+assert.equal(moved.status, 200, JSON.stringify(moved.data));
+assert.equal(moved.data.email, `fresh-${tag}@example.test`);
+assert.equal((await auth("login", { email: mail, password: "a third password" })).status, 401, "the old address no longer signs in");
+assert.equal((await auth("login", { email: `fresh-${tag}@example.test`, password: "a third password" })).status, 200);
+
 // Exercise the same email's throttle without weakening the password hasher.
 const throttled = `limit-${tag}@example.test`;
 for (let i = 0; i < 20; i++) {
@@ -58,4 +89,4 @@ assert.equal(limited.status, 429); assert.equal(limited.headers.get("Retry-After
 // Keep the foreign-Origin request last: Wrangler's local proxy reconnects after it.
 const denied = await auth("login", { email, password }, "", { Origin: "https://other.example" });
 assert.equal(denied.status, 403);
-console.log("Auth integration passed: signup without verification, login, fresh sessions, logout, recovery replay/race protection, revocation, spoofed identity headers dropped, CSRF and rate limiting.");
+console.log("Auth integration passed: signup without verification, login, fresh sessions, logout, recovery replay/race protection, revocation, a reset link asked for and refused when forged, password and email changed with the password, spoofed identity headers dropped, CSRF and rate limiting.");

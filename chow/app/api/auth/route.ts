@@ -3,7 +3,9 @@ import { clientAddress, requestOrigin } from "../../lib/origin";
 import { z } from "zod";
 import { getChatGPTUser } from "../../chatgpt-auth";
 import { hashPassword, verifyPassword, randomSecret, secretHash, recoveryText, validRecovery,
-  readSession, sessionCookie, SESSION_SECONDS } from "../../lib/auth-crypto";
+  readSession, sessionCookie, SESSION_SECONDS, RESET_MINUTES, parseResetToken, resetToken, validReset } from "../../lib/auth-crypto";
+import { withBase } from "../../lib/base-path";
+import { noticeStatements } from "../../lib/notify";
 import { readBody } from "../../lib/request-body";
 import { reportFailure, withRef } from "../../lib/report";
 import { getChowUser } from "../../lib/chow-auth";
@@ -169,7 +171,7 @@ export async function POST(request: Request) {
   let action: string | undefined;
   try {
     const input = await readInput(request);
-    action = z.enum(["signup", "login", "recover", "logout", "notify"]).parse(input.action);
+    action = z.enum(["signup", "login", "recover", "logout", "notify", "forgot", "reset", "password", "email"]).parse(input.action);
     const now = Date.now();
     if (action === "logout") {
       const token = readSession(request);
@@ -183,6 +185,65 @@ export async function POST(request: Request) {
       const level = z.enum(["all", "some", "none"], { errorMap: () => ({ message: "Choose everything, requests and bookings, or nothing." }) }).parse(input.notify);
       await db().prepare("UPDATE chow_accounts SET notify=? WHERE id=?").bind(level, user.userId).run();
       return json({ ok: true });
+    }
+    if (action === "forgot") {
+      // A reset link by email, if that address has an account: the answer never says whether it does. The link holds
+      // for an hour and for the password as it stands (see resetToken); the sender mails it (see app/lib/notify.ts).
+      const email = emailSchema.parse(input.email);
+      await rateLimit(request, email);
+      const account = await db().prepare("SELECT * FROM chow_accounts WHERE email=?").bind(email).first<Account>();
+      if (account) {
+        const expires = now + RESET_MINUTES * 60 * 1000;
+        const link = `${env.APP_ORIGIN || requestOrigin(request)}${withBase("/")}?reset=${resetToken(account.id, account.password_hash, expires)}`;
+        await db().batch(noticeStatements([{ kind: "reset", groupId: "", to: [account.id], at: now, payload: { link } }]));
+      }
+      return json({ ok: true });
+    }
+    if (action === "reset") {
+      // The link from the email, with a new password: once, within the hour. Every old session goes.
+      const parsed = parseResetToken(z.string().max(400).parse(input.token));
+      need(parsed, "That reset link isn’t right. Ask for a new one.", 401);
+      const password = passwordSchema.parse(input.password);
+      const account = await db().prepare("SELECT * FROM chow_accounts WHERE id=?").bind(parsed.userId).first<Account>();
+      await rateLimit(request, account?.email ?? parsed.userId);
+      need(account && validReset(parsed, account.password_hash, now), "That reset link has expired or was already used. Ask for a new one.", 401);
+      const passwordHash = await hashPassword(password);
+      const token = randomSecret();
+      const result = await db().batch([
+        db().prepare("UPDATE chow_accounts SET password_hash=?,version=version+1 WHERE id=? AND password_hash=?").bind(passwordHash, account.id, account.password_hash),
+        newSession(account.id, passwordHash, token, now),
+      ]);
+      need(result[0].meta.changes === 1 && result[1].meta.changes === 1, "That reset link was already used. Ask for a new one.", 409);
+      return json({ ok: true }, 200, { "Set-Cookie": sessionCookie(request, token) });
+    }
+    if (action === "password" || action === "email") {
+      // Signed in, with the password: a new password signs every other device out and this one in afresh; a new email
+      // is told to the old address, so a change that wasn't theirs can be put back with the password or recovery code.
+      const user = await getChowUser(request);
+      need(user, "Sign in first.", 401);
+      const given = z.string().min(1).max(128).parse(action === "password" ? input.current : input.password);
+      const account = await db().prepare("SELECT * FROM chow_accounts WHERE id=?").bind(user.userId).first<Account>();
+      need(account, "Sign in first.", 401);
+      await rateLimit(request, account.email);
+      need(await verifyPassword(given, account.password_hash), "That password isn't right.", 401);
+      if (action === "password") {
+        const passwordHash = await hashPassword(passwordSchema.parse(input.password));
+        const token = randomSecret();
+        const result = await db().batch([
+          db().prepare("UPDATE chow_accounts SET password_hash=?,version=version+1 WHERE id=? AND password_hash=?").bind(passwordHash, account.id, account.password_hash),
+          newSession(account.id, passwordHash, token, now),
+        ]);
+        need(result[0].meta.changes === 1 && result[1].meta.changes === 1, "Your password changed elsewhere just now. Sign in again.", 409);
+        return json({ ok: true }, 200, { "Set-Cookie": sessionCookie(request, token) });
+      }
+      const next = emailSchema.parse(input.email);
+      need(next !== account.email, "That’s already your email.");
+      need(!(await db().prepare("SELECT 1 AS x FROM chow_accounts WHERE email=?").bind(next).first()), "That email is already in use.", 409);
+      await db().batch([
+        db().prepare("UPDATE chow_accounts SET email=? WHERE id=? AND email=?").bind(next, account.id, account.email),
+        ...noticeStatements([{ kind: "emailChanged", groupId: "", to: [account.id], at: now, payload: { to: next, email: account.email } }]),
+      ]);
+      return json({ ok: true, email: next });
     }
     const email = emailSchema.parse(input.email);
     await rateLimit(request, email);

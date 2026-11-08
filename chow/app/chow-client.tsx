@@ -65,7 +65,11 @@ export default function ChowClient() {
   const [wantedGroup, setWantedGroup] = useState<string | null>(() => fromDevice(() => localStorage.getItem(GROUP_KEY), null));
   const [tab, setTabState] = useState<Tab>(() => fromDevice(() => { const t = localStorage.getItem(TAB_KEY); return isTab(t) ? t : "week"; }, "week"));
   const [weekPick, setWeekPick] = useState<{ groupId: string; week: string } | null>(null);
-  const [sheet, setSheet] = useState<SheetState | null>(null);
+  // A password-reset link (see "forgot" in app/api/auth) opens straight on choosing a new password.
+  const [sheet, setSheet] = useState<SheetState | null>(() => fromDevice(() => {
+    const reset = new URLSearchParams(window.location.search).get("reset");
+    return reset ? { kind: "auth", reset } : null;
+  }, null));
   const [discovering, setDiscovering] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const [legacyName, setLegacyName] = useState<string | null>(null);
@@ -139,6 +143,8 @@ export default function ChowClient() {
 
   useEffect(() => {
     loadMode();
+    // Arrived by a password-reset link: the sheet is already open on it (see the sheet's first value); no invite prompt on top.
+    if (new URLSearchParams(window.location.search).get("reset")) invitePrompted.current = true;
     // Moving an older account to email sign-in.
     if (new URLSearchParams(window.location.search).get("move") === "1") {
       invitePrompted.current = true;

@@ -15,8 +15,14 @@ All account mutations enforce same-origin JSON requests and bounded input.
 
 Signup displays a 256-bit recovery code once; only its hash is retained.
 Recovery consumes the code atomically, changes the password, creates a new code,
-and invalidates every previous session. It sends no email. Without the password
-or saved recovery code, an account cannot be recovered through Chow.
+and invalidates every previous session. With email set up (see Notifications),
+"Forgot your password?" also mails a reset link: a token over the account, an
+expiry an hour on and the password hash as it stands (resetToken), so it works
+once and never after the password changes, and the answer never says whether
+the address has an account. Signed in, the password changes with the password
+(every other session goes, this one is renewed) and so does the email (never to
+one in use; the old address is told). Without the password, the recovery code
+or the email address, an account cannot be recovered through Chow.
 
 Platform ChatGPT sign-in remains only for an explicit migration option.
 Migration proves the old platform identity and keeps its stable record ID.
@@ -191,8 +197,9 @@ email (GET /api/notices?prefs=1, keyed like the calendar feed on the password
 hash) that turns email off. With RESEND_API_KEY and NOTIFY_FROM set, Resend
 sends them; with neither, each is logged as one line and marked sent, so the
 queue never grows. Unsent for a day, a notice is let go with a warning. Links
-use APP_ORIGIN. Not yet: verification mail at signup, password reset by email,
-changing the account's email.
+use APP_ORIGIN; notices about the account itself (a reset link, "your email
+changed", the latter to the old address) go whatever the account asked about
+its groups. Not yet: verification mail at signup, and web push.
 
 Money
 The Money tab says what to pay whom, now (app/lib/money.ts): lines of weeks

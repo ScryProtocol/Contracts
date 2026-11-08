@@ -13,7 +13,7 @@
     "test:integration": "node scripts/integration-tests.mjs",
     "typecheck": "tsc --noEmit",
     "start": "node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js dev --config dist/server/wrangler.json --local --persist-to .wrangler/state --ip 127.0.0.1 --inspector-port 0",
-    "start:test": "npm start -- --port 5174",
+    "start:test": "node scripts/start-test.mjs",
     "lint": "eslint .",
     "check": "npm run typecheck && npm run lint && npm test",
     "db:generate": "drizzle-kit generate",

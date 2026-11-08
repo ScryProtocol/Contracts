@@ -27,7 +27,9 @@ import { RecipeLibrary, type RecipeMake } from "./saved-recipes";
 import { dayName, failure, householdNames, isHostIn, todayIn, memberOf, shortDate } from "./kit";
 
 export type SheetState =
-  | { kind: "discovery" | "groups" | "create" | "auth" | "invite-code" }
+  | { kind: "discovery" | "groups" | "create" | "invite-code" }
+  /** `reset`: the token from a password-reset link, to open on choosing a new password. */
+  | { kind: "auth"; reset?: string }
   | { kind: "recipes"; id?: string; make?: RecipeMake }
   | { kind: "profile"; next?: SheetState }
   /** "on-map": a new group's own last step, whether neighbours find it on the map (see ListOnMap). */
@@ -188,7 +190,7 @@ export default function AppSheets({ sheet, data, invite, act, onSheet, onSelectG
   const signOut = onSignOut ?? (() => {});
 
   function content(): View {
-    if (s.kind === "auth") return view("Your chow account", <EmailAuth invite={invite} legacyName={legacyName} onDone={onSignedIn} />);
+    if (s.kind === "auth") return view("Your chow account", <EmailAuth invite={invite} legacyName={legacyName} reset={s.reset} onDone={onSignedIn} />);
     if (s.kind === "invite-code") return view("Have an invite?", <InviteCodeSheet onClose={close} />);
     if (s.kind === "listing") {
       const listing = allListings(data).find((g) => g.id === s.listingId);

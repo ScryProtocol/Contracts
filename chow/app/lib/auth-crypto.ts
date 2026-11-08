@@ -39,6 +39,26 @@ export function validRecovery(value: string, hash: string | null): boolean {
   return timingSafeEqual(actual, expected) && HEX32.test(normalized) && !!hash;
 }
 
+/** How long a password-reset link works. */
+export const RESET_MINUTES = 60;
+/**
+ * A password-reset link's token: the account, when the link expires, and a key over both and the password hash as it
+ * stands, so the link stops working once the password changes (used, or changed another way) or the hour is up.
+ */
+export function resetToken(userId: string, passwordHash: string, expires: number): string {
+  return `${encodeURIComponent(userId)}.${expires}.${secretHash("reset", `${userId}:${passwordHash}:${expires}`)}`;
+}
+export function parseResetToken(token: string): { userId: string; expires: number; key: string } | null {
+  const m = /^([^.]{1,200})\.(\d{1,16})\.([a-f0-9]{64})$/.exec(token);
+  if (!m) return null;
+  try { return { userId: decodeURIComponent(m[1]!), expires: Number(m[2]), key: m[3]! }; } catch { return null; }
+}
+/** Whether a parsed reset token still holds for the account's password hash now, and hasn't expired. */
+export function validReset(parsed: { userId: string; expires: number; key: string }, passwordHash: string, now = Date.now()): boolean {
+  const expected = secretHash("reset", `${parsed.userId}:${passwordHash}:${parsed.expires}`);
+  return timingSafeEqual(Buffer.from(parsed.key, "hex"), Buffer.from(expected, "hex")) && parsed.expires >= now;
+}
+
 export function isLoopback(request: Request) {
   const url = new URL(request.url);
   return url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);

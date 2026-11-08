@@ -50,6 +50,8 @@ the same base path. No Site registration or publication is needed for local work
 - Email, when set up (below): requests and their answers, bookings, nights given
   up, offers and asks, nudges from a cook, and new messages gathered up, each as
   you ask from your household sheet, with a link to change that under every one.
+  Forgot your password? A reset link by email, beside the recovery code; and the
+  household sheet changes your password or email with your password.
 
 ## Email
 
@@ -157,6 +159,40 @@ curl -H 'oai-authenticated-user-id: probe' -H 'oai-authenticated-user-email: pro
 
 `NOMINATIM_CONTACT` (a Worker variable, in `.dev.vars` locally) names who runs this deployment in the User-Agent of area
 searches, as Nominatim's usage policy asks; without it the User-Agent carries only the app's address.
+
+### Running it: build, database, secrets, rollback, backups
+
+Everything a second person needs to run or move this deployment.
+
+- **Build.** `npm ci && npm run build` writes the Worker to `dist/server/index.js`, its config to
+  `dist/server/wrangler.json` (the D1 binding `DB` and the cron trigger come from `vite.config.ts`), and the client to
+  `dist/client/`. CI (`.github/workflows/chow.yml`) runs the types, lint, unit tests, build, migrations and the HTTP
+  integration suite on every change under `chow/`; deploy only what it has passed.
+- **Run.** `npm start` runs the built Worker through Wrangler on `127.0.0.1` (`npm start -- --port 8787` to pick the port
+  nginx proxies to). As a service, a systemd unit with `WorkingDirectory` at this folder, `ExecStart=/usr/bin/npm start --
+  --port 8787`, `Restart=always` and the user the files belong to is enough; `journalctl -u chow` then holds the Worker's
+  log, where every failure is one JSON line with a `ref` the person saw (`app/lib/report.ts`).
+- **Where the data lives.** Self-hosted, the database is Miniflare's local D1: one SQLite file under
+  `.wrangler/state/v3/d1/miniflare-D1DatabaseObject/`, shared by `npm start`, `npm run dev` and `npm run db:migrate`.
+  Back it up by copying that directory while the Worker is stopped, or with `sqlite3 <file> ".backup chow-$(date +%F).sqlite"`
+  while it runs; keep a few days of copies off the box. On Cloudflare's hosted D1 instead, backups are D1 Time Travel
+  (`wrangler d1 time-travel restore`) and nothing to copy.
+- **Migrations.** `npm run db:migrate` applies, in order, every file in `drizzle/` the database hasn't had and records it in
+  `schema_migrations`; `GET /api/health` reports the latest tag, so production and a checkout can be compared.
+  Run it after `npm run build` and before restarting the Worker; `--dry-run` lists what would run, `--remote` targets
+  the hosted D1 the built Worker is bound to. Migrations only add; none drops data, so an older Worker still runs on a
+  newer schema while you roll back.
+- **Secrets and variables.** Self-hosted, `npm start` reads `.dev.vars` in this folder (`KEY=VALUE` lines; Git ignores
+  it): `ANTHROPIC_API_KEY` (recipe planning), `RESEND_API_KEY` and `NOTIFY_FROM` (email), `NOTIFY_SECRET` (the sender's
+  door for a timer), `APP_ORIGIN` (links in email), `NOMINATIM_CONTACT`, and `TRUST_PLATFORM_HEADERS` only where a
+  hosting platform sets the identity headers itself. On Cloudflare, `wrangler secret put <NAME>` for each.
+- **Roll back.** Keep the previous checkout's build: `git checkout <last good commit>`, `npm ci && npm run build`, restart
+  the service. The database needs nothing: migrations are additive and every Worker tolerates columns and tables it
+  doesn't know. If a release went out with a bad migration, restore the backup from before it and roll the code back
+  together.
+- **Check it.** `curl -fsS https://pogchamp.tv/chow/api/health` answers with the build id and the latest migration; the
+  header probe above must answer `{"legacyName":null}`; `npm run test:integration` against a local `npm run start:test`
+  exercises every HTTP flow before a release.
 
 The app installs to a home screen: `app/manifest.ts` is the web manifest, served at `/chow/manifest.webmanifest`, and the
 icons in `public/icons/` come from `node scripts/make-icons.mjs` (needs `rsvg-convert`), which renders Simmer's face from

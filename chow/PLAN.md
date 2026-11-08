@@ -21,8 +21,10 @@ next, in that order unless something below says otherwise.
 | Phase 5 (part) — Money says what to pay whom, now: due (weeks over) by person with totals each way and their "how to pay me" note, coming up for running weeks with a warning before marking early, the Money dot only for something to do, "as each night is claimed" | d92994f |
 | Phase 2 (part) — chat out of the blob: a messages table (migration 0004 moves what was there), chat.send an insert that moves no version, the last 50 with a count in the bootstrap, older pages from a cursor, read marks per account, bottom-aware scrolling | a96293e |
 | Phase 1 (part) — the event log (notices read off the group before and after a change), a notices table written with each change and gated on it, chat and nudge notices, a sender (Resend or log) run by cron or a secret endpoint, chat digests, per-account email settings with a one-tap manage link | afeef01 |
+| Phase 1 (part) — account mail on the same pipe: "Forgot your password?" mails a reset link (a token over the account, an hour and the password hash, so it works once), and the household sheet changes the password (other devices out) or the email (the old address told) with the password | the commit after 1d239ff |
+| Phase 8 (part) — the client bundle, measured after all of the above: the chow-client chunk is 478 KB raw / 127 KB gzip (the plan's baseline was 494 / 133), so the preview imports of the rules stay as they are; no split | (measured, no code) |
 
-**Still open:** Phase 5's deletions (they wait for the production census), Phase 2's settled-week freeze, Phase 1's account mail (verification at signup, password reset by email, changing the account's email) and web push, the rest of Phase 8. Phase 6's "Remind" on an
+**Still open:** Phase 5's deletions (they wait for the production census), Phase 2's settled-week freeze, Phase 1's verification mail at signup and web push, the rest of Phase 8 (component and end-to-end tests, typed actions, the deploy page, the port in one place). Phase 6's "Remind" on an
 unanswered booking and the notice to a removed member wait for Phase 1's pipe.
 Phase 7's server-side bounding box is deferred: the bootstrap carries every
 listed group, which at the present count costs little; it needs a places table
