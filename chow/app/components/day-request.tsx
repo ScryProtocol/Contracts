@@ -7,7 +7,7 @@ import { ChowError, changeGroup } from "../lib/domain";
 import { cookCredit, monday, owedIn, pickedTurns, weekCooks, weekPayOf } from "../lib/calculations";
 import { needsCover } from "../lib/joining";
 import { Icon } from "./icons";
-import { Seg, Simmer, money, useToast } from "./ui";
+import { Seg, Simmer, useToast } from "./ui";
 import { cap, covered as coverOf, dayName, dinnerOn, failure, firstName, householdOf, joinAnd, londonToday, memberOf, owedFor, owedRuleText, requestOf, seatsFor, weekPhrase } from "./kit";
 
 type Mode = Exclude<RSVP["mode"], "skip">;

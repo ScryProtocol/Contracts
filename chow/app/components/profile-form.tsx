@@ -5,7 +5,7 @@ import type { Color, MascotId, Profile } from "../lib/types";
 import { MASCOTS, MASCOT_IDS, mascotId } from "../lib/mascots";
 import { Icon } from "./icons";
 import { Avatar, Household } from "./ui";
-import { COLORS, COLOR_NAME, householdNames } from "./kit";
+import { COLORS, COLOR_NAME, failure, householdNames } from "./kit";
 
 type Props = {
   profile: Profile | null;
@@ -70,7 +70,7 @@ export default function ProfileForm({ profile, hasGroups, userName, save, onCanc
       await save({ name: household, color, mascot, diners: payload });
     } catch (err) {
       // The draft stays in state, so nothing typed is lost; show why and allow a retry.
-      setError(err instanceof Error && err.message ? err.message : "Couldn’t save your household. Please try again.");
+      setError(failure(err, "Couldn’t save your household. Please try again."));
     } finally {
       setBusy(false);
     }

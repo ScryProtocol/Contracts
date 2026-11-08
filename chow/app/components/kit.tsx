@@ -128,7 +128,12 @@ export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const firstName = (name: string) => (name || "").trim().split(/\s+/)[0] || name || "Someone";
 /** "Mia and Jo" for a couple, "Sam" for one. */
 export const householdNames = (diners: { name: string }[]) => joinAnd(diners.map((d) => firstName(d.name)));
-export const failure = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
+/**
+ * What an error has to say to people, else `fallback`. Only a plain Error carries that (../lib/client and the rules
+ * throw them with their copy; see messageOf in ../lib/use-chow.ts): a network, parse or abort failure (TypeError,
+ * SyntaxError, AbortError) has only a browser's words, so gets the fallback.
+ */
+export const failure = (e: unknown, fallback: string) => (e instanceof Error && e.name === "Error" && e.message ? e.message : fallback);
 export function allergenList(text: string): string[] {
   return (text || "").split(/[,;\n]+|\s+and\s+/i).map((s) => s.trim()).filter(Boolean).slice(0, 12);
 }

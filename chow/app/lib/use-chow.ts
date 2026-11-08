@@ -13,14 +13,22 @@ const SAVED_BUT_STALE = "Your change was saved, but the latest view couldn't loa
 function deviceStorage() {
   try { return window.localStorage; } catch { return undefined; }
 }
+/** The invite code in the address, if any. It never changes while the page is open. */
+const inviteInAddress = () => (typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("invite") || "");
 
 // ./client throws plain Errors carrying user-facing copy. Network, parse and abort
 // failures (TypeError, SyntaxError, AbortError) get the friendly fallback instead.
+// The screens draw the same line with failure() in ../components/kit.tsx.
 function messageOf(err: unknown): string {
   return err instanceof Error && err.name === "Error" && err.message ? err.message : LOAD_FAILED;
 }
 
-export function useChow(): {
+/**
+ * The app's data: loaded as the page opens, every 20 s while the tab is showing, on focus, and after every change.
+ * `onLoad` hears each load that lands, with the invite code in the address: the place to act once on what the server
+ * says (open the invited group's sheet, come back to a listing after signing in), as the answer arrives.
+ */
+export function useChow(onLoad?: (data: Bootstrap, invite: string) => void): {
   data: Bootstrap | null;
   invite: string;
   loading: boolean;
@@ -30,23 +38,25 @@ export function useChow(): {
   act: Act;
 } {
   const [data, setData] = useState<Bootstrap | null>(null);
-  const [invite, setInvite] = useState("");
+  const [invite] = useState(inviteInAddress);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [warning, setWarning] = useState("");
 
   const alive = useRef(false);
-  const inviteRef = useRef("");
   const sequence = useRef(0);
   const mutating = useRef(0);
   const dataRef = useRef<Bootstrap | null>(null);
   const serverRef = useRef<Bootstrap | null>(null);
+  const onLoadRef = useRef(onLoad);
+  useEffect(() => { onLoadRef.current = onLoad; });
 
-  const refresh = useCallback(async () => {
+  // State is set only once the answer is in, in the promise's callbacks: the mount effect below starts a load without
+  // setting anything itself.
+  const refresh = useCallback((): Promise<void> => {
     const id = ++sequence.current;
     const latest = () => alive.current && id === sequence.current;
-    try {
-      const next = await loadChow(inviteRef.current);
+    return loadChow(invite).then((next) => {
       if (!latest()) return;
       serverRef.current = next;
       const merged = withDemoGroups(next, next.user ? readDemoGroups(deviceStorage(), next.user.id) : []);
@@ -55,32 +65,33 @@ export function useChow(): {
       setError("");
       setWarning("");
       setLoading(false);
-    } catch (err) {
+      onLoadRef.current?.(merged, invite);
+    }).catch((err: unknown) => {
       // Superseded by a newer load, a mutation or unmount: that owner sets the state.
       if (!latest()) return;
       setLoading(false);
       if (dataRef.current) setWarning(messageOf(err));
       else setError(messageOf(err));
       throw err;
-    }
-  }, []);
+    });
+  }, [invite]);
 
   useEffect(() => {
     alive.current = true;
-    const code = new URLSearchParams(window.location.search).get("invite") || "";
-    inviteRef.current = code;
-    setInvite(code);
     refresh().catch(() => {});
+    // Nothing to see in a hidden tab: polls wait until it shows again, and one runs as soon as it does.
     const poll = () => {
-      if (mutating.current === 0) refresh().catch(() => {});
+      if (mutating.current === 0 && !document.hidden) refresh().catch(() => {});
     };
     const timer = window.setInterval(poll, POLL_MS);
     window.addEventListener("focus", poll);
+    document.addEventListener("visibilitychange", poll);
     return () => {
       alive.current = false;
       sequence.current += 1;
       window.clearInterval(timer);
       window.removeEventListener("focus", poll);
+      document.removeEventListener("visibilitychange", poll);
     };
   }, [refresh]);
 
@@ -105,7 +116,15 @@ export function useChow(): {
         if (action === "profile.save" && current?.user) {
           checkDemoProfile(readDemoGroups(deviceStorage(), current.user.id), current.user.id, fields);
         }
-        const result = await mutate(action, fields); // API errors propagate to the caller
+        let result: Awaited<ReturnType<typeof mutate>>;
+        try {
+          result = await mutate(action, fields); // API errors propagate to the caller
+        } catch (err) {
+          // Refused, often because the group moved on since the screen was drawn (409): show where it stands now,
+          // beside the message. This also brings back what an earlier change saved whose own load this one cut short.
+          await refresh().catch(() => {});
+          throw err;
+        }
         try {
           await refresh();
         } catch {

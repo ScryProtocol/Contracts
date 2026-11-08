@@ -469,7 +469,7 @@ test("practice groups keep roles and ongoing spots on the device, roll forward i
   const pinned = { ...groups[0], members: groups[0].members.map(m => m.userId === "demo:host" ? { ...m, joiningRole: "paid", spot: { ...me.spot } } : m) };
   saveDemoGroups(storage, "user-a", [pinned]);
   assert.deepEqual(readDemoGroups(storage, "user-a"), [], "a role or spot on the practice host is rejected");
-  const older = { ...groups[0], members: groups[0].members.map(m => { const { joiningRole, spot, ...rest } = m; return rest; }), requests: [] };
+  const older = { ...groups[0], members: groups[0].members.map(m => { const rest = { ...m }; delete rest.joiningRole; delete rest.spot; return rest; }), requests: [] };
   saveDemoGroups(storage, "user-a", [older]);
   assert.equal(readDemoGroups(storage, "user-a").length, 1, "spaces saved before roles still load, unchosen");
 });

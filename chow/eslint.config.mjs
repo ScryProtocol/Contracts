@@ -2,27 +2,29 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
-const eslintConfig = defineConfig([
+export default defineConfig([
   ...nextVitals,
   ...nextTs,
-  // Override default ignores of eslint-config-next.
   globalIgnores([
-    // Default ignores of eslint-config-next:
+    // eslint-config-next's defaults, repeated because listing any replaces them.
     ".next/**",
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Build output and tool state.
+    "dist/**",
+    ".vinext/**",
+    ".wrangler/**",
+    ".sites-runtime/**",
+    // Leaflet, vendored as released (public/vendor/leaflet.LICENSE).
+    "public/vendor/**",
+    // The v8 reference files and the invite card's build script.
+    "reference/**",
   ]),
   {
-    files: ["components/ui/**/*.{ts,tsx}", "hooks/use-mobile.ts"],
     rules: {
-      // These files are vendored verbatim from shadcn@4.17.0. Keep the
-      // registry source intact while applying the stricter rules to Site code.
-      "@typescript-eslint/no-unused-vars": "off",
-      "react-hooks/purity": "off",
-      "react-hooks/set-state-in-effect": "off",
+      // The mascots are small SVGs served as they are; there is no image pipeline to hand them to.
+      "@next/next/no-img-element": "off",
     },
   },
 ]);
-
-export default eslintConfig;

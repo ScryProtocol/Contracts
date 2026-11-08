@@ -8,7 +8,7 @@ import type { Color, ContributionRule, Eligibility, FoodStyle, GroupState, Joini
 import { Icon } from "./icons";
 import { Household, money } from "./ui";
 import {
-  COLORS, COLOR_NAME, DAY_LONG, DAY_SHORT, FOOD_STYLE_LABEL, FOOD_STYLE_LIST, cap, dayLabel, dinerCount, fits, foodStyleText, isFoodStyle, joinAnd, londonToday,
+  COLORS, COLOR_NAME, DAY_LONG, DAY_SHORT, FOOD_STYLE_LABEL, FOOD_STYLE_LIST, cap, dayLabel, dinerCount, failure, fits, foodStyleText, isFoodStyle, joinAnd, londonToday,
   nightLongNames, plural, weekday,
 } from "./kit";
 
@@ -178,7 +178,7 @@ export default function GroupForm({ group, partySize, save, onCancel }: Props) {
     try {
       await save(payload); // the parent closes the form on success
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : "That couldn’t be saved. Please try again.");
+      setError(failure(err, "That couldn’t be saved. Please try again."));
     } finally {
       setSaving(false);
     }

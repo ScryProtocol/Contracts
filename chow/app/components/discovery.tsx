@@ -434,10 +434,9 @@ type DetailProps = {
   onOpenGroup: (id: string) => void;
   onSignIn: () => void;
   onProfile: () => void;
-  onCreate: () => void;
 };
 
-export function ListingDetail({ listing: g, data, invite, act, showMap = false, onOpenGroup, onSignIn, onProfile, onCreate }: DetailProps) {
+export function ListingDetail({ listing: g, data, invite, act, showMap = false, onOpenGroup, onSignIn, onProfile }: DetailProps) {
   const notify = useToast();
   const [message, setMessage] = useState("");
   const [role, setRole] = useState<JoiningRole | null>(null);

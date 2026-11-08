@@ -482,7 +482,14 @@ export function directPayChanges(before: GroupState, after: GroupState, userId: 
 
 /** Whether `after` would change a transfer `before` records as sent or received. */
 export function changesTransfer(before: GroupState, after: GroupState): boolean {
-  return before.payments.some(p => (p.sent || p.received) && ledger(after, p.week).find(l => l.key === p.key)?.cents !== p.cents);
+  // One ledger per week asked about: a group with years of marked payments asks about the same few weeks many times.
+  const lines = new Map<string, Payment[]>();
+  const after_ = (week: string) => {
+    let l = lines.get(week);
+    if (!l) lines.set(week, l = ledger(after, week));
+    return l;
+  };
+  return before.payments.some(p => (p.sent || p.received) && after_(p.week).find(l => l.key === p.key)?.cents !== p.cents);
 }
 
 /* ---------- a usual week: a regular cooking night, and joining dinners automatically ---------- */

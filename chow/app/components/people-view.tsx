@@ -13,7 +13,7 @@ import { MyRecipes, type RecipeMake } from "./saved-recipes";
 import { FeedCard } from "./calendar-feed";
 import { UsualWeekCard, platesLost, tryChange } from "./usual-week";
 import {
-  COOK_IN, COVER_RULE, DAY_LONG, ELIGIBILITY_LABEL, RULE_LABEL, ago, cap, copyText, dayLabel, dinerCount, eligibilityText, fits, foodStyleLabel, foodStyleText, inviteUrl, isHostIn,
+  COOK_IN, COVER_RULE, DAY_LONG, ELIGIBILITY_LABEL, RULE_LABEL, ago, cap, copyText, dayLabel, dinerCount, eligibilityText, failure, fits, foodStyleLabel, foodStyleText, inviteUrl, isHostIn,
   joinAnd, londonToday, longDate, nightLongNames, nightPayHelp, owedRuleText, pendingOwed, plural, ruleText, shortDate, spotPrice, spotSplit, useOrigin,
 } from "./kit";
 
@@ -64,7 +64,6 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirm, setConfirm] = useState<string | null>(null);
   const [copyNote, setCopyNote] = useState<{ link: string; text: string } | null>(null);
-  const lock = useRef(false);
   const linkRef = useRef<HTMLInputElement>(null);
   const origin = useOrigin();
 
@@ -84,9 +83,9 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
   // for pay or a night owed.
   const spotsOk = canAddSpots(me);
 
+  // One change at a time: every button that runs one is disabled while `busy`, and React redraws before the next tap.
   async function run(key: string, action: Action, fields: Record<string, unknown>, done?: () => void) {
-    if (lock.current) return;
-    lock.current = true;
+    if (busy) return;
     setBusy({ key, action });
     setErrors((prev) => ({ ...prev, [key]: "" }));
     try {
@@ -94,10 +93,9 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
       setConfirm((prev) => (prev === key ? null : prev));
       done?.();
     } catch (e) {
-      const text = e instanceof Error && e.message ? e.message : "That change didn’t save. Please try again.";
+      const text = failure(e, "That change didn’t save. Please try again.");
       setErrors((prev) => ({ ...prev, [key]: text }));
     } finally {
-      lock.current = false;
       setBusy(null);
     }
   }
@@ -528,7 +526,7 @@ function TakePart({ group, me, act, onPlan, onSpots }: { group: GroupState; me: 
         : "You take part as a cook. Pick your nights from the week.");
       close();
     } catch (e) {
-      setErr(e instanceof Error && e.message ? e.message : "That didn’t save. Please try again.");
+      setErr(failure(e, "That didn’t save. Please try again."));
     } finally {
       setBusy(false);
     }

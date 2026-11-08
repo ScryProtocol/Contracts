@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useId, useState, type FormEvent } from "react";
+import { Fragment, useId, useState, type FormEvent } from "react";
 import type { Bootstrap, GroupState } from "../lib/types";
 import type { Act } from "../lib/use-chow";
 import { ledger, monday, owedCook, spotParts, spotWeek, waitingOn, weekPayOf } from "../lib/calculations";
@@ -32,14 +32,15 @@ export function applyMode(m: string | null) {
 export function loadMode() {
   try { applyMode(localStorage.getItem(MODE_KEY)); } catch { /* storage off */ }
 }
+/** The device's choice, read as the picker opens. It only ever opens on a page already up, so there's no server render to match. */
+function savedMode(): Mode {
+  try {
+    const m = localStorage.getItem(MODE_KEY);
+    return m === "light" || m === "dark" ? m : "auto";
+  } catch { return "auto"; }
+}
 export function ModePicker() {
-  const [mode, setMode] = useState<Mode>("auto");
-  useEffect(() => {
-    try {
-      const m = localStorage.getItem(MODE_KEY);
-      if (m === "light" || m === "dark") setMode(m);
-    } catch { /* storage off */ }
-  }, []);
+  const [mode, setMode] = useState<Mode>(savedMode);
   const choose = (m: Mode) => {
     setMode(m);
     try { localStorage.setItem(MODE_KEY, m); } catch { /* storage off */ }

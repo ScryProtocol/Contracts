@@ -47,8 +47,6 @@ for (const who of ["cook", "legacy", "couple"]) {
 const groupFor = async who => (await ok(who)).groups.find(g => g.id === groupId);
 const dinersOf = (g, who) => g.members.find(m => m.userId === ids[who]).diners.map(d => d.id);
 const on = (g, date) => g.dinners.find(d => d.date === date);
-const mine = (g, who) => (g.owedTurns ?? []).filter(t => t.userId === ids[who]);
-const paysOf = (g, who) => (g.weekPays ?? []).filter(p => p.userId === ids[who]).map(p => [p.week, p.toUserId, p.basis, p.diners, p.cents]);
 let g = await groupFor("host");
 const venueId = g.venues[0].id;
 const dinner = { groupId, venueId, menu: "Full-pay test", ingredients: "", allergens: "", note: "", time: "19:00", pickupTime: "18:30", allowTable: true, allowPickup: true, seats: 6 };
@@ -59,7 +57,7 @@ await ok("host", "meal.save", { ...dinner, date: wed });
 await ok("cook", "meal.save", { ...dinner, date: thu });
 await ok("legacy", "meal.save", { ...dinner, date: fri });
 g = await groupFor("cook");
-const wedId = on(g, wed).id, thuId = on(g, thu).id, friId = on(g, fri).id;
+const wedId = on(g, wed).id, thuId = on(g, thu).id;
 await ok("cook", "rsvp.set", { groupId, mealId: wedId, mode: "pickup", dinerIds: dinersOf(g, "cook") });
 await ok("legacy", "rsvp.set", { groupId, mealId: wedId, mode: "pickup", dinerIds: dinersOf(g, "legacy") });
 

@@ -30,7 +30,6 @@ const jump = (t, when) => t.mock.timers.setTime(Date.parse(when + "T12:00:00Z"))
 const on = (g, date) => g.dinners.find(d => d.date === date);
 const meal = (date, patch = {}) => ({ date, menu: "Dal", ingredients: "", allergens: "", note: "", time: "19:00", pickupTime: "18:30", allowTable: true, allowPickup: true, seats: 6, ...patch });
 const cook = (g, who, p, date) => run(g, who, p, "meal.save", { ...meal(date), venueId: g.venues[0].id });
-const book = (g, who, p, date, mode = "pickup", dinerIds = p.diners.map(d => d.id), extra = {}) => run(g, who, p, "rsvp.set", { mealId: on(g, date).id, mode, dinerIds, ...extra });
 const cover = (g, who, p, week, spots, owed, extra = {}) => run(g, who, p, "week.cover", { week, spots, owed, ...(g.termsRevision === undefined ? {} : { termsRevision: g.termsRevision }), ...extra });
 const ask = (g, who, p, date, mode = "pickup") => run(g, who, p, "day.request", { date, mode, dinerIds: p.diners.map(d => d.id) });
 const update = (g, patch) => run(g, "owner", one, "group.update", patch);

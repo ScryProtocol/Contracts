@@ -20,7 +20,7 @@ import LocationFields, { type LocationDraft } from "./location-fields";
 import EmailAuth from "./email-auth";
 import { CoverSheet, GroupsSheet, InviteCodeSheet, MenuSheet, ModePicker } from "./group-sheets";
 import { RecipeLibrary, type RecipeMake } from "./saved-recipes";
-import { dayName, householdNames, isHostIn, londonToday, memberOf, shortDate, type CoverPrefer } from "./kit";
+import { dayName, failure, householdNames, isHostIn, londonToday, memberOf, shortDate, type CoverPrefer } from "./kit";
 
 export type SheetState =
   | { kind: "discovery" | "groups" | "create" | "auth" | "invite-code" }
@@ -56,6 +56,8 @@ type Props = {
 };
 
 type View = [title: string, body: ReactNode, lead?: ReactNode];
+/** A sheet: its title, its body, and a line beneath the title. */
+const view = (title: string, body: ReactNode, lead?: ReactNode): View => [title, body, lead];
 
 const filled = (v: unknown) => typeof v === "string" && v.trim() !== "";
 
@@ -96,7 +98,7 @@ function AddLocation({ groupId, mine, act, close }: { groupId: string; mine?: Ve
       notify(makeDefault ? `${value.name.trim()} added as your cook location.` : `${value.name.trim()} added.`);
       close();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "That location couldn’t be saved. Please try again.");
+      setError(failure(err, "That location couldn’t be saved. Please try again."));
       setPending(false);
     }
   }
@@ -140,50 +142,49 @@ export default function AppSheets({ sheet, data, invite, act, onSheet, onSelectG
   const key = [s.kind, groupId, mealId, s.kind === "cook" || s.kind === "ask" ? s.date : "",s.kind === "listing" ? s.listingId : "", "week" in s ? s.week : "", s.kind === "spots" ? s.prefer ?? "" : ""].join(":");
   const signOut = onSignOut ?? (() => {});
 
-  function view(): View {
-    if (s.kind === "auth") return ["Your chow account", <EmailAuth invite={invite} legacyName={legacyName} onDone={onSignedIn} />];
-    if (s.kind === "invite-code") return ["Have an invite?", <InviteCodeSheet onClose={close} />];
+  function content(): View {
+    if (s.kind === "auth") return view("Your chow account", <EmailAuth invite={invite} legacyName={legacyName} onDone={onSignedIn} />);
+    if (s.kind === "invite-code") return view("Have an invite?", <InviteCodeSheet onClose={close} />);
     if (s.kind === "listing") {
       const listing = allListings(data).find((g) => g.id === s.listingId);
       if (!listing) {
-        return ["No longer available", (
+        return view("No longer available", (
           <Note text="This group isn’t on the map any more. It may have closed, or gone invite only.">
             <button type="button" className="btn primary wide" onClick={close}>Close</button>
           </Note>
-        )];
+        ));
       }
       const back: SheetState = { kind: "listing", listingId: listing.id, from: s.from ?? "elsewhere" };
-      return [listing.name, (
+      return view(listing.name, (
         <ListingDetail listing={listing} data={data} invite={invite} act={act} showMap={s.from !== "discover"}
           onOpenGroup={onSelectGroup}
           onSignIn={() => { onSignInFor?.(listing.id); onSheet({ kind: "auth" }); }}
-          onProfile={() => onSheet({ kind: "profile", next: back })}
-          onCreate={() => onSheet({ kind: "create" })} />
-      )];
+          onProfile={() => onSheet({ kind: "profile", next: back })} />
+      ));
     }
     if (!userId) {
-      return ["Sign in to continue", (
+      return view("Sign in to continue", (
         <Note text="Sign in to set up your household, start a group or cook for one.">
           <button type="button" className="btn primary wide" onClick={() => onSheet({ kind: "auth" })}>Sign in or create an account</button>
           <button type="button" className="btn ghost wide" onClick={close}>Not now</button>
         </Note>
-      )];
+      ));
     }
     // My recipes belongs to the account, not a group, so it opens from the People tab, on one recipe, on making a new
     // one or on the whole list, as well as from a dinner's form.
-    if (s.kind === "recipes") return ["My recipes", <RecipeLibrary start={s.id} make={s.make} />, "Recipes you’ve saved, to use in any dinner you cook."];
-    if (s.kind === "discovery" || s.kind === "groups") return ["Your groups", (
+    if (s.kind === "recipes") return view("My recipes", <RecipeLibrary start={s.id} make={s.make} />, "Recipes you’ve saved, to use in any dinner you cook.");
+    if (s.kind === "discovery" || s.kind === "groups") return view("Your groups", (
       <GroupsSheet data={data} currentId={currentGroupId} onSelect={onSelectGroup}
         onDiscover={() => { close(); onDiscover?.(); }}
         onCreate={() => onSheet(data.profile ? { kind: "create" } : { kind: "profile" })}
         onInviteCode={() => onSheet({ kind: "invite-code" })}
         onOpenListing={(id) => onSheet({ kind: "listing", listingId: id, from: "elsewhere" })}
         onSignOut={signOut} signingOut={signingOut} />
-    )];
+    ));
     if (s.kind === "profile") {
       const next = s.next ?? (!data.profile && data.inviteGroup && data.inviteGroup.relationship !== "member"
         ? { kind: "listing" as const, listingId: data.inviteGroup.id, from: "invite" as const } : null);
-      return [data.profile ? "Your household" : "Who’s eating?", (
+      return view(data.profile ? "Your household" : "Who’s eating?", (
         <>
           <ProfileForm profile={data.profile} hasGroups={data.groups.length > 0} userName={data.user?.name || ""}
             save={async (fields) => {
@@ -200,99 +201,99 @@ export default function AppSheets({ sheet, data, invite, act, onSheet, onSelectG
             )}
           </section>
         </>
-      )];
+      ));
     }
-    if (!data.profile) return ["Who’s eating?", (
+    if (!data.profile) return view("Who’s eating?", (
       <Note text="Groups need to know who’s eating. Set up your household first, then try again.">
         <button type="button" className="btn primary wide" onClick={() => onSheet({ kind: "profile" })}>Set up your household</button>
         <button type="button" className="btn ghost wide" onClick={close}>Not now</button>
       </Note>
-    )];
-    if (s.kind === "create") return ["Start a group", (
+    ));
+    if (s.kind === "create") return view("Start a group", (
       <GroupForm partySize={partySize} onCancel={close} save={async (fields) => {
         const r = await act("group.create", fields);
         notify("Group started! Copy your invite link to bring people in.");
         if (r.groupId) onSelectGroup(r.groupId); else close();
       }} />
-    )];
+    ));
 
     const group: GroupState | undefined = data.groups.find((g) => g.id === groupId);
     const meal: Dinner | undefined = mealId ? group?.dinners.find((d) => d.id === mealId) : undefined;
-    const gone: View = ["No longer available", (
+    const gone = view("No longer available", (
       <Note text="This was removed, or you’re no longer part of this group.">
         <button type="button" className="btn primary wide" onClick={close}>Close</button>
       </Note>
-    )];
+    ));
     if (!group || (mealId && !meal)) return gone;
 
-    if (s.kind === "settings") return ["Group settings", (
+    if (s.kind === "settings") return view("Group settings", (
       <GroupForm group={group} partySize={partySize} onCancel={close} save={async (fields) => {
         await act("group.update", { ...fields, groupId: group.id });
         notify("Group settings saved.");
         close();
       }} />
-    ), "Changes apply from now on, this week included. Anything already agreed stays as agreed."];
-    if (s.kind === "location") return ["Add a cook location", <AddLocation groupId={group.id} mine={getCookLocation(group, userId)} act={act} close={close} />];
-    if (s.kind === "plan") return ["Your usual week", (
+    ), "Changes apply from now on, this week included. Anything already agreed stays as agreed.");
+    if (s.kind === "location") return view("Add a cook location", <AddLocation groupId={group.id} mine={getCookLocation(group, userId)} act={act} close={close} />);
+    if (s.kind === "plan") return view("Your usual week", (
       <PlanSheet key={group.id} group={group} userId={userId} act={act} onClose={close} onAddLocation={() => onSheet({ kind: "location", groupId: group.id })} />
-    ), "The night you cook, and how you join everyone else’s dinners. Change or stop it any time."];
-    if (s.kind === "spots") return [`Can’t cook? · week of ${shortDate(s.week)}`, (
+    ), "The night you cook, and how you join everyone else’s dinners. Change or stop it any time.");
+    if (s.kind === "spots") return view(`Can’t cook? · week of ${shortDate(s.week)}`, (
       <CoverSheet group={group} userId={userId} week={s.week} act={act} onClose={close} />
     ), !canAddSpots(memberOf(group, userId)) ? "As a cook, you’re in for every dinner without paying or owing."
-      : `${group.weeklyPrice ? "Owe a cook a night or take a paid spot" : "Owe a cook a night or take a free spot"}: one choice for the week. You can switch until that week’s first dinner has passed.`];
-    if (s.kind === "menu") return ["The week’s menu", <MenuSheet group={group} userId={userId} week={s.week} onClose={close} />];
-    if (s.kind === "ask") return [`Dinner on ${dayName(s.date)}, ${shortDate(s.date)}`, (
+      : `${group.weeklyPrice ? "Owe a cook a night or take a paid spot" : "Owe a cook a night or take a free spot"}: one choice for the week. You can switch until that week’s first dinner has passed.`);
+    if (s.kind === "menu") return view("The week’s menu", <MenuSheet group={group} userId={userId} week={s.week} onClose={close} />);
+    if (s.kind === "ask") return view(`Dinner on ${dayName(s.date)}, ${shortDate(s.date)}`, (
       <DayRequest key={s.date} group={group} userId={userId} date={s.date} act={act} onClose={close} />
-    )];
+    ));
     if (s.kind === "cook") {
       const existing = meal ?? group.dinners.find((d) => d.date === s.date);
       const replacing = existing?.replacing;
       if (existing && replacing) {
         // Given up and waiting for a replacement cook: anyone takes it over here, choosing the menu and the place, and
         // reviewing its times and seats, for everyone already booked. Only once it's saved are they its cook.
-        return [`Take over ${dayName(existing.date)}, ${shortDate(existing.date)}`, (
+        return view(`Take over ${dayName(existing.date)}, ${shortDate(existing.date)}`, (
           <MealForm key={`${existing.id}:${replacing.at}`} group={group} date={existing.date} meal={existing} userId={userId} act={act} onCancel={close} save={async (fields) => {
             await act("meal.accept", { ...fields, groupId: group.id, asked: replacing.at });
             notify(`You’re cooking ${dayName(existing.date)} now, for everyone booked.`);
             close();
           }} />
-        ), "Everyone booked keeps their place. Choose where you’ll cook it and what you’re making."];
+        ), "Everyone booked keeps their place. Choose where you’ll cook it and what you’re making.");
       }
       const mayEdit = !!existing && (existing.cookId === userId || isHostIn(group, userId));
       if (existing && !mayEdit) {
         const who = householdNames(memberOf(group, existing.cookId)?.diners ?? []) || "Someone";
-        return [`${dayName(s.date)} is taken`, (
+        return view(`${dayName(s.date)} is taken`, (
           <Note text={`${who} just claimed ${dayName(s.date)}. Pick another night from the week.`}>
             <button type="button" className="btn primary wide" onClick={() => onSheet({ kind: "meal", groupId: group.id, mealId: existing.id })}>See their dinner</button>
             <button type="button" className="btn ghost wide" onClick={close}>Close</button>
           </Note>
-        )];
+        ));
       }
-      if (!existing && s.date < londonToday()) return ["That night has passed", (
+      if (!existing && s.date < londonToday()) return view("That night has passed", (
         <Note text="Past nights can’t be claimed. Pick one that’s still coming up.">
           <button type="button" className="btn primary wide" onClick={close}>Close</button>
         </Note>
-      )];
-      return [existing ? `Edit ${dayName(existing.date)}` : `Cook ${dayName(s.date)}, ${shortDate(s.date)}`, (
+      ));
+      return view(existing ? `Edit ${dayName(existing.date)}` : `Cook ${dayName(s.date)}, ${shortDate(s.date)}`, (
         <MealForm key={existing?.id ?? "new"} group={group} date={s.date} meal={existing} userId={userId} act={act} onCancel={close} save={async (fields) => {
           await act("meal.save", { ...fields, groupId: group.id });
           notify(existing ? `${dayName(s.date)} is updated.` : `You’re cooking ${dayName(s.date)}!`);
           close();
         }} />
-      )];
+      ));
     }
-    if (s.kind === "cant" && meal) return [`Can’t make ${dayName(meal.date)}?`, (
+    if (s.kind === "cant" && meal) return view(`Can’t make ${dayName(meal.date)}?`, (
       <CantMakeIt group={group} meal={meal} userId={userId} act={act} onClose={close} />
-    ), "Swap with someone, or release the night. Nothing changes until you choose."];
-    return meal ? [`${dayName(meal.date)}’s dinner`, (
+    ), "Swap with someone, or release the night. Nothing changes until you choose.");
+    return meal ? view(`${dayName(meal.date)}’s dinner`, (
       <MealDetail group={group} meal={meal} userId={userId} act={act} onClose={close} focus={s.kind === "meal" ? s.focus : undefined}
         onEdit={() => onSheet({ kind: "cook", groupId: group.id, date: meal.date, mealId: meal.id })}
         onSpots={(prefer) => onSheet({ kind: "spots", groupId: group.id, week: monday(meal.date), prefer })}
         onOwe={() => onSheet({ kind: "ask", groupId: group.id, date: meal.date })}
         onCant={() => onSheet({ kind: "cant", groupId: group.id, mealId: meal.id })} />
-    )] : gone;
+    )) : gone;
   }
 
-  const [title, body, lead] = view();
+  const [title, body, lead] = content();
   return <Sheet key={key} title={title} lead={lead} onClose={close}>{body}</Sheet>;
 }

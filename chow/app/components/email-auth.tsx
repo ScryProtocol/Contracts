@@ -2,6 +2,7 @@ import { withBase } from "../lib/base-path";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { authRequest, type AuthMode } from "../lib/auth-client";
 import { Simmer } from "./ui";
+import { failure } from "./kit";
 
 type Fields = Parameters<typeof authRequest>[1];
 type Result = Awaited<ReturnType<typeof authRequest>>;
@@ -78,7 +79,7 @@ export default function EmailAuth({
     try {
       result = await authRequest(mode, fields);
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : "Something went wrong. Please try again.");
+      setError(failure(err, "Something went wrong. Please try again."));
     } finally {
       inFlight.current = false;
       setBusy(false);
