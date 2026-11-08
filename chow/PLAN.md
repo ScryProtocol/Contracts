@@ -18,7 +18,7 @@ next, in that order unless something below says otherwise.
 | Phase 6 — member.remove with write-off, group.transfer, group.close, practice request out of the real inbox, waiting-days nudge, account export and deletion | a6508c7 |
 | Phase 7 — the map opens where you last looked and the list follows it; honest empty state and real-only counts; stitched practice rows that say they are examples; Singles / Couples include groups for everyone, one name "Everyone", "£25 a week each"; short editable area names; landing rows nearest you with a Start button; "Show it on the map?" as a new group's own last step; shareable group pages with Open Graph tags, invite and shared links unfurling | 9a09718, 62015ea, 6cf1e47 |
 | Phase 4 — each group has its own time zone (the device's for a new one): today, past and tonight read in it on the server and the screens, listings carry it, the calendar feed writes UTC from it | 1d384bf |
-| Phase 5 (part) — Money says what to pay whom, now: due (weeks over) by person with totals each way and their "how to pay me" note, coming up for running weeks with a warning before marking early, the Money dot only for something to do, "as each night is claimed" | the commit after 1d384bf |
+| Phase 5 (part) — Money says what to pay whom, now: due (weeks over) by person with totals each way and their "how to pay me" note, coming up for running weeks with a warning before marking early, the Money dot only for something to do, "as each night is claimed" | d92994f |
 
 **Still open:** Phase 5's deletions (they wait for the production census), Phase 2's chat
 table and settled-week freeze, Phase 1 (notifications and email: the event log
