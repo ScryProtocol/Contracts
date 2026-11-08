@@ -1,6 +1,8 @@
 // Deliberately fixed to the local built Worker; never run these account tests against production.
 import { withBase } from "../app/lib/base-path.ts";
-export const origin = "http://127.0.0.1:5174";
+// The port npm run start:test listens on; CHOW_PORT picks another for both sides.
+export const port = process.env.CHOW_PORT || "5174";
+export const origin = `http://127.0.0.1:${port}`;
 export const appUrl = (path) => origin + withBase(path);
 const network = crypto.getRandomValues(new Uint8Array(2));
 const testIp = `198.18.${network[0]}.${network[1]}`;

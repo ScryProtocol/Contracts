@@ -5,6 +5,8 @@ import { calendarKey, getChowUser } from "../../lib/chow-auth";
 import { changeGroup, createGroup, ChowError, keepMascot, need, privateGroup, profileSchema, publicGroup, rollForward, uid } from "../../lib/domain";
 import { mascotId } from "../../lib/mascots";
 import type { GroupState, Profile, Bootstrap } from "../../lib/types";
+import { readBody } from "../../lib/request-body";
+import { reportFailure, withRef } from "../../lib/report";
 import { z } from "zod";
 
 type Row = { id: string; data: string; version: number };
@@ -74,20 +76,23 @@ export async function GET(request: Request) {
       ...(user && key ? { calendar: `${withBase("/api/calendar")}?u=${encodeURIComponent(user.userId)}&k=${key}` } : {}),
     };
     return json(body);
-  } catch (e) { return failure(e); }
+  } catch (e) { return failure(e, { method: "GET" }); }
 }
 export async function POST(request: Request) {
+  let action: string | undefined;
   try {
     need(request.headers.get("Content-Type")?.startsWith("application/json"), "Send JSON.", 415);
     const origin = request.headers.get("Origin");
     need(origin === requestOrigin(request), "Open Chow in its own tab and try again.", 403);
-    const raw = await limitedBody(request);
+    // A saved dinner can carry a recipe of up to ~14 KB of UTF-8 text on top of its menu and notes.
+    const raw = await readBody(request, 24000, () => new ChowError("This update is too large.", 413));
+    need(raw !== null, "Send an update.", 400);
     const user = await getChowUser(request);
     need(user, "Sign in to continue.", 401);
     let input: Record<string, unknown>;
     try { input = JSON.parse(raw); } catch { throw new ChowError("Invalid JSON.", 400); }
     need(input && typeof input === "object" && !Array.isArray(input), "Invalid update.", 400);
-    const action = z.string().max(40).parse(input.action);
+    action = z.string().max(40).parse(input.action);
     const actor = user.userId;
     if (action === "profile.save") {
       const parsed = profileSchema.parse(input);
@@ -140,28 +145,11 @@ export async function POST(request: Request) {
       if (result.meta.changes === 1) return json({ ok: true, groupId });
     }
     throw new ChowError("Someone else just updated the group. Please try again.", 409);
-  } catch (e) { return failure(e); }
+  } catch (e) { return failure(e, { method: "POST", action }); }
 }
-async function limitedBody(request: Request) {
-  const reader = request.body?.getReader();
-  need(reader, "Send an update.", 400);
-  const decoder = new TextDecoder();
-  let size = 0, result = "";
-  try {
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      // A saved dinner can carry a recipe of up to ~14 KB of UTF-8 text on top of its menu and notes.
-      need(size <= 24000, "This update is too large.", 413);
-      result += decoder.decode(value, { stream: true });
-    }
-    return result + decoder.decode();
-  } finally { await reader.cancel().catch(() => {}); }
-}
-function failure(e: unknown) {
+function failure(e: unknown, context: Record<string, unknown>) {
   if (e instanceof ChowError) return json({ error: e.message }, e.status);
   if (e instanceof z.ZodError) return json({ error: e.issues.map(i => `${i.path.join(".")}: ${i.message}`).slice(0, 3).join(" · ") }, 422);
-  console.error("Chow request failed", e instanceof Error ? e.name : "unknown");
-  return json({ error: "Chow couldn't save or load that. Please try again." }, 500);
+  const ref = reportFailure("api/chow", e, context);
+  return json({ error: withRef("Chow couldn't save or load that. Please try again.", ref), ref }, 500);
 }

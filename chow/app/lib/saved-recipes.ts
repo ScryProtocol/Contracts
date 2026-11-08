@@ -2,6 +2,7 @@ import { recipeSchema } from "./recipe.ts";
 import type { DinnerRecipe, SavedRecipe, SavedRecipeSummary } from "./types";
 
 import { requestOrigin } from "./origin.ts";
+import { readBody } from "./request-body.ts";
 /**
  * "My recipes": one signed-in account's saved recipes, kept in the saved_recipes table. Plain module (no Cloudflare
  * imports) so the owner-scoped queries and the cap run under node:test. Every query takes the owner from the session,
@@ -160,21 +161,7 @@ export function checkJson(request: Request) {
  * whether or not it declared a length.
  */
 export async function readJsonBody(request: Request, max = SAVE_BODY_LIMIT): Promise<unknown> {
-  const tooLarge = () => new RecipeLibraryError(413, "too_large", "That recipe is too large to save.");
-  if (Number(request.headers.get("Content-Length") ?? 0) > max) throw tooLarge();
-  const reader = request.body?.getReader();
-  if (!reader) throw new RecipeLibraryError(400, "empty", "Send the recipe to save.");
-  const decoder = new TextDecoder();
-  let size = 0, text = "";
-  try {
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > max) throw tooLarge();
-      text += decoder.decode(value, { stream: true });
-    }
-    text += decoder.decode();
-  } finally { await reader.cancel().catch(() => {}); }
+  const text = await readBody(request, max, () => new RecipeLibraryError(413, "too_large", "That recipe is too large to save."));
+  if (text === null) throw new RecipeLibraryError(400, "empty", "Send the recipe to save.");
   try { return JSON.parse(text); } catch { throw new RecipeLibraryError(400, "invalid_json", "That isn’t valid JSON."); }
 }

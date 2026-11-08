@@ -33,3 +33,12 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      # The HTTP integration tests: a fresh local database with the migrations applied, the built Worker on the
+      # test port, then tests/*integration.mjs in turn (scripts/integration-tests.mjs waits for /api/health).
+      - run: npm run db:migrate
+      - name: Start the built Worker
+        run: npm run start:test > worker.log 2>&1 &
+      - run: npm run test:integration
+      - name: Worker log
+        if: failure()
+        run: tail -n 200 worker.log

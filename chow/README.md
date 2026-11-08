@@ -46,11 +46,29 @@ npm run lint        # eslint .
 npm test            # node --test tests/*.test.mjs
 ```
 
-After building and starting the local Worker on port 5174, run
-`node tests/auth-integration.mjs` and `node tests/integration.mjs` to exercise
-email account recovery, sessions, authorization and concurrent approvals
-and reservations with four test accounts. These tests are restricted to the
-loopback preview. Its sample records are never seeded into production.
+The HTTP integration tests run against the built Worker on the test port
+(5174; `CHOW_PORT` changes it for both sides) with the migrations applied, and
+exercise email account recovery, sessions, authorization, concurrent approvals
+and reservations, cooking turns, owed nights, usual weeks, settings and the
+recipe library with disposable test accounts. They are restricted to the
+loopback preview; nothing they make is ever seeded into production.
+
+```sh
+npm run build
+npm run db:migrate          # the local database under .wrangler/state
+npm run start:test &        # the built Worker on 127.0.0.1:5174
+npm run test:integration    # waits for /api/health, then runs tests/*integration.mjs in turn
+```
+
+`GET /api/health` answers 200 with the build id, whether the database answers,
+the tables the app needs that are missing, and the latest migration applied, or
+503 when something is wrong; `npm run db:migrate` applies the migrations in
+`drizzle/` that a database hasn't had yet (recorded in `schema_migrations`;
+`-- --remote` for a Cloudflare D1 database, `-- --baseline` once for a database
+that was migrated by hand before the table existed, `-- --dry-run` to look).
+A request that fails unexpectedly answers with a short reference
+(`… (ref 3f9a1c2b).`) that matches one JSON line in the Worker's log with the
+route, action, error and stack.
 
 The Site's audience is separate from group membership. An owner-private Site
 must have its visitor-access policy changed before other people can open group
@@ -216,6 +234,8 @@ node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1
 ```
 
 Replace the filename with the pending migration and `DB` with your D1 binding name if different. Use `.wrangler/state`, not `.wrangler/state/v3`; Wrangler adds the versioned directories. Do not replay migrations already applied locally. This updates only the preview database; publishing applies production migrations separately.
+
+`npm run db:migrate` does the same for every pending migration in journal order and records each one, so it is safe to run again; see the checks section above.
 
 ## Diagnostic Commands
 

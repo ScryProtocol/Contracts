@@ -4,6 +4,7 @@ import {
   RecipeLibraryError, SAVE_BODY_LIMIT, checkJson, checkSameOrigin, getRecipe, isRecipeId, listRecipes, readJsonBody, removeRecipe, saveRecipe,
   updateRecipe,
 } from "../../lib/saved-recipes";
+import { reportFailure, withRef } from "../../lib/report";
 
 const db = () => env.DB as D1Database;
 const json = (data: unknown, status = 200) =>
@@ -70,6 +71,6 @@ export async function DELETE(request: Request) {
 
 function failure(e: unknown) {
   if (e instanceof RecipeLibraryError) return json({ error: e.message, code: e.code }, e.status);
-  console.error("Recipe library request failed", e instanceof Error ? e.name : "unknown");
-  return json({ error: "Your recipes couldn’t be loaded or saved just now. Please try again.", code: "server" }, 500);
+  const ref = reportFailure("api/recipes", e);
+  return json({ error: withRef("Your recipes couldn’t be loaded or saved just now. Please try again.", ref), code: "server", ref }, 500);
 }

@@ -4,6 +4,8 @@ import { z } from "zod";
 import { getChatGPTUser } from "../../chatgpt-auth";
 import { hashPassword, verifyPassword, randomSecret, secretHash, recoveryText, validRecovery,
   readSession, sessionCookie, SESSION_SECONDS } from "../../lib/auth-crypto";
+import { readBody } from "../../lib/request-body";
+import { reportFailure, withRef } from "../../lib/report";
 
 type Account = { id: string; email: string; password_hash: string; recovery_hash: string; version: number };
 const db = () => env.DB as D1Database;
@@ -25,20 +27,8 @@ export async function GET(request: Request) {
 async function readInput(request: Request) {
   need(request.headers.get("Content-Type")?.startsWith("application/json"), "Send JSON.", 415);
   need(request.headers.get("Origin") === requestOrigin(request), "Open Chow in its own tab and try again.", 403);
-  const reader = request.body?.getReader();
-  need(reader, "Send an update.");
-  let size = 0, text = "";
-  const decoder = new TextDecoder();
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      need(size <= 4096, "This update is too large.", 413);
-      text += decoder.decode(value, { stream: true });
-    }
-    text += decoder.decode();
-  } finally { await reader.cancel().catch(() => {}); }
+  const text = await readBody(request, 4096, () => new AuthError("This update is too large.", 413));
+  need(text !== null, "Send an update.");
   try { return z.record(z.unknown()).parse(JSON.parse(text)); }
   catch { throw new AuthError("Invalid update."); }
 }
@@ -72,9 +62,10 @@ function newSession(id: string, passwordHash: string, token: string, now: number
 }
 
 export async function POST(request: Request) {
+  let action: string | undefined;
   try {
     const input = await readInput(request);
-    const action = z.enum(["signup", "login", "recover", "logout"]).parse(input.action);
+    action = z.enum(["signup", "login", "recover", "logout"]).parse(input.action);
     const now = Date.now();
     if (action === "logout") {
       const token = readSession(request);
@@ -133,7 +124,8 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof AuthError) return json({ error: error.message }, error.status, error.status === 429 ? { "Retry-After": "900" } : {});
     if (error instanceof z.ZodError) return json({ error: error.issues.map(x => x.message).slice(0, 2).join(" ") }, 422);
-    console.error("Chow authentication failed", error instanceof Error ? error.name : "unknown");
-    return json({ error: "Chow couldn't sign you in. Please try again." }, 500);
+    // Never the email or password: only what failed and where.
+    const ref = reportFailure("api/auth", error, { action });
+    return json({ error: withRef("Chow couldn't sign you in. Please try again.", ref), ref }, 500);
   }
 }

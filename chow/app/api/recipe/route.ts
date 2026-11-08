@@ -4,6 +4,8 @@ import { getChowUser } from "../../lib/chow-auth";
 import { membership, need, ChowError } from "../../lib/domain";
 import { groupNeeds, planInput, planRecipe, withCurrentProfiles } from "../../lib/recipe";
 import type { GroupState, Profile } from "../../lib/types";
+import { readBody } from "../../lib/request-body";
+import { reportFailure, withRef } from "../../lib/report";
 import { z } from "zod";
 
 const db = () => env.DB as D1Database;
@@ -28,7 +30,8 @@ export async function POST(request: Request) {
     need(request.headers.get("Content-Type")?.startsWith("application/json"), "Send JSON.", 415);
     // Same-origin only: the browser sends Origin on this page's own requests, never another site's.
     need(request.headers.get("Origin") === requestOrigin(request), "Open Chow in its own tab and try again.", 403);
-    const raw = await limitedBody(request, 4096);
+    const raw = await readBody(request, 4096, () => new ChowError("That brief is too long.", 413));
+    need(raw !== null, "Send a recipe brief.", 400);
     const user = await getChowUser(request);
     need(user, "Sign in to continue.", 401);
     let input: unknown;
@@ -76,25 +79,9 @@ async function memberProfiles(userIds: string[]) {
   return profiles;
 }
 
-async function limitedBody(request: Request, max: number) {
-  const reader = request.body?.getReader();
-  need(reader, "Send a recipe brief.", 400);
-  const decoder = new TextDecoder();
-  let size = 0, result = "";
-  try {
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      need(size <= max, "That brief is too long.", 413);
-      result += decoder.decode(value, { stream: true });
-    }
-    return result + decoder.decode();
-  } finally { await reader.cancel().catch(() => {}); }
-}
 function failure(e: unknown) {
   if (e instanceof ChowError) return json({ error: e.message }, e.status);
   if (e instanceof z.ZodError) return json({ error: e.issues.map(i => i.message).slice(0, 1).join("") || "Check the recipe details." }, 422);
-  console.error("Recipe request failed", e instanceof Error ? e.name : "unknown");
-  return json({ error: "Chow couldn’t plan that just now. Please try again." }, 500);
+  const ref = reportFailure("api/recipe", e);
+  return json({ error: withRef("Chow couldn’t plan that just now. Please try again.", ref), ref }, 500);
 }

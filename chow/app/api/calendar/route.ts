@@ -6,6 +6,7 @@ import { calendarFeed } from "../../lib/calendar";
 import { calendarKey } from "../../lib/chow-auth";
 import { currentGroup, today } from "../../lib/domain";
 import { requestOrigin } from "../../lib/origin";
+import { reportFailure, withRef } from "../../lib/report";
 import type { GroupState, Profile } from "../../lib/types";
 
 // A household's calendar feed: every dinner they cook or are booked into, in every group they're in, for a calendar
@@ -46,7 +47,7 @@ export async function GET(request: Request) {
     const body = calendarFeed(groups, userId, today(), requestOrigin(request) + withBase("/"));
     return new Response(body, { status: 200, headers: { ...headers, "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": "inline; filename=\"chow.ics\"" } });
   } catch (e) {
-    console.error("Chow calendar failed", e instanceof Error ? e.name : "unknown");
-    return new Response("Chow couldn't make your calendar right now. Please try again.", { status: 500, headers: { ...headers, "Content-Type": "text/plain; charset=utf-8" } });
+    const ref = reportFailure("api/calendar", e);
+    return new Response(withRef("Chow couldn't make your calendar right now. Please try again.", ref), { status: 500, headers: { ...headers, "Content-Type": "text/plain; charset=utf-8" } });
   }
 }
