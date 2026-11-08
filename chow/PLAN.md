@@ -4,6 +4,26 @@ Date: 2026-11-07. Scope: the app under `chow/` as it stands on `main` plus the
 uncommitted open-night work. The v8 look, the phone frame and the Week / Chat /
 Money / People shape are kept; nothing here is a redesign.
 
+## Progress
+
+Kept here so a run that stops midway can pick up where it left off: a row
+means the phase's "done when" holds on `main`. Items in **Still open** are
+next, in that order unless something below says otherwise.
+
+| Landed | Commits |
+| --- | --- |
+| Phase 0 — open-night work; platform headers dropped at the Worker; honest failure copy, refresh after a refused change, quiet hidden tabs; lockfile, scripts, dead weight out, self-hosted font, lint, CI, installable | 81ea9bd, f07e801, 2b79ffb, fb20a03 |
+| Phase 8 (part) — health endpoint, failure references, error boundary, tracked migrations, drained bodies | d1738a5 |
+| Phase 2 (part) — groups by index, no writes on reads, ETag / 304 on idle polls | c50274e |
+| Phase 6 — member.remove with write-off, group.transfer, group.close, practice request out of the real inbox, waiting-days nudge, account export and deletion | a6508c7 |
+
+**Still open:** Phase 7 (discovery), Phase 4 (time zones), Phase 5's "Make
+Money say what to pay whom, now" (the deletions wait for the production
+census), Phase 2's chat table and settled-week freeze, Phase 1 (notifications
+and email: the event log can land without a provider), the rest of Phase 8.
+Phase 6's "Remind" on an unanswered booking and the notice to a removed member
+wait for Phase 1's pipe.
+
 ## Where it stands
 
 The app is in good shape for what it is: a polished v8 interface wired to a
