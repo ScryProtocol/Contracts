@@ -6,7 +6,8 @@ import { searchAreas } from "../lib/client";
 import { nextWeek } from "../lib/calculations";
 import { joiningRoles, roleName, rolesNoun } from "../lib/joining";
 import { SAMPLE_GROUPS } from "../lib/sample-groups";
-import type { Action, Bootstrap, Eligibility, FoodStyle, GroupListing, JoiningRole, SpotTerms } from "../lib/types";
+import { KINDS, distanceTo, fitsKind, isSample, readPlace, savePlace, shortArea, type Kind, type Place } from "../lib/discover";
+import type { Action, Bootstrap, FoodStyle, GroupListing, JoiningRole, SpotTerms } from "../lib/types";
 import type { Act } from "../lib/use-chow";
 import { Icon } from "./icons";
 import { Avatar, Household, Seg, Simmer, money, useToast } from "./ui";
@@ -17,9 +18,7 @@ import {
 
 /* ---------- listing helpers ---------- */
 
-const SAMPLE_IDS = new Set(SAMPLE_GROUPS.map((g) => g.id));
-/** Practice groups use a private device sandbox; their requests never reach the server. */
-export const isSample = (id: string) => id.startsWith("sample:") || SAMPLE_IDS.has(id);
+export { isSample };
 export const spaceIn = (g: GroupListing) => Math.max(0, g.maxDiners - g.memberCount);
 
 /** Invite preview (even when unlisted), public listings, then example groups, each once. */
@@ -61,15 +60,6 @@ export function StatusChip({ g, data }: { g: GroupListing; data: Bootstrap }) {
   return s ? <span className={`chip static sm ${TONE_CLASS[s.tone]}`}>{s.text}</span> : null;
 }
 
-const km = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
-  const dy = (a.lat - b.lat) * 111.2;
-  const dx = (a.lng - b.lng) * 111.2 * Math.cos(((a.lat + b.lat) / 2) * Math.PI / 180);
-  return Math.sqrt(dx * dx + dy * dy);
-};
-function distanceTo(g: GroupListing, c: { lat: number; lng: number } | null): number | null {
-  if (!c || !g.locations.length) return null;
-  return Math.min(...g.locations.map((l) => km(l, c)));
-}
 const distanceText = (d: number | null) => (d === null ? "" : d < 1 ? " · under 1 km away" : ` · about ${Math.round(d)} km away`);
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
@@ -81,7 +71,7 @@ function ListingTags({ g }: { g: GroupListing }) {
       <span className="chip static sm">{ELIGIBILITY_LABEL[g.eligibility]}</span>
       <span className="chip static sm">{foodStyleLabel(g.foodStyle)}</span>
       <span className="chip static sm">{nights.length > 4 ? plural(nights.length, "night") : nights.join(" · ")}</span>
-      <span className="chip static sm">{g.weeklyPrice ? `${money(g.weeklyPrice, g.currency)} spot` : "Free spots"}</span>
+      <span className="chip static sm">{g.weeklyPrice ? `${money(g.weeklyPrice, g.currency)} a week each` : "Free spots"}</span>
     </span>
   );
 }
@@ -115,13 +105,8 @@ function MapPeek({ g, data, d, onOpen, onClose, peekRef }: {
 
 /* ---------- the Find screen ---------- */
 
-type Kind = "all" | Eligibility;
 /** "any" also shows older groups whose food style isn't set; a specific style never matches them. */
 type Food = "any" | FoodStyle;
-type Place = { label: string; lat: number; lng: number };
-const KINDS: { value: Kind; label: string }[] = [
-  { value: "all", label: "All" }, { value: "singles", label: "Singles" }, { value: "couples", label: "Couples" }, { value: "mixed", label: "Mixed" },
-];
 const FOODS: { value: Food; label: string }[] = [
   { value: "any", label: "Any food" }, ...FOOD_STYLE_LIST.map((s) => ({ value: s, label: FOOD_STYLE_LABEL[s] })),
 ];
@@ -144,7 +129,8 @@ export default function Discovery({ data, selectedId, onOpen, onBack, backLabel,
   const [food, setFood] = useState<Food>("any");
   const [roomOnly, setRoomOnly] = useState(false);
   const [area, setArea] = useState<string[] | null>(null);
-  const [center, setCenter] = useState<Place | null>(null);
+  // The map opens where it was last taken on this device (a search or "Use my location"); London with nowhere known.
+  const [center, setCenter] = useState<Place | null>(() => readPlace(typeof localStorage === "undefined" ? undefined : localStorage));
   const [focus, setFocus] = useState<{ id: string; at: number } | null>(null);
   const [q, setQ] = useState("");
   const [places, setPlaces] = useState<Place[]>([]);
@@ -168,7 +154,7 @@ export default function Discovery({ data, selectedId, onOpen, onBack, backLabel,
   const roomLabel = party === 2 ? "Room for you two" : party === 1 ? "Room for you" : "Has room";
   // One filtered set feeds both the map and the list, so the area search and map panning agree with it.
   const matching = useMemo(
-    () => all.filter((g) => (kind === "all" || g.eligibility === kind) && (food === "any" || g.foodStyle === food) && (!roomOnly || !blocker(g, party))),
+    () => all.filter((g) => fitsKind(g.eligibility, kind) && (food === "any" || g.foodStyle === food) && (!roomOnly || !blocker(g, party))),
     [all, kind, food, roomOnly, party],
   );
   const rank = (g: GroupListing) =>
@@ -176,6 +162,8 @@ export default function Discovery({ data, selectedId, onOpen, onBack, backLabel,
   const shown = (area ? matching.filter((g) => area.includes(g.id) || g.id === pick) : matching)
     .map((g) => ({ g, d: distanceTo(g, center) }))
     .sort((a, b) => rank(a.g) - rank(b.g) || (a.d ?? 0) - (b.d ?? 0) || a.g.name.localeCompare(b.g.name));
+  // The heading and the empty state speak of real groups; practice groups are listed all the same, stitched like on the map.
+  const real = shown.filter(({ g }) => !isSample(g.id));
   const pending = all.filter((g) => g.relationship === "pending");
   const filtered = kind !== "all" || food !== "any" || roomOnly;
   const peek = pick ? matching.find((g) => g.id === pick && g.locations.length > 0) ?? null : null;
@@ -212,22 +200,23 @@ export default function Discovery({ data, selectedId, onOpen, onBack, backLabel,
     if (!navigator.geolocation) { fail(); return; }
     setSeeking("locate");
     try {
-      // Your position only moves the map on this device. It is never saved or sent.
+      // Your position moves the map, and is kept on this device so the map opens here next time. It is never sent.
       navigator.geolocation.getCurrentPosition((p) => {
         setSeeking("");
-        setArea(null);
-        setCenter({ label: "Near you", lat: p.coords.latitude, lng: p.coords.longitude });
+        goTo({ label: "Near you", lat: p.coords.latitude, lng: p.coords.longitude });
       }, fail, { timeout: 10000, maximumAge: 600000 });
     } catch {
       fail();
     }
   }
 
+  /** Take the map to `p`: the list follows once the camera lands there (see HotspotMap), and the device remembers it. */
   function goTo(p: Place) {
     setCenter(p);
-    setQ(p.label);
+    setQ(p.label === "Near you" ? "" : p.label);
     setPlaces([]);
     setArea(null);
+    savePlace(typeof localStorage === "undefined" ? undefined : localStorage, p);
   }
   function openFromList(id: string) {
     setPick(id);
@@ -347,27 +336,46 @@ export default function Discovery({ data, selectedId, onOpen, onBack, backLabel,
           <button type="button" className={roomOnly ? "chip on" : "chip"} aria-pressed={roomOnly} onClick={() => setRoomOnly((v) => !v)}>
             {roomOnly && <Icon name="check" size={14} stroke={3} />}{roomLabel}
           </button>
-          {center && <span className="chip static">{`Near ${center.label.split(",")[0]}`}</span>}
+          {center && <span className="chip static">{center.label === "Near you" ? "Near you" : `Near ${shortArea(center.label)}`}</span>}
         </div>
       </section>
 
-      <div className="spread list-head" aria-live="polite">
-        <span className="kicker">{area ? `${plural(shown.length, "group")} in this part of the map` : plural(shown.length, "group")}</span>
-        {area && <button type="button" className="btn ghost mini" onClick={() => setArea(null)}>Show everywhere</button>}
-      </div>
+      {real.length > 0 && (
+        <div className="spread list-head" aria-live="polite">
+          <span className="kicker">{area ? `${plural(real.length, "group")} in this part of the map` : plural(real.length, "group")}</span>
+          {area && <button type="button" className="btn ghost mini" onClick={() => setArea(null)}>Show everywhere</button>}
+        </div>
+      )}
+      {real.length === 0 && (
+        // No real group here: say so, and offer to start one, above whatever practice groups are listed.
+        <section className="card empty" aria-live="polite">
+          <Simmer size={64} />
+          <span className="h2">{filtered ? "No groups match those filters" : area ? "No groups around here yet" : "No groups on the map yet"}</span>
+          <span className="sub">{filtered ? "Loosen the filters to see more tables." : "Start one; it takes two minutes."}</span>
+          {filtered ? (
+            <button type="button" className="btn soft mini" onClick={clearAll}>Show all groups</button>
+          ) : (
+            <div className="wrap" style={{ justifyContent: "center" }}>
+              <button type="button" className="btn primary mini" onClick={onCreate}>Start a group</button>
+              {area && <button type="button" className="btn ghost mini" onClick={() => setArea(null)}>Show everywhere</button>}
+            </div>
+          )}
+        </section>
+      )}
 
-      {shown.length ? (
+      {shown.length > 0 && (
         <ul className="glist" aria-label="Groups">
           {shown.map(({ g, d }) => {
             const on = g.id === pick;
+            const practice = isSample(g.id);
             return (
               <li key={g.id} id={"g-" + g.id}>
-                <button type="button" className={on ? "card gcard on" : "card gcard"} aria-haspopup="dialog"
+                <button type="button" className={`card gcard${practice ? " practice" : ""}${on ? " on" : ""}`} aria-haspopup="dialog"
                   style={{ "--g-edge": `var(--${g.color}-edge)` } as CSSProperties} onClick={() => openFromList(g.id)}>
                   <Household people={peopleFor(g.eligibility)} color={g.color} size={48} />
                   <span className="gcard-main">
                     <span className="gcard-top">
-                      <b className="gcard-name">{g.name}</b>
+                      <b className="gcard-name">{practice && <span className="sr">Practice group: </span>}{g.name}</b>
                       <StatusChip g={g} data={data} />
                     </span>
                     <span className="tiny">Around {g.area}{distanceText(d)}</span>
@@ -378,13 +386,6 @@ export default function Discovery({ data, selectedId, onOpen, onBack, backLabel,
             );
           })}
         </ul>
-      ) : (
-        <section className="card empty">
-          <Simmer size={64} />
-          <span className="h2">{area ? "No groups in this part of the map yet" : filtered ? "No groups match those filters" : "No groups on the map yet"}</span>
-          <span className="sub">{area ? "Try moving the map, or look everywhere." : filtered ? "Loosen the filters to see more tables." : "Start one and invite your neighbours."}</span>
-          {(area || filtered) && <button type="button" className="btn soft mini" onClick={clearAll}>Show all groups</button>}
-        </section>
       )}
 
       <section className="card stitch" aria-labelledby="own-h">
@@ -397,7 +398,7 @@ export default function Discovery({ data, selectedId, onOpen, onBack, backLabel,
           </div>
         </div>
         <div className="btn-row">
-          <button type="button" className="btn primary" onClick={data.user ? (data.profile ? onCreate : onProfile) : onSignIn}>Start a group</button>
+          <button type="button" className="btn primary" onClick={onCreate}>Start a group</button>
           <button type="button" className="btn soft" onClick={onInviteCode}>Have an invite?</button>
         </div>
       </section>
@@ -490,9 +491,10 @@ export function ListingDetail({ listing: g, data, invite, act, showMap = false, 
         <Household people={peopleFor(g.eligibility)} color={g.color} size={56} />
         <div className="col grow">
           <span className="kicker">around {g.area}</span>
-          <span className="sub">{ELIGIBILITY_LABEL[g.eligibility]} · {foodStyleLabel(g.foodStyle)} · {g.weeklyPrice ? `${money(g.weeklyPrice, g.currency)} a week spot` : "free spots"}</span>
+          <span className="sub">{ELIGIBILITY_LABEL[g.eligibility]} · {foodStyleLabel(g.foodStyle)} · {g.weeklyPrice ? `${money(g.weeklyPrice, g.currency)} a week each` : "free spots"}</span>
         </div>
       </div>
+      {sample && <p className="tiny well" role="note">An example group, to try Chow on. Asking to join stays on this device: no real host, address or dinner is involved.</p>}
 
       {member ? (
         <div className="banner good" role="status">

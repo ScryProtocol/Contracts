@@ -18,8 +18,11 @@ type Props<G extends HotspotGroup> = {
   onSelect?: (group: G) => void;
   /** Called when someone taps the open map, away from every hotspot. */
   onClear?: () => void;
-  /** Called with the ids of hotspots inside the current view when someone taps "Search this area". */
-  onAreaChange?: (ids: string[]) => void;
+  /**
+   * Called with the ids of hotspots inside the view when someone taps "Search this area", and once the camera has
+   * landed on `center`; with null when "Show every group" widens the view to everything.
+   */
+  onAreaChange?: (ids: string[] | null) => void;
   /** Practice groups get a stitched (dashed) edge, so they never pass for real listings. */
   practice?: (id: string) => boolean;
   center?: { lat: number; lng: number } | null;
@@ -53,6 +56,7 @@ interface LMap {
   getBounds(): LBounds;
   invalidateSize(opts?: object): LMap;
   on(type: string, fn: () => void): LMap;
+  once(type: string, fn: () => void): LMap;
   remove(): LMap;
 }
 interface Leaflet {
@@ -172,6 +176,11 @@ export function HotspotMap<G extends HotspotGroup>({ groups, areaGroups, selecte
   const mapRef = useRef<{ L: Leaflet; map: LMap } | null>(null);
   const spotsRef = useRef(new Map<string, Spot>());
   const groupsRef = useRef(groups);
+  const areaGroupsRef = useRef(areaGroups);
+  const areaChangeRef = useRef(onAreaChange);
+  // Where the map opens: the place given at mount, else London. Opening on a known place is a choice of what to show,
+  // so the first drawing doesn't widen the view to every group there is.
+  const startRef = useRef(center);
   const fittedRef = useRef(false);
   const autoUntil = useRef(0); // camera moves we start ourselves don't count as the person exploring
   const focusDone = useRef(0);
@@ -192,6 +201,8 @@ export function HotspotMap<G extends HotspotGroup>({ groups, areaGroups, selecte
   useEffect(() => { clearRef.current = onClear; }, [onClear]);
   useEffect(() => { practiceRef.current = practice; }, [practice]);
   useEffect(() => { groupsRef.current = groups; }, [groups]);
+  useEffect(() => { areaGroupsRef.current = areaGroups; }, [areaGroups]);
+  useEffect(() => { areaChangeRef.current = onAreaChange; }, [onAreaChange]);
 
   // Our own camera moves: mark them so the "Search this area" pill only follows the person.
   const move = useCallback((fn: (map: LMap) => void) => {
@@ -204,6 +215,24 @@ export function HotspotMap<G extends HotspotGroup>({ groups, areaGroups, selecte
     const map = mapRef.current?.map;
     if (map) arrange(map, spotsRef.current, pickedRef.current, frameRef.current, [ctrlRef.current, hereRef.current]);
   }, []);
+  /** The groups whose patch is in view now, to whoever asked: "Search this area", or the camera landing on a place. */
+  const searchArea = useCallback(() => {
+    const inst = mapRef.current;
+    const tell = areaChangeRef.current;
+    if (!inst || !tell) return;
+    const view = inst.map.getBounds();
+    const ids: string[] = [];
+    // Keep the geographic choice independent of the current food/household chips.
+    // Otherwise changing a chip would remain trapped in the previous chip's IDs.
+    for (const group of areaGroupsRef.current ?? groupsRef.current) {
+      const hull = groupHull(group.locations);
+      if (!hull.length) continue;
+      const bounds = inst.L.latLngBounds(hull);
+      if (bounds.isValid() && view.intersects(bounds)) ids.push(group.id);
+    }
+    tell(ids);
+    setMoved(false);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -214,11 +243,13 @@ export function HotspotMap<G extends HotspotGroup>({ groups, areaGroups, selecte
         const el = elRef.current;
         if (cancelled || !el) return;
         const quiet = calm();
+        const start = startRef.current;
         map = L.map(el, {
           zoomControl: false, dragging: !still, touchZoom: !still, doubleClickZoom: !still, boxZoom: false,
           keyboard: !still, scrollWheelZoom: false,
           zoomAnimation: !quiet, fadeAnimation: !quiet, markerZoomAnimation: !quiet,
-        }).setView(LONDON, 11);
+        }).setView(start ? [start.lat, start.lng] : LONDON, start ? 13 : 11);
+        fittedRef.current = !!start;
         let loaded = 0;
         let failed = 0;
         L.tileLayer(TILES, { maxZoom: 19, attribution: CREDIT })
@@ -356,9 +387,13 @@ export function HotspotMap<G extends HotspotGroup>({ groups, areaGroups, selecte
 
   useEffect(() => {
     if (lat == null || lng == null) return;
+    const inst = mapRef.current;
+    if (!inst) return;
     const quiet = calm();
+    // Once the camera has landed there, the list follows the view, as "Search this area" would.
+    if (areaChangeRef.current) inst.map.once("moveend", searchArea);
     move((m) => (quiet ? m.setView([lat, lng], 13, { animate: false }) : m.flyTo([lat, lng], 13, { duration: 0.8 })));
-  }, [lat, lng, mapVersion, move]);
+  }, [lat, lng, mapVersion, move, searchArea]);
 
   const focusId = focus?.id;
   const focusAt = focus?.at;
@@ -372,35 +407,21 @@ export function HotspotMap<G extends HotspotGroup>({ groups, areaGroups, selecte
     move((m) => m.fitBounds(bounds, { ...padFor(still), maxZoom: 14, animate: !calm() }));
   }, [focusId, focusAt, signature, mapVersion, still, move]);
 
-  const searchArea = () => {
-    const inst = mapRef.current;
-    if (!inst || !onAreaChange) return;
-    const view = inst.map.getBounds();
-    const ids: string[] = [];
-    // Keep the geographic choice independent of the current food/household chips.
-    // Otherwise changing a chip would remain trapped in the previous chip's IDs.
-    for (const group of areaGroups ?? groups) {
-      const hull = groupHull(group.locations);
-      if (!hull.length) continue;
-      const bounds = inst.L.latLngBounds(hull);
-      if (bounds.isValid() && view.intersects(bounds)) ids.push(group.id);
-    }
-    onAreaChange(ids);
-    setMoved(false);
-  };
-
   const zoomBy = (step: 1 | -1) => {
     const map = mapRef.current?.map;
     if (!map) return;
     if (step > 0) map.zoomIn(1, { animate: !calm() });
     else map.zoomOut(1, { animate: !calm() });
   };
+  /** Every group in view, and the list with them: a part of the map is no longer what's being looked at. */
   const showAll = () => {
     const inst = mapRef.current;
     if (!inst) return;
     const all = inst.L.latLngBounds([]);
     spotsRef.current.forEach(({ poly }) => all.extend(poly.getBounds()));
     if (all.isValid()) move((m) => m.fitBounds(all, { ...padFor(false), maxZoom: 14, animate: !calm() }));
+    areaChangeRef.current?.(null);
+    setMoved(false);
   };
 
   const live = !still && mapVersion > 0 && !error;

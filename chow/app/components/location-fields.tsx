@@ -2,6 +2,7 @@
 
 import { useId, useState, type KeyboardEvent } from "react";
 import { searchAreas } from "../lib/client";
+import { shortArea } from "../lib/discover";
 import HotspotMap from "./hotspot-map";
 import { Icon } from "./icons";
 
@@ -44,6 +45,8 @@ export default function LocationFields({ value, onChange, disabled = false, prev
   }
 
   const chosen = placed(draft);
+  // A match was picked: its name can still be edited, or emptied, which only holds up saving until it's filled.
+  const located = Number.isFinite(draft.lat) && Number.isFinite(draft.lng);
   const busy = search.pending !== null;
   const { results, error } = search;
 
@@ -83,8 +86,9 @@ export default function LocationFields({ value, onChange, disabled = false, prev
     }
   }
 
+  /** The match's first part is the area's name ("Peckham", not the borough, city and country after it); editable below. */
   function choose(r: Area) {
-    commit({ ...draft, area: r.label.trim().slice(0, 120).trim(), lat: r.lat, lng: r.lng });
+    commit({ ...draft, area: shortArea(r.label), lat: r.lat, lng: r.lng });
     setSearch(s => ({ ...s, results: null }));
   }
 
@@ -129,9 +133,18 @@ export default function LocationFields({ value, onChange, disabled = false, prev
           </div>
         </div>
       )}
-      <p className="tiny" aria-live="polite">
-        {chosen ? <>On the map as: <strong>{draft.area}</strong></> : "No area chosen yet. Search, then pick a match."}
-      </p>
+      {located ? (
+        <div className="field">
+          <label className="kicker" htmlFor={`${id}-shown`}>shown on the map as</label>
+          <input id={`${id}-shown`} className="input" maxLength={60} value={draft.area} onChange={e => commit({ ...draft, area: e.target.value })}
+            disabled={disabled} autoComplete="off" aria-describedby={`${id}-shown-hint`} />
+          <p id={`${id}-shown-hint`} className="tiny" aria-live="polite">
+            {chosen ? "The neighbourhood, as neighbours would say it. Not the street." : "Give the area a name, like a neighbourhood."}
+          </p>
+        </div>
+      ) : (
+        <p className="tiny" aria-live="polite">No area chosen yet. Search, then pick a match.</p>
+      )}
       {preview && chosen && (
         <div className="field">
           <span className="tiny">This soft patch is roughly what people outside the group can see:</span>

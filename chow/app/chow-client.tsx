@@ -32,6 +32,8 @@ const TABS: { id: Tab; label: string; icon: IconName; world: Color }[] = [
 const GROUP_KEY = "chow.group";
 const TAB_KEY = "chow.tab";
 const REOPEN_KEY = "chow.reopen";
+/** What to do once signed in and set up: "create" opens Start a group (see startGroup). */
+const THEN_KEY = "chow.then";
 const isTab = (v: unknown): v is Tab => v === "week" || v === "chat" || v === "money" || v === "people";
 /** A device setting read as state begins; on the server, or with storage off, `fallback`. */
 function fromDevice<T>(read: () => T, fallback: T): T {
@@ -96,17 +98,22 @@ export default function ChowClient() {
       else if (g.relationship === "member") { setWantedGroup(g.id); setDiscovering(false); }
       else { setPicked(g.id); setSheet({ kind: "listing", listingId: g.id, from: "invite" }); }
     }
-    // After signing in from a group's sheet, come straight back to that group.
+    // After signing in from a group's sheet, come straight back to that group; after signing in to start one, start it.
     if (loaded.user && loaded.profile) {
       let target: string | null = null;
+      let then: string | null = null;
       try {
         target = sessionStorage.getItem(REOPEN_KEY);
+        then = sessionStorage.getItem(THEN_KEY);
         if (target) sessionStorage.removeItem(REOPEN_KEY);
+        if (then) sessionStorage.removeItem(THEN_KEY);
       } catch { /* storage unavailable */ }
       if (target) {
         const id = target;
         setPicked(id);
         setSheet((s) => s ?? { kind: "listing", listingId: id, from: "elsewhere" });
+      } else if (then === "create") {
+        setSheet((s) => s ?? { kind: "create" });
       }
     }
   }, [notify]);
@@ -178,6 +185,14 @@ export default function ChowClient() {
   const retry = () => { void refresh().catch(() => {}); };
   const selectGroup = (id: string) => { setWantedGroup(id); setDiscovering(false); setTab("week"); setSheet(null); };
   const openListing = (id: string, from: "discover" | "elsewhere") => { setPicked(id); setSheet({ kind: "listing", listingId: id, from }); };
+  // Start a group from anywhere: sign in first if need be (and come back to this), then the household, then the group.
+  const startGroup = () => {
+    if (!user) {
+      try { sessionStorage.setItem(THEN_KEY, "create"); } catch { /* storage unavailable */ }
+      setSheet({ kind: "auth" });
+    } else if (!profile) setSheet({ kind: "profile", next: { kind: "create" } });
+    else setSheet({ kind: "create" });
+  };
   const signedIn = () => {
     window.location.assign(withBase("/") + (invite ? "?invite=" + encodeURIComponent(invite) : ""));
   };
@@ -213,7 +228,7 @@ export default function ChowClient() {
   } else if (!user && !discovering) {
     viewKey = "landing";
     body = (
-      <Landing data={data} onFind={() => setDiscovering(true)} onSignIn={() => setSheet({ kind: "auth" })}
+      <Landing data={data} onFind={() => setDiscovering(true)} onSignIn={() => setSheet({ kind: "auth" })} onCreate={startGroup}
         onOpenListing={(id) => openListing(id, "elsewhere")} onInviteCode={() => setSheet({ kind: "invite-code" })} />
     );
   } else if (!user) {
@@ -221,7 +236,7 @@ export default function ChowClient() {
     body = (
       <Discovery data={data} selectedId={picked} onOpen={(id) => openListing(id, "discover")}
         onBack={() => setDiscovering(false)} backLabel="Back to the welcome page"
-        onCreate={() => setSheet({ kind: "auth" })} onProfile={() => setSheet({ kind: "auth" })}
+        onCreate={startGroup} onProfile={() => setSheet({ kind: "auth" })}
         onSignIn={() => setSheet({ kind: "auth" })} onInviteCode={() => setSheet({ kind: "invite-code" })} />
     );
   } else if (!profile) {
@@ -239,7 +254,7 @@ export default function ChowClient() {
         <Discovery data={data} selectedId={picked} onOpen={(id) => openListing(id, "discover")}
           onBack={group ? () => setDiscovering(false) : undefined} backLabel={group ? `Back to ${group.name}` : undefined}
           greeting={group ? undefined : `${greet()}, ${householdNames(profile.diners)}`}
-          onCreate={() => setSheet({ kind: "create" })} onProfile={() => setSheet({ kind: "profile" })}
+          onCreate={startGroup} onProfile={() => setSheet({ kind: "profile" })}
           onSignIn={() => setSheet({ kind: "auth" })} onInviteCode={() => setSheet({ kind: "invite-code" })} />
         {!group && signedInAs}
       </>

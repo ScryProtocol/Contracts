@@ -76,9 +76,21 @@ OpenStreetMap tiles are loaded on demand with attribution. Area searches use
 Nominatim only on explicit submission. Its server-side global rate limit is
 backed by D1, and results are cached for seven days. Private addresses are
 collected separately from neighbourhood/postcode search.
+The Find screen (app/lib/discover.ts says the rules) remembers the last
+searched area or device position on the device alone (localStorage; never
+sent) and opens the map there, London otherwise; a search, "Use my location"
+or "Search this area" narrows the list to the groups in view, and "Show every
+group" widens it again. The Singles and Couples filters each include groups
+for everyone, which that household could join, and "Everyone" is the one name
+for such groups. A group's public area is the first part of the chosen
+Nominatim match ("Peckham"), editable before saving. The landing page lists
+the three real groups nearest the remembered place, or offers to start one.
 Sample groups are fictional frontend fixtures in app/lib/sample-groups.ts.
 They appear in the regular map and list alongside real listings, without a
-separate mode, banner or badge, as requested by the owner.
+separate mode or badge, as requested by the owner: the list heading counts
+real groups only, practice rows carry the stitched edge their patches have on
+the map, and their sheets say first that they are examples. With no real
+group in view the list says so and offers to start one, above them.
 Their IDs cannot be used for join requests, and no sample accounts or group
 records are inserted into D1.
 

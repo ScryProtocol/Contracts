@@ -1,9 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { Bootstrap } from "../lib/types";
+import { nearest, readPlace, shortArea } from "../lib/discover";
 import { Icon, type IconName } from "./icons";
-import { Household, Mascot } from "./ui";
+import { Household, Mascot, Simmer } from "./ui";
 import { StatusChip, allListings } from "./discovery";
 import { ELIGIBILITY_LABEL, foodStyleLabel, isFoodStyle, peopleFor } from "./kit";
 import ProfileForm from "./profile-form";
@@ -32,10 +33,13 @@ export function HowItWorks() {
   );
 }
 
-export function Landing({ data, onFind, onSignIn, onOpenListing, onInviteCode }: {
-  data: Bootstrap; onFind: () => void; onSignIn: () => void; onOpenListing: (id: string) => void; onInviteCode: () => void;
+export function Landing({ data, onFind, onSignIn, onCreate, onOpenListing, onInviteCode }: {
+  data: Bootstrap; onFind: () => void; onSignIn: () => void; onCreate: () => void; onOpenListing: (id: string) => void; onInviteCode: () => void;
 }) {
-  const near = allListings(data).slice(0, 3);
+  // The place the map was last taken to on this device: the real groups nearest it come first. Never a practice group.
+  const [place] = useState(() => readPlace(typeof localStorage === "undefined" ? undefined : localStorage));
+  const near = nearest(allListings(data), place, 3);
+  const where = place ? (place.label === "Near you" ? "you" : shortArea(place.label)) : "";
   return (
     <>
       <section className="hello">
@@ -44,13 +48,24 @@ export function Landing({ data, onFind, onSignIn, onOpenListing, onInviteCode }:
         <h1 className="h1 big">Cook one night. Eat all week.</h1>
         <p className="sub">Join a dinner group near you, or start one with friends and neighbours. Each week a few people cook one night each for everyone. Grab your plate to go, or stay and eat together.</p>
         <button type="button" className="btn primary wide" onClick={onFind}><Icon name="map" size={18} /> Find a group nearby</button>
-        <button type="button" className="btn soft wide" onClick={onSignIn}>Sign in or create an account</button>
-        <button type="button" className="btn ghost mini" onClick={onInviteCode}>Have an invite link?</button>
+        <button type="button" className="btn soft wide" onClick={onCreate}><Icon name="home" size={18} /> Start a group</button>
+        <div className="wrap">
+          <button type="button" className="btn ghost mini" onClick={onSignIn}>Sign in or create an account</button>
+          <button type="button" className="btn ghost mini" onClick={onInviteCode}>Have an invite link?</button>
+        </div>
       </section>
+      {near.length === 0 && (
+        <section className="card empty" aria-label="No groups yet">
+          <Simmer size={56} />
+          <span className="h2">{where ? `No groups near ${where} yet` : "No groups on the map yet"}</span>
+          <span className="sub">Start one; it takes two minutes. Neighbours find it on the map, or come by your invite link.</span>
+          <button type="button" className="btn primary mini" onClick={onCreate}>Start a group</button>
+        </section>
+      )}
       {near.length > 0 && (
         <section className="card" aria-labelledby="near-h">
           <div className="spread">
-            <span className="kicker" id="near-h">groups on the map</span>
+            <span className="kicker" id="near-h">{where ? `groups near ${where}` : "groups on the map"}</span>
             <button type="button" className="btn ghost mini" onClick={onFind}>See the map</button>
           </div>
           <ul className="plain">

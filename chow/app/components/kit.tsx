@@ -142,8 +142,8 @@ export const nightLongNames = (nights: number[]) => [...nights].sort((a, b) => a
 
 /* ---------- groups, rules ---------- */
 
-export const ELIGIBILITY_LABEL: Record<Eligibility, string> = { singles: "Singles only", couples: "Couples only", mixed: "Singles & couples" };
-export const ELIGIBILITY_SHORT: Record<Eligibility, string> = { singles: "Singles", couples: "Couples", mixed: "Mixed" };
+/** One name for each everywhere: the Find screen, listings, the group form and the group's own screens. */
+export const ELIGIBILITY_LABEL: Record<Eligibility, string> = { singles: "Singles only", couples: "Couples only", mixed: "Everyone" };
 export function eligibilityText(e: Eligibility): string {
   if (e === "singles") return "Everyone joins on their own and books one plate.";
   if (e === "couples") return "Every household is two people, and one account books for both.";

@@ -32,6 +32,10 @@ the same base path. No Site registration or publication is needed for local work
 - Hosts can remove a household, writing off what it still owed if need be; the
   owner can hand the group to a host or close it; anyone can download their
   data or delete their account from the household sheet.
+- The map opens where you last looked (kept on this device only) and the list
+  follows the map; Singles or Couples show every group that household could
+  join, groups for everyone included; the list counts real groups, and practice
+  groups carry the map's stitched edge and say first that they are examples.
 - Each account has a calendar feed to subscribe to once (`/api/calendar`, from
   the People tab): every dinner it cooks or is booked into, kept up as plans change.
 
