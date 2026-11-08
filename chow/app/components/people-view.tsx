@@ -16,7 +16,7 @@ import { FeedCard } from "./calendar-feed";
 import { UsualWeekCard, platesLost, tryChange } from "./usual-week";
 import {
   COOK_IN, COVER_RULE, DAY_LONG, ELIGIBILITY_LABEL, RULE_LABEL, ago, cap, copyText, dayLabel, dinerCount, eligibilityText, failure, firstName, fits, foodStyleLabel, foodStyleText, inviteUrl, isHostIn,
-  joinAnd, londonToday, longDate, nightLongNames, nightPayHelp, owedRuleText, pendingOwed, plural, ruleText, shortDate, spotPrice, spotSplit, useOrigin,
+  joinAnd, todayIn, longDate, nightLongNames, nightPayHelp, owedRuleText, pendingOwed, plural, ruleText, shortDate, spotPrice, spotSplit, useOrigin,
 } from "./kit";
 
 type Props = {
@@ -156,7 +156,7 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
     const now: SpotTerms = { diners: r.diners.length, cents: group.weeklyPrice, currency: group.currency };
     const price = !t ? "" : !t.cents ? "free, " : `${money(t.cents, t.currency)} a week per person${t.diners === 2 ? `, ${money(spotTotal(t), t.currency)} for both` : ""}, split among each week’s cooks night by night, `;
     return {
-      text: `With an ongoing ${word}: ${price}from the week of ${longDate(nextWeek(londonToday()))} if you approve now, then every week until they pause it.`,
+      text: `With an ongoing ${word}: ${price}from the week of ${longDate(nextWeek(todayIn(group)))} if you approve now, then every week until they pause it.`,
       problem: off || (!t || !sameTerms(t, now) ? `They asked at a price or for a household that has changed since. ${later}` : ""),
     };
   }
@@ -503,7 +503,7 @@ function TakePart({ group, me, act, onPlan, onSpots }: { group: GroupState; me: 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const uid = me.userId;
-  const today = londonToday();
+  const today = todayIn(group);
   const role = me.joiningRole;
   const s = me.spot;
   const on = role === "paid" && !!s && !s.paused;
@@ -681,7 +681,7 @@ function TakePart({ group, me, act, onPlan, onSpots }: { group: GroupState; me: 
 function RemoveHousehold({ group, member, busy, working, onRemove }: { group: GroupState; member: Member; busy: boolean; working: boolean; onRemove: (writeOff: boolean) => void }) {
   const [open, setOpen] = useState(false);
   if (!open) return <button type="button" className="btn ghost mini" disabled={busy} onClick={() => setOpen(true)}>Remove</button>;
-  const b = leaveBlockers(group, member.userId, londonToday());
+  const b = leaveBlockers(group, member.userId, todayIn(group));
   const they = member.diners.length === 2 ? "They" : firstName(member.name);
   const held: string[] = [];
   if (b.cooking.length) held.push(`${they} still cook${member.diners.length === 2 ? "" : "s"} ${joinAnd(b.cooking.map((d) => dayLabel(d.date)))}.`);

@@ -39,6 +39,8 @@ the same base path. No Site registration or publication is needed for local work
 - A new group is asked on its own, once it exists, whether to show on the map,
   with the soft patch as neighbours would see it; every listed group has a page
   to share (`/chow/g/<id>`), and it and invite links unfurl in chats.
+- Each group keeps its own time zone (the device's, for a new one): tonight is
+  tonight where the group is, and the calendar feed's times follow it.
 - Each account has a calendar feed to subscribe to once (`/api/calendar`, from
   the People tab): every dinner it cooks or is booked into, kept up as plans change.
 

@@ -214,8 +214,14 @@ export type GroupState = {
    * again. Its record stays as history. Groups still going have none.
    */
   closed?: { at: number; by: string };
+  /**
+   * The IANA time zone the group's days turn on ("America/New_York"): what "today", "past" and "tonight" mean for it,
+   * on the server and the screens, and the clock the calendar feed writes from. Groups saved before zones existed have
+   * none, and are London's (see zoneOf in lib/zones.ts).
+   */
+  timeZone?: string;
 };
-export type GroupListing = Pick<GroupState, "id" | "name" | "description" | "area" | "color" | "eligibility" | "contributionRule" | "listed" | "accepting" | "maxDiners" | "weeklyPrice" | "currency" | "nights" | "foodStyle" | "joiningRoles"> & {
+export type GroupListing = Pick<GroupState, "id" | "name" | "description" | "area" | "color" | "eligibility" | "contributionRule" | "listed" | "accepting" | "maxDiners" | "weeklyPrice" | "currency" | "nights" | "foodStyle" | "joiningRoles" | "timeZone"> & {
   memberCount: number; householdCount: number; locations: PublicLocation[];
   relationship: "none" | "member" | "pending" | "declined" | "withdrawn";
   /** The joining role on your own pending request, when it has one, and its paid spot's terms. Never anyone else's. */

@@ -24,7 +24,7 @@ import { withBase } from "../lib/base-path";
 import { AccountCare } from "./account-care";
 import { CoverSheet, GroupsSheet, InviteCodeSheet, MenuSheet, ModePicker } from "./group-sheets";
 import { RecipeLibrary, type RecipeMake } from "./saved-recipes";
-import { dayName, failure, householdNames, isHostIn, londonToday, memberOf, shortDate } from "./kit";
+import { dayName, failure, householdNames, isHostIn, todayIn, memberOf, shortDate } from "./kit";
 
 export type SheetState =
   | { kind: "discovery" | "groups" | "create" | "auth" | "invite-code" }
@@ -319,7 +319,7 @@ export default function AppSheets({ sheet, data, invite, act, onSheet, onSelectG
           </Note>
         ));
       }
-      if (!existing && s.date < londonToday()) return view("That night has passed", (
+      if (!existing && s.date < todayIn(group)) return view("That night has passed", (
         <Note text="Past nights can’t be claimed. Pick one that’s still coming up.">
           <button type="button" className="btn primary wide" onClick={close}>Close</button>
         </Note>

@@ -9,7 +9,7 @@ import { NO_PLACE, PlacePicker, TakeOverPreview, placeChoice, type PlaceDraft } 
 import { Icon } from "./icons";
 import { money, useToast } from "./ui";
 import { tryChange } from "./usual-week";
-import { cap, dayLabel, dayName, failure, householdOf, londonToday, memberOf, owesWord, plural, tally, weekPhrase } from "./kit";
+import { cap, dayLabel, dayName, failure, householdOf, todayIn, memberOf, owesWord, plural, tally, weekPhrase } from "./kit";
 
 // Someone cooking one of your own cooking nights in your place, for the group's price or for a night you'll owe them:
 // offered to anyone in the group, or asked of someone you choose, as you give the night up (see GiveUpNight). Whoever
@@ -29,7 +29,7 @@ export const payFor = (group: GroupState, mealId: string, userId: string): Night
   nightPays(group).filter((p) => p.mealId === mealId && (p.status === "accepted" || p.toUserId === null || p.byUserId === userId || p.toUserId === userId))
     .sort((a, b) => b.at - a.at)[0];
 /** Offers `userId` could take: asked of them first, then offered to anyone, on dinners still to come, soonest first. */
-export function offersFor(group: GroupState, userId: string, today = londonToday()): NightPay[] {
+export function offersFor(group: GroupState, userId: string, today = todayIn(group)): NightPay[] {
   return nightPays(group).filter((p) => p.status === "pending" && p.byUserId !== userId && (p.toUserId === null || p.toUserId === userId) && p.date >= today)
     .sort((a, b) => Number(b.toUserId === userId) - Number(a.toUserId === userId) || byDate(a, b));
 }
@@ -130,7 +130,7 @@ export function NightPayCard({ group, pay, userId, act }: { group: GroupState; p
   const [err, setErr] = useState("");
   // Where they'd cook it: nothing until they choose, and the preview and Accept use the same place.
   const [place, setPlace] = useState<PlaceDraft>(NO_PLACE);
-  const today = londonToday();
+  const today = todayIn(group);
   const me = memberOf(group, userId);
   const meal = group.dinners.find((d) => d.id === pay.mealId);
   const isBy = pay.byUserId === userId, isTo = pay.toUserId === userId;
@@ -241,7 +241,7 @@ export function NightPayCard({ group, pay, userId, act }: { group: GroupState; p
  * GiveUpNight); whoever can take it answers here; once taken, everyone sees whose night it is.
  */
 export function MealNightPay({ group, meal, userId, act }: { group: GroupState; meal: Dinner; userId: string; act: Act }) {
-  const today = londonToday();
+  const today = todayIn(group);
   const pay = payFor(group, meal.id, userId);
   // A declined ask says its cook still cooks it, so it goes once they don't, or its night has passed.
   const shown = pay && (pay.status !== "declined" || (pay.date >= today && meal.cookId === pay.byUserId)) ? pay : undefined;

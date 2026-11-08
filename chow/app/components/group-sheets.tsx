@@ -15,7 +15,7 @@ import { Household, Seg, Simmer, money, useToast } from "./ui";
 import { StatusChip, allListings, isSample } from "./discovery";
 import { platesLost, shareWords, tryChange } from "./usual-week";
 import {
-  allergenList, cap, copyText, dayLabel, dayName, dayOfMonth, dayShort, dayVars, failure, fmtTime, householdNames, householdOf, joinAnd, londonToday,
+  allergenList, cap, copyText, dayLabel, dayName, dayOfMonth, dayShort, dayVars, failure, fmtTime, householdNames, householdOf, joinAnd, todayIn,
   memberOf, nameOf, nightDates, nightNames, nightPayHelp, owedFor, owedRuleText, peopleFor, shortDate, thisMonday, weekPhrase,
   dinnerOn,
 } from "./kit";
@@ -143,7 +143,7 @@ export function CoverSheet({ group, userId, week, act, onClose }: {
   const notify = useToast();
   const id = useId();
   const me = memberOf(group, userId);
-  const today = londonToday();
+  const today = todayIn(group);
   const facts = coverFacts(group, userId, week, today);
   const savedSpots = group.paidSpots[week]?.[userId] || 0;
   const savedTurns = owedFor(group, userId, week);
@@ -162,7 +162,7 @@ export function CoverSheet({ group, userId, week, act, onClose }: {
   const phrase = weekPhrase(week);
   const started = facts.started;
   const asCook = facts.asCook;
-  const past = week < thisMonday() || nightDates(group, week).every((d) => d < today);
+  const past = week < thisMonday(group) || nightDates(group, week).every((d) => d < today);
   const price = group.weeklyPrice;
   const cooks = facts.cooks;
   const wpCook = wp ? householdOf(group, wp.toUserId) : "";
@@ -446,10 +446,10 @@ export function CoverSheet({ group, userId, week, act, onClose }: {
 export function MenuSheet({ group, userId, week, onClose }: { group: GroupState; userId: string; week: string; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
   const notify = useToast();
-  const today = londonToday();
+  const today = todayIn(group);
   const dates = nightDates(group, week);
   const who = (cookId: string) => (cookId === userId ? "You’re cooking" : `${householdNames(memberOf(group, cookId)?.diners ?? [{ name: nameOf(group, cookId) }])} cooking`);
-  const title = week === thisMonday() ? "This week’s menu" : `Menu for ${weekPhrase(week)}`;
+  const title = week === thisMonday(group) ? "This week’s menu" : `Menu for ${weekPhrase(week)}`;
 
   async function copyMenu() {
     const lines = [`${title}, ${group.name}`];

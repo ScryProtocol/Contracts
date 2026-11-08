@@ -10,7 +10,7 @@ import { Icon } from "./icons";
 import { Avatar, Simmer, money, useToast } from "./ui";
 import { WeekNav } from "./week-view";
 import {
-  COVER_RULE, cap, clockOf, colorOf, coverRoom, dayLabel, dayName, dayShort, failure, firstName, householdNames, householdOf, joinAnd, londonToday, mascotOf, memberOf, nameOf,
+  COVER_RULE, cap, clockOf, colorOf, coverRoom, dayLabel, dayName, dayShort, failure, firstName, householdNames, householdOf, joinAnd, todayIn, mascotOf, memberOf, nameOf,
   nightNames, nightPayHelp, owedFor, owedRuleText, owedToName, pendingOwed, perNight, plural, settleChoices, shortDate, thisMonday, weekPhrase,
 } from "./kit";
 
@@ -35,7 +35,7 @@ export function ChatView({ group, userId, onMeal }: { group: GroupState; userId:
   const messages = [...group.chat].sort((a, b) => a.at - b.at);
   const count = messages.length;
   const last = messages[count - 1]?.id ?? "";
-  const today = londonToday();
+  const today = todayIn(group);
   // Nights someone would like taken, and nights given up waiting for a replacement cook.
   const swaps = group.dinners.filter((d) => (d.swapRequested || d.replacing) && d.date >= today).sort((a, b) => a.date.localeCompare(b.date));
 
@@ -250,7 +250,7 @@ function OwedRow({ group, turn, userId, act }: { group: GroupState; turn: OwedTu
   const mine = turn.userId === userId;
   const toMe = !!turn.toUserId && turn.toUserId === userId;
   const pending = turn.status === "pending";
-  const today = londonToday();
+  const today = todayIn(group);
   const choices = mine && pending ? settleChoices(group, turn, today) : [];
   // Owed to a cook still in the group: only covering one of their cooking nights makes it up. Otherwise there's nobody
   // to cover for, and an extra later night of the debtor's own cooking does.
@@ -471,7 +471,7 @@ export function MoneyView({ group, userId, week, onWeek, act, onSpots }: {
   const myPending = pendingOwed(group, userId).length;
   const owedMe = owedTurns(group).filter((t) => t.status === "pending" && t.toUserId === userId).length;
   const calledMe = callIns(group).filter((c) => c.status === "pending" && c.toUserId === userId).length;
-  const canSpots = !!onSpots && week >= thisMonday() && (coverRoom(group, userId, week) > 0 || mySpots > 0 || myOwed > 0 || !!myWeek);
+  const canSpots = !!onSpots && week >= thisMonday(group) && (coverRoom(group, userId, week) > 0 || mySpots > 0 || myOwed > 0 || !!myWeek);
 
   return (
     <>
@@ -542,7 +542,7 @@ export function MoneyView({ group, userId, week, onWeek, act, onSpots }: {
             </span>
           </div>
         )}
-        {mySpots > 0 && spotWeek(group, userId, week, londonToday()) === "spot" && !memberOf(group, userId)?.spot?.paused && (
+        {mySpots > 0 && spotWeek(group, userId, week, todayIn(group)) === "spot" && !memberOf(group, userId)?.spot?.paused && (
           <p className="tiny">{`Your ${mySpots === 2 ? "spots" : "spot"} ${weekPhrase(week)} ${mySpots === 2 ? "come" : "comes"} from your ongoing paid spot. What’s owed shows here as each night is cooked; only you and each cook mark it sent or paid. Pause it in People.`}</p>
         )}
         {canSpots && (

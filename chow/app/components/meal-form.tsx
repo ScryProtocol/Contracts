@@ -13,7 +13,7 @@ import { RecipeEditor } from "./recipe-editor";
 import { RecipePlanner, SaveRecipeButton } from "./recipe-planner";
 import { RecipeLibrary } from "./saved-recipes";
 import {
-  ALLERGENS, allergenList, cap, dayName, failure, firstName, householdOf, joinAnd, londonToday, memberOf, plural, requestOf, tally, waitingWords,
+  ALLERGENS, allergenList, cap, dayName, failure, firstName, householdOf, joinAnd, todayIn, memberOf, plural, requestOf, tally, waitingWords,
 } from "./kit";
 
 type Props = {
@@ -237,7 +237,7 @@ export function MealForm({ group, date, meal, save, onCancel, userId, act }: Pro
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (pending || placeBusy) return;
-    if (date < londonToday()) { setError("This night has passed, so it can’t be changed."); return; }
+    if (date < todayIn(group)) { setError("This night has passed, so it can’t be changed."); return; }
     if (editing) { setError("Finish changing the recipe first: use your changes, or cancel them."); return; }
     const issue = problem(draft, venues, minSeats);
     if (issue) { setError(issue); return; }

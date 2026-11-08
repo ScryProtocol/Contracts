@@ -9,7 +9,7 @@ import { Icon } from "./icons";
 import LocationFields, { type LocationDraft } from "./location-fields";
 import { useToast } from "./ui";
 import { tryChange } from "./usual-week";
-import { cap, dayLabel, failure, fmtTime, householdOf, joinAnd, londonToday, memberOf, owesWord, plural, tally, weekPhrase } from "./kit";
+import { cap, dayLabel, failure, fmtTime, householdOf, joinAnd, todayIn, memberOf, owesWord, plural, tally, weekPhrase } from "./kit";
 
 // Asking for an owed night back: the cook it's owed to asks whoever owes it to cover one of their own coming cooking
 // nights, and they accept or decline. Covering means taking over cooking that dinner, at a place the new cook chooses.
@@ -35,12 +35,12 @@ const complete = (d: LocationDraft | null): d is LocationDraft =>
   !!d && !!d.name.trim() && !!d.address.trim() && !!d.area.trim() && Number.isFinite(d.lat) && Number.isFinite(d.lng);
 
 /** Nights owed to `userId` they could ask for now: still owed, their cook fixed, not repaid or asked for yet. */
-export function callableTurns(group: GroupState, userId: string, today = londonToday()): OwedTurn[] {
+export function callableTurns(group: GroupState, userId: string, today = todayIn(group)): OwedTurn[] {
   return owedTurns(group).filter((t) => t.status === "pending" && t.toUserId === userId && !t.returnMealId && !openCall(group, t.id)
     && !!memberOf(group, t.userId) && turnFixed(group, t, today)).sort((a, b) => a.week.localeCompare(b.week) || a.createdAt - b.createdAt);
 }
 /** Coming cooking nights the cook `turn` is owed to could ask its debtor to cover, soonest first. */
-export const callChoices = (group: GroupState, turn: OwedTurn, today = londonToday()): Dinner[] =>
+export const callChoices = (group: GroupState, turn: OwedTurn, today = todayIn(group)): Dinner[] =>
   group.dinners.filter((d) => !callProblem(group, turn, d, today)).sort(byDate);
 /** The newest request on owed night `turnId`, whatever its answer. */
 export const callFor = (group: GroupState, turnId: string): CallIn | undefined =>
@@ -158,7 +158,7 @@ export function CallInCard({ group, call, userId, act }: { group: GroupState; ca
   const [err, setErr] = useState("");
   // Where they'd cook it: nothing until they choose, and the preview and Accept use the same place.
   const [place, setPlace] = useState<PlaceDraft>(NO_PLACE);
-  const today = londonToday();
+  const today = todayIn(group);
   const me = memberOf(group, userId);
   const meal = group.dinners.find((d) => d.id === call.mealId);
   const turn = owedTurns(group).find((t) => t.id === call.turnId);
@@ -259,7 +259,7 @@ export function CallInAsk({ group, userId, act, turn, meal, onClose }: {
   const [mealId, setMealId] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const today = londonToday();
+  const today = todayIn(group);
   const me = memberOf(group, userId);
   const turns = turn ? [turn] : meal ? callableTurns(group, userId, today).filter((t) => !callProblem(group, t, meal, today)) : [];
   const t = turns.find((x) => x.id === turnId) ?? turns[0];
@@ -342,7 +342,7 @@ export function CallInAsk({ group, userId, act, turn, meal, onClose }: {
  */
 export function MealCallIn({ group, meal, userId, act }: { group: GroupState; meal: Dinner; userId: string; act: Act }) {
   const [asking, setAsking] = useState(false);
-  const today = londonToday();
+  const today = todayIn(group);
   const call = callIns(group).filter((c) => c.mealId === meal.id).sort((a, b) => b.at - a.at)[0];
   // A declined one says its cook still cooks it, so it goes once the night is given up for a replacement cook.
   const shown = call && (call.status !== "declined" || (call.date >= today && !needsCook(meal))) ? call : undefined;

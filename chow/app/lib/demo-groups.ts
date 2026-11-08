@@ -59,6 +59,8 @@ const savedGroup = z.object({
   // Both optional: practice spaces saved before these existed still load, and stay "not set".
   foodStyle: z.enum(FOOD_STYLES).optional(),
   joiningRoles: z.array(z.enum(JOINING_ROLES)).min(1).max(2).optional(),
+  // Optional: practice spaces saved before zones existed still load, as London's.
+  timeZone: str.optional(),
   owedTurns: z.array(z.object({
     id: str, userId: str, week: str, status: z.enum(["pending", "fulfilled"]), createdAt: num,
     mealId: str.optional(), mealDate: str.optional(), fulfilledAt: num.optional(),

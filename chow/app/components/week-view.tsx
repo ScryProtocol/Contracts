@@ -16,7 +16,7 @@ import { ToDo } from "./todo";
 import { AutoNote } from "./usual-week";
 import {
   addDinnerToCalendar, allergenList, cap, colorOf, coverRoom, covered, dayLabel, dayName, dayOfMonth, dayShort, dayVars,
-  dinnerOn, firstName, fmtTime, householdNames, householdOf, joinAnd, londonToday, mapsUrl, mascotOf, memberOf, nameOf,
+  dinnerOn, firstName, fmtTime, householdNames, householdOf, joinAnd, todayIn, mapsUrl, mascotOf, memberOf, nameOf,
   namesFor, nextOpenNight, nightDates, owedFor, plural, relWeek, replacementWords, shortDate, tally, thisMonday,
   waitingWords, weekPhrase, weekday, worldOf, type Tally,
 } from "./kit";
@@ -126,7 +126,7 @@ function roleOf(meal: Dinner, userId: string): "cook" | "table" | "pickup" | nul
 }
 function CalendarButton({ group, meal, userId }: { group: GroupState; meal: Dinner; userId: string }) {
   const role = roleOf(meal, userId);
-  if (!role || meal.date < londonToday()) return null;
+  if (!role || meal.date < todayIn(group)) return null;
   return (
     <button type="button" className="btn ghost mini cal" onClick={() => addDinnerToCalendar(group, meal, role)}>
       <Icon name="calAdd" size={15} stroke={2.2} /> Add to calendar
@@ -135,7 +135,7 @@ function CalendarButton({ group, meal, userId }: { group: GroupState; meal: Dinn
 }
 /** Where you stand on a dinner, as a chip on its folded card. */
 function MyStatus({ group, meal, userId }: { group: GroupState; meal: Dinner; userId: string }) {
-  const past = meal.date < londonToday();
+  const past = meal.date < todayIn(group);
   if (needsCook(meal)) return <span className="chip static sm love">Cook needed</span>;
   if (meal.cookId === userId) return <span className="chip static sm like">{past ? "You cooked" : "You’re cooking"}</span>;
   const r = (meal.rsvps || {})[userId];
@@ -150,7 +150,7 @@ function MyStatus({ group, meal, userId }: { group: GroupState; meal: Dinner; us
 
 export function CookPanel({ group, meal, userId, act, onEdit, onCant }: { group: GroupState; meal: Dinner; userId: string; act: Act; onEdit: () => void; onCant: () => void }) {
   const t = tally(group, meal);
-  const past = meal.date < londonToday();
+  const past = meal.date < todayIn(group);
   const day = dayName(meal.date);
   const tableIds = t.table.flatMap(([, ids]) => ids);
   const pickupIds = t.pickup.flatMap(([, ids]) => ids);
@@ -199,7 +199,7 @@ function coverWords(group: GroupState, n: number): string {
 function UpNext({ group, userId, act, onMeal, onCook, onSpots, onAsk }: {
   group: GroupState; userId: string; act: Act; onMeal: Props["onMeal"]; onCook: (d: string) => void; onSpots?: Props["onSpots"]; onAsk?: Props["onAsk"];
 }) {
-  const today = londonToday();
+  const today = todayIn(group);
   const me = memberOf(group, userId);
   const next = group.dinners.filter((d) => d.date >= today).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
   if (!next) {
@@ -288,7 +288,7 @@ function UpNext({ group, userId, act, onMeal, onCook, onSpots, onAsk }: {
 }
 
 function Beads({ group, userId, week, onJump }: { group: GroupState; userId: string; week: string; onJump: (day: string) => void }) {
-  const today = londonToday();
+  const today = todayIn(group);
   const dates = nightDates(group, week);
   // Dinners someone would pay you, or anyone, to cook in their place.
   const offered = new Set(offersFor(group, userId, today).map((p) => p.mealId));
@@ -325,7 +325,7 @@ function YourWeek({ group, userId, week, onMeal, onCook, onSpots }: {
   const me = memberOf(group, userId);
   const dates = nightDates(group, week);
   if (!me || !dates.length) return null;
-  const today = londonToday();
+  const today = todayIn(group);
   const n = me.diners.length;
   const two = n === 2;
   const household = group.contributionRule === "household";
@@ -444,7 +444,7 @@ function YourWeek({ group, userId, week, onMeal, onCook, onSpots }: {
   // Spots your ongoing paid spot put here, rather than ones taken for this week alone, while it's going. Paused, as
   // switching to cooking does, the week just keeps them.
   if (spotWeek(group, userId, week, today) === "spot" && me.spot && !me.spot.paused) text += ` ${spots === 2 ? "They come" : "It comes"} from your ongoing ${group.weeklyPrice ? "paid" : "free"} spot, every week until you pause it in People.`;
-  const pastWeek = week < thisMonday();
+  const pastWeek = week < thisMonday(group);
   const showSpots = !!onSpots && !pastWeek && !over && (room > 0 || spots > 0 || owed > 0);
   // Your nights this week, a button each: the ones you cook, and the ones someone covers for you. The first open night
   // is offered here only while nothing's arranged: cooking, a paid spot, an owed night or an earlier payment. With one
@@ -513,7 +513,7 @@ type NightProps = {
 };
 function NightCard({ group, userId, day, open, onToggle, act, onMeal, onCook, onCant, onSpots, onAsk }: NightProps) {
   const d = dinnerOn(group, day);
-  const today = londonToday();
+  const today = todayIn(group);
   const past = day < today;
   const tile = <DateTile dow={dayShort(day)} dom={dayOfMonth(day)} color={worldOf(day)} />;
   const base = "card night" + (past ? " past" : "") + (day === today ? " tonight" : "") + (open ? " is-open" : " is-shut");
@@ -717,7 +717,7 @@ export function WeekView({ group, userId, week, onWeek, onMeal, onCook, onCant, 
         <Beads group={group} userId={userId} week={week} onJump={jump} />
         {dates.length > 0 && onMenu && (
           <button type="button" className="btn soft mini menu-btn" onClick={() => onMenu(week)}>
-            <Icon name="menu" size={16} stroke={2.2} /> {week === thisMonday() ? "This week’s menu" : `Menu for ${weekPhrase(week)}`}
+            <Icon name="menu" size={16} stroke={2.2} /> {week === thisMonday(group) ? "This week’s menu" : `Menu for ${weekPhrase(week)}`}
           </button>
         )}
       </WeekNav>

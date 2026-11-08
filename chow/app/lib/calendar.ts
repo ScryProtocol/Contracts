@@ -1,9 +1,11 @@
 import type { Dinner, GroupState } from "./types";
 import { addDays, needsCook } from "./calculations.ts";
+import { zoneOf } from "./zones.ts";
 
 // A calendar feed people subscribe to once: every dinner they cook or are booked into, in every group, as a calendar
 // file (RFC 5545) a calendar app fetches again and again. Dinners given up, taken over, moved or removed follow on the
-// next fetch. Times are the group's own, written as local times, as "Add to calendar" writes them.
+// next fetch. Times are the group's own, in its time zone (see zoneOf), written in UTC so every calendar app shows them
+// right wherever its owner is, travelling included.
 
 /** How `userId` takes part in `d`: cooking it, at the table or picking up. Null when skipping, not answered, or not in it. */
 export type FeedRole = "cook" | "table" | "pickup";
@@ -35,8 +37,23 @@ function joinAnd(items: string[]): string {
   return items.slice(0, -1).join(", ") + " and " + items[items.length - 1];
 }
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : one + "s"}`;
-/** A local date and time as a calendar file writes them: no zone, so it reads in the calendar's own. */
-const stamp = (date: string, time: string) => `${date.replace(/-/g, "")}T${time.replace(":", "")}00`;
+/** Minutes `zone` is ahead of UTC at the instant `ms`: 60 for London in summer, -300 for New York in winter. */
+export function zoneOffsetMinutes(ms: number, zone: string): number {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(new Date(ms));
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+  return Math.round((Date.UTC(get("year"), get("month") - 1, get("day"), get("hour") % 24, get("minute"), get("second")) - ms) / 60000);
+}
+/** A date and wall-clock time in `zone` as a calendar file writes an instant: YYYYMMDDTHHMMSSZ, in UTC. */
+export function utcStamp(date: string, time: string, zone: string): string {
+  const [y, m, d] = date.split("-").map(Number);
+  const [hh, mm] = (time || "19:00").split(":").map(Number);
+  const wall = Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1, hh ?? 0, mm ?? 0);
+  // The offset at the instant, found in two steps so a clock change on the day itself is read on the right side.
+  let ms = wall - zoneOffsetMinutes(wall, zone) * 60000;
+  ms = wall - zoneOffsetMinutes(ms, zone) * 60000;
+  const t = new Date(ms);
+  return `${t.getUTCFullYear()}${pad(t.getUTCMonth() + 1)}${pad(t.getUTCDate())}T${pad(t.getUTCHours())}${pad(t.getUTCMinutes())}00Z`;
+}
 /** Text in a calendar file: backslashes, line breaks, commas and semicolons escaped as RFC 5545 asks. */
 export const icsText = (s: string) => s.replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/([,;])/g, "\\$1");
 /** A line of a calendar file folded at 75 octets, never inside a character, as RFC 5545 asks. */
@@ -57,6 +74,8 @@ export function foldLine(line: string): string {
 
 export type FeedEvent = {
   uid: string; date: string; start: string; end: string; summary: string; description: string; location: string;
+  /** The group's time zone, which `start` and `end` are read in. */
+  zone: string;
   /** Tentative while nobody's cooking it yet. */
   tentative: boolean;
 };
@@ -111,7 +130,7 @@ export function feedEvents(groups: GroupState[], userId: string, today: string, 
         who, d.menu ? `Menu: ${d.menu}` : "No menu yet.", d.allergens.trim() ? `Contains: ${d.allergens.trim()}` : "", d.note.trim(), times, `${g.name} · ${link}`,
       ].filter(Boolean).join("\n");
       events.push({
-        uid: `${g.id}.${d.id}@chow`, date: d.date, start, end, summary, description, tentative: waits,
+        uid: `${g.id}.${d.id}@chow`, date: d.date, start, end, summary, description, tentative: waits, zone: zoneOf(g),
         location: venue ? [venue.name, venue.address].filter(Boolean).join(", ") : "",
       });
     }
@@ -128,7 +147,7 @@ export function calendarFeed(groups: GroupState[], userId: string, today: string
     "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H",
   ];
   for (const e of feedEvents(groups, userId, today, link)) {
-    lines.push("BEGIN:VEVENT", `UID:${e.uid}`, `DTSTAMP:${utc}`, `DTSTART:${stamp(e.date, e.start)}`, `DTEND:${stamp(e.date, e.end)}`, `SUMMARY:${icsText(e.summary)}`);
+    lines.push("BEGIN:VEVENT", `UID:${e.uid}`, `DTSTAMP:${utc}`, `DTSTART:${utcStamp(e.date, e.start, e.zone)}`, `DTEND:${utcStamp(e.date, e.end, e.zone)}`, `SUMMARY:${icsText(e.summary)}`);
     if (e.location) lines.push(`LOCATION:${icsText(e.location)}`);
     lines.push(`DESCRIPTION:${icsText(e.description)}`, `URL:${link}`, `STATUS:${e.tentative ? "TENTATIVE" : "CONFIRMED"}`, "END:VEVENT");
   }

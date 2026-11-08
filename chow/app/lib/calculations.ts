@@ -98,12 +98,11 @@ export function owedCredit(g: GroupState, userId: string, week: string) {
 export const weekPays = (g: Pick<GroupState, "weekPays">): WeekPay[] => g.weekPays ?? [];
 /** `userId`'s payment to one cook for `week`: never more than one. */
 export const weekPayOf = (g: Pick<GroupState, "weekPays">, userId: string, week: string) => weekPays(g).find(p => p.userId === userId && p.week === week);
-const londonDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" });
 /**
- * The day, in London, `p` was agreed on or last raised. Dinners before it had already happened then, so it never takes
- * over what was paid for them directly (see paidPlates).
+ * The day, where the group is, `p` was agreed on or last raised. Dinners before it had already happened then, so it
+ * never takes over what was paid for them directly (see paidPlates).
  */
-export const agreedOn = (p: Pick<WeekPay, "at">) => londonDay.format(new Date(p.at));
+export const agreedOn = (p: Pick<WeekPay, "at">, g?: Pick<GroupState, "timeZone">) => dateIn(p.at, g?.timeZone || "Europe/London");
 /** Diners `userId`'s weekly payment covers in `week`: the whole household when paid once for it, else those paid for. */
 export function weekCredit(g: GroupState, userId: string, week: string) {
   const m = g.members.find(m => m.userId === userId), p = weekPayOf(g, userId, week);
@@ -164,7 +163,7 @@ export function paidPlates(g: GroupState, userId: string, meal: Dinner, free = r
   const paid = dinnerPays(g).filter(p => p.mealId === meal.id && p.userId === userId).reduce((n, p) => n + p.diners, 0);
   if (!paid || !eats(meal, userId) || meal.cookId === userId || needsCook(meal) || free.get(meal.id)?.toUserId === userId) return 0;
   const week = monday(meal.date), wp = weekPayOf(g, userId, week);
-  const open = meal.rsvps[userId].dinerIds.length - coverage(g, userId, week, !wp || meal.date >= agreedOn(wp));
+  const open = meal.rsvps[userId].dinerIds.length - coverage(g, userId, week, !wp || meal.date >= agreedOn(wp, g));
   return Math.max(0, Math.min(payBasis(g, userId, meal.id) === "household" ? open : paid, open));
 }
 /** What `userId` pays `meal`'s cook directly, as Money shows it: the diners paid for there, priced on their payment's basis and price. */

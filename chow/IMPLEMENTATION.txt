@@ -159,11 +159,24 @@ Money. Once the week is over, each is put away as one frozen line of what was
 owed then (GroupState.archivedPays), under the key Money marked it by, so
 marks hold and it can still be settled; nothing recomputes it.
 
+Time zones
+Each group has an IANA time zone (GroupState.timeZone; app/lib/zones.ts), the
+clock its days turn on: what "today", "past", "coming" and "tonight" mean for
+it, on the server (today(g) in domain.ts, every rule) and on the screens
+(todayIn(group) in components/kit.tsx), so a group in New York opens tonight's
+card at midnight there, not at 05:00. Groups saved before zones existed have
+none and are London's (zoneOf). The group form offers a short list plus the
+device's own zone, which is a new group's default; hosts can change it any
+time. Public listings carry it, so the Find screen reads a group's "tonight"
+as it does. The calendar feed writes every time from the group's clock, in
+UTC, so a calendar shows it right wherever its owner is.
+
 Calendar feed
 GET /api/calendar?u=<account id>&k=<key> answers with a calendar file
 (text/calendar) of every dinner the account cooks or is booked into, across
-its groups, from eight weeks back on, for calendar apps to subscribe to once.
-Calendar apps send no cookie, so the key is in the link: SHA-256 over the
+its groups, from eight weeks back on, for calendar apps to subscribe to once,
+each time written in UTC from its group's time zone. Calendar apps send no
+cookie, so the key is in the link: SHA-256 over the
 account id and its password hash, so nothing is stored, the link is the
 account's alone, and changing the password makes a new link. The signed-in
 Bootstrap carries the account's own link as `calendar`; the People tab offers it

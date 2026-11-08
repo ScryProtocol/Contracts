@@ -81,7 +81,7 @@ test("the feed reaches eight weeks back, spans every group, and is a well-formed
   assert.ok(ics.endsWith("END:VEVENT\r\nEND:VCALENDAR\r\n"));
   assert.equal((ics.match(/BEGIN:VEVENT/g) ?? []).length, 2);
   assert.match(ics, /DTSTAMP:20300220T093000Z/);
-  assert.match(ics, /DTSTART:20300109T190000\r\nDTEND:20300109T203000/);
+  assert.match(ics, /DTSTART:20300109T190000Z\r\nDTEND:20300109T203000Z/, "a London group in January: its times are UTC as they stand");
   assert.ok(ics.includes("SUMMARY:Cook Soup\\; bread\\, butter for Second group"), "commas and semicolons escaped");
   assert.match(ics, /STATUS:CONFIRMED/);
   assert.match(ics, /REFRESH-INTERVAL;VALUE=DURATION:PT1H/);

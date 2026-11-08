@@ -4,11 +4,12 @@ import { useId, useState, type CSSProperties, type FormEvent } from "react";
 import LocationFields, { type LocationDraft } from "./location-fields";
 import { dinnerRequests } from "../lib/calculations";
 import { JOINING_ROLES, joiningRoles } from "../lib/joining";
+import { DEFAULT_ZONE, deviceZone, zoneChoices, zoneLabel } from "../lib/zones";
 import type { Color, ContributionRule, Eligibility, FoodStyle, GroupState, JoiningRole } from "../lib/types";
 import { Icon } from "./icons";
 import { Household, money } from "./ui";
 import {
-  COLORS, COLOR_NAME, DAY_LONG, DAY_SHORT, FOOD_STYLE_LABEL, FOOD_STYLE_LIST, cap, dayLabel, dinerCount, failure, fits, foodStyleText, isFoodStyle, joinAnd, londonToday,
+  COLORS, COLOR_NAME, DAY_LONG, DAY_SHORT, FOOD_STYLE_LABEL, FOOD_STYLE_LIST, cap, dayLabel, dinerCount, failure, fits, foodStyleText, isFoodStyle, joinAnd, todayIn,
   nightLongNames, plural, weekday,
 } from "./kit";
 
@@ -23,6 +24,8 @@ type Draft = {
   name: string; description: string; area: string; color: Color; eligibility: Eligibility;
   contributionRule: ContributionRule; price: string; currency: Currency; maxDiners: string;
   nights: number[]; accepting: boolean; listed: boolean;
+  /** The clock the group's nights turn on (see zoneOf): the device's own for a new group, London for an older one. */
+  timeZone: string;
   /** Unset for older groups until a host picks one. */
   foodStyle: FoodStyle | null;
   /** Who can ask to join, or switch to, as what. Older groups take both. */
@@ -47,7 +50,7 @@ function termsNotes(group: GroupState, price: number, nights: number[], committe
   const dropped = group.nights.filter((n) => !nights.includes(n));
   const added = nights.filter((n) => !group.nights.includes(n));
   if (!repriced && !dropped.length && !added.length) return [];
-  const today = londonToday(), cur = group.currency, notes: string[] = [];
+  const today = todayIn(group), cur = group.currency, notes: string[] = [];
   if (repriced) notes.push(price
     ? `From now on, this week included, a paid spot is ${money(price, cur)} a week per person, and paying someone to cook your night is ${money(price, cur)}.`
     : "From now on, this week included, spots are free, so nobody pays anyone to cook their night.");
@@ -85,6 +88,7 @@ export default function GroupForm({ group, partySize, save, onCancel }: Props) {
     nights: group ? [...group.nights] : [0, 1, 2, 3],
     accepting: group?.accepting ?? true,
     listed: group?.listed ?? false,
+    timeZone: group ? group.timeZone ?? DEFAULT_ZONE : deviceZone(),
     foodStyle: group && isFoodStyle(group.foodStyle) ? group.foodStyle : null,
     roles: joiningRoles(group ?? {}),
   }));
@@ -159,6 +163,7 @@ export default function GroupForm({ group, partySize, save, onCancel }: Props) {
       weeklyPrice,
       currency: draft.currency,
       nights: [...draft.nights].sort((a, b) => a - b),
+      timeZone: draft.timeZone,
     };
     // An older group with no style stays "not set" until a host actually picks one.
     if (draft.foodStyle) fields.foodStyle = draft.foodStyle;
@@ -227,6 +232,14 @@ export default function GroupForm({ group, partySize, save, onCancel }: Props) {
         </div>
         <span className="tiny">Every week these nights open up for someone to cook.</span>
       </fieldset>
+
+      <div className="field">
+        <label className="kicker" htmlFor={`${uid}-zone`}>time zone</label>
+        <select id={`${uid}-zone`} className="input" value={draft.timeZone} disabled={saving} onChange={(e) => set("timeZone", e.target.value)} aria-describedby={`${uid}-zone-hint`}>
+          {zoneChoices(draft.timeZone, group?.timeZone).map((z) => <option key={z} value={z}>{zoneLabel(z)}</option>)}
+        </select>
+        <span className="tiny" id={`${uid}-zone-hint`}>Nights open and close, and tonight is tonight, by this clock.</span>
+      </div>
 
       <fieldset className="field">
         <legend className="kicker">who it’s for</legend>

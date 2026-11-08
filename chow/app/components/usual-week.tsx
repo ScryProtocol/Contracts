@@ -8,7 +8,7 @@ import { PLAN_WEEKS, addDays, autoPlate, inPlanReach, ledger, monday, planDates,
 import { getCookLocation } from "../lib/cook-location";
 import { Icon, type IconName } from "./icons";
 import { Seg, money, useToast } from "./ui";
-import { COVER_RULE, DAY_LONG, DAY_SHORT, cap, dayLabel, dayOfMonth, dayShort, dayVars, dinnerOn, failure, firstName, fmtDay, householdOf, joinAnd, londonToday, memberOf, plural, requestOf, weekPhrase } from "./kit";
+import { COVER_RULE, DAY_LONG, DAY_SHORT, cap, dayLabel, dayOfMonth, dayShort, dayVars, dinnerOn, failure, firstName, fmtDay, householdOf, joinAnd, todayIn, memberOf, plural, requestOf, weekPhrase } from "./kit";
 
 // A usual week: the night a household cooks every week, and how it joins everyone else's dinners.
 // The server claims and books it (see planAhead); these screens set it up, explain it and preview every change.
@@ -26,7 +26,7 @@ export function tryChange(group: GroupState, me: Member, action: Action, fields:
 /** Coming dinners where `uid`'s automatic plate would go with a change: it relied on cover that's going. */
 export function platesLost(group: GroupState, uid: string, next: GroupState | null): string[] {
   if (!next) return [];
-  const today = londonToday();
+  const today = todayIn(group);
   return group.dinners.filter((d) => {
     const r = d.rsvps[uid];
     const after = next.dinners.find((x) => x.id === d.id)?.rsvps[uid];
@@ -79,7 +79,7 @@ export function giveUpPlan(group: GroupState, me: Member, meal: Dinner, action: 
   const spot: Trial | null = !gap || !canAddSpots(me) ? null : kept({ week: gap.week, spots: gap.spots, owed: 0,
     ...(group.termsRevision === undefined ? {} : { termsRevision: group.termsRevision }) });
   // With nothing else chosen, an ongoing paid spot takes over that week, as it does any week nothing covers: said first.
-  const week = monday(meal.date), today = londonToday();
+  const week = monday(meal.date), today = todayIn(group);
   const spotted = !!plain.next && spotWeek(plain.next, me.userId, week, today) === "spot" && spotWeek(group, me.userId, week, today) !== "spot";
   return { gap, plain, owe, spot, to, cooks, lost: platesLost(group, me.userId, plain.next), spotted };
 }
@@ -352,7 +352,7 @@ export function UsualWeekCard({ group, userId, act, onPlan, onCook }: {
   const me = memberOf(group, userId);
   if (!me) return null;
   const plan = me.plan;
-  const today = londonToday();
+  const today = todayIn(group);
   if (!plan?.cook && !plan?.join) {
     return (
       <section className="card stitch" aria-labelledby="usual-h">
@@ -418,7 +418,7 @@ export function AutoNote({ group, userId, day, act }: { group: GroupState; userI
   const [err, setErr] = useState("");
   const me = memberOf(group, userId);
   const j = me?.plan?.join;
-  const today = londonToday();
+  const today = todayIn(group);
   const meal = dinnerOn(group, day);
   if (!me || !j || day < today) return null;
   // A cook is booked in whatever their week's cover (see needsCover).
@@ -495,7 +495,7 @@ function hintFor(d: Draft, n: number): string {
 
 /** What saving would do over the coming weeks, worked out on a copy by the server's own rules. */
 function Preview({ group, next, me }: { group: GroupState; next: GroupState; me: Member }) {
-  const today = londonToday();
+  const today = todayIn(group);
   const uid = me.userId;
   const plan = memberOf(next, uid)?.plan;
   const after = new Map(next.dinners.map((d) => [d.id, d]));

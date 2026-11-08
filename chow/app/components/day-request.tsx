@@ -8,7 +8,7 @@ import { cookCredit, monday, owedIn, pickedTurns, weekCooks, weekPayOf } from ".
 import { needsCover } from "../lib/joining";
 import { Icon } from "./icons";
 import { Seg, Simmer, useToast } from "./ui";
-import { cap, covered as coverOf, dayName, dinnerOn, failure, firstName, householdOf, joinAnd, londonToday, memberOf, owedFor, owedRuleText, requestOf, seatsFor, weekPhrase } from "./kit";
+import { cap, covered as coverOf, dayName, dinnerOn, failure, firstName, householdOf, joinAnd, todayIn, memberOf, owedFor, owedRuleText, requestOf, seatsFor, weekPhrase } from "./kit";
 
 type Mode = Exclude<RSVP["mode"], "skip">;
 /** In the cook picker: whoever cooks a day nobody has claimed yet, once someone does. */
@@ -71,7 +71,7 @@ export function DayRequest({ group, userId, date, act, onClose }: {
   const diners = me.diners;
   const two = diners.length === 2;
   const booked = meal?.rsvps[userId];
-  const stop = date < londonToday() ? "That day has passed, so it can’t be asked for any more."
+  const stop = date < todayIn(group) ? "That day has passed, so it can’t be asked for any more."
     : meal?.cookId === userId ? `You’re cooking ${day}.`
     : booked && booked.mode !== "skip" ? `You’re already booked for ${day}. Change your plan from the dinner.`
     : meal?.replacing ? `${day}’s cook gave it up, and nobody’s cooking it yet. Book once someone takes it over, or take it over yourself.`

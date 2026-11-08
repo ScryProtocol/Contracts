@@ -14,7 +14,7 @@ import { RecipeCard, SaveRecipeButton } from "./recipe-planner";
 import { AutoNote, KeepCover, giveUpPlan, giveUpWith, tryChange, type Keep } from "./usual-week";
 import {
   addDinnerToCalendar, cap, colorOf, dayLabel, dayName, dayOfMonth, dayShort, dayVars, dinerLookup, failure, firstName, fmtTime,
-  householdNames, householdOf, isHostIn, joinAnd, londonToday, longDate, mapsUrl, mascotOf, memberOf, nameOf, plural, replacementWords, tally, weekPhrase, worldOf,
+  householdNames, householdOf, isHostIn, joinAnd, todayIn, longDate, mapsUrl, mascotOf, memberOf, nameOf, plural, replacementWords, tally, weekPhrase, worldOf,
 } from "./kit";
 
 type Confirm = "" | "remove" | "take";
@@ -40,7 +40,7 @@ export function MealDetail({ group, meal, userId, act, onEdit, onClose, focus, o
   const isCook = meal.cookId === userId;
   const host = isHostIn(group, userId);
   const canTake = meal.swapRequested && !isCook && !!me;
-  const past = meal.date < londonToday();
+  const past = meal.date < todayIn(group);
   const day = dayName(meal.date);
   const [confirm, setConfirm] = useState<Confirm>(focus === "take" && canTake ? "take" : "");
   const [keep, setKeep] = useState<Keep>("");

@@ -6,7 +6,8 @@
 import { withBase } from "../lib/base-path";
 import { useSyncExternalStore, type CSSProperties } from "react";
 import type { Color, ContributionRule, Diner, Dinner, DinnerRequest, Eligibility, GroupState, MascotId, Member, OwedTurn, SpotTerms, Venue } from "../lib/types";
-import { cookCredit, coverage, dinnerRequests, monday, owedTurns, returnMeals, settleProblem, spotTotal } from "../lib/calculations";
+import { cookCredit, coverage, dateIn, dinnerRequests, monday, owedTurns, returnMeals, settleProblem, spotTotal } from "../lib/calculations";
+import { zoneOf } from "../lib/zones";
 import {
   DAY_LONG, DAY_SHORT, ELIGIBILITY_LABEL, FOOD_STYLE_LABEL, FOOD_STYLE_LIST, FOOD_STYLE_UNSET, eligibilityText, foodStyleLabel, foodStyleText,
   isFoodStyle, joinAnd, nightLongNames, nightNames, plural,
@@ -26,13 +27,12 @@ export const ALLERGENS = ["Gluten", "Dairy", "Eggs", "Tree nuts", "Peanuts", "So
 
 /* ---------- dates ---------- */
 
-/** Today in London, matching the server's idea of "past". */
-export function londonToday(): string {
-  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
-  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
-  return `${get("year")}-${get("month")}-${get("day")}`;
-}
-export const thisMonday = () => monday(londonToday());
+/**
+ * Today where the group is, matching the server's idea of "past" and "tonight" (see today in ../lib/domain): its own
+ * time zone, or London for groups saved before zones existed, and with no group in hand.
+ */
+export const todayIn = (g?: Pick<GroupState, "timeZone"> | null): string => dateIn(Date.now(), zoneOf(g));
+export const thisMonday = (g?: Pick<GroupState, "timeZone"> | null) => monday(todayIn(g));
 const asDate = (day: string) => new Date(day + "T12:00:00Z");
 /** Monday = 0 through Sunday = 6, matching group.nights. */
 export const weekday = (day: string) => (asDate(day).getUTCDay() + 6) % 7;
@@ -82,8 +82,8 @@ export function nightDates(group: GroupState, week: string): string[] {
 }
 /** This week, unless every dinner night of it has already passed. */
 export function defaultWeek(group: GroupState): string {
-  const cur = thisMonday();
-  const today = londonToday();
+  const cur = thisMonday(group);
+  const today = todayIn(group);
   const nights = nightDates(group, cur);
   return nights.length > 0 && nights.every((d) => d < today) ? datePlus(cur, 7) : cur;
 }
@@ -220,7 +220,7 @@ export function owedRuleText(rule: ContributionRule, party?: number | null): str
  * Past dinners that can make up `turn` now, newest first: the cooking night its debtor covered for the cook they owe
  * (or an earlier return dinner bound to it), or, with nobody to cover for, any extra later night they cooked.
  */
-export function settleChoices(group: GroupState, turn: OwedTurn, today = londonToday()): Dinner[] {
+export function settleChoices(group: GroupState, turn: OwedTurn, today = todayIn(group)): Dinner[] {
   return group.dinners.filter((d) => !settleProblem(group, turn, d, today)).sort((a, b) => b.date.localeCompare(a.date));
 }
 /** Who `turn` is owed to: "you", a household's names, or "" for an older night or one with no cook named. */

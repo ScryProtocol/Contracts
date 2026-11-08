@@ -8,7 +8,7 @@ import { Icon, type IconName } from "./icons";
 import { MealNightPay, NightPayAsk } from "./night-pay";
 import { Seg, Simmer, money, useToast } from "./ui";
 import { KeepCover, giveUpPlan, giveUpWith, spotNote, type Keep } from "./usual-week";
-import { dayLabel, dayName, failure, householdOf, joinAnd, londonToday, memberOf } from "./kit";
+import { dayLabel, dayName, failure, householdOf, joinAnd, todayIn, memberOf } from "./kit";
 
 // Can't make a night you cook? One sheet, two ways. Swap with someone: they cook it in your place, and it stays your
 // night: you owe them a night, or pay them the group's price (see NightPay). Or release the night: you're off it at
@@ -28,7 +28,7 @@ export function CantMakeIt({ group, meal, userId, act, onClose }: { group: Group
   const [err, setErr] = useState("");
   const me = memberOf(group, userId);
   if (!me) return null;
-  const today = londonToday();
+  const today = todayIn(group);
   const day = dayName(meal.date);
   const price = money(group.weeklyPrice, group.currency);
   // Someone's night you're covering, for pay or a night owed: it stays yours until it has happened.

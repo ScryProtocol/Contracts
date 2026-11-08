@@ -6,7 +6,7 @@ import type { Act } from "../lib/use-chow";
 import { coverage, monday, needsCook, paidPlates, payBasis, pickedTurns } from "../lib/calculations";
 import { canAddSpots, needsCover } from "../lib/joining";
 import { Seg, useToast } from "./ui";
-import { cap, dayName, failure, firstName, householdOf, londonToday, memberOf, owesWord, plural, savedReturn, seatsFor } from "./kit";
+import { cap, dayName, failure, firstName, householdOf, todayIn, memberOf, owesWord, plural, savedReturn, seatsFor } from "./kit";
 
 type Mode = RSVP["mode"];
 
@@ -36,7 +36,7 @@ export function RsvpControl({ group, meal, userId, act, onSpots, onOwe }: {
   const me = memberOf(group, userId);
   if (!me || meal.cookId === userId) return null;
 
-  const today = londonToday();
+  const today = todayIn(group);
   const past = meal.date < today;
   const mine = (meal.rsvps || {})[userId];
   const diners = me.diners;

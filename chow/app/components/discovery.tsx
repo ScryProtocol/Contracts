@@ -13,7 +13,7 @@ import { Icon } from "./icons";
 import { Avatar, Household, Seg, Simmer, money, useToast } from "./ui";
 import {
   ELIGIBILITY_LABEL, FOOD_STYLE_LABEL, FOOD_STYLE_LIST, RULE_LABEL, cap, eligibilityText, failure, foodStyleLabel, foodStyleText,
-  COOK_IN, householdNames, joinAnd, londonToday, longDate, nightLongNames, nightNames, nightPayHelp, peopleFor, plural, ruleText, spotPrice, spotSplit,
+  COOK_IN, householdNames, joinAnd, todayIn, longDate, nightLongNames, nightNames, nightPayHelp, peopleFor, plural, ruleText, spotPrice, spotSplit,
 } from "./kit";
 
 /* ---------- listing helpers ---------- */
@@ -456,7 +456,7 @@ export function ListingDetail({ listing: g, data, invite, act, showMap = false, 
   // A paid spot's terms, exactly as shown: the whole household at the group's price now. Approval holds to them.
   const terms: SpotTerms | null = party ? { diners: party, cents: g.weeklyPrice, currency: g.currency } : null;
   const spotWord = g.weeklyPrice ? "paid spot" : "free spot";
-  const startWords = `It starts the week of ${longDate(nextWeek(londonToday()))} if you’re let in before then, or else the first full week after you’re let in. Then it repeats every week until you pause it in People.`;
+  const startWords = `It starts the week of ${longDate(nextWeek(todayIn(g)))} if you’re let in before then, or else the first full week after you’re let in. Then it repeats every week until you pause it in People.`;
 
   async function run(key: "request" | "withdraw" | "approve", action: Action, fields: Record<string, unknown>, done: () => void) {
     if (inFlight.current) return;

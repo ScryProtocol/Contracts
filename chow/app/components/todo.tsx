@@ -8,7 +8,7 @@ import { addDays } from "../lib/calculations";
 import { shownTodos, todoKey, type Todo } from "../lib/todo";
 import { Icon, type IconName } from "./icons";
 import { Simmer, money, useToast } from "./ui";
-import { cap, copyText, dayLabel, dayName, failure, firstName, householdNames, householdOf, inviteUrl, londonToday, nameOf, useOrigin, weekPhrase } from "./kit";
+import { cap, copyText, dayLabel, dayName, failure, firstName, householdNames, householdOf, inviteUrl, todayIn, nameOf, useOrigin, weekPhrase } from "./kit";
 
 // One "To do" list at the top of the Week tab: requests to approve, nights to cover or cook for someone, owed nights
 // to mark made up, money to confirm or pay, menus to add, dinners to answer, a new group's first steps, and your usual
@@ -35,7 +35,7 @@ export function ToDo({ group, userId, act, onMeal, onCook, onPeople, onMoney, on
   const [busy, setBusy] = useState("");
   // The last row put away, until it's brought back or another goes: one tap undoes a slip. Only in the group it was in.
   const [gone, setGone] = useState<{ groupId: string; key: string; title: string } | null>(null);
-  const today = londonToday();
+  const today = todayIn(group);
   const link = inviteUrl(origin, group.inviteCode);
   const meal = (id: string) => group.dinners.find((d) => d.id === id);
   const who = (uid: string) => householdOf(group, uid);
