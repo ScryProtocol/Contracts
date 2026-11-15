@@ -4,6 +4,7 @@ pragma solidity ^0.8.20;
 interface IERC721 {
     function transferFrom(address from, address to, uint256 tokenId) external;
     function ownerOf(uint256 tokenId) external view returns (address);
+    function approve(address to, uint256 tokenId) external;
 }
 
 interface IERC20 {
@@ -237,13 +238,20 @@ contract Shard {
         require(!listed, "listed");
         listed = true;
         for (uint256 i = 0; i < nftAddrs.length; i++) {
-            IERC721(nftAddrs[i]).transferFrom(seller, address(this), nftTokenIds[i]);
+            if (IERC721(nftAddrs[i]).ownerOf(nftTokenIds[i]) != address(this)) {
+                IERC721(nftAddrs[i]).transferFrom(seller, address(this), nftTokenIds[i]);
+            }
             require(
                 IERC721(nftAddrs[i]).ownerOf(nftTokenIds[i]) == address(this),
                 "transfer failed"
             );
         }
         emit Listed();
+        if (totalDeposited == price) {
+            funded = true;
+            emit Funded();
+            _payOut(seller, price);
+        }
     }
 
     /// @notice Fund the pool. For ETH pools send value; for ERC20 pools first
@@ -266,7 +274,7 @@ contract Shard {
         _mint(msg.sender, accepted);
         emit Deposited(msg.sender, accepted, refund);
 
-        if (totalDeposited == price) {
+        if (totalDeposited == price&& listed) {
             funded = true;
             emit Funded();
             _payOut(seller, price);
@@ -299,20 +307,6 @@ contract Shard {
         require(!sold, "sold");
 
         uint256 bidIn = _takeFunds(amount);
-
-        if (_balances[msg.sender] == _totalSupply) {
-            if (pendingReturns[msg.sender] > 0) _withdrawRefund(msg.sender);
-            uint256 allShares = _balances[msg.sender];
-            _burn(msg.sender, allShares);
-            sold = true;
-            highestBidder = msg.sender;
-            _transferBasket(msg.sender);
-            emit Bought(msg.sender, price);
-            if (bidIn > 0) {
-                _payOut(msg.sender, bidIn);
-            }
-            return;
-        }
 
         uint256 unlockedShares = _balances[msg.sender];
         if (unlockedShares > 0) {
@@ -448,7 +442,9 @@ contract Shard {
     /// @dev Moves every NFT in the basket to `to`.
     function _transferBasket(address to) internal {
         for (uint256 i = 0; i < nftAddrs.length; i++) {
-            IERC721(nftAddrs[i]).transferFrom(address(this), to, nftTokenIds[i]);
+           try IERC721(nftAddrs[i]).transferFrom(address(this), to, nftTokenIds[i]) {} catch {
+            try IERC721(nftAddrs[i]).approve(to, nftTokenIds[i]) {} catch {}
+           }
         }
     }
 
