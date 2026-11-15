@@ -1,0 +1,2696 @@
+/*
+ * Shard V2: pieces on velvet.
+ *
+ * The page is a jeweller's tray: deep plum, quiet type, no colour of its own.
+ * Colour belongs to the pools. Each one shows the NFTs it holds, and pinned
+ * to them is a small cut stone whose facets light up as the pool funds, so a
+ * glance at the grid shows what is for sale, how full it is, and what is
+ * yours. Everything else stays out of the way.
+ */
+
+@font-face {
+  font-family: 'Kaisei Tokumin';
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/kaisei-tokumin-latin-700-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Kaisei Tokumin';
+  font-weight: 800;
+  font-display: swap;
+  src: url('./fonts/kaisei-tokumin-latin-800-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Hanken Grotesk';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./fonts/hanken-grotesk-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Hanken Grotesk';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./fonts/hanken-grotesk-latin-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+  color-scheme: dark;
+
+  --velvet: #150f20;
+  --velvet-2: #1c1529;
+  --velvet-3: #271e38;
+  --seam: #32284a;
+  --seam-strong: #4c4067;
+
+  --pearl: #f4effa;
+  --pearl-2: #cdc3de;
+  --pearl-3: #a59bba;
+
+  --amethyst: #bb9cff;
+  --live: #ff86a5;
+  --ready: #f3c96b;
+  --good: #86d9ab;
+  --bad: #ff9dab;
+
+  --display: 'Kaisei Tokumin', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --text: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
+
+  --page: 78rem;
+  --gutter: clamp(1.25rem, 4vw, 3rem);
+  --tray: 1.5rem;
+  --control: 0.8rem;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 1.5rem;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  position: relative;
+  margin: 0;
+  background: var(--velvet);
+  color: var(--pearl);
+  font: 400 1rem/1.5 var(--text);
+  font-variant-numeric: lining-nums;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* The tray is lit from the top right, in the colour of the stone on show. */
+body::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: min(70rem, 100%);
+  background:
+    radial-gradient(60rem 42rem at 78% 18rem, color-mix(in oklab, var(--glow, var(--amethyst)) 13%, transparent), transparent 70%),
+    radial-gradient(48rem 30rem at 8% -6rem, color-mix(in oklab, var(--amethyst) 8%, transparent), transparent 70%);
+  pointer-events: none;
+  transition: opacity 0.6s;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+figure {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:disabled {
+  cursor: wait;
+  opacity: 0.5;
+}
+
+svg {
+  display: block;
+}
+
+code,
+.mono {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+:focus-visible {
+  outline: 2px solid var(--amethyst);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--amethyst);
+  color: var(--velvet);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 30;
+  padding: 0.6rem 1rem;
+  border-radius: 999px;
+  background: var(--pearl);
+  color: var(--velvet);
+  font-weight: 600;
+}
+
+.skip:focus {
+  top: 1rem;
+}
+
+/* ------------------------------------------------------------ controls */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0.7rem 1.45rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  transition: background-color 0.18s, border-color 0.18s, color 0.18s, transform 0.18s var(--ease);
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.button.primary {
+  background: var(--pearl);
+  color: var(--velvet);
+}
+
+.button.primary:hover:not(:disabled) {
+  background: #fff;
+}
+
+.button.quiet {
+  border-color: var(--seam-strong);
+}
+
+.button.quiet:hover:not(:disabled) {
+  background: var(--velvet-3);
+  border-color: var(--pearl-3);
+}
+
+.button.danger {
+  color: var(--bad);
+  border-color: color-mix(in oklab, var(--bad) 45%, transparent);
+}
+
+.button.danger:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--bad) 12%, transparent);
+  border-color: var(--bad);
+}
+
+.button.small {
+  min-height: 2.5rem;
+  padding: 0.45rem 1rem;
+  font-size: 0.9375rem;
+}
+
+.button.wide {
+  width: 100%;
+}
+
+.link {
+  color: var(--pearl-2);
+  text-decoration: underline;
+  text-decoration-color: var(--seam-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  transition: color 0.18s, text-decoration-color 0.18s;
+}
+
+.link:hover {
+  color: var(--pearl);
+  text-decoration-color: var(--amethyst);
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--seam-strong);
+  border-radius: 50%;
+  color: var(--pearl-2);
+  transition: background-color 0.18s, color 0.18s, border-color 0.18s;
+}
+
+.icon-button:hover:not(:disabled) {
+  background: var(--velvet-3);
+  border-color: var(--pearl-3);
+  color: var(--pearl);
+}
+
+.icon {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--amethyst);
+}
+
+.dot.good {
+  background: var(--good);
+}
+
+.tag {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  border: 1px solid var(--seam-strong);
+  border-radius: 999px;
+  color: var(--amethyst);
+  font: 600 0.75rem/1.3 var(--text);
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+}
+
+.tag.good {
+  color: var(--good);
+  border-color: color-mix(in oklab, var(--good) 40%, transparent);
+}
+
+/* -------------------------------------------------------------- header */
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  max-width: var(--page);
+  margin-inline: auto;
+  padding: 1.25rem var(--gutter);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font: 800 1.625rem/1 var(--display);
+  letter-spacing: -0.035em;
+}
+
+.brand svg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.brand-version {
+  margin-left: 0.1rem;
+  padding: 0.22rem 0.45rem;
+  border: 1px solid var(--seam-strong);
+  border-radius: 999px;
+  color: var(--amethyst);
+  font: 700 0.6875rem/1 var(--text);
+  letter-spacing: 0.04em;
+}
+
+.top-nav {
+  display: flex;
+  gap: 0.25rem;
+  margin-left: 0.75rem;
+}
+
+.nav-link {
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  color: var(--pearl-2);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  transition: background-color 0.18s, color 0.18s;
+}
+
+.nav-link:hover {
+  color: var(--pearl);
+}
+
+.nav-link.active {
+  background: var(--velvet-3);
+  color: var(--pearl);
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-left: auto;
+}
+
+.network {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.8rem;
+  border-radius: 999px;
+  color: var(--pearl-2);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  transition: background-color 0.18s, color 0.18s;
+}
+
+.network:hover {
+  background: var(--velvet-3);
+  color: var(--pearl);
+}
+
+.network .icon {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.wallet {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+
+/* ---------------------------------------------------------------- hero */
+
+main {
+  max-width: var(--page);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1.5rem, 4vw, 4rem);
+  padding-block: clamp(1rem, 2.5vw, 2rem) clamp(2rem, 4vw, 3.5rem);
+}
+
+.hero-copy {
+  container-type: inline-size;
+}
+
+.hero h1 {
+  /* Sized from its own column, so "Move the whole." always sits on one line. */
+  font-size: clamp(2.5rem, 12.9cqi, 5.75rem);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  text-wrap: nowrap;
+}
+
+.hero-lede {
+  max-width: 31rem;
+  margin-top: clamp(1.25rem, 2.5vw, 2rem);
+  color: var(--pearl-2);
+  font-size: clamp(1.0625rem, 0.95rem + 0.4vw, 1.25rem);
+  line-height: 1.55;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: clamp(1.5rem, 3vw, 2.25rem);
+}
+
+.feature {
+  display: grid;
+  justify-items: center;
+}
+
+.feature-stone {
+  display: block;
+  width: min(100%, 31rem);
+  border-radius: 50%;
+}
+
+button.feature-stone .stone {
+  transition: transform 0.6s var(--ease);
+}
+
+button.feature-stone:hover .stone {
+  transform: scale(1.025);
+}
+
+/* The featured basket: its first pieces fanned out, the funding stone pinned to the corner. */
+.feature-art {
+  position: relative;
+  display: block;
+  width: min(100% - 6rem, 24rem);
+  aspect-ratio: 1;
+  margin-block: 1.5rem 2.75rem;
+  border-radius: 1.5rem;
+}
+
+.fan-card {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  box-shadow: 0 1.75rem 3.5rem rgb(5 2 12 / 0.55);
+  transition: transform 0.6s var(--ease);
+}
+
+.fan-card::after,
+.pool-tray::after,
+.gallery-main::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  pointer-events: none;
+  transition: box-shadow 0.3s;
+}
+
+.fan-card:nth-last-child(2) {
+  transform: translate(11%, -2%) rotate(8deg) scale(0.92);
+}
+
+.fan-card:nth-last-child(3) {
+  transform: translate(-11%, -1%) rotate(-9deg) scale(0.89);
+}
+
+.feature-art:hover .fan-card:nth-last-child(2) {
+  transform: translate(14%, -3%) rotate(11deg) scale(0.92);
+}
+
+.feature-art:hover .fan-card:nth-last-child(3) {
+  transform: translate(-14%, -2%) rotate(-12deg) scale(0.89);
+}
+
+.feature-art .seal {
+  left: -2.25rem;
+  bottom: -2.25rem;
+  width: 8.5rem;
+  height: 8.5rem;
+}
+
+.feature-caption {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.9rem 1.5rem;
+  width: min(100%, 31rem);
+}
+
+.feature-caption .legend {
+  grid-column: 1 / -1;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--seam);
+}
+
+.feature-name {
+  font: 700 1.375rem/1.2 var(--display);
+  letter-spacing: -0.02em;
+}
+
+.feature-figure {
+  margin-top: 0.2rem;
+  color: var(--pearl-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.feature-figure strong {
+  color: var(--pearl);
+  font-weight: 600;
+}
+
+/* What the facets mean. The swatch colours come from the stone itself. */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+  color: var(--pearl-2);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.legend b {
+  color: var(--pearl);
+  font-weight: 600;
+}
+
+.key {
+  flex: none;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 0.2rem;
+  background: var(--stone-lit, var(--amethyst));
+}
+
+.key.yours {
+  background: var(--stone-own, var(--pearl));
+}
+
+.key.open {
+  background: transparent;
+  border: 1px solid var(--stone-ghost, var(--pearl-3));
+}
+
+/* ----------------------------------------------------------------- art */
+
+/* One picture of an NFT. It fills whatever box it is put in. */
+.art {
+  container-type: inline-size;
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--velvet-3);
+}
+
+.art img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+
+/* Until a picture arrives it stays out of the way of the token's number beneath it. */
+.art:not([data-here]) img {
+  opacity: 0;
+}
+
+/* No picture yet, or none at all: the token's number on a blank facet. */
+.art-blank {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.15em;
+  width: 100%;
+  height: 100%;
+  padding: 6cqi;
+  background: linear-gradient(118deg, var(--velvet-3) 0 46%, color-mix(in oklab, var(--velvet-3) 80%, var(--seam-strong)) 46% 100%);
+  color: var(--pearl-2);
+  font-size: clamp(0.625rem, 11cqi, 2rem);
+  line-height: 1.1;
+  text-align: center;
+}
+
+.art-blank b {
+  font-family: var(--display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.art-blank small {
+  color: var(--pearl-3);
+  font-size: max(0.6875rem, 0.42em);
+}
+
+/* A thumbnail has room for the number and nothing else. */
+@container (max-width: 5rem) {
+  .art-blank small {
+    display: none;
+  }
+}
+
+.art[data-state='loading'] .art-blank,
+.art[data-state='ready'] .art-blank {
+  animation: wait 1.6s ease-in-out infinite;
+}
+
+@keyframes wait {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* The funding stone, pinned to the artwork it belongs to. */
+.seal {
+  position: absolute;
+  left: 0.75rem;
+  bottom: 0.75rem;
+  display: grid;
+  place-items: center;
+  width: 4.25rem;
+  height: 4.25rem;
+  overflow: hidden;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--velvet) 84%, transparent);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14), 0 0.6rem 1.5rem rgb(5 2 12 / 0.5);
+  backdrop-filter: blur(12px);
+}
+
+/* -------------------------------------------------------------- stones */
+
+.stone {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.stone-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pulse 2.6s ease-out infinite;
+}
+
+.stone-sweep .stone-lit path.fresh {
+  animation: facet 0.5s both;
+  animation-delay: calc(var(--i) * 15ms + 0.3s);
+}
+
+/* In the dialog the new facets follow straight on from the click that funded them. */
+dialog .stone-sweep .stone-lit path.fresh {
+  animation-delay: calc(var(--i) * 28ms + 0.05s);
+}
+
+dialog .stone-sweep .stone-reached {
+  animation: none;
+}
+
+.stone-sweep .stone-reached {
+  animation: reach 1.3s 0.3s both;
+}
+
+@keyframes facet {
+  from {
+    opacity: 0;
+    filter: brightness(1.9);
+  }
+}
+
+@keyframes reach {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pulse {
+  0% {
+    transform: scale(0.94);
+    opacity: 0.9;
+  }
+  70%,
+  100% {
+    transform: scale(1.08);
+    opacity: 0;
+  }
+}
+
+/* -------------------------------------------------------------- market */
+
+.market {
+  padding-block: clamp(1.5rem, 4vw, 3rem) clamp(3rem, 7vw, 5.5rem);
+}
+
+.market-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+}
+
+.market-head h2,
+.how h2 {
+  font-size: clamp(2rem, 1.35rem + 2.4vw, 3.25rem);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+}
+
+.mode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  padding-bottom: 0.3rem;
+  color: var(--pearl-2);
+  font-size: 0.9375rem;
+}
+
+.market-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block: clamp(1.25rem, 3vw, 2rem) clamp(1.25rem, 2.5vw, 1.75rem);
+}
+
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.tabs button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  padding: 0.55rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--pearl-2);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 0.18s, color 0.18s, border-color 0.18s;
+}
+
+.tabs button:hover {
+  color: var(--pearl);
+}
+
+.tabs button.active {
+  background: var(--velvet-3);
+  border-color: var(--seam-strong);
+  color: var(--pearl);
+}
+
+.tabs button span {
+  color: var(--pearl-3);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.search-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 19rem;
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+  border: 1px solid var(--seam-strong);
+  border-radius: 999px;
+  color: var(--pearl-3);
+  transition: border-color 0.18s;
+}
+
+.search:focus-within {
+  border-color: var(--amethyst);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0;
+  border: 0;
+  background: none;
+  color: var(--pearl);
+  outline: none;
+}
+
+.search input::placeholder {
+  color: var(--pearl-3);
+}
+
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search-clear {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-right: -0.4rem;
+  border-radius: 50%;
+  color: var(--pearl-3);
+  transition: background-color 0.18s, color 0.18s;
+}
+
+.search-clear:hover {
+  background: var(--velvet-3);
+  color: var(--pearl);
+}
+
+.search-clear .icon {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.pool-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(2rem, 3.5vw, 3rem) clamp(1.25rem, 2.4vw, 2rem);
+}
+
+.pool {
+  border-radius: var(--tray);
+  cursor: pointer;
+}
+
+.pool:focus-visible {
+  outline-offset: 6px;
+}
+
+.pool-tray {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--tray);
+  background: var(--velvet-2);
+}
+
+/* Up to four pieces from the basket share the tray. */
+.collage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.collage[data-pieces='2'] {
+  grid-template-columns: 1fr 1fr;
+}
+
+.collage[data-pieces='3'] {
+  grid-template-columns: 1.6fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+
+.collage[data-pieces='3'] .collage-cell:first-child {
+  grid-row: span 2;
+}
+
+.collage[data-pieces='4'] {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+
+.collage-cell {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.collage-cell .art img {
+  transition: transform 0.6s var(--ease);
+}
+
+.collage-more {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(21 15 32 / 0.66);
+  font: 700 1.75rem/1 var(--display);
+  font-variant-numeric: lining-nums;
+}
+
+.pool:hover .pool-tray::after,
+.pool:focus-visible .pool-tray::after {
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--stone-lit, var(--amethyst)) 75%, transparent);
+}
+
+.pool:hover .collage-cell .art img {
+  transform: scale(1.04);
+}
+
+/* A cancelled basket is no longer on offer, so its pictures step back. */
+.pool-tray[data-state='cancelled'] .collage {
+  filter: grayscale(0.85);
+  opacity: 0.55;
+}
+
+.pool-name {
+  transition: color 0.18s;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.7rem 0.3rem 0.6rem;
+  border-radius: 999px;
+  background: var(--velvet-3);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.chip::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--chip, var(--amethyst));
+}
+
+.chip.ready {
+  --chip: var(--ready);
+}
+
+.chip.auction {
+  --chip: var(--live);
+}
+
+.chip.auction::before {
+  animation: blink 1.6s ease-in-out infinite;
+}
+
+.chip.sold {
+  --chip: var(--pearl-3);
+}
+
+.chip.draft::before,
+.chip.cancelled::before {
+  background: none;
+  border: 1.5px solid var(--pearl-3);
+}
+
+.chip.plain {
+  padding: 0;
+  background: none;
+  font-size: 0.875rem;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.pool-body {
+  padding: 0.9rem 0.25rem 0;
+}
+
+.pool-name {
+  margin-top: 0.3rem;
+  font-size: 1.5rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.pool-collection {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.25rem;
+  color: var(--pearl-3);
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.pool-collection span:last-child {
+  flex: none;
+}
+
+.pool-figures {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.9rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--seam);
+}
+
+.pool-figures > div:last-child {
+  text-align: right;
+}
+
+.pool-figures dt {
+  color: var(--pearl-3);
+  font-size: 0.8125rem;
+}
+
+.pool-figures dd {
+  margin-top: 0.1rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.pool-figures dd span {
+  color: var(--pearl-2);
+  font-weight: 400;
+}
+
+.pool-yours {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.7rem;
+  color: var(--pearl-2);
+  font-size: 0.875rem;
+}
+
+.empty {
+  grid-column: 1 / -1;
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: clamp(2rem, 6vw, 4rem) 1.5rem;
+  border-radius: var(--tray);
+  background: var(--velvet-2);
+  box-shadow: inset 0 0 0 1px var(--seam);
+  text-align: center;
+}
+
+.empty .stone {
+  width: 6.5rem;
+}
+
+.empty h3 {
+  font-size: 1.5rem;
+}
+
+.empty p {
+  max-width: 30rem;
+  color: var(--pearl-2);
+}
+
+.empty .button {
+  margin-top: 0.75rem;
+}
+
+.market-message {
+  margin-top: clamp(1.5rem, 3vw, 2.5rem);
+  color: var(--pearl-3);
+  font-size: 0.875rem;
+}
+
+.market-message:empty {
+  display: none;
+}
+
+.more {
+  display: flex;
+  margin: 1.5rem auto 0;
+}
+
+/* -------------------------------------------------------- how it works */
+
+.how {
+  padding-block: clamp(2.5rem, 6vw, 4.5rem);
+  border-top: 1px solid var(--seam);
+}
+
+.how-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2rem clamp(1.25rem, 2.4vw, 2rem);
+  margin-top: clamp(1.5rem, 4vw, 2.75rem);
+  counter-reset: step;
+}
+
+.steps li {
+  position: relative;
+  counter-increment: step;
+}
+
+/* A seam runs from each stone to the next: the four steps are one line. */
+.steps li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 3rem;
+  left: 7rem;
+  right: calc(-1 * clamp(1.25rem, 2.4vw, 2rem) + 0.75rem);
+  border-top: 1px dashed var(--seam-strong);
+}
+
+.step-stone {
+  display: block;
+  width: 7rem;
+  height: 7rem;
+  margin: -0.5rem 0 0 -0.5rem;
+}
+
+.steps h3 {
+  margin-top: 1rem;
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.steps h3::before {
+  content: counter(step) '. ';
+  color: var(--pearl-3);
+}
+
+.steps p {
+  margin-top: 0.5rem;
+  color: var(--pearl-2);
+  font-size: 0.9375rem;
+}
+
+/* -------------------------------------------------------- safety hatch */
+
+.hatch {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 2rem clamp(2rem, 6vw, 5rem);
+  padding-block: clamp(2.5rem, 6vw, 4.5rem);
+  border-top: 1px solid var(--seam);
+}
+
+.hatch h2 {
+  margin-top: 0.75rem;
+  font-size: clamp(2rem, 1.35rem + 2.4vw, 3.25rem);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+}
+
+.hatch-lede > p:last-child {
+  max-width: 26rem;
+  margin-top: 1.1rem;
+  color: var(--pearl);
+  font-size: clamp(1.0625rem, 0.95rem + 0.4vw, 1.25rem);
+  line-height: 1.5;
+}
+
+.hatch-label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--good);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.hatch-terms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.75rem clamp(1.25rem, 2.4vw, 2rem);
+}
+
+.hatch-terms > div {
+  padding-top: 1rem;
+  border-top: 1px solid var(--seam-strong);
+}
+
+.hatch-terms dt {
+  font: 700 1.25rem/1.2 var(--display);
+  letter-spacing: -0.025em;
+}
+
+.hatch-terms dd {
+  margin-top: 0.5rem;
+  color: var(--pearl-2);
+  font-size: 0.9375rem;
+}
+
+.hatch-limit {
+  grid-column: 2;
+  color: var(--pearl-3);
+  font-size: 0.875rem;
+}
+
+.hero-hatch,
+.hatch-line {
+  display: flex;
+  gap: 0.5rem;
+  color: var(--pearl-2);
+  font-size: 0.875rem;
+}
+
+.hero-hatch {
+  margin-top: 1.25rem;
+}
+
+.hero-hatch .icon,
+.hatch-line .icon {
+  margin-top: 0.15rem;
+  color: var(--good);
+}
+
+.hatch-line b {
+  color: var(--pearl);
+  font-weight: 600;
+}
+
+/* The hatch as it appears beside a contributor's own position. */
+.hatch-panel {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid color-mix(in oklab, var(--good) 32%, transparent);
+  border-radius: var(--control);
+  background: color-mix(in oklab, var(--good) 6%, transparent);
+}
+
+.hatch-panel > p:not(.hatch-label, .fine) {
+  color: var(--pearl-2);
+  font-size: 0.9375rem;
+}
+
+.hatch-panel details.more-options {
+  margin-top: 0.25rem;
+  padding-top: 0.9rem;
+  border-top-color: color-mix(in oklab, var(--good) 22%, transparent);
+  font-size: 0.9375rem;
+}
+
+.calls {
+  display: grid;
+  gap: 0.6rem;
+  counter-reset: call;
+}
+
+.calls li {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  gap: 0.1rem 0.5rem;
+  align-items: baseline;
+  counter-increment: call;
+}
+
+.calls li::before {
+  content: counter(call) '.';
+  color: var(--pearl-3);
+}
+
+.calls li > :not(:first-child) {
+  grid-column: 2;
+}
+
+.calls span {
+  color: var(--pearl-2);
+  font-size: 0.875rem;
+}
+
+.calls li > code:first-of-type {
+  color: var(--pearl);
+}
+
+.hatch-address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.9rem;
+}
+
+.hatch-address > span {
+  color: var(--pearl-3);
+}
+
+/* -------------------------------------------------------------- footer */
+
+.foot {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 2rem;
+  max-width: var(--page);
+  margin-inline: auto;
+  padding: 1.75rem var(--gutter) 2.5rem;
+  color: var(--pearl-3);
+  font-size: 0.875rem;
+}
+
+.foot::before {
+  content: '';
+  position: absolute;
+  inset: 0 var(--gutter) auto;
+  border-top: 1px solid var(--seam);
+}
+
+.foot .brand {
+  color: var(--pearl);
+  font-size: 1.25rem;
+}
+
+.foot .brand svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin-left: auto;
+}
+
+/* -------------------------------------------------------------- dialog */
+
+dialog {
+  width: min(60rem, calc(100vw - 2rem));
+  max-height: min(92dvh, 58rem);
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--seam-strong);
+  border-radius: 1.75rem;
+  background: var(--velvet-2);
+  color: var(--pearl);
+  box-shadow: 0 2.5rem 6rem rgb(5 2 12 / 0.6);
+  overscroll-behavior: contain;
+}
+
+dialog.narrow {
+  width: min(40rem, calc(100vw - 2rem));
+}
+
+dialog::backdrop {
+  background: rgb(9 5 16 / 0.74);
+  backdrop-filter: blur(6px);
+}
+
+dialog[open] {
+  animation: rise 0.22s var(--ease);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.985);
+  }
+}
+
+.modal-head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: clamp(1.25rem, 3vw, 2rem) clamp(1.25rem, 3vw, 2rem) 0;
+}
+
+.modal-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  min-height: 1.5rem;
+  color: var(--pearl-2);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.modal-head h2 {
+  margin-top: 0.35rem;
+  font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+
+.modal-close {
+  margin: -0.35rem -0.35rem 0 0;
+}
+
+.modal-body {
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+
+/* Errors and wallet prompts stay in view while the dialog scrolls. */
+.modal-feedback {
+  position: sticky;
+  bottom: 0;
+  padding: 0 clamp(1.25rem, 3vw, 2rem);
+  background: linear-gradient(to top, var(--velvet-2) 65%, transparent);
+}
+
+.modal-feedback > :last-child:not(:empty):not([hidden]),
+.modal-feedback > .error-note:not([hidden]) {
+  margin-bottom: clamp(1rem, 2.5vw, 1.5rem);
+}
+
+.error-note {
+  padding: 0.8rem 1rem;
+  border: 1px solid color-mix(in oklab, var(--bad) 45%, transparent);
+  border-radius: var(--control);
+  background: #2e1a26;
+  color: #ffd3da;
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.modal-status {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--seam-strong);
+  border-radius: var(--control);
+  background: var(--velvet-3);
+  color: var(--pearl);
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.modal-status::before {
+  content: '';
+  flex: none;
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 2px solid var(--seam-strong);
+  border-top-color: var(--pearl);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.modal-status:empty {
+  display: none;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* --------------------------------------------------------------- forms */
+
+.field {
+  display: block;
+  margin-top: 1.1rem;
+}
+
+.field > span {
+  display: block;
+  margin-bottom: 0.4rem;
+  color: var(--pearl-2);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--seam-strong);
+  border-radius: var(--control);
+  background: var(--velvet);
+  font-variant-numeric: tabular-nums;
+  transition: border-color 0.18s;
+}
+
+.field input:hover,
+.field select:hover {
+  border-color: var(--pearl-3);
+}
+
+.field input:focus-visible,
+.field select:focus-visible {
+  outline-offset: 1px;
+  border-color: var(--amethyst);
+}
+
+.field select {
+  appearance: none;
+  padding-right: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23cdc3de' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.8rem center;
+  background-size: 1.1rem;
+}
+
+.field input::placeholder {
+  color: var(--pearl-3);
+}
+
+.field input[readonly] {
+  border-style: dashed;
+  color: var(--pearl-2);
+}
+
+.field small {
+  display: block;
+  margin-top: 0.4rem;
+  color: var(--pearl-3);
+  font-size: 0.8125rem;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 1.25rem;
+}
+
+.note {
+  padding: 0.8rem 1rem;
+  border-radius: var(--control);
+  background: var(--velvet-3);
+  color: var(--pearl-2);
+  font-size: 0.9375rem;
+}
+
+.note.good {
+  background: #17291f;
+  color: #c3ead3;
+}
+
+.fine {
+  color: var(--pearl-3);
+  font-size: 0.8125rem;
+}
+
+.section-title {
+  margin-top: 1.75rem;
+  font: 600 1rem/1.3 var(--text);
+  letter-spacing: 0;
+}
+
+.form-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  margin-top: 1.75rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--seam);
+}
+
+.form-foot p {
+  flex: 1 1 16rem;
+  max-width: 24rem;
+  color: var(--pearl-3);
+  font-size: 0.875rem;
+}
+
+.nft-row {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) 7.5rem 2.75rem;
+  align-items: end;
+  gap: 0 0.6rem;
+}
+
+.nft-row .field {
+  margin-top: 0.9rem;
+}
+
+.nft-row .icon-button {
+  margin-bottom: 0.125rem;
+}
+
+/* The NFT a row points at, shown as soon as it can be found. */
+.nft-thumb {
+  width: 3rem;
+  height: 3rem;
+  overflow: hidden;
+  border: 1px dashed var(--seam-strong);
+  border-radius: var(--control);
+}
+
+.nft-thumb:has(.art) {
+  border: 0;
+}
+
+.nft-found {
+  grid-column: 2 / -1;
+  min-height: 1.2rem;
+  margin-top: 0.35rem;
+  color: var(--pearl-3);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.nft-found.warn {
+  color: var(--ready);
+}
+
+.add-asset {
+  margin-top: 0.9rem;
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--velvet);
+}
+
+.segmented button {
+  min-height: 2.5rem;
+  border-radius: 999px;
+  color: var(--pearl-2);
+  font-weight: 600;
+  transition: background-color 0.18s, color 0.18s;
+}
+
+.segmented button:hover {
+  color: var(--pearl);
+}
+
+.segmented button.active {
+  background: var(--velvet-3);
+  color: var(--pearl);
+  box-shadow: inset 0 0 0 1px var(--seam-strong);
+}
+
+#settings-form {
+  margin-top: 1.25rem;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.1rem;
+}
+
+details.more-options {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--seam);
+}
+
+details.more-options summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+  border-radius: 0.4rem;
+}
+
+details.more-options summary::-webkit-details-marker {
+  display: none;
+}
+
+details.more-options summary::after {
+  content: '';
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-right: 0.3rem;
+  border: solid var(--pearl-3);
+  border-width: 0 1.75px 1.75px 0;
+  transform: translateY(-0.15rem) rotate(45deg);
+  transition: transform 0.2s var(--ease), border-color 0.18s;
+}
+
+details.more-options summary:hover::after {
+  border-color: var(--pearl);
+}
+
+details.more-options[open] summary::after {
+  transform: translateY(0.1rem) rotate(225deg);
+}
+
+details.more-options > :not(summary) {
+  margin-top: 0.9rem;
+}
+
+details.more-options p {
+  color: var(--pearl-2);
+  font-size: 0.9375rem;
+}
+
+details.more-options form .button {
+  margin-top: 1.1rem;
+}
+
+details.more-options .fine {
+  color: var(--pearl-3);
+  font-size: 0.8125rem;
+}
+
+/* --------------------------------------------------------- pool dialog */
+
+.stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.6rem;
+  margin: 1rem clamp(1.25rem, 3vw, 2rem) 0;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--seam);
+  color: var(--pearl-3);
+  font-size: 0.875rem;
+}
+
+.stages li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.stages li + li::before {
+  content: '';
+  width: 1.25rem;
+  border-top: 1px solid var(--seam-strong);
+}
+
+.stages li.done {
+  color: var(--pearl-2);
+}
+
+.stages li[aria-current] {
+  color: var(--pearl);
+  font-weight: 600;
+}
+
+.detail {
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    'gallery main'
+    'facts main';
+  gap: 1.5rem clamp(1.5rem, 4vw, 3rem);
+  align-items: start;
+}
+
+.detail-main {
+  grid-area: main;
+}
+
+.gallery {
+  grid-area: gallery;
+  min-width: 0;
+}
+
+.gallery-main {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: var(--velvet);
+  cursor: zoom-in;
+}
+
+.gallery-main .art,
+.viewer-figure .art {
+  background: var(--velvet);
+}
+
+.gallery-main .art img,
+.viewer-figure .art img {
+  object-fit: contain;
+}
+
+.gallery-zoom {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--velvet) 80%, transparent);
+  color: var(--pearl);
+  backdrop-filter: blur(10px);
+  opacity: 0;
+  transition: opacity 0.18s;
+}
+
+.gallery-main:hover .gallery-zoom,
+.gallery-main:focus-visible .gallery-zoom {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .gallery-zoom {
+    opacity: 1;
+  }
+}
+
+.gallery-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.gallery-strip button {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 0.6rem;
+  opacity: 0.6;
+  transition: opacity 0.18s, box-shadow 0.18s;
+}
+
+.gallery-strip button:hover {
+  opacity: 1;
+}
+
+.gallery-strip button[aria-current] {
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--velvet-2), 0 0 0 3.5px var(--pearl);
+}
+
+.piece {
+  margin-top: 1.1rem;
+}
+
+.piece-count,
+.viewer-count {
+  color: var(--pearl-3);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.piece-name {
+  font-size: 1.375rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.piece-from {
+  margin-top: 0.15rem;
+  color: var(--pearl-2);
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.piece .fine {
+  margin-top: 0.5rem;
+}
+
+.piece-about {
+  display: -webkit-box;
+  max-width: 34rem;
+  margin-top: 0.6rem;
+  overflow: hidden;
+  color: var(--pearl-2);
+  font-size: 0.9375rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow-wrap: anywhere;
+}
+
+.traits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.8rem;
+}
+
+.traits li {
+  display: inline-flex;
+  gap: 0.4rem;
+  max-width: 100%;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid var(--seam-strong);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.traits span {
+  color: var(--pearl-3);
+  font-weight: 400;
+}
+
+.piece-contract {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.9rem;
+  color: var(--pearl-3);
+  font-size: 0.875rem;
+}
+
+.piece-contract code {
+  color: var(--pearl-2);
+}
+
+/* How full the pool is: its stone, and what the facets mean. */
+.gauge {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.gauge .seal {
+  position: static;
+  flex: none;
+  width: 5rem;
+  height: 5rem;
+  background: var(--velvet);
+  box-shadow: 0 0 0 1px var(--seam);
+  backdrop-filter: none;
+}
+
+.gauge .legend {
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.1rem 1.5rem;
+}
+
+.figures dt {
+  color: var(--pearl-3);
+  font-size: 0.875rem;
+}
+
+.figures dd {
+  margin-top: 0.1rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.action {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--seam);
+}
+
+.action .field {
+  margin-top: 0;
+}
+
+.action form {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: -0.3rem;
+}
+
+.quick button {
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--seam-strong);
+  border-radius: 999px;
+  color: var(--pearl-2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 0.18s, border-color 0.18s, color 0.18s;
+}
+
+.quick button:hover:not(:disabled) {
+  background: var(--velvet-3);
+  border-color: var(--stone-lit, var(--pearl-3));
+  color: var(--pearl);
+}
+
+.preview {
+  min-height: 1.25rem;
+  color: var(--pearl-3);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.preview:empty {
+  display: none;
+}
+
+.preview b {
+  color: var(--pearl);
+  font-weight: 600;
+}
+
+.preview .warn {
+  color: var(--bad);
+}
+
+.demo-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px dashed var(--seam-strong);
+  border-radius: var(--control);
+  font-size: 0.875rem;
+}
+
+.position {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--seam);
+}
+
+.position h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font: 600 1rem/1.3 var(--text);
+  letter-spacing: 0;
+}
+
+.rows {
+  margin-top: 0.6rem;
+}
+
+.rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.3rem;
+  font-size: 0.9375rem;
+}
+
+.rows dt {
+  color: var(--pearl-2);
+}
+
+.rows dd {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.position .button-row {
+  margin-top: 0.9rem;
+}
+
+.position .field {
+  margin-top: 0.9rem;
+}
+
+.position .field + .button {
+  margin-top: 0.75rem;
+}
+
+.detail-facts {
+  grid-area: facts;
+  display: grid;
+  gap: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--seam);
+}
+
+.detail-facts h3 {
+  font: 600 1rem/1.3 var(--text);
+  letter-spacing: 0;
+}
+
+.facts code {
+  color: var(--pearl-2);
+}
+
+.facts > div + div {
+  margin-top: 0.9rem;
+}
+
+.facts dt {
+  color: var(--pearl-3);
+  font-size: 0.875rem;
+}
+
+.facts dd {
+  margin-top: 0.1rem;
+}
+
+/* -------------------------------------------------------------- wallet */
+
+.wallet-lede {
+  color: var(--pearl-2);
+}
+
+.wallet-list {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 1.25rem;
+}
+
+.wallet-option {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  padding: 0.75rem 1rem 0.75rem 0.75rem;
+  border: 1px solid var(--seam-strong);
+  border-radius: 1rem;
+  background: var(--velvet);
+  text-align: left;
+  transition: background-color 0.18s, border-color 0.18s, transform 0.18s var(--ease);
+}
+
+.wallet-option:hover:not(:disabled) {
+  background: var(--velvet-3);
+  border-color: var(--amethyst);
+}
+
+.wallet-option:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.wallet-option .icon:last-child {
+  color: var(--pearl-3);
+  transition: transform 0.18s var(--ease), color 0.18s;
+}
+
+.wallet-option:hover:not(:disabled) .icon:last-child {
+  color: var(--pearl);
+  transform: translateX(0.2rem);
+}
+
+.wallet-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  overflow: hidden;
+  border-radius: 0.7rem;
+  background: var(--velvet-3);
+  color: var(--amethyst);
+}
+
+.wallet-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.wallet-mark .icon {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.wallet-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.wallet-hint {
+  color: var(--good);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.wallet-none {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0 1.5rem;
+  text-align: center;
+}
+
+.wallet-none .stone {
+  width: 6rem;
+}
+
+.wallet-none h3 {
+  font-size: 1.375rem;
+  line-height: 1.2;
+}
+
+.wallet-none p {
+  max-width: 30rem;
+  color: var(--pearl-2);
+}
+
+.wallet-card {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.9rem;
+  border: 1px solid var(--seam-strong);
+  border-radius: 1rem;
+  background: var(--velvet);
+}
+
+.wallet-card > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.wallet-card code {
+  color: var(--pearl-2);
+  user-select: all;
+}
+
+.wallet-rows {
+  margin-block: 1rem;
+}
+
+.wallet-rows .fine {
+  margin-left: 0.3rem;
+}
+
+.note.warn {
+  background: #2e2416;
+  color: #f3dca6;
+}
+
+/* ---------------------------------------------------------------- guide */
+
+.guide {
+  max-width: 38rem;
+  counter-reset: guide;
+}
+
+.guide h3 {
+  margin-top: 1.75rem;
+  font-size: 1.375rem;
+  line-height: 1.2;
+}
+
+.guide h3:first-child {
+  margin-top: 0;
+}
+
+.guide h3.numbered {
+  counter-increment: guide;
+}
+
+.guide h3.numbered::before {
+  content: counter(guide) '. ';
+  color: var(--pearl-3);
+}
+
+.guide p {
+  margin-top: 0.5rem;
+  color: var(--pearl-2);
+  line-height: 1.65;
+}
+
+.guide .guide-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.5rem;
+  margin-top: 1.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--seam);
+  font-size: 0.9375rem;
+}
+
+/* --------------------------------------------------------------- viewer */
+
+#viewer {
+  width: fit-content;
+  max-width: none;
+  max-height: none;
+  padding: 0.75rem;
+  overflow: visible;
+  border-radius: 1.5rem;
+  background: var(--velvet);
+}
+
+#viewer::backdrop {
+  background: rgb(9 5 16 / 0.9);
+}
+
+#viewer-content {
+  position: relative;
+}
+
+.viewer-figure .art {
+  /* As large as fits, leaving room for the caption and the dialog's own edge. */
+  width: min(100vw - 3rem, 100dvh - 9rem, 56rem);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 1rem;
+}
+
+.viewer-figure figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.4rem 1.5rem;
+  max-width: min(100vw - 3rem, 100dvh - 9rem, 56rem);
+  padding: 0.85rem 0.5rem 0.35rem;
+}
+
+.viewer-figure figcaption > div {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.viewer-name {
+  font: 700 1.25rem/1.2 var(--display);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.viewer-from {
+  color: var(--pearl-2);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.viewer-figure .link {
+  font-size: 0.875rem;
+}
+
+.viewer-step,
+.viewer-close {
+  position: absolute;
+  border-color: transparent;
+  background: color-mix(in oklab, var(--velvet) 78%, transparent);
+  color: var(--pearl);
+  backdrop-filter: blur(10px);
+}
+
+.viewer-close {
+  top: 0.6rem;
+  right: 0.6rem;
+}
+
+.viewer-step {
+  /* Halfway down the picture, which is as tall as the dialog is wide. */
+  top: calc((100% - 4.5rem) / 2);
+}
+
+.viewer-step.back {
+  left: 0.6rem;
+}
+
+.viewer-step.forward {
+  right: 0.6rem;
+}
+
+/* ---------------------------------------------------------------- toast */
+
+.toast {
+  position: fixed;
+  inset: auto auto 1.5rem 50%;
+  z-index: 40;
+  margin: 0;
+  overflow: visible;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  padding: 0.8rem 1.25rem;
+  transform: translateX(-50%);
+  border: 1px solid var(--seam-strong);
+  border-radius: 999px;
+  background: var(--velvet-3);
+  box-shadow: 0 1rem 3rem rgb(5 2 12 / 0.55);
+  color: var(--pearl);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  animation: rise-toast 0.25s var(--ease);
+}
+
+.toast.error {
+  border-color: color-mix(in oklab, var(--bad) 50%, transparent);
+  border-radius: 1.25rem;
+  background: #2e1a26;
+  color: #ffd3da;
+}
+
+@keyframes rise-toast {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 0.5rem);
+  }
+}
+
+/* ----------------------------------------------------------- narrower */
+
+@media (max-width: 68rem) {
+  .pool-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .steps li:nth-child(2)::after {
+    display: none;
+  }
+
+  .hatch {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hatch-limit {
+    grid-column: 1;
+  }
+}
+
+@media (max-width: 56rem) {
+  .top {
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+  }
+
+  .top-nav {
+    order: 3;
+    width: 100%;
+    margin-left: -0.9rem;
+  }
+
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero h1 {
+    font-size: clamp(2.5rem, 12.9cqi, 5rem);
+  }
+
+  .feature {
+    justify-items: start;
+  }
+
+  .feature-stone {
+    width: min(100%, 26rem);
+    justify-self: center;
+  }
+
+  .feature-art {
+    width: min(100% - 4rem, 22rem);
+    justify-self: center;
+  }
+
+  .feature-caption {
+    width: 100%;
+  }
+
+  .search-tools {
+    flex: 1 1 100%;
+  }
+
+  .search {
+    flex: 1;
+    width: auto;
+  }
+
+  .detail {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      'gallery'
+      'main'
+      'facts';
+  }
+
+  .gallery-main {
+    max-width: 26rem;
+    margin-inline: auto;
+  }
+}
+
+@media (max-width: 40rem) {
+  .brand {
+    font-size: 1.4rem;
+  }
+
+  .network {
+    padding-inline: 0.5rem;
+  }
+
+  /* On a phone the header keeps only the network dot; the mode line above the pools says the rest. */
+  .network #network-label {
+    display: none;
+  }
+
+  .tabs button {
+    padding-inline: 0.8rem;
+  }
+
+  .top-actions {
+    gap: 0.25rem;
+  }
+
+  .tabs {
+    width: 100%;
+    overflow-x: auto;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    width: calc(100% + 2 * var(--gutter));
+    scrollbar-width: none;
+  }
+
+  .pool-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .steps li {
+    display: grid;
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    column-gap: 1rem;
+  }
+
+  .steps li::after {
+    display: none;
+  }
+
+  .step-stone {
+    grid-row: span 2;
+    width: 4rem;
+    height: 4rem;
+    margin: -0.25rem;
+  }
+
+  .steps h3 {
+    margin-top: 0.1rem;
+  }
+
+  .hatch-terms {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+
+  .foot-links {
+    margin-left: 0;
+  }
+
+  dialog,
+  dialog.narrow {
+    width: calc(100vw - 1rem);
+    max-height: 94dvh;
+    border-radius: 1.25rem;
+  }
+
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nft-row {
+    grid-template-columns: 2.75rem minmax(0, 1fr) 4.75rem 2.75rem;
+    gap: 0 0.4rem;
+  }
+
+  .nft-thumb {
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-bottom: 0.125rem;
+  }
+
+  .feature-art .seal {
+    left: -1.5rem;
+    bottom: -1.75rem;
+    width: 6.5rem;
+    height: 6.5rem;
+  }
+
+  .form-foot .button {
+    width: 100%;
+  }
+
+  .figures dd {
+    font-size: 1.25rem;
+  }
+
+  .toast {
+    bottom: 1rem;
+    border-radius: 1.25rem;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  .stone-pulse {
+    opacity: 0.5;
+  }
+}
