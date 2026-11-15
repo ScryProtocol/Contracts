@@ -105,33 +105,32 @@
           <p>Everyone else trades in their shares for a cut of the winning bid, in proportion to what they held.</p>
         </li>
       </ol>
-    </section>
-
-    <section class="hatch" id="hatch" aria-labelledby="hatch-title">
-      <div class="hatch-lede">
-        <p class="hatch-label"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M10 12h10M16 8l4 4-4 4"/></svg>Built into every pool</p>
-        <h2 id="hatch-title">Safety hatch</h2>
-        <p>If the funding goal isn&rsquo;t met, contributors can withdraw their ETH directly from the contract, with no fees, at any time.</p>
+      <div class="hatch" id="hatch" role="group" aria-labelledby="hatch-title">
+        <div class="hatch-lede">
+          <p class="hatch-label"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M10 12h10M16 8l4 4-4 4"/></svg>Built into every pool</p>
+          <h3 id="hatch-title">Safety hatch</h3>
+          <p class="hatch-claim">If the funding goal isn&rsquo;t met, contributors can withdraw their ETH directly from the contract, with no fees, at any time.</p>
+          <p class="hatch-limit">The hatch closes when a pool fills, which anyone&rsquo;s contribution can do at any moment. From then on the seller has been paid, and shares are settled by the auction.</p>
+        </div>
+        <dl class="hatch-terms">
+          <div>
+            <dt>Open until the pool fills</dt>
+            <dd>Your contribution stays in the pool contract, not with the seller, until the goal is reached in full. Any time before that, you can take all of it back.</dd>
+          </div>
+          <div>
+            <dt>No fees</dt>
+            <dd>The contracts have no protocol fee and no owner who could add one. You get back exactly what you put in, in ETH or the pool&rsquo;s token. Network gas is the only cost.</dd>
+          </div>
+          <div>
+            <dt>Directly from the contract</dt>
+            <dd>The hatch is two calls on the pool itself, <code>withdraw()</code> then <code>withdrawPayments()</code>. They work from any wallet or block explorer, with or without this site.</dd>
+          </div>
+          <div>
+            <dt>Open even if the seller cancels</dt>
+            <dd>Cancelling returns the NFTs to the seller and nothing else. Contributions stay in the contract until the people who made them withdraw.</dd>
+          </div>
+        </dl>
       </div>
-      <dl class="hatch-terms">
-        <div>
-          <dt>Open until the pool fills</dt>
-          <dd>Your contribution stays in the pool contract, not with the seller, until the goal is reached in full. Any time before that, you can take all of it back.</dd>
-        </div>
-        <div>
-          <dt>No fees</dt>
-          <dd>The contracts have no protocol fee and no owner who could add one. You get back exactly what you put in, in ETH or the pool&rsquo;s token. Network gas is the only cost.</dd>
-        </div>
-        <div>
-          <dt>Directly from the contract</dt>
-          <dd>The hatch is two calls on the pool itself, <code>withdraw()</code> then <code>withdrawPayments()</code>. They work from any wallet or block explorer, with or without this site.</dd>
-        </div>
-        <div>
-          <dt>Open even if the seller cancels</dt>
-          <dd>Cancelling returns the NFTs to the seller and nothing else. Contributions stay in the contract until the people who made them withdraw.</dd>
-        </div>
-      </dl>
-      <p class="hatch-limit">The hatch closes when a pool fills, which anyone&rsquo;s contribution can do at any moment. From then on the seller has been paid, and shares are settled by the auction. <button class="link" data-action="guide">Read the full guide</button></p>
     </section>
   </main>
 

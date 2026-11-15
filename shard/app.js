@@ -854,7 +854,7 @@ $('#viewer').addEventListener('keydown',event=>{
   if(step&&p&&p.assets.length>1) {event.preventDefault();openViewer(pick+step);}
 });
 document.addEventListener('keydown',event=>{const card=event.target.closest('[data-open-pool]');if(card&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openPool(card.dataset.openPool);}});
-// One stone, followed through the four steps of "How a pool works".
+// One stone, followed through the four steps of "How a pool works". The safety hatch branches off step 2.
 const stepStones={draft:{state:'draft'},funding:{state:'funding',funded:.62,mine:.1},auction:{state:'auction',funded:1},sold:{state:'sold',funded:1}};
 document.querySelectorAll('[data-stone]').forEach(el=>{el.innerHTML=stone({seed:'0x64',look:0,size:'mini',...stepStones[el.dataset.stone]});});
 
