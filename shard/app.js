@@ -438,7 +438,7 @@ function detailActions(p) {
 function actionPreview(p, kind, text) {
   const price=B(p.price),owned=held(p),left=price-B(p.totalDeposited);
   let value;
-  if(!String(text).trim()) return kind==='fund'?`${amount(p,left)} left to fund. Anything over that comes back to you as a credit.`:'';
+  if(!String(text).trim()) return kind==='fund'?`Anything over ${amount(p,left)} comes back to you as a credit.`:'';
   try {value=parseAmount(text,p.decimals);} catch(error) {return `<span class="warn">${esc(error.message)}</span>`;}
   const share=v=>`${Number(v*10000n/price)/100}%`;
   if(kind==='fund') {
@@ -537,6 +537,10 @@ function openPool(id) {
   if(p.sold&&B(p.userShares)>0n) buttons.push('<button class="button primary small" data-pool-action="claim">Claim proceeds</button>');
   if(!p.funded&&p.listed&&same(p.seller,account)) buttons.push('<button class="button quiet danger small" data-pool-action="cancel">Cancel pool</button>');
   const claim=B(p.remainingClaimShares)>0n?B(p.remainingProceeds)*B(p.userShares)/B(p.remainingClaimShares):0n;
+  // Only what the visitor actually has in this pool; a column of zeroes says nothing.
+  const holdings=[['Available shares',p.userShares,`${format(p.userShares,p.decimals)} SHARD`],['Shares locked in bids',p.userLocked,`${format(p.userLocked,p.decimals)} SHARD`],['Bid escrow',p.userBid,amount(p,p.userBid)],['Withdrawable payment',p.userCredits,amount(p,p.userCredits)],['Claim estimate',p.sold?p.userShares:0,amount(p,claim)]].filter(row=>B(row[1])>0n);
+  // The stone's legend already gives the percentages, so the third figure says what happens next.
+  const next=p.auctionStarted?['Auction timing',p.sold?'Complete':timeLeft(p.auctionEnd)]:s==='funding'?['Left to fund',amount(p,B(p.price)-B(p.totalDeposited))]:s==='ready'?['Bidding opens at',amount(p,B(p.price)*2n)]:['Funding progress',`${percent(B(p.totalDeposited),B(p.price))}% funded`];
   const kicker=`<span class="chip plain ${s}">${labels[s]}</span>${state.mode==='demo'?'<span class="tag">Demo</span>':''}<span>${esc(p.collection)}</span>`;
   openModal(p.name,kicker,`${stages(s)}<div class="modal-body"><div class="detail" style="${tintStyle(p)}">
     <div class="gallery" id="gallery">${gallery(p)}</div>
@@ -545,24 +549,18 @@ function openPool(id) {
       <dl class="figures">
         <div><dt>Pool target</dt><dd>${amount(p,p.price)}</dd></div>
         <div><dt>${p.auctionStarted?'Effective valuation':'Funded so far'}</dt><dd>${amount(p,p.auctionStarted?p.highestBid:p.totalDeposited)}</dd></div>
-        <div><dt>${p.auctionStarted?'Auction timing':'Funding progress'}</dt><dd>${p.auctionStarted?(p.sold?'Complete':timeLeft(p.auctionEnd)):`${percent(B(p.totalDeposited),B(p.price))}% funded`}</dd></div>
+        <div><dt>${next[0]}</dt><dd>${next[1]}</dd></div>
         <div><dt>Your ownership</dt><dd>${ownership(p)}%</dd></div>
       </dl>
       <div class="action">${detailActions(p)}${controls}</div>
       <section class="position">
         <h3>Your position${state.mode==='demo'?' <span class="tag">Simulated</span>':''}</h3>
-        <dl class="rows">
-          <div><dt>Available shares</dt><dd>${format(p.userShares,p.decimals)} SHARD</dd></div>
-          <div><dt>Shares locked in bids</dt><dd>${format(p.userLocked,p.decimals)} SHARD</dd></div>
-          <div><dt>Bid escrow</dt><dd>${amount(p,p.userBid)}</dd></div>
-          <div><dt>Withdrawable payment</dt><dd>${amount(p,p.userCredits)}</dd></div>
-          ${p.sold?`<div><dt>Claim estimate</dt><dd>${amount(p,claim)}</dd></div>`:''}
-        </dl>
+        ${holdings.length?`<dl class="rows">${holdings.map(([label,,value])=>`<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>`:''}
         ${hatchPanel(p)}
         ${buttons.length?`<div class="button-row">${buttons.join('')}</div>`:''}
         ${B(p.userCredits)>0n&&hatch(p).shares===0n?`<label class="field"><span>Withdrawal recipient (optional)</span><input id="withdraw-recipient" placeholder="Your wallet address by default" autocomplete="off"></label><button class="button primary wide" data-pool-action="withdraw-cash">Withdraw ${amount(p,p.userCredits)}</button>`:''}
         ${B(p.userShares)>0n?`<details class="more-options"><summary>Transfer shares</summary><form id="transfer-form"><label class="field"><span>Recipient</span><input name="recipient" placeholder="0x…" required autocomplete="off"></label><label class="field"><span>Shares to transfer</span><input name="shares" inputmode="decimal" placeholder="0.0" required autocomplete="off"></label><button class="button quiet small" type="submit">Transfer shares</button></form></details>`:''}
-        ${!my?`<p class="fine">You have no funds or shares in this pool${p.sold||p.cancelled?'':' yet'}.</p>`:''}
+        ${!my?`<p class="fine">You have no funds or shares in this pool${p.sold||p.cancelled?'':' yet'}.</p>`:holdings.length?'':`<p class="fine">${wonBasket(p)?'You won this basket. Nothing of yours is left in the pool.':'You listed this basket. Nothing of yours is in the pool right now.'}</p>`}
       </section>
     </div>
     <section class="detail-facts">

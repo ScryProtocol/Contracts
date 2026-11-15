@@ -110,6 +110,7 @@ body::before {
 h1,
 h2,
 h3,
+h4,
 p,
 ul,
 ol,
@@ -127,7 +128,8 @@ ol {
 
 h1,
 h2,
-h3 {
+h3,
+h4 {
   font-family: var(--display);
   font-weight: 700;
   letter-spacing: -0.025em;
@@ -1165,26 +1167,21 @@ dialog .stone-sweep .stone-reached {
 }
 
 .steps {
+  --gap: clamp(1.25rem, 2.4vw, 2rem);
+  --branch: color-mix(in oklab, var(--good) 62%, transparent);
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 2rem clamp(1.25rem, 2.4vw, 2rem);
+  column-gap: var(--gap);
   margin-top: clamp(1.5rem, 4vw, 2.75rem);
   counter-reset: step;
 }
 
-.steps li {
-  position: relative;
+.steps > li {
   counter-increment: step;
 }
 
-/* A seam runs from each stone to the next: the four steps are one line. */
-.steps li:not(:last-child)::after {
-  content: '';
-  position: absolute;
-  top: 3rem;
-  left: 7rem;
-  right: calc(-1 * clamp(1.25rem, 2.4vw, 2rem) + 0.75rem);
-  border-top: 1px dashed var(--seam-strong);
+.step {
+  position: relative;
 }
 
 .step-stone {
@@ -1194,18 +1191,18 @@ dialog .stone-sweep .stone-reached {
   margin: -0.5rem 0 0 -0.5rem;
 }
 
-.steps h3 {
+.step h3 {
   margin-top: 1rem;
   font-size: 1.25rem;
   line-height: 1.2;
 }
 
-.steps h3::before {
+.step h3::before {
   content: counter(step) '. ';
   color: var(--pearl-3);
 }
 
-.steps p {
+.step p {
   margin-top: 0.5rem;
   color: var(--pearl-2);
   font-size: 0.9375rem;
@@ -1213,84 +1210,134 @@ dialog .stone-sweep .stone-reached {
 
 /* -------------------------------------------------------- safety hatch */
 
-/* The hatch is part of "How a pool works": the way out of step 2, drawn as a branch off it. */
+/* The hatch is not a section of its own. It is the way back out of step 2, so it
+   lives inside that step and is drawn as a branch leaving the line of stones. */
 .hatch {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: 2rem clamp(2rem, 5vw, 4rem);
-  margin-top: clamp(2.5rem, 4.5vw, 3.5rem);
-  padding: clamp(1.5rem, 3.2vw, 2.5rem);
-  border: 1px solid color-mix(in oklab, var(--good) 26%, transparent);
-  border-radius: var(--tray);
-  background: color-mix(in oklab, var(--good) 4%, transparent);
+  position: relative;
+  border-left: 1px dashed var(--branch);
+  scroll-margin-top: 6rem;
 }
 
-/* The branch itself: from under step 2 down to a node on the hatch's edge. */
-.steps li:nth-child(2)::before {
-  --branch: color-mix(in oklab, var(--good) 70%, transparent);
+/* Where the branch leaves step 2. */
+.hatch::before {
   content: '';
   position: absolute;
-  top: calc(100% + 0.6rem);
-  left: calc(3rem - 4px);
-  width: 9px;
-  height: calc(clamp(2.5rem, 4.5vw, 3.5rem) - 0.6rem + 5px);
-  background:
-    radial-gradient(circle at 50% calc(100% - 4.5px), var(--good) 3.5px, transparent 4.5px),
-    repeating-linear-gradient(to bottom, var(--branch) 0 3px, transparent 3px 7px) center / 1px 100% no-repeat;
+  top: -3px;
+  left: -4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--good);
 }
 
-.hatch h3 {
-  margin-top: 0.6rem;
-  font-size: clamp(1.75rem, 1.35rem + 1.5vw, 2.5rem);
-  line-height: 1.06;
-  letter-spacing: -0.03em;
+.hatch h4 {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 1.5rem;
+  line-height: 1.15;
+}
+
+.hatch h4 .icon {
+  flex: none;
+  width: 1.3rem;
+  height: 1.3rem;
+  color: var(--good);
 }
 
 .hatch-claim {
-  max-width: 26rem;
-  margin-top: 0.9rem;
+  max-width: 39rem;
+  margin-top: 0.7rem;
   color: var(--pearl);
   font-size: clamp(1.0625rem, 0.98rem + 0.3vw, 1.1875rem);
   line-height: 1.5;
 }
 
 .hatch-limit {
-  max-width: 26rem;
-  margin-top: 1rem;
-  color: var(--pearl-3);
-  font-size: 0.875rem;
-}
-
-.hatch-label {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  color: var(--good);
-  font-size: 0.875rem;
-  font-weight: 600;
+  max-width: 44rem;
+  margin-top: 0.7rem;
+  color: var(--pearl-2);
+  font-size: 0.9375rem;
 }
 
 .hatch-terms {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-content: start;
-  gap: 1.5rem clamp(1.25rem, 2.4vw, 2rem);
+  margin-top: 1.6rem;
 }
 
 .hatch-terms > div {
-  padding-top: 1rem;
-  border-top: 1px solid color-mix(in oklab, var(--good) 20%, var(--seam-strong));
+  padding-top: 0.9rem;
+  border-top: 1px solid color-mix(in oklab, var(--good) 22%, var(--seam-strong));
 }
 
 .hatch-terms dt {
-  font: 700 1.1875rem/1.2 var(--display);
+  font: 700 1.125rem/1.2 var(--display);
   letter-spacing: -0.025em;
 }
 
 .hatch-terms dd {
-  margin-top: 0.5rem;
+  margin-top: 0.45rem;
   color: var(--pearl-2);
   font-size: 0.9375rem;
+}
+
+/* Wide: the four steps run left to right along one seam. Step 2 also owns the row
+   beneath itself and beneath steps 3 and 4, which is where its hatch branches off to. */
+@media (width > 68rem) {
+  .steps > li {
+    grid-row: 1;
+  }
+
+  .steps > li:nth-child(3) {
+    grid-column: 3;
+  }
+
+  .steps > li:nth-child(4) {
+    grid-column: 4;
+  }
+
+  .steps > .step-with-hatch {
+    display: grid;
+    grid-area: 1 / 2 / span 2 / -1;
+    grid-template-columns: subgrid;
+    grid-template-rows: subgrid;
+    /* Its box lies over steps 3 and 4; only its own contents should take the pointer. */
+    pointer-events: none;
+  }
+
+  .step-with-hatch > * {
+    pointer-events: auto;
+  }
+
+  .step-with-hatch > .step {
+    grid-area: 1 / 1;
+  }
+
+  .steps > li:not(:last-child) .step::after {
+    content: '';
+    position: absolute;
+    top: 3rem;
+    left: 7rem;
+    right: calc(0.75rem - var(--gap));
+    border-top: 1px dashed var(--seam-strong);
+  }
+
+  /* The hatch keeps the steps' columns, so its three terms sit under steps 2, 3 and 4. */
+  .hatch {
+    display: grid;
+    grid-area: 2 / 1 / auto / -1;
+    grid-template-columns: subgrid;
+    margin-top: 0.9rem;
+    padding: 1.9rem 0 0.2rem 1.5rem;
+  }
+
+  .hatch > * {
+    grid-column: 1 / -1;
+  }
+
+  .hatch-terms {
+    grid-template-columns: subgrid;
+  }
 }
 
 .hero-hatch,
@@ -1317,6 +1364,15 @@ dialog .stone-sweep .stone-reached {
 }
 
 /* The hatch as it appears beside a contributor's own position. */
+.hatch-label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--good);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
 .hatch-panel {
   display: grid;
   gap: 0.75rem;
@@ -2508,26 +2564,58 @@ details.more-options .fine {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  /* The steps turn to run down the page: stones on the left joined by the seam,
+     the hatch tucked under step 2 as a branch to the right of it. */
   .steps {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1.75rem;
+    max-width: 46rem;
   }
 
-  .steps li:nth-child(2)::after {
-    display: none;
+  .steps > li {
+    position: relative;
   }
 
-  /* Step 2 is no longer directly above the hatch, so the branch has nowhere to land. */
-  .steps li:nth-child(2)::before {
-    display: none;
+  .steps > li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 4.1rem;
+    bottom: -1.4rem;
+    left: 1.75rem;
+    border-left: 1px dashed var(--seam-strong);
+  }
+
+  .step {
+    display: grid;
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    column-gap: 1rem;
+  }
+
+  .step-stone {
+    grid-row: span 2;
+    width: 4rem;
+    height: 4rem;
+    margin: -0.25rem;
+  }
+
+  .step h3 {
+    margin-top: 0.1rem;
   }
 
   .hatch {
-    grid-template-columns: minmax(0, 1fr);
+    margin: 1.1rem 0 0.25rem 4.5rem;
+    padding: 0.9rem 0 0.1rem 1.1rem;
   }
 
-  .hatch-claim,
-  .hatch-limit {
-    max-width: 40rem;
+  .hatch-terms {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem clamp(1.25rem, 2.4vw, 2rem);
+  }
+}
+
+@media (max-width: 48rem) {
+  .hatch-terms {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -2624,39 +2712,82 @@ details.more-options .fine {
     scrollbar-width: none;
   }
 
+  /* Two to a row, so a phone shows the market in a few screens instead of one pool per screen. */
   .pool-grid {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.75rem 0.875rem;
   }
 
-  .steps {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.5rem;
+  .pool-tray {
+    border-radius: 1rem;
   }
 
-  .steps li {
-    display: grid;
-    grid-template-columns: 3.5rem minmax(0, 1fr);
-    column-gap: 1rem;
+  .pool-tray .seal {
+    left: 0.4rem;
+    bottom: 0.4rem;
+    width: 2.75rem;
+    height: 2.75rem;
   }
 
-  .steps li::after {
-    display: none;
+  .pool-body {
+    padding: 0.65rem 0.1rem 0;
   }
 
-  .step-stone {
-    grid-row: span 2;
-    width: 4rem;
-    height: 4rem;
-    margin: -0.25rem;
+  .pool-name {
+    font-size: 1.125rem;
   }
 
-  .steps h3 {
-    margin-top: 0.1rem;
+  .pool-collection {
+    font-size: 0.8125rem;
   }
 
+  .pool-figures {
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-top: 0.7rem;
+    padding-top: 0.65rem;
+  }
+
+  .pool-figures > div:last-child {
+    text-align: left;
+  }
+
+  .pool-figures dd {
+    font-size: 1rem;
+  }
+
+  .pool-yours {
+    font-size: 0.8125rem;
+  }
+
+  .hatch h4 {
+    font-size: 1.3125rem;
+  }
+
+  /* Too narrow for a heading over each term, so each runs on from its name. */
   .hatch-terms {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.25rem;
+    gap: 0.8rem;
+    margin-top: 1.1rem;
+  }
+
+  .hatch-terms > div {
+    padding-top: 0.8rem;
+  }
+
+  .hatch-terms dt,
+  .hatch-terms dd {
+    display: inline;
+    font-size: 0.9375rem;
+  }
+
+  .hatch-terms dt {
+    font-family: var(--text);
+    font-weight: 650;
+    letter-spacing: 0;
+  }
+
+  .hatch-terms dt::after {
+    content: '. ';
   }
 
   .foot-links {
