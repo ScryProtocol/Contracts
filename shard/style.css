@@ -909,6 +909,8 @@ dialog .stone-sweep .stone-reached {
 .pool {
   border-radius: var(--tray);
   cursor: pointer;
+  background-color: #ffffff10;
+  padding: 0.75rem;
 }
 
 .pool:focus-visible {
@@ -1356,6 +1358,18 @@ dialog .stone-sweep .stone-reached {
 .hatch-line .icon {
   margin-top: 0.15rem;
   color: var(--good);
+}
+
+.hero-auction .icon {
+  color: var(--ready);
+}
+
+.hero-liquidity .icon {
+  color: var(--amethyst);
+}
+
+.hero-governance .icon {
+  color: var(--live);
 }
 
 .hatch-line b {

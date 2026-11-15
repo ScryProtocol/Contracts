@@ -217,7 +217,7 @@ function render() {
   $('#connect-button').innerHTML=state.account?`<span class="dot good"></span><span class="wallet">${short(state.account)}</span>`:'Connect wallet';
   $('#connect-button').setAttribute('aria-label',state.account?`Wallet ${state.account}. Open wallet details`:'Connect wallet');
   $('#search-clear').hidden=!state.query;
-  $('#market-title').textContent=state.view==='positions'?'Your piece of the market.':'Find your next piece.';
+  $('#market-title').textContent=state.view==='positions'?'My Shards':'Shards';
   document.querySelectorAll('[data-nav]').forEach(el=>el.classList.toggle('active',el.dataset.nav===state.view));
   $('#mode-banner').innerHTML=state.mode==='demo'?`<span class="tag">Demo</span><span>Sample pools. Everything you do here is simulated.</span><button class="link" data-action="settings">Set up a live network</button>`:`<span class="tag good">Live</span><span>${esc(network)}, factory ${esc(short(state.config.factory))}. ${state.account?'Wallet connected.':'Connect your wallet to load pools.'}</span><button class="link" data-action="settings">Network settings</button>`;
   const list=state.pools.filter(p=>state.view!=='positions'||hasPosition(p));
@@ -467,15 +467,7 @@ function hatchPanel(p) {
     <p>${p.cancelled?'The seller cancelled this pool, and the hatch stays open.':'This pool has not filled, so the hatch is open.'} Your ${amount(p,shares)} is still in the pool contract, and you can take all of it back with no fees${demo?'':'. Network gas is the only cost'}.${credited>0n?` The withdrawal also collects the ${amount(p,credited)} already credited to you.`:''}</p>
     <button class="button primary wide" data-pool-action="exit">${demo?'Simulate withdrawing':'Withdraw'} ${amount(p,total)}</button>
     ${demo?'':'<p class="fine">Your wallet will ask twice: once to take your contribution out of the pool, once to send it to you.</p>'}
-    <details class="more-options"><summary>Withdraw without this site</summary>
-      <p>${demo?'On a live network, the':'The'} hatch is part of the pool contract, not of this site. From any wallet or block explorer, send the pool these two calls in order, with no ETH attached. A wallet that sends raw transactions takes the data shown under each call.</p>
-      <ol class="calls">
-        <li><code>withdraw()</code><span>Takes your contribution out of the pool and credits it to you.</span><code class="fine">data 0x3ccfd60b</code></li>
-        <li><code>withdrawPayments()</code><span>Sends the credit to your wallet.</span><code class="fine">data 0x6103d70b</code></li>
-      </ol>
-      ${demo?'':`<p class="hatch-address"><span>Pool contract</span><code title="${esc(p.address)}">${esc(short(p.address))}</code><button class="link" data-copy="${esc(p.address)}">Copy address</button>${explorer?`<a class="link" href="${explorer}/address/${esc(p.address)}" target="_blank" rel="noopener noreferrer">Open in block explorer</a>`:''}</p>`}
-    </details>
-  </div>`;
+    </div>`;
 }
 let pick = 0; // which NFT in the basket the pool dialog is showing
 const picked = p => p.assets[Math.min(pick,p.assets.length-1)];
