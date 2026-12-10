@@ -2,6 +2,7 @@
 // tomorrow, so this suite works from the server's London today; time passing is covered in tests/usual-week.test.mjs.
 import assert from "node:assert/strict";
 import { origin, call, appUrl } from "./local-http.mjs";
+import { endPlus, givePlus } from "./plus-http.mjs";
 
 const tag = crypto.randomUUID();
 const ids = {}, cookies = {};
@@ -39,6 +40,9 @@ for (const who of ["cook", "couple", "sam", "kim"]) {
     diners: who === "couple" ? [{ name: "Mo", diet: "Private usual-week note" }, { name: "Eli", diet: "" }] : [{ name: who, diet: "" }],
   });
 }
+// A group with a price on its spots runs on its owner's chow host on the test server (tests/plus-http.mjs); the households
+// covering weeks with paid spots below need nothing.
+await givePlus(cookies.cook);
 const { groupId } = await ok("cook", "group.create", {
   name: "Usual week supper", description: "Local test only", area: "Camden", color: "yolk", eligibility: "mixed", contributionRule: "household",
   listed: true, accepting: true, maxDiners: 8, weeklyPrice: 2500, currency: "GBP", nights: [0, 1, 2, 3, 4, 5, 6],
@@ -175,4 +179,5 @@ assert.ok(before.some(d => d.date === third), "the test had a night to stop");
 const publicState = JSON.stringify(await ok(null));
 for (const secret of ['"plan"', "skipWeeks", "Private usual-week note", "Usual week secret address", planned[0].id]) assert.ok(!publicState.includes(secret), secret);
 await ok("cook", "group.update", { groupId, listed: false });
+await endPlus();
 console.log("Usual weeks passed: repeating claims, concurrent reloads and saves, one cook per night, automatic joining on existing cover only, seats under contention, own answers and skips kept, skipped weeks, recorded transfers, stopping, privacy.");

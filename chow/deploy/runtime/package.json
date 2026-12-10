@@ -1,0 +1,11 @@
+{
+  "name": "chow-runtime",
+  "version": "1.0.0",
+  "private": true,
+  "description": "What the built Worker needs beside itself to run on a server: Miniflare, which hosts it under workerd (scripts/serve.mjs). Kept at the version the app is built and tested against (miniflare in ../../package.json).",
+  "type": "module",
+  "engines": { "node": ">=22.18.0" },
+  "dependencies": {
+    "miniflare": "4.20260515.0"
+  }
+}

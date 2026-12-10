@@ -86,6 +86,13 @@ for (let i = 0; i < 20; i++) {
 }
 const limited = await auth("recover", { email: throttled, password, recoveryCode: "wrong" });
 assert.equal(limited.status, 429); assert.equal(limited.headers.get("Retry-After"), "900");
+// Sent all at once, wrong guesses are let in only up to the limit and the rest refused before anything is checked
+// (they once all read the same count, and every one was checked).
+const rushed = `rush-${tag}@example.test`;
+const rush = await Promise.all(Array.from({ length: 60 }, () => auth("recover", { email: rushed, password, recoveryCode: "wrong" })));
+assert.deepEqual([rush.filter(r => r.status === 401).length, rush.filter(r => r.status === 429).length], [20, 40], "exactly the email's twenty are checked");
+// That address and that email used up their own allowance, and nobody else's.
+assert.equal((await auth("login", { email: `elsewhere-${tag}@example.test`, password: "wrong" }, "", { "CF-Connecting-IP": "203.0.113.9" })).status, 401);
 // Keep the foreign-Origin request last: Wrangler's local proxy reconnects after it.
 const denied = await auth("login", { email, password }, "", { Origin: "https://other.example" });
 assert.equal(denied.status, 403);

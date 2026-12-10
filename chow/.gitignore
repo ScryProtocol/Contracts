@@ -64,3 +64,6 @@ next-env.d.ts
 # Playwright's traces and reports from npm run test:e2e.
 /test-results/
 /playwright-report/
+
+# The server runtime pins its own packages too (deploy/runtime, see deploy/deploy.sh).
+!/deploy/runtime/package-lock.json

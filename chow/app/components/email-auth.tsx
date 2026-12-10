@@ -1,8 +1,10 @@
 import { withBase } from "../lib/base-path";
 import { useId, useRef, useState, type FormEvent } from "react";
-import { authRequest, type AuthMode } from "../lib/auth-client";
+import { authRequest, firebaseSignIn, firebaseSignUp, type AuthMode } from "../lib/auth-client";
+import { fbForgot, type FirebaseConfig } from "../lib/firebase-client";
 import { Simmer } from "./ui";
 import { failure } from "./kit";
+import { PRIVACY_PATH, TERMS_PATH } from "../lib/legal";
 
 type Fields = Parameters<typeof authRequest>[1];
 type Result = Awaited<ReturnType<typeof authRequest>>;
@@ -25,15 +27,28 @@ export default function EmailAuth({
   invite,
   legacyName,
   reset,
+  firebase,
+  move = false,
+  start = "login",
 }: {
   onDone: () => void;
   invite: string;
   legacyName?: string | null;
   /** The token from a reset link (?reset=…): opens straight on choosing a new password. */
   reset?: string;
+  /**
+   * Set where Firebase keeps the passwords (see app/lib/firebase-auth.ts): signing in and up go through it, it emails
+   * the reset link, and there is no recovery code to save. Unset, accounts are chow's own. Either way there is no
+   * email to confirm.
+   */
+  firebase?: FirebaseConfig;
+  /** Whether to offer moving an account over from a ChatGPT sign-in: only where that platform hosts chow. */
+  move?: boolean;
+  /** Which way in to open on: someone who came to start a group or by an invite is most likely new. */
+  start?: "login" | "signup";
 }) {
   const id = useId();
-  const [picked, setPicked] = useState<AuthMode>(legacyName ? "signup" : reset ? "reset" : "login");
+  const [picked, setPicked] = useState<AuthMode>(legacyName ? "signup" : reset && !firebase ? "reset" : start);
   const mode: AuthMode = legacyName ? "signup" : picked; // moving a legacy account is signup-only
   const [linkSent, setLinkSent] = useState(false);
   const [email, setEmail] = useState("");
@@ -48,7 +63,8 @@ export default function EmailAuth({
   const [focusOnMount] = useState(() => (el: HTMLElement | null) => el?.focus());
   const inFlight = useRef(false); // blocks a double submit before React re-renders
   const headRef = useRef<HTMLHeadingElement>(null);
-  const newPw = mode !== "login";
+  // Whether the password field is for choosing one (signing up, resetting), with its length rule and hint.
+  const newPw = mode !== "login" && mode !== "forgot";
 
   function switchMode(next: AuthMode, moveFocus = false) {
     if (next === mode) return;
@@ -83,7 +99,14 @@ export default function EmailAuth({
     setError("");
     let result: Result | null = null;
     try {
-      result = await authRequest(mode, fields);
+      if (firebase && mode === "login") { await firebaseSignIn(firebase, email.trim(), password); result = { ok: true }; }
+      else if (firebase && mode === "signup" && !legacyName) { await firebaseSignUp(firebase, email.trim(), password); result = { ok: true }; }
+      else if (firebase && mode === "forgot") {
+        // chow first (an account from before Firebase needs a Firebase user for the link to go to), then the link.
+        await authRequest("forgot", fields);
+        await fbForgot(firebase, email.trim());
+        result = { ok: true };
+      } else result = await authRequest(mode, fields);
     } catch (err) {
       setError(failure(err, "Something went wrong. Please try again."));
     } finally {
@@ -135,7 +158,7 @@ export default function EmailAuth({
           <Simmer size={52} />
           <div className="col grow" style={{ gap: 4 }}>
             <h3 className="h2" tabIndex={-1} ref={focusOnMount}>Save your recovery code</h3>
-            <p className="sub">It’s the only way to reset your password if you forget it. Keep it somewhere safe, like a password manager.</p>
+            <p className="sub">It’s the only way to reset your password if you forget it.</p>
           </div>
         </div>
         <div className="field">
@@ -153,7 +176,7 @@ export default function EmailAuth({
           <button type="button" className="btn soft" onClick={() => void copyCode()}>Copy code</button>
           <button type="button" className="btn soft" onClick={downloadCode}>Download .txt</button>
         </div>
-        {copied === "ok" && <p className="tiny" role="status">Copied. Paste it somewhere safe.</p>}
+        {copied === "ok" && <p className="tiny" role="status">Copied.</p>}
         {copied === "fail" && (
           <p className="err" role="alert">{"Couldn't copy. Select the code above and copy it yourself."}</p>
         )}
@@ -164,6 +187,8 @@ export default function EmailAuth({
 
   const back = withBase("/") + (invite ? `?move=1&invite=${encodeURIComponent(invite)}` : "?move=1");
   const moveHref = `/signin-with-chatgpt?return_to=${encodeURIComponent(back)}`;
+  // Only what the title and button don't already say: whose groups are moving, and what a reset does elsewhere.
+  const lead = legacyName ? `Move ${legacyName}’s groups to an email sign-in.` : mode === "reset" ? "Other devices will be signed out." : "";
 
   if (linkSent) {
     return (
@@ -172,10 +197,10 @@ export default function EmailAuth({
           <Simmer size={48} />
           <div className="col grow" style={{ gap: 4 }}>
             <h3 className="h2" tabIndex={-1} ref={focusOnMount}>Check your email</h3>
-            <p className="sub">If {email.trim()} has a chow account, a link to choose a new password is on its way. It works for an hour. Nothing arrived? Check spam, or use your recovery code.</p>
+            <p className="sub">{`If ${email.trim()} has a chow account, a link to choose a new password is on its way.`}</p>
           </div>
         </div>
-        <button type="button" className="btn soft wide" onClick={() => { setLinkSent(false); switchMode("recover", true); }}>Use my recovery code instead</button>
+        <button type="button" className="btn soft wide" onClick={() => { setLinkSent(false); switchMode("recover", true); }}>{firebase ? "I have a recovery code from before" : "Use my recovery code instead"}</button>
         <button type="button" className="btn ghost wide" onClick={() => { setLinkSent(false); switchMode("login", true); }}>Back to sign in</button>
       </div>
     );
@@ -187,14 +212,7 @@ export default function EmailAuth({
         <Simmer size={48} />
         <div className="col grow" style={{ gap: 2 }}>
           <h3 className="h2" id={`${id}-title`} tabIndex={-1} ref={headRef}>{TEXT[mode].title}</h3>
-          <p className="sub">
-            {legacyName ? `Move ${legacyName}’s groups to an email sign-in. Everything comes with you.`
-              : mode === "signup" ? "Just an email and a password. No emails to confirm, straight to dinner."
-              : mode === "recover" ? "Use the recovery code you saved when you made your account."
-              : mode === "forgot" ? "We’ll email you a link to choose a new one. It works for an hour."
-              : mode === "reset" ? "Your reset link checks out. Pick a new password and you’re back in; other devices are signed out."
-              : "Sign in to see your groups and dinners."}
-          </p>
+          {lead && <p className="sub">{lead}</p>}
         </div>
       </div>
       {!legacyName && mode !== "recover" && (
@@ -238,6 +256,12 @@ export default function EmailAuth({
       </div>
       )}
       {error && <p className="err" role="alert">{error}</p>}
+      {/* What making an account agrees to, said beside the button that makes it (app/terms, app/privacy); each opens apart, so the form keeps what was typed. */}
+      {mode === "signup" && (
+        <p className="tiny center">
+          By creating an account you agree to chow’s <a href={withBase(TERMS_PATH)} target="_blank" rel="noreferrer">Terms</a> and <a href={withBase(PRIVACY_PATH)} target="_blank" rel="noreferrer">Privacy policy</a>.
+        </p>
+      )}
       <button type="submit" className="btn primary wide" disabled={busy}>
         {busy ? "One sec…" : TEXT[mode].submit}
       </button>
@@ -248,7 +272,7 @@ export default function EmailAuth({
       )}
       {mode === "forgot" && (
         <button type="button" className="btn ghost" disabled={busy} onClick={() => switchMode("recover", true)}>
-          Use my recovery code instead
+          {firebase ? "I have a recovery code from before" : "Use my recovery code instead"}
         </button>
       )}
       {(mode === "recover" || mode === "forgot" || mode === "reset") && (
@@ -256,7 +280,7 @@ export default function EmailAuth({
           Back to sign in
         </button>
       )}
-      {!legacyName && (
+      {!legacyName && move && (
         <p className="tiny center">
           Used chow before with a ChatGPT sign-in? <a href={moveHref} target="_top">Move your groups over</a>
         </p>

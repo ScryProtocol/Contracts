@@ -12,6 +12,7 @@ import { Icon } from "./icons";
 import { MealNightPay, NightOffer, offersFor } from "./night-pay";
 import { Avatar, DateTile, Simmer, money } from "./ui";
 import { RsvpControl } from "./rsvp";
+import { RatingNote, RatingTags } from "./rating";
 import { ToDo } from "./todo";
 import { AutoNote } from "./usual-week";
 import {
@@ -151,7 +152,6 @@ function MyStatus({ group, meal, userId }: { group: GroupState; meal: Dinner; us
 export function CookPanel({ group, meal, userId, act, onEdit, onCant }: { group: GroupState; meal: Dinner; userId: string; act: Act; onEdit: () => void; onCant: () => void }) {
   const t = tally(group, meal);
   const past = meal.date < todayIn(group);
-  const day = dayName(meal.date);
   const tableIds = t.table.flatMap(([, ids]) => ids);
   const pickupIds = t.pickup.flatMap(([, ids]) => ids);
   const going = [...tableIds, ...pickupIds];
@@ -175,8 +175,7 @@ export function CookPanel({ group, meal, userId, act, onEdit, onCant }: { group:
           {notes.length > 0 && <><dt>Food notes</dt><dd>{notes.join(". ")}</dd></>}
         </dl>
       )}
-      {meal.planned && !past && !meal.menu && <p className="sub">Your usual {day}, claimed for you. No menu yet: add it so everyone knows what’s cooking.</p>}
-      {meal.swapRequested && !past && <p className="sub">You asked for a swap the old way: anyone can take this night over until you withdraw it, from Can’t make it?</p>}
+      {meal.swapRequested && !past && <p className="sub">You asked for a swap: anyone can take this night over.</p>}
       <MealCallIn group={group} meal={meal} userId={userId} act={act} />
       <MealNightPay group={group} meal={meal} userId={userId} act={act} />
       {!past && (
@@ -191,16 +190,10 @@ export function CookPanel({ group, meal, userId, act, onEdit, onCant }: { group:
 
 /* ---------- sections ---------- */
 
-function coverWords(group: GroupState, n: number): string {
-  if (group.contributionRule === "household") return n === 2 ? "It covers both of you all week." : "It covers your dinners all week.";
-  return n === 2 ? "It covers one of you all week." : "It covers your dinners all week.";
-}
-
 function UpNext({ group, userId, act, onMeal, onCook, onSpots, onAsk }: {
   group: GroupState; userId: string; act: Act; onMeal: Props["onMeal"]; onCook: (d: string) => void; onSpots?: Props["onSpots"]; onAsk?: Props["onAsk"];
 }) {
   const today = todayIn(group);
-  const me = memberOf(group, userId);
   const next = group.dinners.filter((d) => d.date >= today).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
   if (!next) {
     const open = nextOpenNight(group, today);
@@ -215,7 +208,7 @@ function UpNext({ group, userId, act, onMeal, onCook, onSpots, onAsk }: {
           <Simmer size={58} />
           <div className="col grow" style={{ gap: 4 }}>
             <span className="hero-title">{waiting.length ? "Waiting for a cook" : "Nobody’s cooking yet"}</span>
-            <span className="sub">{waiting.length ? `${cap(waitingWords(group, waiting, userId))}. ` : ""}Claim {dayName(open)} and cook for the group.{needsCover(me) ? ` ${coverWords(group, me?.diners.length ?? 1)}` : ""}</span>
+            {waiting.length > 0 && <span className="sub">{cap(waitingWords(group, waiting, userId))}.</span>}
           </div>
         </div>
         <div className={ask ? "btn-row" : "btn-row one"}>
@@ -340,7 +333,7 @@ function YourWeek({ group, userId, week, onMeal, onCook, onSpots }: {
   const paidText = paidFor.length ? `${cap(joinAnd(paidFor.map((d) => {
     const p = paid.get(d.id);
     return `your ${dayName(d.date)} dinner ${d.date < today ? "covered" : "covers"} ${householdOf(group, p?.byUserId ?? "")}’s cooking night, ${p?.owe ? "for a night they owe you" : `for ${money(p?.cents ?? 0, group.currency)}`}`;
-  })))}, so ${paidFor.length === 1 ? "it isn’t" : "they aren’t"} your own cooking this week.` : "";
+  })))}.` : "";
   const makeUps = cooking.filter((d) => used.has(d.id)).sort((a, b) => a.date.localeCompare(b.date)).flatMap((d) => {
     const turnId = called.get(d.id)?.turnId;
     const t = owedTurns(group).find((x) => x.mealId === d.id || x.returnMealId === d.id || x.id === turnId);
@@ -351,7 +344,7 @@ function YourWeek({ group, userId, week, onMeal, onCook, onSpots }: {
   // Your cooking nights someone else covers, for a night they owe you, for pay or for a night you'll owe them: still
   // your cooking this week.
   const handed = group.dinners.filter((d) => monday(d.date) === week && (called.get(d.id) ?? paid.get(d.id))?.byUserId === userId).sort((a, b) => a.date.localeCompare(b.date));
-  const handedText = handed.length ? ` ${cap(joinAnd(handed.map((d) => {
+  const handedText = handed.length ? `${cap(joinAnd(handed.map((d) => {
     const p = paid.get(d.id);
     return `${householdOf(group, d.cookId)} ${d.date < today ? "covered" : "covers"} your ${dayName(d.date)} cooking night, ${p ? (p.owe ? "for a night you owe them" : `for ${money(p.cents, group.currency)}`) : "for a night owed to you"}`;
   })))}.` : "";
@@ -370,7 +363,6 @@ function YourWeek({ group, userId, week, onMeal, onCook, onSpots }: {
   const owe = mine.filter((l) => !l.mealId && !l.kind).reduce((s, l) => s + l.cents, 0);
   // A payment of a kind chow no longer makes, still covering this week: it's in Money, and that's all that's said of it.
   const earlier = weekCredit(group, userId, week) > 0 || paysIn(group, userId, week).length > 0;
-  const owedWho = household ? (two ? "both of you" : "you") : owed >= 2 ? "both of you" : two ? "one of you" : "you";
   // Who the night is owed to: named once you've booked a dinner this week. Older nights, and ones owed
   // to a cook who has left, are made up with any extra later night.
   const next = owedHere.find((t) => t.status === "pending");
@@ -380,7 +372,6 @@ function YourWeek({ group, userId, week, onMeal, onCook, onSpots }: {
   const pickedDay = unnamed && next?.date ? dayName(next.date) : "";
   // Beside cooking and owing a night: a paid spot, never for a household taking part as a cook (see canAddSpots).
   const spotsOk = canAddSpots(me);
-  const instead = spotsOk ? "take a paid spot " : "";
   // A cook is in for every dinner, whether or not they cook this week, and never pays or owes to be (see needsCover).
   const asCook = !needsCover(me);
   // In on that alone, with no cooking night of their own that week: shown in orange, a reminder to pick one that never
@@ -389,61 +380,42 @@ function YourWeek({ group, userId, week, onMeal, onCook, onSpots }: {
   // Dinners eaten that week, which a cook can have without cooking.
   const ate = group.dinners.some((d) => monday(d.date) === week && d.cookId !== userId && !!roleOf(d, userId));
 
+  // The title says where you stand; the line under it only adds what the title and the cover meter can't.
   let title: string;
-  let text: string;
+  let text = "";
   if (cookDays.length || handed.length) {
     title = cookDays.length ? `You’re cooking ${joinAnd(cookDays.map(dayName))}` : `${cap(householdOf(group, handed[0]?.cookId ?? ""))} cooks ${dayName(handed[0]?.date ?? "")} for you`;
-    text = (asCook ? `As a cook, you’re in for every dinner ${phrase}.`
-      : cover >= n
-      ? (two && (spots || owed) ? `That and ${spots ? "a paid spot" : "an owed night"} cover both of you ${phrase}.`
-        : two ? `That covers both of you ${phrase}.` : `That covers your dinners ${phrase}.`)
-      : `That covers one of you. Cook another night, ${instead}or owe a night to the cook to bring both.`) + handedText;
+    text = handedText;
   } else if (spots && owed) {
     title = "A paid spot and an owed night";
-    text = `That covers both of you ${phrase}: one paid to the cooks, one owed as a night to ${owedTo || "the cook"}.`;
+    if (owedTo) text = `The night is owed to ${owedTo}.`;
   } else if (spots) {
     title = spots === 2 ? "You’ve got two paid spots" : "You’ve got a paid spot";
-    text = group.weeklyPrice
-      ? (lines ? `That’s ${money(owe, group.currency)} to the cooks so far, each night’s share to whoever cooked it.` : "Nobody has cooked yet, so nothing’s owed yet.")
-      : `You’re in for every dinner ${phrase}.`;
-    // Per household, owing a night would cover both, and a cook can't add a second spot.
-    if (two && cover < 2) text += spotsOk ? " It covers one of you. Pay or owe for the other, or cook a night, to bring both."
-      : !household ? " It covers one of you. Owe a night for the other, or cook a night, to bring both." : " It covers one of you. Cook a night to bring both.";
+    if (group.weeklyPrice && lines) text = `${money(owe, group.currency)} to the cooks so far.`;
   } else if (owed) {
     const one = household || owed === 1;
     const left = owed - owedDone;
     const confirmedBy = owedHere.find((t) => t.confirmedBy)?.confirmedBy;
     title = !left ? `You made up your owed ${one ? "night" : "nights"}` : owedDone ? "One owed night made up, one to go"
       : `You owe ${owedTo ? owedTo + " " : ""}${one ? "a night" : "two nights"}`;
-    text = !left
-      ? (confirmedBy ? `${cap(householdOf(group, confirmedBy))} marked it made up, covering ${owedWho} ${phrase}.` : `You made it up later, covering ${owedWho} ${phrase}.`)
-      : owedTo
-        ? `That covers ${owedWho} ${phrase} with no money now. Later, ${owedTo} can ask you to cover one of their cooking nights; you can accept or decline.`
-        : unnamed
-          ? `That covers ${owedWho} ${phrase} with no money now. It’s owed to ${pickedDay ? `whoever cooks ${pickedDay} for you` : `the cook of your first dinner ${phrase}`}: later, they can ask you to cover one of their cooking nights.`
-          : `That covers ${owedWho} ${phrase} with no money now. There’s nobody to cover for, so cook ${left === 1 ? "an extra night" : "two extra nights"} in a later week, then mark ${left === 1 ? "it" : "them"} made up in Money.`;
-    if (two && cover < 2) text += ` ${spotsOk ? "Pay or owe" : "Owe a night"} for the other one of you, or cook a night, to bring both.`;
+    text = !left ? (confirmedBy ? `${cap(householdOf(group, confirmedBy))} marked it made up.` : "")
+      : owedTo ? ""
+      : unnamed ? `Owed to ${pickedDay ? `whoever cooks ${pickedDay} for you` : `the cook of your first dinner ${phrase}`}.`
+      : `Nobody to cover for: cook ${left === 1 ? "an extra night" : "two extra nights"} in a later week.`;
   } else if (earlier) {
     title = cover >= n ? `You’re covered ${phrase}` : "One of you is covered";
-    text = `A payment of a kind chow no longer makes covers ${cover >= n ? (two ? "both of you" : "you") : "one of you"} ${phrase}. It’s in Money.`;
-    if (two && cover < 2) text += ` ${spotsOk ? "Pay or owe" : "Owe a night"} for the other, or cook a night, to bring both.`;
+    text = "From an earlier payment, in Money.";
   } else if (over && !(asCook && ate)) {
     title = "You sat this one out";
-    text = `No dinners for you ${phrase}.`;
   } else if (asCook) {
     title = over ? "You were in as a cook" : "You’re in as a cook";
-    text = over ? `You didn’t cook ${phrase}. As a cook, you were in for every dinner without paying or owing.`
-      : `You take part as a cook, so you’re in for every dinner ${phrase} without paying or owing. Grab a night to cook when you can.`;
   } else {
     // Swapping a night with someone is from that night, as you can't make it (see CantMakeIt): never a way into a week.
     title = "You’re not in yet";
-    text = group.weeklyPrice
-      ? `Grab a night to cook. Can’t? Take a paid spot: ${money(group.weeklyPrice, group.currency)} a week${two ? " each" : ""}, shared by whoever cooks, or owe a night to the cook.`
-      : "Grab a night to cook. Can’t? Take a free spot, or owe a night to the cook.";
   }
   // Spots your ongoing paid spot put here, rather than ones taken for this week alone, while it's going. Paused, as
   // switching to cooking does, the week just keeps them.
-  if (spotWeek(group, userId, week, today) === "spot" && me.spot && !me.spot.paused) text += ` ${spots === 2 ? "They come" : "It comes"} from your ongoing ${group.weeklyPrice ? "paid" : "free"} spot, every week until you pause it in People.`;
+  if (spotWeek(group, userId, week, today) === "spot" && me.spot && !me.spot.paused) text = `${text} From your ongoing ${group.weeklyPrice ? "paid" : "free"} spot.`.trim();
   const pastWeek = week < thisMonday(group);
   const showSpots = !!onSpots && !pastWeek && !over && (room > 0 || spots > 0 || owed > 0);
   // Your nights this week, a button each: the ones you cook, and the ones someone covers for you. The first open night
@@ -468,7 +440,7 @@ function YourWeek({ group, userId, week, onMeal, onCook, onSpots }: {
         <div className="col grow" style={{ gap: 2 }}>
           <span className="kicker">your week</span>
           <span className="h2">{title}</span>
-          <span className="sub">{text}</span>
+          {text && <span className="sub">{text}</span>}
         </div>
       </div>
       <div className="cover" role="img" aria-label={remind ? `In as a cook ${phrase}, with no cooking night${over ? "" : " yet"}`
@@ -483,10 +455,10 @@ function YourWeek({ group, userId, week, onMeal, onCook, onSpots }: {
       {makeUps.length > 0 && (
         <p className="tiny">
           {coverUp
-            ? `Your ${dayName(coverUp.date)} dinner ${coverUp.date < today ? "covered" : "covers"} ${householdOf(group, coverUp.by)}’s cooking night, for the night you owe from ${weekPhrase(coverUp.week)}, so it isn’t your own cooking this week.`
+            ? `Your ${dayName(coverUp.date)} dinner ${coverUp.date < today ? "covered" : "covers"} ${householdOf(group, coverUp.by)}’s cooking night, for the night you owe from ${weekPhrase(coverUp.week)}.`
             : makeUps.length === 1
-            ? `Your ${dayName(makeUps[0]?.date ?? "")} dinner ${(makeUps[0]?.date ?? "") < today ? "made" : "makes"} up an owed night from ${weekPhrase(makeUps[0]?.week ?? "")}, so it counts for that week instead of this one.`
-            : `Your ${joinAnd(makeUps.map((t) => dayName(t.date)))} dinners make up owed nights from earlier weeks, so they aren’t your own cooking this week.`}
+            ? `Your ${dayName(makeUps[0]?.date ?? "")} dinner ${(makeUps[0]?.date ?? "") < today ? "made" : "makes"} up an owed night from ${weekPhrase(makeUps[0]?.week ?? "")}.`
+            : `Your ${joinAnd(makeUps.map((t) => dayName(t.date)))} dinners make up owed nights from earlier weeks.`}
         </p>
       )}
       {paidText && <p className="tiny">{paidText}</p>}
@@ -553,7 +525,7 @@ function NightCard({ group, userId, day, open, onToggle, act, onMeal, onCook, on
           {head(<>
             <span className="tiny">{day === today ? "tonight" : dayName(day)}</span>
             <span className="ttl">{past ? "Nobody cooked" : waiting.length ? "Waiting for a cook" : "Open night"}</span>
-            {!past && <span className="sub">{waiting.length ? `${cap(waitingWords(group, waiting, userId))}.` : "Nobody’s cooking yet."}</span>}
+            {waiting.length > 0 && <span className="sub">{cap(waitingWords(group, waiting, userId))}.</span>}
           </>, more)}
           {ways.cook && (
             <span className="night-ways">
@@ -565,11 +537,11 @@ function NightCard({ group, userId, day, open, onToggle, act, onMeal, onCook, on
         {open && more && (
           <div id={bodyId} className="night-body">
             {asked && (
-              <p className="sub">{owed?.chosen && owed.toUserId ? `You asked for dinner here, owing ${householdOf(group, owed.toUserId)} a night for it.`
-                : owed ? "You asked for dinner here. Whoever cooks it, you’ll owe them a night." : "You asked for dinner here. You’re booked in as soon as someone cooks."}</p>
+              <p className="sub">{owed?.chosen && owed.toUserId ? `You asked for dinner here, owing ${householdOf(group, owed.toUserId)} a night.`
+                : owed ? "You asked for dinner here, owing whoever cooks it a night." : "You asked for dinner here."}</p>
             )}
             {!group.nights.includes(weekday(day)) && (
-              <p className="tiny">{`${dayName(day)} isn’t one of the group’s dinner nights any more. It stays open for whoever was already waiting.`}</p>
+              <p className="tiny">{`${dayName(day)} isn’t one of the group’s dinner nights any more.`}</p>
             )}
             <AutoNote group={group} userId={userId} day={day} act={act} />
           </div>
@@ -583,6 +555,7 @@ function NightCard({ group, userId, day, open, onToggle, act, onMeal, onCook, on
     <span className="night-brief">
       <span className="tiny">{briefLine(group, d)}</span>
       <MyStatus group={group} meal={d} userId={userId} />
+      <RatingTags group={group} meal={d} userId={userId} />
     </span>
   );
   if (needsCook(d)) {
@@ -666,6 +639,8 @@ function NightCard({ group, userId, day, open, onToggle, act, onMeal, onCook, on
               onOwe={onAsk ? () => onAsk(day) : undefined} />
           )}
           {!mine && !past && <AutoNote group={group} userId={userId} day={day} act={act} />}
+          {/* Once it has happened: its scores, and the meter to give one on where this household can (see RatingNote). */}
+          <RatingNote group={group} meal={d} userId={userId} act={act} />
           <div className="night-foot">
             {!mine && (
               <div className="wholine">
@@ -730,7 +705,6 @@ export function WeekView({ group, userId, week, onWeek, onMeal, onCook, onCant, 
           <section className="card empty">
             <Simmer size={60} />
             <span className="h2">No dinner nights yet</span>
-            <span className="sub">A host can pick the group’s dinner nights in settings.</span>
           </section>
         )}
       </div>

@@ -123,3 +123,35 @@ test("a row put away with its ✕ stays off the list until it's brought back: on
   assert.throws(() => hide(g, "usual", "cleo", cleo), /accepted members/);
   assert.throws(() => run(g, "ada", ada, "todo.hide", {}), /Required/);
 });
+
+test("a dinner you were booked for asks for its score for three days: until it's given, put away, or left to the dinner itself", t => {
+  at(t, TODAY);
+  let g = asCook(add(asCook(add(base(), "dee", dee), "dee", dee), "cleo", cleo), "cleo", cleo);
+  g = cook(cook(g, "ada", ada, TUE), "ada", ada, WED, { menu: "Soup" });
+  const tue = on(g, TUE).id, wed = on(g, WED).id;
+  for (const mealId of [tue, wed]) g = run(g, "dee", dee, "rsvp.set", { mealId, mode: "table", dinerIds: ["dee"] });
+  g = run(g, "cleo", cleo, "rsvp.set", { mealId: tue, mode: "skip", dinerIds: [] });
+  const asked = (group, who, day) => todos(group, who, day).filter(x => x.kind === "rate");
+  assert.deepEqual(asked(g, "dee", TUE), [], "not on the night itself: it hasn't happened yet");
+  jump(t, WED);
+  assert.deepEqual(asked(g, "dee", WED), [{ kind: "rate", mealId: tue, date: TUE, cookId: "ada", menu: "Dal" }]);
+  assert.deepEqual([asked(g, "ada", WED), asked(g, "cleo", WED)], [[], []], "never its cook, nor a household that skipped it");
+  assert.deepEqual(kinds(todos(g, "dee", WED)).slice(-2), ["rate", "usual"], "after what's still to answer, before setting up a usual week");
+  jump(t, THU);
+  assert.deepEqual(asked(g, "dee", THU).map(x => x.date), [WED, TUE], "newest first");
+
+  // Scores are kept out of the group: what a screen was sent says which this household has given (see GroupState.ratings).
+  const sent = (mine) => ({ ...g, ratings: { [tue]: { count: 1, average: null, mine } } });
+  assert.deepEqual(asked(sent(8), "dee", THU).map(x => x.date), [WED], "scored: no longer asked for");
+  assert.deepEqual(asked(sent(null), "dee", THU).map(x => x.date), [WED, TUE], "another household's score isn't theirs");
+
+  // Put away like any row. The server lists every such dinner, scored or not, so the row on screen can always go.
+  const away = run(g, "dee", dee, "todo.hide", { key: `rate:${tue}` });
+  assert.deepEqual(away.members.find(m => m.userId === "dee").hidden, [`rate:${tue}`]);
+  assert.deepEqual(shownTodos(away, "dee", THU).filter(x => x.kind === "rate").map(x => x.date), [WED]);
+  assert.deepEqual(todos(g, "dee", THU).filter(x => x.kind === "rate").map(todoKey), [`rate:${wed}`, `rate:${tue}`]);
+
+  assert.deepEqual(asked(g, "dee", "2030-01-11").map(x => x.date), [WED, TUE], "the third day after Tuesday's");
+  assert.deepEqual(asked(g, "dee", "2030-01-12").map(x => x.date), [WED], "then it's left to the dinner itself");
+  assert.deepEqual(asked(g, "dee", "2030-01-13"), []);
+});

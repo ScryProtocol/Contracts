@@ -54,8 +54,12 @@ export function utcStamp(date: string, time: string, zone: string): string {
   const t = new Date(ms);
   return `${t.getUTCFullYear()}${pad(t.getUTCMonth() + 1)}${pad(t.getUTCDate())}T${pad(t.getUTCHours())}${pad(t.getUTCMinutes())}00Z`;
 }
-/** Text in a calendar file: backslashes, line breaks, commas and semicolons escaped as RFC 5545 asks. */
-export const icsText = (s: string) => s.replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/([,;])/g, "\\$1");
+/**
+ * Text in a calendar file: backslashes, line breaks, commas and semicolons escaped as RFC 5545 asks. A line break is
+ * CRLF, LF or a CR alone: a bare CR left in would end the line for some calendar apps, and what follows it read as a
+ * property of its own.
+ */
+export const icsText = (s: string) => s.replace(/\\/g, "\\\\").replace(/\r\n|\r|\n/g, "\\n").replace(/([,;])/g, "\\$1");
 /** A line of a calendar file folded at 75 octets, never inside a character, as RFC 5545 asks. */
 export function foldLine(line: string): string {
   const enc = new TextEncoder();

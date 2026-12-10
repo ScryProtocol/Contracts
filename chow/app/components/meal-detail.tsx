@@ -5,11 +5,13 @@ import type { Action, Dinner, GroupState } from "../lib/types";
 import type { Act } from "../lib/use-chow";
 import { calledMeals, needsCook, owedTurns, paidMeals, returnMeals } from "../lib/calculations";
 import { isDemoGroup } from "../lib/demo-groups";
+import { aiPlanned } from "../lib/recipe";
 import { MealCallIn, placeNote } from "./call-in";
 import { Icon } from "./icons";
 import { MealNightPay } from "./night-pay";
 import { Avatar, DateTile, useToast } from "./ui";
 import { RsvpControl, pickText } from "./rsvp";
+import { RatingSection } from "./rating";
 import { AllergenTags } from "./week-view";
 import { RecipeCard, SaveRecipeButton } from "./recipe-planner";
 import { AutoNote, KeepCover, giveUpPlan, giveUpWith, tryChange, type Keep } from "./usual-week";
@@ -101,6 +103,7 @@ export function MealDetail({ group, meal, userId, act, onEdit, onClose, focus, o
   // Given up and waiting for a replacement cook: nobody cooks it, anyone can take it over, and its bookings wait.
   const waits = needsCook(meal);
   const gave = meal.replacing?.from === userId;
+  const planned = aiPlanned(meal.recipe);
 
   async function run(key: string, action: Action, fields: Record<string, unknown>, done: () => void) {
     if (inFlight.current || past) return;
@@ -145,11 +148,14 @@ export function MealDetail({ group, meal, userId, act, onEdit, onClose, focus, o
 
       {meal.swapRequested && !past && (
         <div className="swapbox">
-          <span className="sub">{isCook ? "You asked for a swap the old way: anyone can take this night over as their own until you withdraw it." : `${cap(householdNames(cook?.diners ?? []) || "The cook")} would love someone to take this night.`}</span>
+          <span className="sub">{isCook ? "You asked for a swap: anyone can take this night over." : `${cap(householdNames(cook?.diners ?? []) || "The cook")} would love someone to take this night.`}</span>
           {canTake && !panel && <button type="button" className="btn primary mini" onClick={() => setConfirm("take")}>Take over {dayShort(meal.date)}</button>}
           {isCook && <button type="button" className="btn soft mini" disabled={!!busy} onClick={withdrawSwap}>{busy === "swap" ? "Withdrawing…" : "Withdraw swap request"}</button>}
         </div>
       )}
+
+      {/* Once it has happened: what everyone made of it, and this household's own score to give (see RatingSection). */}
+      <RatingSection group={group} meal={meal} userId={userId} act={act} />
 
       <section className="well" aria-label="Where and when">
         <span className="kicker">where and when</span>
@@ -165,7 +171,9 @@ export function MealDetail({ group, meal, userId, act, onEdit, onClose, focus, o
       <section className="well" aria-label="What’s in it">
         <span className="kicker">what’s in it</span>
         <p className="sub ingr">{meal.ingredients || "The cook hasn’t listed ingredients yet."}</p>
-        {meal.allergens.trim() ? <AllergenTags text={meal.allergens} /> : <span className="tiny">No allergens listed. If you have an allergy, check with the cook.</span>}
+        {meal.allergens.trim() ? <AllergenTags text={meal.allergens} /> : <span className="tiny">{planned ? "No allergens listed." : "No allergens listed. If you have an allergy, check with the cook."}</span>}
+        {/* A recipe Claude planned named its own allergens, which filled these in: said right by them, for whoever is deciding whether to eat it. */}
+        {planned && <p className="tiny warn"><Icon name="info" size={13} stroke={2.4} /> Recipe planned with AI. If you have an allergy, check with the cook.</p>}
         {meal.note && <p className="note">{meal.note}</p>}
       </section>
 
@@ -204,11 +212,9 @@ export function MealDetail({ group, meal, userId, act, onEdit, onClose, focus, o
             t.skip.length ? `${plural(t.skip.length, "household")} skipping` : "", !past && !waits && t.deciding.length ? `${t.deciding.length} still deciding` : ""]
             .filter(Boolean).join(" · ") || (tableDiners + pickupDiners ? "" : "No bookings yet.")}
         </span>
-        {showDiet && !isCook && <span className="tiny">You see food notes because you host this group.</span>}
         {isCook && !past && !waits && t.deciding.length > 0 && !isDemoGroup(group.id) && (
-          <div className="wrap" style={{ alignItems: "center" }}>
+          <div className="wrap">
             <button type="button" className="btn ghost mini" disabled={busy === "remind"} onClick={() => void remind()}>{busy === "remind" ? "Nudging…" : `Nudge ${plural(t.deciding.length, "household")}`}</button>
-            <span className="tiny">An email asking whether they’re coming. Once a day at most.</span>
           </div>
         )}
       </section>
@@ -229,15 +235,15 @@ export function MealDetail({ group, meal, userId, act, onEdit, onClose, focus, o
         <p className="tiny well">
           {covering
             ? `${isCook ? "You" : cap(householdNames(cook?.diners ?? [{ name: nameOf(group, meal.cookId) }]))} covered ${covering.byUserId === userId ? "your" : `${householdOf(group, covering.byUserId)}’s`} cooking night here, making up a night owed from ${weekPhrase(madeUp.week)}.`
-            : `${isCook ? "You" : cap(householdNames(cook?.diners ?? [{ name: nameOf(group, meal.cookId) }]))} made up an owed night from ${weekPhrase(madeUp.week)} with this dinner, so it counts for that week.`}
+            : `${isCook ? "You" : cap(householdNames(cook?.diners ?? [{ name: nameOf(group, meal.cookId) }]))} made up an owed night from ${weekPhrase(madeUp.week)} with this dinner.`}
         </p>
       )}
       {guest && (
         <p className="tiny well">
-          {`Booked earlier as a free dinner for ${guest}, for a night ${isCook ? "you" : householdOf(group, meal.cookId)} owed ${guest === "you" ? "you" : "them"}, so it stays free for ${guest === "you" ? "you" : "them"}.`}
+          {`Booked earlier as a free dinner for ${guest}, for a night ${isCook ? "you" : householdOf(group, meal.cookId)} owed ${guest === "you" ? "you" : "them"}.`}
         </p>
       )}
-      {past && <p className="sub">This dinner has passed, so it can’t be changed any more.</p>}
+      {past && <p className="sub">This dinner has passed.</p>}
 
       {!past && !panel && waits && me && (
         // Anyone in the group takes it over explicitly, choosing the menu and place in the cooking form. A host can
@@ -254,9 +260,7 @@ export function MealDetail({ group, meal, userId, act, onEdit, onClose, focus, o
           {!isCook && !held && <button type="button" className="btn soft mini" disabled={!!busy} onClick={() => setConfirm("remove")}>Remove dinner</button>}
         </div>
       )}
-      {held && !isCook && host && <p className="tiny">{paidBy
-        ? `It can’t be removed or taken over: its cook agreed to cook it in someone else’s place, ${paidBy.owe ? "for a night owed to them" : "for pay"}.`
-        : "It can’t be removed or taken over: its cook agreed to cover this night for a night they owe."}</p>}
+      {held && !isCook && host && <p className="tiny">It can’t be removed: its cook is covering this night for someone.</p>}
       {role && !past && (
         <button type="button" className="btn ghost mini cal" onClick={() => addDinnerToCalendar(group, meal, role)}>
           <Icon name="calAdd" size={15} stroke={2.2} /> Add to calendar
@@ -270,7 +274,7 @@ export function MealDetail({ group, meal, userId, act, onEdit, onClose, focus, o
             <b>{panel === "remove" ? "Remove this dinner?" : `Take over ${day}?`}</b>{" "}
             {panel === "remove"
               ? `Everyone booked will need to choose again.${choice?.lost.length ? ` You’re also taken off ${joinAnd(choice.lost.map(dayLabel))}, since cooking was your cover that week.` : ""}`
-              : "You’ll cook for the group. Current bookings are cleared so everyone books again."}
+              : "Current bookings are cleared so everyone books again."}
           </span>
           {plan && me && <KeepCover group={group} me={me} plan={plan} value={choice?.key ?? ""} disabled={!!busy} onChange={(k) => { setKeep(k); setErr(""); }} />}
           {taking?.problem && <p className="err" role="alert" style={{ gridColumn: "1 / -1" }}>{taking.problem}</p>}

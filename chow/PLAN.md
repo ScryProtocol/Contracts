@@ -1,550 +1,489 @@
-# chow — improvement plan
+# chow — improvement plan, round two
 
-Date: 2026-11-07. Scope: the app under `chow/` as it stands on `main` plus the
-uncommitted open-night work. The v8 look, the phone frame and the Week / Chat /
-Money / People shape are kept; nothing here is a redesign.
+Date: 2026-11-10. Scope: `chow/` at `11e12a1` on `main`, plus the uncommitted email-confirmation work. This
+replaces the plan of 2026-11-07, most of which landed on Nov 8 (`git show 11e12a1:chow/PLAN.md` has it in full; what
+it left open is folded in below and listed under "Carried over").
+
+How it was made: five audits of the committed build on throwaway databases (every flow walked in a real browser at
+phone size; the server rules and data growth, measured; a security review with live probes on loopback; the client
+code and build output; tests, CI and operations), and outside reading on how real dinner co-ops run. Production was
+never contacted. Each finding says how it is known: **reproduced** (run during the audit), **read** (in the code, at
+the line given) or **inferred** (follows from the code; needs a look at the box). The scripts and 316 screenshots are
+in `/workspaces/chow-audit-2026-11-10/` (outside the repository, on this machine only): `server/`, `security/`,
+`client/`, `ops/`, `ux/shots/`.
+
+Sizes: S is under half a day, M one to two days, L three or more.
 
 ## Progress
 
-Kept here so a run that stops midway can pick up where it left off: a row
-means the phase's "done when" holds on `main`. Items in **Still open** are
-next, in that order unless something below says otherwise.
+Kept here so a run that stops midway can pick up where it left off: a row means the item's "done when" holds on
+`main`. Work top to bottom unless a row says otherwise.
 
-| Landed | Commits |
+**2026-11-27: production moved off the dev server, sign-in moved to Firebase, live at https://chow.eat.** All of it
+is in the working tree, deployed from there, and not committed (see "Still open"). `README.md` describes how it runs.
+
+| Landed | Where |
 | --- | --- |
-| Phase 0 — open-night work; platform headers dropped at the Worker; honest failure copy, refresh after a refused change, quiet hidden tabs; lockfile, scripts, dead weight out, self-hosted font, lint, CI, installable | 81ea9bd, f07e801, 2b79ffb, fb20a03 |
-| Phase 8 (part) — health endpoint, failure references, error boundary, tracked migrations, drained bodies | d1738a5 |
-| Phase 2 (part) — groups by index, no writes on reads, ETag / 304 on idle polls | c50274e |
-| Phase 6 — member.remove with write-off, group.transfer, group.close, practice request out of the real inbox, waiting-days nudge, account export and deletion | a6508c7 |
-| Phase 7 — the map opens where you last looked and the list follows it; honest empty state and real-only counts; stitched practice rows that say they are examples; Singles / Couples include groups for everyone, one name "Everyone", "£25 a week each"; short editable area names; landing rows nearest you with a Start button; "Show it on the map?" as a new group's own last step; shareable group pages with Open Graph tags, invite and shared links unfurling | 9a09718, 62015ea, 6cf1e47 |
-| Phase 4 — each group has its own time zone (the device's for a new one): today, past and tonight read in it on the server and the screens, listings carry it, the calendar feed writes UTC from it | 1d384bf |
-| Phase 5 (part) — Money says what to pay whom, now: due (weeks over) by person with totals each way and their "how to pay me" note, coming up for running weeks with a warning before marking early, the Money dot only for something to do, "as each night is claimed" | d92994f |
-| Phase 2 (part) — chat out of the blob: a messages table (migration 0004 moves what was there), chat.send an insert that moves no version, the last 50 with a count in the bootstrap, older pages from a cursor, read marks per account, bottom-aware scrolling | a96293e |
-| Phase 1 (part) — the event log (notices read off the group before and after a change), a notices table written with each change and gated on it, chat and nudge notices, a sender (Resend or log) run by cron or a secret endpoint, chat digests, per-account email settings with a one-tap manage link | afeef01 |
-| Phase 1 (part) — account mail on the same pipe: "Forgot your password?" mails a reset link (a token over the account, an hour and the password hash, so it works once), and the household sheet changes the password (other devices out) or the email (the old address told) with the password | 34dfa5e |
-| Phase 8 (part) — the client bundle, measured after all of the above: the chow-client chunk is 478 KB raw / 127 KB gzip (the plan's baseline was 494 / 133), so the preview imports of the rules stay as they are; no split | (measured, no code) |
-| Phase 8 (part) — component tests: Vitest and React Testing Library in jsdom for the six sheets that carry the most logic (meal form, booking control, can't-make-it, day request, night offer, group form), each rendered for its states and showing the server's refusal beside its button; in CI as `npm run test:components`. Also the deploy page in the README and the test port in one place | acd8366 |
-| Phase 8 (part) — the end-to-end smoke in CI: Playwright through the real app in a real browser against the test Worker, after the HTTP suite (sign up, household, a group, tonight claimed with its menu, a second account by invite link, asks as a cook, let in, books a plate, Money all square); the group itself is made through the API so the flow never leans on live area search | 1c8c403 |
+| Today 1: the explorer answered from the internet on the pogchamp.tv copy (`/chow/..\cdn-cgi/…`, `Host: localhost`). Closed. The nginx logs kept (14 days) show only `GET …/d1/database` listings from this workspace's own addresses, no query | nginx, then 0.1 |
+| Today 3, 4, 5: `public/` is served; chow's own mail was never set up (`"mail":"log"`); no live group has a marked payment, so none is stuck | `/api/health`, the box |
+| 0.0 The confirmation work is finished rather than parked: Firebase sends the link (2.1) | `app/lib/firebase-*.ts`, `drizzle/0007_firebase.sql` |
+| 0.1 and Phase 1 (the "stays on the box" branch): nothing of `wrangler dev` runs. The built Worker is hosted by `scripts/serve.mjs` (workerd through Miniflare's library: no explorer, no `/cdn-cgi/` handlers, no inspector, no watcher), as its own Unix user under systemd, behind an nginx site with a fixed `Host` | `scripts/serve.mjs`, `scripts/worker-host.mjs`, `deploy/` |
+| 0.2 `public/` is served by the Worker (the `ASSETS` binding); the smoke test asserts a mascot, Leaflet and `window.L` | `scripts/worker-host.mjs`, `tests/e2e/smoke.spec.ts` |
+| 0.3 Settings load from one env file; health says which parts are on, never a value; links in mail come from `APP_ORIGIN` only, and without it mail counts as off | `app/api/health/route.ts`, `app/lib/notify.ts`, `app/api/auth/route.ts` |
+| 0.4 The server runs the cron trigger itself; health turns 503 when a notice has waited over 30 minutes | `scripts/serve.mjs`, `app/api/health/route.ts` |
+| 0.5 "Remove anyway" keeps the spot of a week under way and writes off after dropping; no change can save a group at odds with its own marks. Not done: a co-host's write-off still marks their own debt to the leaver | `app/lib/domain.ts`, `tests/remove-anyway.test.mjs` |
+| 0.6 in part: the forgot form no longer asks for a password it has no field for; arriving by invite or to start a group opens on "Create account"; with Firebase there is no recovery code to lose. Not done: `email-auth.tsx` has no component tests (the browser tests cover it) | `app/components/email-auth.tsx` |
+| 0.7 Only failures count, after the check, so one address spends its own allowance; a reset token's account id keys nothing | `app/api/auth/route.ts`, `tests/firebase/sign-in.mjs` |
+| 0.8 Test servers start on an empty database in a temporary directory, read no settings file, and refuse a mail provider | `scripts/start-test.mjs`, `scripts/firebase-tests.mjs` |
+| 0.9 in part: the database is out of the checkout (`/var/lib/chow`); a nightly, self-checked copy, 14 kept. Not done: copies off the box, a weekly restore drill | `scripts/backup.mjs`, `deploy/chow-backup.*` |
+| 0.10 Health compares the applied migration with the build's own and checks tables and triggers; the server exits when the runtime stops answering and systemd restarts it; releases sit behind a symlink, and a deploy that isn't healthy within a minute is put back | `app/api/health/route.ts`, `scripts/serve.mjs`, `deploy/deploy.sh` |
+| 0.11 in part: `concurrency`, `permissions`, the schema drift check, the Firebase tests. Not done: a Playwright cache, a bundle budget, and CI has still never run | `.github/workflows/chow.yml` |
+| 2.1 Email confirmation, built on Firebase and then switched off (2026-11-29): nothing waits for a confirmed email, no confirmation link is sent, and mail about groups goes to an address as given. One check stays: a Firebase sign-in takes over an account from before Firebase only once a reset link has proven the address | `app/api/auth/route.ts`, `app/api/chow/route.ts`, `app/lib/notify.ts`, `tests/firebase/sign-in.mjs` |
+| 2.4 The stop-email link shows a button; POST acts; mail carries one-click unsubscribe headers. `RESEND_URL` is honoured for loopback only | `app/api/notices/route.ts`, `app/lib/notify.ts` |
+| 3.5 in part (push): every group notice goes to each device that turned notifications on, within five minutes, with or without Resend; offered after a first answer, never on first visit; iOS told about the home screen; a tap opens the group, tab and dinner. Pure Web Crypto (VAPID, aes128gcm against RFC 8291's example), no dependency. Not done: the offline shell, the second half | `app/lib/web-push.ts`, `app/lib/notify-push.ts`, `app/api/push/route.ts`, `public/sw.js`, `app/components/push.tsx`, `drizzle/0008_push.sql` |
+| 7.1 Calendar and stop-email keys are HMACs with `KEY_SECRET`; chow's own reset links don't exist where Firebase resets. Not done: a "New calendar link" button | `app/lib/auth-crypto.ts` |
+| 7.4 Content-Security-Policy, no framing, referrer and permissions policies from the Worker; HSTS from nginx | `app/lib/security-headers.ts`, `deploy/nginx-chow.conf` |
+| 9.2 The README is rewritten around what runs now | `README.md` |
+| pogchamp.tv/chow redirects to chow.eat (302); its copy is stopped, not removed (`/var/www/chow`). Both of its accounts also exist on chow.eat | nginx on the box |
 
-**Still open:** Phase 5's deletions (they wait for the production census), Phase 2's settled-week freeze, Phase 1's verification mail at signup and web push, Phase 8's typed actions (one ActionInput map from the zod schemas on both sides: a refactor of the 590-line route chain and the practice space's copy, left for a session of its own). Phase 2's settled-week freeze is left alone on purpose: it changes stored money for every group and is the prerequisite only of Phase 5's deletions, which wait for the production census. Phase 6's "Remind" on an
-unanswered booking and the notice to a removed member wait for Phase 1's pipe.
-Phase 7's server-side bounding box is deferred: the bootstrap carries every
-listed group, which at the present count costs little; it needs a places table
-kept by trigger like group_people, and is worth doing once listings number in
-the hundreds.
+**Still open, first:** commit and push (Today 2: this Codespace still holds the only copy of the source, now with all
+of the above uncommitted; the server has built files only), then let CI run. Copies of the backups off the box. A mail
+provider for chow's own email (`RESEND_API_KEY`, `NOTIFY_FROM`), or it stays logged only. In the Firebase console: add
+`chow.eat` to the authorized domains and set the email templates' sender name. Then the rest below, from 2.2 on.
 
 ## Where it stands
 
-The app is in good shape for what it is: a polished v8 interface wired to a
-real backend, with careful domain rules and unusually good security hygiene
-for a hobby-scale product.
+The product is in better shape than its plumbing. The interface is polished and the rules are careful; the way it
+is run is where the risk is.
 
-| Check | Result |
+| Check | Result on Nov 10 |
 | --- | --- |
-| Unit tests (`node --test tests/*.test.mjs`) | 277 pass |
-| Types (`tsc --noEmit`) | clean |
-| Lint (excluding vendored Leaflet) | 1 real error, 10 warnings |
-| Client bundle (`chow-client` chunk) | 494 KB raw, 133 KB gzip |
-| App code | ~15.7K lines TS/TSX, `domain.ts` alone 1,472 lines |
-| Component / end-to-end tests | none |
-| CI | none (the two workflows at the repo root are path-filtered to other projects) |
-| Lockfile | none in `chow/`; `npm ci` relies on the repo root's |
+| Working tree | red: `tsc` fails at `app/api/chow/route.ts:113` and `tests/notices.test.mjs` cannot load, both from the half-done confirmation work |
+| At `11e12a1` | 306 unit, 15 component, 13 integration files and the browser smoke all pass; lint clean |
+| Remote | nothing of chow is pushed: `main` is 330 commits ahead of `origin/main` with no common ancestor, so CI has never run |
+| Cold load, signed in | 17 requests, 309 KB; 258 KB of gzipped JS; Week usable in 2.5 s on a throttled phone (150 ms, 1.6 Mbps, 4× CPU) |
+| A group's row | grows 13.2 KB a week with a recipe on each dinner (6.75 KB without) and stops accepting changes at 750 KB: week 57 (week 111 without) |
+| One booking, server CPU | 56 ms at six months, 142 ms at a year, 456 ms at two |
+| Dependencies | 23 outdated (vinext 1.0.0-beta.5 against 1.4.4, wrangler 4.92 against 4.159); `npm audit` lists 33, the one critical in `next`, which is not in the Worker |
 
-What works well and should not be touched: the password and session design
-(`app/lib/auth-crypto.ts`), the compare-and-swap writes and server-side
-authorisation in `app/api/chow/route.ts`, the privacy projection in
-`publicGroup` (`app/lib/domain.ts:782`), the shared server/client rules, the
-To do list, the calendar feed, sheet keyboard handling (Escape, Tab trap,
-labelled icon buttons, reduced motion), and the copy voice.
+Leave alone, because the audits tried to break them and could not: password and session handling, server-side
+authorisation (26 actions as a stranger and 17 as a member against host-only targets were all refused), the privacy
+projection and the coarse map grid, compare-and-swap writes with notices gated on the write, time zones and DST, the
+sheets' keyboard handling, "Saving…" and kept drafts on every failed save, the usual week's "when you save" preview,
+the "Show it on the map?" step, the group page, and the copy voice.
 
-## Check today, before anything else
+## At a glance
 
-**The production Worker trusts `oai-authenticated-user-*` headers.**
-`app/chatgpt-auth.ts:21-40` reads them, only the dev Vite middleware strips
-them (`build/sites-vite-plugin.ts:46-52`, behind `mockAuth`), and
-`build/sites-worker.ts` does not. Signup with `linkLegacy: true`
-(`app/api/auth/route.ts:101-107`) adopts the header's user id as the new
-account's id, and `INSERT OR IGNORE` only blocks ids that already have an
-email account. So if nginx forwards client-supplied headers, anyone can
-create an account over any legacy id that has not migrated yet, and those
-ids are visible to fellow members. Check it safely:
+| | What | Size | Why here |
+| --- | --- | --- | --- |
+| Today | Five checks on the production box | minutes | they say how urgent Phase 0 is |
+| 0 | Safe and green | twelve S | a database door, blank pictures, a broken reset form, a bug that bricks a group |
+| 1 | Off the dev server | M | the cause of most of Phase 0 |
+| 2 | Mail people can trust | M to L | every reminder after it rides on the sender |
+| 3 | The week runs itself | L | the biggest gap for members: nothing happens by the clock |
+| 4 | The first week | M | where new people fall out |
+| 5 | Cooking, eating, paying | M to L | what a group uses every week once it is going |
+| 6 | Fast at two years old | L | 6.1 and 6.2 are cheap and worth doing early |
+| 7 | Privacy and abuse | M | 7.1 at once if check 1 found the door open |
+| 8 | Reach | M | accessibility, groups outside the UK, weak signal |
+| 9 | Housekeeping | M | template leftovers, a true README, tests where the logic is |
 
-```sh
-curl -H 'oai-authenticated-user-id: probe' -H 'oai-authenticated-user-email: probe@example.com' \
-  'https://pogchamp.tv/chow/api/auth?legacy=1'
-```
+## Today: five checks on the production box
 
-If that returns `legacyName: "probe@example.com"`, the headers get through.
-Either way, strip `oai-authenticated-user-*` and `CF-Connecting-IP` at nginx
-(the per-IP login limit at `auth/route.ts:48` is keyed on the latter, which
-is only trustworthy on Cloudflare's edge), and retire legacy linking once
-the remaining ChatGPT-era accounts have moved. The global bucket of 500
-attempts per 15 minutes (`auth/route.ts:52`) also lets one client lock
-everyone out of sign-in; key it per IP once the IP is trustworthy, or raise
-it well above any honest load.
+None of these could be checked from here. Each takes minutes.
 
-## What holds it back
-3. **Every request reads every group.** `GET /api/chow` runs
-   `SELECT * FROM groups` (`app/api/chow/route.ts:14`), JSON-parses all of
-   them, and may write up to four times per member group while serving a
-   read (`rolled`, line 29). Chat lives inside the same JSON blob, so every
-   message is a full-row rewrite that bumps `version` and makes concurrent
-   bookings retry (`domain.ts:1396`, route retry loop at line 118). Nothing
-   ages out of a group except past dinners that were waiting for a cook, so
-   rows grow until the 750 KB cap (`route.ts:23`), after which every write
-   fails, chat and leaving included. Measured on synthetic groups grown
-   from the largest local one (4 households, 4 nights a week): a row passes
-   the cap at about two years, or nine months with a recipe on each dinner;
-   a single `chat.send` costs 58 ms at 26 weeks and 786 ms at 156 weeks,
-   mostly `changesTransfer` recomputing the ledger once per marked payment
-   (`calculations.ts:485`); and 100 one-year-old groups put about 116 MB on
-   the heap in one GET, against the Workers limit of 128 MB. The same
-   scans recur in `profile.save`, `group.create`, the invite lookup and the
-   calendar feed. The 20 s poll multiplies all of it, and hidden tabs keep
-   polling.
-4. **"Today" is London, everywhere.** `today()` and `londonToday()` are
-   pinned to `Europe/London` (`domain.ts:26`, `components/kit.tsx:26`,
-   `calculations.ts:101`) while groups can be priced in USD or EUR. A group
-   outside the UK sees nights open and close at the wrong hour and the
-   calendar feed carries floating times.
-5. **The first week contradicts itself, and one idea has many names.** A
-   member approved with a paid spot is toasted "Good news: X said yes.
-   You're in!" (`chow-client.tsx:139`), but the spot starts next week
-   (`domain.ts:946`), so the Week tab then says "You're not in yet"
-   (`week-view.tsx:439`) and the booking control says "You're not in this
-   week yet" (`rsvp.tsx:72`), and the To do list has no row for it
-   (`lib/todo.ts`). "Cover" means both "you can eat this week" and "cook
-   someone else's night", sometimes in consecutive sentences
-   (`day-request.tsx:138`). One cover sheet is reached through at least
-   eight different button labels and is always titled "Can't cook?", and the
-   `prefer` hint passed to it (`app-sheets.tsx:36`) is never read. Claiming
-   a night has seven labels ("I'll cook", "Cook Wed", "Claim Thursday", "Cook
-   it myself", "Take it over", …). Network failures show the browser's raw
-   "Failed to fetch" because `failure()` (`kit.tsx:131`) echoes any error
-   message, and a failed save never refreshes (`use-chow.ts:108`), so a 409
-   "changed since you looked" keeps showing the stale screen for up to 20 s.
-6. **The money model carries its history, and Money does not say what is
-   due now.** The "you owe / you're owed" totals and the Money dot count
-   weeks still running and weeks ahead, since a dinner counts as soon as it
-   is claimed (`calculations.ts:372`, `chow-client.tsx:39`), while the To do
-   list only asks for weeks that are over (`lib/todo.ts:77`), so the two
-   disagree and a paid-spot member's dot never clears. Lines are one per
-   week, payer and cook with no total per person, nobody has a "how to pay
-   me" field (`types.ts:9`), "I paid X" is offered on a running week with no
-   warning, and once marked it locks every change that would alter the
-   amount ("This would change a recorded transfer", `domain.ts:435`). The
-   line "What's owed shows here as each night is cooked"
-   (`social-views.tsx:544`) is not what happens. Four retired mechanisms (weekly
-   pay to one cook, per-dinner pay, return dinners, swap/take) are still
-   parsed, tidied, archived and refused on every change: 58 "no longer" /
-   "older screens" / "saved before" paths across `domain.ts`,
-   `calculations.ts` and `types.ts`. No screen can create a swap any more,
-   but the server still accepts one (`domain.ts:1070`), the old "Take over"
-   that clears everyone's bookings (`meal-detail.tsx:251`) sits beside the
-   new one that keeps them (`app-sheets.tsx:259`), and `NightPayNotice`,
-   `CallNotice` and `COOK_REST` are exported and never imported. The Money
-   tab's "Owed nights" card explains all of it in one paragraph.
-7. **Hosts cannot moderate, and owners cannot leave.** There is no
-   `member.remove` action (see the `Action` union, `app/lib/types.ts:228`),
-   no ownership transfer and no way to close a group; "The group owner must
-   stay" (`domain.ts:955`). A host's only tools are approve, decline and
-   rotate the invite link, and a "Try a demo request" button sits
-   permanently inside the real inbox (`people-view.tsx:684`). Members can
-   be stuck too: leaving is refused until every transfer involving them is
-   marked received by the other side and every owed night is made up
-   (`domain.ts:963-964`), and an absent member's usual night and paid spots
-   keep being placed on every load (`rollForward`).
-8. **Discovery hides real groups and shows practice ones unmarked.** New
-   groups default to invite-only (`group-form.tsx:87`), so real groups stay
-   off the map while the twelve fictional South London groups are always on
-   it. The list and landing rows carry no practice marker (the map's dashed
-   edge and the preview chip do), the list heading counts them ("12
-   groups"), the honest empty state (`discovery.tsx:382`) can never show,
-   and a search or "Use my location" does not narrow the list
-   (`hotspot-map.tsx:197-202`). The public area label is Nominatim's full
-   `display_name` ("Peckham, London Borough of Southwark, London, …"), the
-   "Singles" filter hides mixed groups a single person could join
-   (`discovery.tsx:171`), and the same option is called "Mixed", "Singles &
-   couples" and "Everyone" in three places.
-10. **Dead weight ships to production.** `components/ui/*` (60 shadcn files),
-   `hooks/`, `lib/utils.ts`, the Tailwind/PostCSS pipeline and about 15
-   dependencies (radix-ui, @base-ui/react, recharts, react-hook-form, cmdk,
-   embla, vaul, sonner, date-fns, lucide-react, next-themes, input-otp,
-   react-day-picker, react-resizable-panels, class-variance-authority) are
-   not imported by anything under `app/`. `public/chow-v8.html`,
-   `public/chow-original-v8.html` and `public/chow-invite-card.pdf` are
-   served as static files. Zen Maru Gothic is fetched from Google Fonts at
-   render time (`app/globals.css:1`), a third-party request on every load
-   and a GDPR irritant in the EU.
-11. **It looks like an app but does not install like one.** No web manifest,
-    no `theme-color`, no apple touch icon, no `viewport-fit=cover`; only
-    `favicon.svg`.
+1. **Can the internet run SQL on the database?** `npm start` is `wrangler dev` (`package.json:17`), a development
+   server. Wrangler 4.92 serves a database explorer under `/cdn-cgi/explorer/api/`, on by default, guarded only by a
+   local-looking `Host`. The README's nginx block (`README.md:130-142`) forwards the visitor's `Host` and the raw
+   path, and the dev server reads `\` as `/`, so `/chow/..\cdn-cgi/…` sent with `Host: localhost` gets through
+   wherever chow's server block is the default for its listener (the copy in `local/nginx/pogchamp.conf` has one TLS
+   server block, so it would be). Reproduced twice: here against a local instance (listed the database, ran a
+   `SELECT`), and by the security audit through a real nginx with the README's block (read a password-hash row;
+   `CREATE TABLE` and `DROP TABLE` succeeded).
 
-## The plan
+   ```sh
+   curl -s --path-as-is -H 'Host: localhost' 'https://pogchamp.tv/chow/..\cdn-cgi/explorer/api/d1/database'
+   ```
 
-### Phase 0 — Clear the deck (all S, do this week)
+   JSON naming `DB` means it is open. Close it with 0.1, then search the nginx access logs for `cdn-cgi`. If it was
+   used, treat the database as copied: do 7.1 first (it kills every link that can be forged from a stored password
+   hash), then ask members to change their passwords.
+2. **Is there a second copy of the code?** As far as this checkout shows, the Codespace holds the only one (no chow
+   commit is on any remote branch as of the last fetch, on Aug 1), on a disk that is 94% full. Push to a private
+   remote (`git push origin main` is refused, the histories are unrelated; a new repository or branch works). Done
+   when `git branch -r --contains HEAD` prints a branch.
+3. **Do the pictures and the map load?** The built Worker answers every file from `public/` under `/chow` with an
+   empty 200: no mascots, no map ("The map couldn’t load right now."), no icons, no favicon (reproduced;
+   `ux/shots/02-find-raw-as-served.png`). `npm run dev` serves them, which is how it hid, and the smoke test never
+   looks at an image. Fix in 0.2.
 
-- **Commit the open-night work.** `app/lib/open-night.ts`,
-  `tests/open-night.test.mjs`, `week-view.tsx`, CSS and docs are modified
-  but uncommitted; tests pass. Done when it is on `main`.
-- **Security hygiene from the check above.** Strip the two header families
-  at nginx; add `.dev.vars` (Wrangler's local secrets file) to `.gitignore`,
-  which only ignores `.env*` today. Done when the curl probe returns
-  `legacyName: null`.
-- **Four small functions.** Make `failure()` in `kit.tsx` use the same
-  filter as `messageOf()` in `use-chow.ts:19` (only an `Error` whose name is
-  `"Error"` carries user-facing copy; anything else gets the fallback). In
-  `act()`, refresh after a failed `mutate()` too, so a 409 shows the new
-  state next to its message; this also closes a real race where action B
-  starting discards action A's in-flight refresh (`use-chow.ts:89`) and B
-  failing leaves A's saved change invisible until the next poll. Skip polls
-  while `document.hidden`. Memoize `ledger(g, week)` per week inside
-  `changesTransfer` (`calculations.ts:485`) and `unsettled()` in
-  `chow-client.tsx:39` per group version; the agent that measured it saw
-  writes get about three times faster on a two-year-old group. Done when
-  pulling the network cable mid-save shows a sentence, a stale-screen 409
-  is fixable with one more tap, and a background tab makes no requests.
-- **Lockfile and scripts.** Commit a `package-lock.json` for `chow/` (or
-  make CI install from the repo root, which is what `install:ci` does
-  today), and add `test`, `typecheck` and `lint` scripts. Set `engines` to
-  the Node that runs the tests: they import `.ts` files directly, which
-  needs type stripping (22.18+ or 24). Done when `npm ci && npm test` works
-  from a clean clone.
-- **Delete what is not used.** Remove `components/`, `hooks/`, `lib/utils.ts`,
-  `components.json`, `vendor/shadcn-tailwind-4.13.0.css`, `examples/`,
-  `postcss.config.mjs`, the `@tailwindcss/postcss` and `tailwindcss` dev
-  deps, the unused runtime deps listed above, and the unused exports
-  `NightPayNotice` (`night-pay.tsx`), `CallNotice` (`call-in.tsx`),
-  `COOK_REST` and `CoverPrefer` (`kit.tsx`) with the `prefer` plumbing in
-  `app-sheets.tsx`. Move `marketing/` and the two v8 HTML files plus the
-  PDF out of `public/` (keep them in the repo under `reference/` if they
-  are still useful). The bundle will barely change, since nothing imports
-  these and they are already tree-shaken; the win is a smaller install,
-  audit surface and `node_modules`. Done when `npm run build` passes and
-  `npm ls --depth=0` lists only packages `app/` imports.
-- **Self-host the font.** Download the four Zen Maru Gothic weights as
-  woff2 (SIL Open Font License) into `public/fonts/`, replace the `@import`
-  in `globals.css` with `@font-face` plus `font-display: swap`. Done when
-  cold load makes no request to `fonts.googleapis.com`.
-- **Fix the one real lint error.** `use-chow.ts:72` sets state synchronously
-  inside the mount effect; read the invite code with a lazy `useState`
-  initialiser instead. Add `public/vendor/**` to the ESLint ignore list so
-  the 29 vendored-Leaflet errors stop drowning real ones. Done when
-  `npm run lint` is clean.
-- **Fix the Nominatim User-Agent.** `app/api/areas/route.ts:16` still names
-  `chow-together-v9.chirpysnow3.chatgpt.site`. Nominatim's policy wants a
-  real contact; use the live origin and an email. Done when the header
-  matches the deployment.
-- **Add a CI workflow.** `.github/workflows/chow.yml`: `npm ci`,
-  `node --test tests/*.test.mjs`, `tsc --noEmit`, `eslint`, `npm run build`,
-  on push and PR touching `chow/**`. Done when a red test blocks a merge.
-- **Make it installable.** Add `app/manifest.ts` (name, icons from the
-  Simmer SVG rendered to 192/512 PNG, `display: standalone`, `start_url:
-  /chow/`, theme colour `#EEF2F5`), `viewport-fit=cover` and `theme-color`
-  for light and dark through the `viewport` export, and an apple touch icon.
-  vinext supports the Metadata API and manifest file routes (its README,
-  "Metadata file routes"). Done when Chrome on Android offers "Add to home
-  screen" and iOS Safari shows the icon.
+   ```sh
+   curl -so /dev/null -w '%{size_download}\n' https://pogchamp.tv/chow/mascots/simmer.svg   # 2662 is right, 0 is the bug
+   ```
+4. **Does any email leave?** Three separate reasons it may not. `npm start` reads `dist/server/.dev.vars`, not the
+   `chow/.dev.vars` the README names (reproduced: with the file where the README says, only `DB` is bound and the
+   sender answers 503), and a build empties `dist/`. The cron trigger never fires under `wrangler dev` (its own log
+   says so), so only the README's timer sends anything. And with no provider set every notice is "logged and marked
+   sent", silently, so "Forgot your password?" mails nothing. Call the sender as the README shows and read `provider`
+   in the answer; `systemctl list-timers | grep -i chow`; confirm `APP_ORIGIN` is set (0.3).
+5. **Is any group stuck?** "Remove anyway" on a household with a paid spot leaves the group refusing every change
+   for good (0.5). `node /workspaces/chow-audit-2026-11-10/server/bricked.mjs <a copy of the production .sqlite>`
+   should print `"stuck":0` (the local database: 0 of 129).
 
-### Phase 1 — Notifications and email (L)
+## Phase 0 — Safe and green (S each, in this order)
 
-- **Event log.** In `changeGroup` return, alongside the new group state, a
-  list of `Notice` records (`{ kind, groupId, to: userId[], at, payload }`)
-  derived by diffing `original` and the result: request received (hosts),
-  request approved / declined (applicant), booked into your dinner (cook),
-  night given up with your booking on it (bookers), call-in or night offer
-  made / accepted / declined (the two parties), owed night fixed, new chat
-  messages (everyone, batched), menu added to a dinner you are booked into.
-  Keep it pure and unit-tested like the rest of `domain.ts`. Done when a
-  test asserts the notices for each action.
-- **Delivery table and worker.** New D1 table `notices (id, account_id,
-  kind, group_id, payload, created, sent, read)`. `POST /api/chow` inserts
-  them in the same batch as the group write. A scheduled job sends anything
-  unsent (a Cron Trigger if the Worker runs on Cloudflare; a systemd timer
-  calling an internal `/api/notices/send` with a shared secret if it is
-  self-hosted), coalescing chat into one message per group per 15 minutes.
-  Done when a request to join lands in the host's inbox within a minute
-  without the host opening the app.
-- **Email provider.** Pick one with a Workers-friendly HTTP API (Resend,
-  Postmark, or Cloudflare Email Routing for send). Secret as a Worker
-  secret like `ANTHROPIC_API_KEY`. Plain-text first, one template per kind,
-  each with a deep link back to the right tab, an unsubscribe link, and a
-  per-account `notify` preference (`all` / `requests and bookings` / `none`)
-  stored on the account row. Done when an approved applicant gets an email
-  with a link that opens the group.
-- **Use the same pipe for the account.** Verification mail at signup (soft:
-  the account works, unverified accounts cannot be hosts or receive mail
-  until verified), password reset by email link in addition to the recovery
-  code, a "change password" and "change email" form while signed in
-  (`/api/auth` only has signup, login, recover and logout today), and
-  "your email changed" notices. Done when a lost recovery code is no longer
-  a lockout. (follow-up, M).** VAPID keys as secrets, a
-  `push_subscriptions` table, a minimal service worker that only handles
-  `push` and `notificationclick`. Prompt for permission only after a person
-  has joined a group, from the People tab, never on first visit.
+- **0.0 Park the half-done confirmation work on a branch**, with all of its files: the journal is tracked but
+  `drizzle/0006_verified.sql` and its snapshot are not, so `git commit -am` would leave a journal naming a missing
+  file and `scripts/migrate.mjs:53` would throw. It is finished in 2.1. Done when `npm run check` passes on `main`.
+- **0.1 Close the dev server's doors.** Set `X_LOCAL_EXPLORER=false` in `scripts/sites-env.mjs` (checked here: the
+  explorer then answers 404). In nginx: a fixed `proxy_set_header Host pogchamp.tv;` instead of `$host`, a 400 for
+  any URI holding a backslash, `%5c` or `cdn-cgi`, and a default server that drops hosts it does not know. Run chow
+  as its own Unix user: `--inspector-port 0` opens an unauthenticated debugger on a random loopback port (the audit
+  attached and read `NOTIFY_SECRET`). Put all of it in the README's nginx block. Done when the curl of check 1
+  answers 400 or 404 and an integration test asserts the explorer path is not 200.
+- **0.2 Serve `public/`.** Add `assets: { binding: "ASSETS" }` to the Worker config (`vite.config.ts:17-40`): vinext
+  resolves static files only `if (env?.ASSETS)` (`node_modules/vinext/dist/server/app-router-entry.js:49`). Two
+  audits made the change on a copy and every file served. Have the smoke assert a mascot's `naturalWidth` and
+  `window.L` with tiles stubbed. Done when `curl -s $ORIGIN/chow/vendor/leaflet.js | wc -c` prints 147552 and the
+  smoke fails without the binding.
+- **0.3 Secrets that load, links that cannot be pointed elsewhere.** `npm start` passes `--env-file` with an
+  absolute path to `chow/.dev.vars` (a relative one is not found). `/api/health` says which optional settings are
+  present (`mail: "resend" | "log"`, `origin`, `recipes`), never their values. Links in mail come from `APP_ORIGIN`
+  only: `app/api/auth/route.ts:197` falls back to the request's `Host`, so a `forgot` posted with
+  `Host: evil.example` mails the victim a genuine reset email pointing there, and the token works on the real site
+  (reproduced). Without `APP_ORIGIN`, mail counts as off. Done when health on the box says `mail: "resend"` and the
+  host-header test queues no foreign link.
+- **0.4 Mail that is seen to go.** Commit a systemd service and timer for `POST /api/notices` (today it is README
+  prose) and have health report `notices: { unsent, oldestMinutes }`, 503 past 30 minutes. Done when stopping the
+  timer turns health red.
+- **0.5 "Remove anyway" must not brick the group.** `member.remove` marks the leaver's unpaid lines paid
+  (`app/lib/domain.ts:1035-1038`), then `dropMember` deletes their spots from this Monday on (`:817`); the marked
+  lines vanish and `checkLedger` (`:1563`) refuses every later change, `group.close` included (reproduced:
+  `server/p8-remove.mjs` on the rules, `server/r10-remove-http.mjs` over HTTP). Same root: a paid member whose
+  running-week lines are all received can neither leave nor be removed until Monday. Keep spots in weeks that have
+  started or have marked lines (the rule `pauseSpot` uses, `:153-157`), write off after dropping, and end
+  `changeGroup` with `need(!changesTransfer(g, g))` so no change can ever save a group that contradicts its own
+  marks. While there: a co-host's write-off must not mark their own debt to the leaver paid. Done when p8 is a
+  passing test in `tests/` and check 5 prints 0.
+- **0.6 Getting back in.** "Email me a reset link" answers "Use at least 8 characters for your password." on a form
+  with no password field, because `newPw` is true in forgot mode (`app/components/email-auth.tsx:51,71`), so the
+  reset mail that landed on Nov 8 cannot be asked for (walkthrough; read). Closing "Save your recovery code" with ✕
+  or Escape discards the code for good, and the code is cut off in its field. People arriving by invite or "Start a
+  group" land on "Welcome back" and are told "Email or password isn’t right." A reset or a password change leaves
+  the old recovery code working. Fix the four and give `email-auth.tsx` its first component tests. Done when a test
+  sends `forgot` from an empty form.
+- **0.7 One address cannot lock everyone out.** `rateLimit` (`app/api/auth/route.ts:142-161`) counts refused
+  attempts in all three buckets: 520 failed logins from one address locked every address out of login, signup and
+  `forgot` within 38 seconds (reproduced, `server/r5-lockout.mjs`); 20 wrong passwords, or 20 forged reset tokens
+  naming an account id that fellow members can see (`:208`), lock one person out. Count toward `global` only what
+  the other two buckets allowed, count failures only, and never key a bucket on an unauthenticated id. Done when
+  r5's victim signs in.
+- **0.8 Tests never touch a real database.** `start:test` runs `npm start` on `.wrangler/state`
+  (`package.json:17-18`): the developer's database and, on the box, production's, where `README.md:193-198` offers
+  the suite as the deployment check. The local database holds 496 `@example.test` accounts and 32 listed test
+  groups from past runs. Migrate into a fresh temporary `--persist-to`, and refuse to start when `RESEND_API_KEY`
+  is set. Done when `.wrangler/state` is unchanged after `npm run test:integration`.
+- **0.9 Backups that exist.** Move the database out of the checkout (`README.md:233` calls `.wrangler/` disposable
+  while `:175` puts the database there), add a nightly `.backup` timer with a copy off the box, and a restore drill
+  that boots a Worker on last night's copy and compares row counts. The file's name derives from the placeholder
+  database id (`vite.config.ts:8`): changing that id opens an empty database, so say so beside it. Done when the
+  drill passes weekly.
+- **0.10 A health check that knows, and a server that comes back.** Health stays green with migrations missing
+  (`app/api/health/route.ts:9` lists none of `messages`, `chat_seen`, `notices`; reproduced as `200 ok` while
+  signed-in loads answered 500): compare the applied tag with the build's journal and check the three triggers of
+  `drizzle/0003`. After `kill -9` of `workerd` wrangler stays up and requests hang, so `Restart=always` never fires:
+  a timer probes health and restarts. Build into `releases/<sha>` behind a symlink, because touching `dist/` makes
+  the running server reload itself and the README's build, migrate, restart order then runs new code on the old
+  schema. Done when a killed `workerd` recovers within a minute.
+- **0.11 Let CI run for the first time.** After the push, read the first run. Add `concurrency` with
+  cancel-in-progress, `permissions: contents: read`, a Playwright cache, `drizzle-kit generate` followed by
+  `git diff --exit-code drizzle/` (two seconds; no drift today) and a bundle budget (`chow-client` is 482 KB raw,
+  127 KB gzip). Done when a red test blocks a merge on GitHub.
 
-### Phase 2 — Make reads cheap (M)
+## Phase 1 — Off the dev server (M)
 
-- **Index membership and listings.** Two small tables kept in the same
-  batch as each group write: `group_members (group_id, account_id)` and
-  `group_listing (group_id, listed, lat_min, lat_max, lng_min, lng_max,
-  summary_json)`. `GET /api/chow` becomes: own groups by join, listings by
-  `listed = 1` (and, for discovery, a bounding box from the map viewport),
-  invite by `invite_code` (add an index; SQLite generated columns over
-  `json_extract` are the zero-write-path alternative for owner, listed and
-  invite code). Serve listings from their own cacheable endpoint fetched by
-  the discovery screens, not inside every poll. Done when no request runs
-  `SELECT * FROM groups` or `json_each(groups.data)`.
-- **Move chat out of the blob.** `messages (id, group_id, account_id, text,
-  at)` with an index on `(group_id, at)`. `chat.send` becomes an insert that
-  does not touch `groups.version`. Bootstrap carries the last 50 per group
-  with a cursor; the Chat tab pages older messages. Migration copies
-  existing `chat` arrays once. While in there: only auto-scroll when the
-  reader is already at the bottom (`social-views.tsx:43` jumps on every
-  message), store "read up to" per account rather than per device
-  (`chow-client.tsx:148-164`), and say so when old messages were trimmed.
-  Done when posting a message during a booking storm never returns
-  "Someone else just updated the group".
-- **Stop writing on reads.** `rolled()` rewrites each member group on every
-  poll if a usual week has advanced. Move roll-forward to the start of every
-  mutation (already done in `changeGroup`) plus the same daily scheduled
-  job as the notices, rolling every group with a plan. The GET serves
-  `currentGroup()` as today (it already does) without persisting. Done when
-  GET issues no `UPDATE`.
-- **ETag / 304.** Hash the user, profile version, own group ids and
-  versions and today's date; return `ETag` and honour `If-None-Match`
-  before parsing any blob. The poll then costs a few hundred bytes when
-  nothing changed. Done when the Network tab shows 304s on idle polls.
-- **Freeze settled weeks and archive history.** The structural fix for the
-  750 KB cliff and the write cost: once a week is over and every line in
-  it is marked received (or after N weeks), write its ledger lines as fixed
-  `archivedPays`-style records, and move its dinners and the group's old
-  chat to a `group_history (group_id, week, data)` table that Money and the
-  week arrows read on demand. `checkLedger` then stops re-deriving old weeks
-  on every write. This is also the prerequisite for Phase 5. Done when a
-  three-year-old group's row stays under 200 KB and a write stays under
-  100 ms.
+Most of Phase 0 is a patch over one fact: production is a development tool. It is single-threaded (one slow write
+blocks every request), six processes and 554 MB at rest, grows with use, exposes debugging endpoints by default, gains
+new ones with upgrades, and makes wrangler, miniflare, undici and ws the production attack surface.
 
-### Phase 4 — Time zones (M)
+**Recommended: Cloudflare Workers (the paid plan, about $5 a month) with hosted D1, deployed by CI, on its own
+subdomain.** The code already is a Worker. Cron triggers fire, backups become D1 Time Travel, and checks 1 and 4 and
+items 0.4, 0.9 and 0.10 stop being things to maintain. Paid, because scrypt at this strength took about 300 ms of
+CPU here against the free plan's 10 ms (inferred from the published limits; measure on the day).
 
-- Add `timeZone?: string` to `GroupState` (IANA name; default
-  `Europe/London` for existing groups). The group form offers a short list
-  plus the browser's own zone as the default for new groups.
-- Thread it through: `today(g)` in `domain.ts`, `londonToday` becomes
-  `todayIn(g)` in `kit.tsx`, `agreedOn` in `calculations.ts`, and the
-  calendar feed writes `DTSTART;TZID=` with a `VTIMEZONE` block or UTC
-  stamps. Done when a USD group in New York opens tonight's card at
-  midnight local, not 05:00.
+1. A real database id and name in place of the placeholder (`vite.config.ts:8`), and the assets binding (0.2).
+2. Create the database; `npm run db:migrate -- --remote`.
+3. Rehearse the move: last night's backup into a scratch D1, row counts compared per table and one group's document
+   byte for byte. Generated columns and the three triggers are the part to watch.
+4. Secrets with `wrangler secret put`; `APP_ORIGIN` as a variable.
+5. `scheduled()` has never run anywhere: `build/sites-worker.ts:44` has no catch and the local trigger answers 500.
+   Test it with `wrangler dev --test-scheduled` first.
+6. A route. `chow.<domain>` if the DNS zone is on Cloudflare; otherwise nginx keeps the door and proxies to the
+   Worker, and `app/lib/origin.ts` must take the public host from a header only nginx can set. Its own origin also
+   ends the shared cookie: chow's session is `Path=/` on a host that serves other apps, so a script hole in any of
+   them reads chow (inferred).
+7. A deploy job after the checks that ends by reading `/api/health`; redirect the old `/chow/` (calendar links
+   included); keep the box read-only for a week.
 
-### Phase 5 — Simplify money and retire the legacy (L)
+Done when a merge to `main` is live within minutes with nobody on the box, and the checks under "Today" have nothing
+left to find.
 
-- **Check the data first.** Before anything is deleted, query production
-  for any coming dinner with `swapRequested`, and any `weekPays`,
-  `dinnerPays` or `returnMealId` whose week has not ended. Those few rows
-  are handled by hand or by waiting a week. The local database has none of
-  the first three and one swap flag; production needs the same census:
+If it has to stay on the box: keep Phase 0, pin wrangler, repeat "Today" after every wrangler upgrade, and budget an
+L for a Node server later (a D1 shim behind about 90 call sites and 13 `cloudflare:workers` imports).
 
-  ```sql
-  SELECT SUM(json_array_length(data,'$.weekPays')>0), SUM(json_array_length(data,'$.dinnerPays')>0),
-    (SELECT COUNT(*) FROM groups, json_each(groups.data,'$.owedTurns') t WHERE json_extract(t.value,'$.returnMealId') IS NOT NULL),
-    (SELECT COUNT(*) FROM groups, json_each(groups.data,'$.dinners') d WHERE json_extract(d.value,'$.swapRequested')=1)
-  FROM groups;
-  ```
-- **Freeze past weeks before deleting anything.** `checkLedger`
-  (`domain.ts:1470`) recomputes every marked week with the current code on
-  every write, and return dinners and direct payments change past amounts.
-  Delete that logic first and every write to an affected group fails with
-  "This would change a recorded transfer". Phase 2's freeze step, or at
-  least `archivePays` run over every week, has to land first. Practice
-  spaces hold the same shape in `localStorage` (`demo-groups.ts:30-100`)
-  and need a migrate-on-read or a reset.
-- **One-time migration.** A script (run once per environment through the
-  Worker) that turns every remaining `weekPays`, `dinnerPays` and
-  `returnMealId` into `archivedPays` lines, clears `swapRequested`, and
-  bumps a `schemaVersion` on the group. The archive path already exists
-  (`archivePays`, `domain.ts:318`); this just runs it for everything, not
-  only weeks that are over. Done when no group row contains those keys.
-- **Delete the code.** Remove `WeekPay`, `DinnerPay`, `returnMealId`,
-  `payment.widen`, `week.spots`, `meal.swap`, `meal.take`, the `keepCover`
-  union arms that refuse them, `weekPayInput`, `tidyPays`, `releaseReturns`,
-  `returnMeals`, `paidPlates`, `paidCents`, `payBasis`, `payPrice`,
-  `directPayChanges`, and the matching UI in `cant-make-it.tsx:90-116`,
-  `meal-detail.tsx:104-136, 244-262`, `week-view.tsx:179, 275-280, 304-307,
-  644-660`, `social-views.tsx`. Delete or rewrite the tests that pin them
-  (`full-pay*`, `widen-pay`, `return-paid-review`, `household-pay`, parts of
-  `domain.test.mjs`). Expect several hundred lines out of `domain.ts` and
-  `calculations.ts` (the audit estimated 450-500 lines of production code
-  and 948 lines of tests: 27 tests in `archived-pay`, `widen-pay`,
-  `full-pay`, `household-pay` and `return-paid-review` go outright, and
-  about 60 fixtures that use `week.spots`, `meal.swap` or `meal.take` as
-  setup move to `week.cover` and `night.ask`), and only one "Take over"
-  left. Done when `grep -c "no longer" app/lib/*.ts` is near zero and tests
-  still pass.
-- **Make Money say what to pay whom, now.** Split the tab into "Due now"
-  (weeks that are over, the rule `lib/todo.ts:77` already uses) and "Coming
-  up"; total per person across weeks with the week lines underneath; limit
-  the Money dot to due or awaiting-confirmation lines; warn before "I paid
-  X" on a running week ("This week isn't over; marking it now stops the
-  plan from changing"); add an optional "How to pay me" line to the
-  household profile (`Profile`, shown only to group members); fix "What's
-  owed shows here as each night is cooked" to "as each night is claimed".
-  Done when a member can read one number per person and what it is for.
-### Phase 6 — Host and account controls (M)
+## Phase 2 — Mail people can trust (M to L)
 
-- **`member.remove`.** Owner or host removes a member with the same checks
-  as `group.leave` (no upcoming cooking, no unsettled transfers, no owed
-  nights); otherwise the host is told what must be settled first, with a
-  host override that clears a stuck transfer mark or writes off an owed
-  night (recorded in the ledger as "written off by <host>"). The removed
-  member gets a notice. Done when a host can remove a quiet member from
-  People and a leaver is never held hostage by one unconfirmed line.
-- **Ownership transfer.** `group.transfer {toUserId}` for the owner only,
-  to an existing host; then the former owner can leave like anyone. Done
-  when an owner can move away.
-- **Move the demo out of the inbox.** Show "Try a demo request" only in
-  the empty-inbox state of a practice group, not beside real requests
-  (`people-view.tsx:684`). Done when a real inbox holds only real requests.
-- **Nudge.** On a pending request older than two days, show the host a
-  reminder in To do; on an unanswered booking the cook can "Remind" from
-  the dinner card (one notice per day at most). Done when the To do list
-  surfaces stale requests.
-- **Account deletion and export.** `DELETE /api/auth` deletes the account,
-  sessions, saved recipes and notices, and leaves groups via the same
-  checks as `group.leave` (owner must transfer or close the group first).
-  `GET /api/auth?export=1` returns the profile, memberships and recipes as
-  JSON. Done when a user can remove themselves without help.
-- **Close a group.** Owner can archive a group that has no coming dinners
-  or open transfers; it leaves listings and members' group lists. Done when
-  the owner is no longer stuck with a dead group forever.
+- **2.1 Finish email confirmation (M).** Superseded on 2026-11-29: confirmation is no longer asked for at all (see
+  Progress). As planned then, for the record. What exists: the tokens, `chow_accounts.verified` with migration 0006, the
+  sender holding group mail back from unconfirmed addresses, the words of the mail. Missing: the routes, the gates,
+  the screen, the tests and the `scripts/mail-sink.mjs` its comments mention.
+  - Confirm on a button, by POST with the token. Never on GET or on page load: scanners follow links.
+  - Build the link from `APP_ORIGIN` only. Changing the email clears `verified` and mails the new address. A reset
+    link never confirms (its token is not bound to the address).
+  - Gates, on the server. Recommended: what reaches strangers or costs money waits for confirmation (listing a group
+    on the map, asking to join a listed group, planning a recipe, email about groups), and what happens among people
+    who shared a link does not (starting an unlisted group, inviting, booking, chat). The work as left gates hosting
+    itself, which puts an inbox between a new host and their first group; real groups are three or four households
+    who already know each other.
+  - "No provider means confirmed" is decided when checked, not written at signup. Rate-limit confirmation mail and
+    "Send again" per account and overall.
+  - The sign-up sheet stops saying "No emails to confirm". A To do row "Confirm your email" with Send again.
+  - `RESEND_URL` is honoured only for a loopback address: it sends the real API key wherever it points.
+  - `notify-text.ts` imports `./auth-crypto` without `.ts`, which the unit tests cannot load; keep the words free of
+    crypto by moving `VERIFY_DAYS` to a constants file. Migrate the local database before starting (`chow-auth.ts`
+    now selects `a.verified`; every signed-in request answers 500 until then).
+  - Done when a new account can run a private group at once, cannot list it until it confirms, and the integration
+    suite reads the confirmation mail from the sink.
+- **2.2 A sender that cannot starve or double (M).** It takes the 300 oldest unsent rows and waiting chat keeps its
+  place, so about 60 messages in a quarter of an hour hold back everything behind them, a one-hour reset link
+  included; a failing provider does the same; two overlapping runs sent 80 emails for 40 notices; a member who had
+  read both messages still got "2 new messages" (`app/lib/notify.ts:69-106`; reproduced, `server/r11-starve.mjs`,
+  `server/sender/`, `server/r1-chat.mjs`). Account mail first; claim rows with a run id before sending and mark each
+  as it goes; digest only what is newer than `chat_seen`; delete sent rows after 30 days (nothing ever deletes:
+  2,015 messages wrote 10,075 rows); write no chat rows for accounts that turned email off. Done when the three
+  scripts show the reset sent, 40 for 40, and no digest for the reader.
+- **2.3 Tell people what matters, and only that (S to M).** The first change of a week queued 12 "you’re booked in"
+  emails for nights three weeks out that the usual week had placed (`app/lib/notices.ts:46` ignores `auto`). Nobody
+  is told when a host removes a dinner with bookings, when a booking is cancelled, when the menu, allergens or time
+  change after people booked, or when a payment is marked sent (reproduced, `server/p9-misc.mjs`, which needs
+  `CHOW_LIB` pointed at a clean tree). Add those four kinds and skip auto plates. Done when p9 prints 0 for the
+  first and names recipients for the rest.
+- **2.4 Stopping mail takes a press, not a visit (S).** The "manage email" link turns everything off on a bare GET
+  or HEAD and never expires (`app/api/notices/route.ts:37-46`; reproduced), so a mail scanner or a forwarded email
+  silences an account. GET shows a button, POST acts, and mail carries `List-Unsubscribe` with one-click POST.
+- **2.5 Strangers cannot use chow to send mail (S).** One signed-in stranger cycled request and withdraw 25 times in
+  1.9 s and queued 50 emails to a listed group's hosts whose subject began with the stranger's household name, an
+  advert (reproduced); 25 `forgot` calls queued 19 reset mails to one address; chat accepted 320 messages in 9.5 s.
+  A request made again within a day tells nobody, a declined one waits a week, the subject never carries a
+  stranger's words, one live reset mail per account, and chat gets a per-account limit.
 
-### Phase 7 — Discovery (M)
+## Phase 3 — The week runs itself (L)
 
-- **Start where the person is.** Remember the last searched area or the
-  geolocation result in `localStorage`; default the map there, London only
-  as the fallback. Done when a returning visitor lands on their own area.
-- **Server-side bounding box.** With the listing table from Phase 2,
-  `GET /api/chow?bbox=` returns listings in view plus the person's own.
-  Done when the bootstrap no longer carries every listed group in the world.
-- **Honest empty city.** When no real group is in view, show one card:
-  "No groups around here yet. Start one; it takes two minutes." with the
-  create button, above the practice groups. Count only real groups in the
-  list heading. Give list and landing rows the dashed edge the map already
-  uses for practice groups (within the owner's no-badge request). Show
-  "Search this area" after a search or "Use my location" too. Practice
-  groups' sheets say in the first line that they are examples and cannot
-  take requests, before the person fills in a message. Done when the
-  practice-group sheet never ends in a dead "Request" button and "Leeds"
-  does not answer with "12 groups".
-- **Put real groups on the map.** Ask "Show this group on the map?" as its
-  own step at the end of creation with the soft-patch preview, instead of
-  a `listed: false` default buried in the form (`group-form.tsx:87`), and
-  shorten the public area to the first part of Nominatim's `display_name`
-  ("Peckham", not "Peckham, London Borough of Southwark, …") with a field
-  to edit it. Done when a new group's host has made a conscious choice and
-  the area reads like a neighbourhood.
-- **Filters that match how people join.** "Singles" and "Couples" include
-  mixed groups (a single can join a mixed group); one name for the mixed
-  option everywhere ("Everyone"); the price chip says "£25 a week each".
-  Done when a single person filtering "Singles" sees every group they
-  could join.
-- **Landing rows.** Replace "the first three listings in database order"
-  (`landing.tsx:38`) with the three nearest real groups to the last known
-  area, or none plus the create button. Add a "Start a group" button to the
-  landing, which already promises it in its copy. Done when the landing
-  never shows a practice group as if it were real.
-- **Shareable group pages.** `/chow/g/<id>` renders the public listing
-  (name, area, nights, rules, map patch) server-side with Open Graph tags so
-  an invite link pasted into WhatsApp shows a preview. Done when a shared
-  link unfurls.
+The largest gap between chow and how these groups work. Everything chow says is a reaction to someone's tap;
+nothing happens because it is five o'clock. The cook's only tool is a nudge that mails people once a day, and the
+person nudged sees nothing in the app. The software cohousing communities use for shared meals (Gather, Mosaic) is
+built on the opposite: the cook owns a sign-up cutoff timed to shopping, and reminders go only to people who have
+not answered.
 
-### Phase 8 — Quality and operations (M)
+- **3.1 An "answer by" time (S to M).** A dinner can be booked or skipped until midnight on the day
+  (`app/lib/domain.ts:1143` checks the date only), so a cook never has a final number. A group default ("noon on the
+  day", "8 pm the evening before", "two hours before", "never") which the cook can change for one dinner. After it,
+  new plates go through the cook, and a skip is still accepted but says it is late. The card says "Answer by noon".
+  Done when the cook's count cannot grow after the time without the cook.
+- **3.2 Reminders by the clock (M).** A pure `reminders(group, now)` beside `notices()`, run by the same five-minute
+  sender, each with a fixed id (`kind:dinner:account`) and `INSERT OR IGNORE` so nothing is ever sent twice:
+  - to people who have not answered, once, the day before answers close;
+  - to the cook when answers close: plates at the table and to go, who, and every food note;
+  - to the cook two days out with no menu;
+  - to everyone booked, on the morning: what, when, where;
+  - to cooks, once, when a dinner night three days out has nobody cooking;
+  - to whoever owes, when a week closes with something to pay.
 
-- **Component tests.** Vitest + Testing Library for the six sheets that
-  carry the most logic: `meal-form`, `rsvp`, `cant-make-it`,
-  `day-request`, `night-pay`, `group-form`. Start with "renders the right
-  controls for this state" and "shows the server error next to the submit
-  button". Done when each has at least one test in CI.
-- **End-to-end smoke in CI.** `npm run build`, `npm start` on 5174, then
-  the existing `tests/*-integration.mjs` plus one Playwright flow (add
-  `@playwright/test` as a dev dependency): sign up, create a group, cook a
-  night, second account books, Money shows £0. Done when CI runs it.
-- **Observability.** A `GET /api/health` that does `SELECT 1` and returns
-  the build id; the five handlers that log only `e.name` (`api/chow:165`,
-  `api/auth:136`, `api/recipe:98`, `api/recipes:73`, `api/calendar:49`)
-  log message, stack, action and a request id instead; an
-  `app/global-error.tsx` and an error boundary around the client tree,
-  which today blanks the whole screen on any render error; wire Workers
-  Logs or Sentry's Workers SDK. Done when a failed save can be found by
-  request id.
-- **Track migrations.** Migrations are applied by hand and the local
-  database already has a table (`calendar_feeds`) that no schema or
-  migration file mentions, so drift has begun. Adopt `wrangler d1
-  migrations apply` with its `d1_migrations` table, or a tiny
-  `schema_version` row checked by `/api/health`. Done when production and
-  local schemas can be diffed.
-- **Type the actions.** `act(action, fields: Record<string, unknown>)` has
-  no per-action payload type, the server validates inline in a 590-line
-  if/else chain, and the practice space keeps a second hand-maintained
-  copy of the group shape (`demo-groups.ts:30-100`) whose `safeParse`
-  failure silently empties the practice space. Derive one `ActionInput`
-  map from the zod schemas and use it on both sides. Done when adding a
-  field to `GroupState` is one change, not three.
-- **Small ops items.** `BASE_PATH` is defined twice (`next.config.ts:5`,
-  `app/lib/base-path.ts:4`); import one from the other. Expired
-  `area_cache` rows are never deleted (`api/areas/route.ts:21`). The
-  integration tests hardcode port 5174 while `npm start` passes none;
-  put the port in one place.
-- **Document the deploy.** One page in `README.md`: how the Worker is
-  built, where D1 lives, how migrations run in production, how secrets are
-  set, how to roll back, how backups are taken (D1 Time Travel if hosted
-  D1; a copied SQLite file if local Miniflare). If production is
-  `wrangler dev --local` behind nginx, replace it with a built Worker on
-  Cloudflare or a Node adapter and a real database. Done when a second
-  person can deploy from the README.
-- **Trim the client bundle.** `usual-week.tsx` and `day-request.tsx` import
-  `changeGroup` to preview changes, which pulls all of `domain.ts` and zod
-  into the browser. Either accept it (it is a feature) or split the preview
-  into a `preview.ts` that imports only what it needs. Measure before
-  deciding. Done when the decision is written down with the numbers.
+  The calendar feed's events get an alarm an hour before. Done when a week with no taps still tells every person
+  what they need, once.
+- **3.3 The app shows what was asked of you (M).** An "Ask for dinner" adds nothing to the cooks' To do, a pending
+  swap shows only at the bottom of "Your night", a nudge reaches nobody in the app, and a removed household is
+  dropped on "Find your table" without a word, as is anyone whose session ran out (walkthrough, `75-…`, `68-…`,
+  `189-…`). To do rows for asks, offers and nudges; a one-line reason on removal, expiry and deletion; and an
+  activity list read from the `notices` table, whose `read` column and account index nothing uses yet.
+- **3.4 Links that land, and a Back button (M).** Nothing is in the URL or the history
+  (`app/chow-client.tsx:65-74`; no `pushState` anywhere), so Back leaves the app with a sheet open and its draft
+  gone, and a link from an email opens whichever tab was last used. `?invite` and `?g` are never cleared, so each
+  reload re-selects that group. A history entry per sheet, tab and group in the hash, handled parameters replaced
+  away. Done when Back closes a sheet and `/chow/?g=<id>#chat` opens Chat.
+- **3.5 A service worker: push, and tonight without signal (M to L).** Web Push on the same notices (VAPID keys as
+  secrets, a `push_subscriptions` table), asked for from a button once someone is in a group, never on first visit;
+  on iOS it needs the home-screen install the manifest already allows. The same worker caches the shell and the
+  last load, read-only, so tonight's address opens without signal; no queued writes.
+
+## Phase 4 — The first week (M)
+
+From the walkthrough; screenshots are in `ux/shots/`.
+
+- **4.1 Tonight first (M).** To do sits above Tonight and repeats it; with three rows the Eat together, Pick up,
+  Skip buttons are under the dock, and on a small phone two rows hide the whole card (`126-…`, `173-w320-week`).
+  Tonight on top, To do folded to a line, and no row for something already on screen.
+- **4.2 A paid spot that starts now (S to M).** A household approved mid-week reads "Neither of you is in this week
+  yet" and "You’re not in yet" (`123-…`). Offer "start this week" in one tap at approval.
+- **4.3 A member's first cooking night (S to M).** The only place offered is the host's home, named "My kitchen",
+  under "No cook location saved yet"; picking it books the host's address, and every card says "My kitchen"
+  (`80-meal-form-recipe-used-2`). Name places for their household ("Ada’s kitchen") and lead a first-time cook to
+  "Add a cook location".
+- **4.4 Invitees (S).** After signing up they are back at the top of a two-screen sheet with "Ask to join" a
+  thousand pixels down (`59-…`). A sticky bar.
+- **4.5 Starting a group (M).** 3.7 screens and 13 decisions; errors appear one at a time beside Create, far below
+  the field they are about; cooking style has no default; the landing page says "it takes two minutes" (`37-…`).
+  Three steps with defaults, focus on the first error.
+- **4.6 Being asked (S).** "Accept and cook for £20" sits at the bottom of a 1,700 px sheet under the recipe,
+  disabled until a place is chosen (`91-…`). The ask first, the usual place preselected.
+- **4.7 Telling people apart (S).** The household name is prefilled "Your household" and every household defaults to
+  the same mascot and colour, so Money shows two identical faces (`94-…`). An empty required name, rotated defaults.
+- **4.8 Something to try (M).** A practice group needs a full sign-up and then shows an empty week with a silent
+  host, so booking, Money and offers cannot be tried; on the map the only label is a practice group while a real one
+  is an unlabelled dot among twelve (`162-…`, `26-…`). Seed scripted households and a week of dinners, viewable
+  signed out, and label real groups first. A practice space whose saved copy fails to parse must not be overwritten
+  (`app/lib/demo-groups.ts`).
+- **4.9 One place for the rules, and People for people (M).** The same paragraph of rules recurs on four screens;
+  People is 3,600 to 4,000 px tall with the invite link at 2,300 and Group settings at 3,500 (`113-…`). One rules
+  page, linked; the invite link and settings at the top for hosts.
+
+## Phase 5 — Cooking, eating, paying (M to L)
+
+- **5.1 Tonight mode (M).** A full-screen card for the cook: plates and food notes at the top, the recipe's steps in
+  large type, the screen kept awake. The planner already produces structured steps; nothing shows them at the stove.
+- **5.2 The week's shopping list (S).** The ingredients of the dinners one cook is making, merged, copied as text,
+  on the Menu sheet.
+- **5.3 Children and guests (M to L).** A household is one or two adults, fixed once it is in a group, and a
+  booking has no extra plate. The long-running co-ops in the reading were mostly families, with half portions for
+  children. `children: 0–4` on the household, booked with the adults and counted in seats and portions, never in cover or
+  price at first; guests at the cook's invitation per dinner. This is the item that widens who chow is for.
+- **5.4 Allergens that match (M).** The dinner form has allergen chips and diners have a free-text note; nothing
+  compares them. Give diners the same chips and say so at the two moments it matters: to the cook when the menu is
+  saved, to the diner when booking.
+- **5.5 A way to reach each other (S).** People shows names and food notes and no number to call when someone does
+  not turn up. An optional "how to reach us" on the household, for the group's members only.
+- **5.6 Chat that keeps up (S).** Links are plain text, a message is one line, and other people's messages arrive
+  after about 15 s. Linkify, allow line breaks, and poll `/api/messages` every few seconds while Chat is open.
+- **5.7 Four weeks at a glance (S to M).** Planning ahead is one week arrow at a time. A rota of who cooks which
+  night for the four weeks usual weeks already reach.
+- **5.8 Money that closes (S to M).** The pay note as a link on every line you owe, Coming up included (it is
+  missing there, `94-…`), then "I paid". One net figure per person rather than a total each way. Shares that sum to
+  the price: each cook's share is rounded alone (`app/lib/calculations.ts:418`), so £25 over three nights makes
+  2,499 and 500 random weeks gave 95 over and 51 under; largest remainder, for weeks from the change on only,
+  since past weeks carry marks.
+
+## Phase 6 — Fast at two years old (L; 6.1 and 6.2 are cheap, do them early)
+
+- **6.1 Two caches (S).** `monday()` is 52% of a booking and a date formatter built per dinner 18%
+  (`app/lib/calculations.ts:7`, `app/lib/domain.ts:233`). A 14-line prototype (`server/fast-calculations.patch`)
+  passed every unit test with identical output: 142 → 21 ms at a year, 456 → 30 ms at two. On the client the same history is
+  recomputed on every render: 350 to 460 ms a render on Week or Money at two years, and 1.4 to 5 s on the owner's
+  People tab, which runs the whole `group.close` preview each time (`app/components/people-view.tsx:167`). Index
+  dinners by week once per group, memoise `openLines`, `todos` and `moneyDue`, preview closing only on the tap.
+  Done when a booking costs under 25 ms at 52 weeks and every tab renders in a frame at 104.
+- **6.2 The cap must not trap people (M).** At 750,000 bytes (`app/api/chow/route.ts:41`) a group cannot be
+  unlisted, closed, left or managed; each attempt answers 422 after one to five seconds (reproduced). Exempt the
+  changes that shrink or settle, warn hosts at 600 KB, drop answered join requests after a month and cap waiting
+  ones (138 throwaway requests filled someone else's listed group in 90 s, and declining freed nothing), and refuse
+  dates more than a year out (a dinner on 9999-12-27 is accepted).
+- **6.3 A poll that costs nothing (M).** A 304 costs the server as much as a 200, because the ETag is hashed from
+  the finished body (`app/api/chow/route.ts:69-76`), and every load by anyone, signed in or not, parses the whole
+  document of every listed group (`:24-32`): 150 anonymous loads of one full listed group took the server from 92 to
+  410 MB, and a thousand in a minute stalled it without a crash to restart on (reproduced). ETag from versions, read
+  marks and the date before any document is read; a small `listing` column written with each change; listings
+  capped and fetched by map bounds; a `closed` column.
+- **6.4 One request per tap (M).** Every action is a POST and then a full reload of everything (692 KB for a
+  year-old group). Return the changed group from the POST; show the tapped answer and your own chat line at once.
+- **6.5 Freeze finished weeks (L).** A `group_weeks` row for each week that is over and fully received, written in
+  the same gated batch; the ledger reads frozen lines; weeks with owed nights pending stay live. Done when the
+  156-week synthetic group (`server/grow.mjs`) stays under 200 KB.
+- **6.6 Retire the old money mechanics (L).** About 300 lines of rules and 990 lines of tests exist only for them.
+  Run `server/census.sql` on production first (locally all zero but one coming `swapRequested`); migrate; delete.
+- **6.7 Typed actions (M to L).** One `ActionInput` map from the zod schemas for the route, the client and the
+  practice space. With it: friendly messages (a 1,001-character message answers `": String must contain at most
+  1000 character(s)"`), and a client-made id on `chat.send` and `venue.add` so a retry cannot double them.
+
+## Phase 7 — Privacy and abuse (M)
+
+- **7.1 Keys with a secret (S).** Reset, calendar and manage keys are a plain SHA-256 over the stored password hash
+  (`app/lib/auth-crypto.ts:48-62`, `app/lib/chow-auth.ts:21-24`), so any read of `chow_accounts`, a backup included,
+  mints a working reset link for every account (reproduced: a token built from the row alone, expiring in ten
+  years, was accepted). HMAC with a secret from the environment; a "New calendar link" button.
+- **7.2 Deletion that deletes (M).** A refused deletion has already left three of four groups, because groups are
+  left one write at a time (`app/api/auth/route.ts:116-117`; reproduced). A completed one leaves the join request
+  (names, "severe peanut allergy", the message) on hosts' screens, the street address of a cook location with
+  members and its patch on the public listing, copies of chat in `notices`, and membership of closed groups. Try
+  every group before writing any; scrub those on leaving, removal and deletion. Clear `chow.*` from the device on
+  sign-out and deletion (`chow.place` holds exact coordinates).
+- **7.3 Budgets (S).** Writes per account on `POST /api/chow`; a daily site budget for recipe planning (12 an hour
+  per free account today, `app/api/recipe/route.ts:15-26`); a lease per address for the area search, which has one
+  global lease that a single client can hold.
+- **7.4 Headers (S).** The Worker sends no Content-Security-Policy, `frame-ancestors`, `Referrer-Policy` or HSTS.
+- **7.5 Small holes (S each).** Calendar text passes bare CR, NUL and U+2028 (`app/lib/calendar.ts:58`: a cook's
+  note put 18 bare CRs into another member's feed); the chat digest keeps newlines in `name: text`, so one member
+  can forge another's line (`app/lib/notify-text.ts:61-65`); any member's `venue.add` changes the public listing.
+- **7.6 Say what chow is (S to M).** A privacy page (what is kept, who sees it, export and deletion: all already
+  true), house rules for a group, and a Report link on listings and members that reaches the operator. UK guidance
+  treats food provided "on a regular and organised basis" as a food business that registers, free, whether or not
+  money changes hands; a publicly listed group with paying non-cooks sits nearer that line than a private swap.
+  Link the GOV.UK page from the group form. Not legal advice; a US marketplace for home-cooked meals (Josephine)
+  closed in 2018 over food law.
+
+## Phase 8 — Reach: other eyes, other countries, weak signal (M)
+
+- **8.1 Accessibility (M).** The focus ring is 1.6:1 on the app's background (`app/globals.css:158`); 21 card titles
+  are spans, so a tab has no headings to move by; 15 inline confirmations replace the pressed button and drop focus
+  to the page (one `Confirm` in `ui.tsx`); on screens, unlike sheets, targets fall under 44 px (the to-do ✕ 32,
+  week arrows 36); toasts last 4.2 s whatever their length and cover sheet buttons; all 82 font sizes are px, so
+  the browser's text size does nothing.
+- **8.2 Groups outside the UK (S to M).** `en-GB` is hard-coded (`app/lib/words.ts:44`,
+  `app/components/kit.tsx:41,121`) and `relWeek` compares with London's week (`kit.tsx:90-96`): a Los Angeles
+  group's current week reads "last week" from Sunday afternoon. One locale per group; default currency from the
+  device's zone. Done when a New York group shows "$25", "Nov 5" and "this week" on Sunday night.
+- **8.3 Weak signal (S).** No request has a timeout (`app/lib/client.ts:5,12`), so a stalled save hangs. Fifteen
+  seconds, a refresh on `online`, and "You’re offline" said plainly.
+- **8.4 Cold load (S to M).** Brotli for hashed assets (−44 KB), sheets loaded on demand (−43 KB), fonts no longer
+  inlined in the CSS (−9 KB).
+- **8.5 Small bugs (S each).** After "Earlier messages" each new message drops one from the middle
+  (`app/components/social-views.tsx:40-47`); group settings are diffed against the live group, so a second host's
+  newer change is silently reverted (`app/components/group-form.tsx:176-177`); the chosen light or dark mode flashes
+  on load; switching tabs loses scroll; the week's menu lists yesterday as "Open night"; `/chow/g/<bad id>` is a
+  bare 404; `group.close` refuses after the owner does what its message asked (`app/lib/domain.ts:1056,1148`).
+- **8.6 Larger screens (L, optional).** The frame is 27% of a laptop screen. Only if hosts ask.
+
+## Phase 9 — Housekeeping (M)
+
+- **9.1 Starter leftovers.** About 2,000 lines, two dependencies and the second half of the README belong to the
+  hosting template: `scripts/connector-preview/**`, `lib/connector*`, `build/connector-preview-*`, `.openai/`,
+  `json-rpc-2.0`, `raw-body`, the package name. Some go at once, the rest after `vite.config.ts` and
+  `build/sites-worker.ts` stop importing them.
+- **9.2 A README that is true.** Ten of the claims checked are wrong or stale, among them where secrets go, "the
+  cron trigger sends mail", "migrations only add" (`drizzle/0004` empties every group's chat, so a rolled-back
+  Worker shows none) and `.wrangler/` being disposable. On a clean clone `npm run dev` answers 500 until a build
+  and a migrate. Split operations into its own page; add a short AGENTS note for chow.
+- **9.3 Dependencies.** vinext off the beta, wrangler current, an update bot, `audit=false` out of `.npmrc`.
+- **9.4 Tests where the logic is.** No test at all: `group.invite`. Rules-only, never over HTTP: `group.transfer`,
+  `member.remove`, `member.joining`, `member.spot`, `venue.remove`, `day.withdraw`, `plan.skipDay`, `todo.*`.
+  Untested: a valid reset token, the manage link, a 304, the calendar feed in a real parser, `scheduled()`, and the
+  components with the most branches (`week-view`, `usual-week`, `people-view`). 27 unit tests and five integration
+  files assume 2030 is in the future. Add a randomised test that a week's shares sum to its price, and one that
+  migrates an empty database and asserts the triggers and generated columns: the next generated migration on
+  `groups` emits a table rebuild that fails on a generated column and, fixed by hand, silently drops the triggers
+  that keep `group_people` in step.
+- **9.5 Stricter checks.** `noUncheckedIndexedAccess` (32 errors today) and a type-aware lint rule for floating
+  promises.
+- **9.6 Dead code.** 18 exports nothing imports, about 95 unreachable lines of `DemoRequest`, 12 unused and 6
+  undefined CSS classes, the dark palette written twice.
 
 ## Not in this plan
 
-- No visual redesign, no new tabs, no change to the phone frame.
-- No in-app payments; Money stays a record of transfers made elsewhere.
-- No change to the practice groups on the map beyond clearer labelling.
-- No change to the contribution rules themselves; only their presentation
-  and the removal of retired mechanisms.
+- Actual-cost accounting (the cook enters the shop, diners split it). Co-ops like it, but it is a third money model;
+  not before 6.6 removes two old ones.
+- Server push for data (SSE, WebSockets). Polling is fine once 6.3 lands.
+- A second language: about 2,400 strings with English grammar in code. 8.2 comes first.
+- Container tracking, photos, in-app payments, native apps, a redesign.
 
-### 1.4 Install it like an app (M)
-- `public/manifest.webmanifest` (name, `start_url: /chow/`, `display: standalone`, theme and background from the palette, Simmer
-  icons at 192 and 512 plus maskable), `<link rel="manifest">`, `apple-touch-icon`, `theme-color` in `app/layout.tsx`.
-- A service worker scoped to `/chow/` that caches the shell and static assets only. No offline mutations: the server stays the
-  authority and compare-and-swap would make queued writes a mess.
-- Web Push (M): VAPID keys as secrets, `push_subscriptions(user_id, endpoint, p256dh, auth)`, subscribe from the profile sheet, send
-  from the same event drain as 1.3 (RFC 8291 encryption over WebCrypto works on the Workers runtime; iOS needs the home-screen
-  install, which 1.4 gives). Do email first; push is the second channel on the same events.
+## Carried over from the first plan
 
-## Phase 2: one model, not five (weeks 4 to 6)
-
-### 2.1 Retire the deprecated mechanics for real (L)
-The code already refuses to create them (`NO_DINNER_PAY`, `NO_WEEK_PAY`, `NO_FREE_RETURN`, `NO_WIDEN`, old `meal.swap`/`meal.take`) and
-archives finished ones (`archivePays`). Finish the job:
-- `scripts/migrate-legacy.mjs`: for every group, archive any remaining `dinnerPays` and `weekPays` into `archivedPays` (reuse
-  `archivePays` with `now` far in the future), drop `returnMealId`, clear `swapRequested`, and save under compare-and-swap. Run once
-  after a backup, with a dry-run flag that prints the diff.
-- Then delete: `DinnerPay`, `WeekPay`, `SpotPart`-less `keptSpots` only if no group has them (check first), `payment.widen`, `meal.swap`,
-  `meal.take`, `weekPayInput`, `keepCover`'s `weekPay` and `pay` branches, `releaseReturns`, `returnMeals`, `tidyPays`, `legacyOver`,
-  `paidPlates`, `paysIn`, `payBasis`, `payPrice`, `weekCredit`, and every `NO_*` message. Delete the tests that exist only to assert the
-  refusals (`widen-pay`, `full-pay`, `household-pay`, `return-paid-review`, `payment-recipient`, parts of `give-up-cover`) and keep the
-  ones that assert archived lines still settle (`archived-pay`).
-- Expect `domain.ts` to lose roughly a third and `types.ts` to lose three of its hardest comments. The 277 tests are the safety net:
-  every deletion must leave the remaining suite green.
-
-## Phase 4: what makes people stay (after the above, in any order)
-
-- **Tonight mode** (M): a full-screen card for the cook with the recipe steps in large type, and the plates and food
-  notes at the top. The recipe planner already produces structured steps; nothing shows them at the stove.
-- **Week shopping list** (S): aggregate `ingredients` across the week's dinners a cook is making (recipes give quantities), copy as
-  text. Lives on the Menu sheet.
-- **Pay links** (S): an optional "how to pay me" line on the profile (PayPal.me, Monzo.me, Revolut, IBAN text). The "Pay Dee £9.17"
-  row becomes a tap to pay then "mark sent". Chow still moves no money.
+Verification mail at signup is 2.1; web push 3.5; the settled-week freeze 6.5; retiring the old money mechanics 6.6;
+typed actions 6.7; the server-side bounding box 6.3; Tonight mode 5.1; the shopping list 5.2; pay links 5.8.

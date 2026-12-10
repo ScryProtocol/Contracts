@@ -109,20 +109,19 @@ export default function LocationFields({ value, onChange, disabled = false, prev
         <label className="kicker" htmlFor={`${id}-street`}>full address (private)</label>
         <input id={`${id}-street`} className="input" maxLength={300} value={draft.address} onChange={e => commit({ ...draft, address: e.target.value })}
           disabled={disabled} autoComplete="street-address" aria-describedby={`${id}-street-hint`} />
-        <p id={`${id}-street-hint`} className="tiny"><Icon name="lock" size={12} stroke={2.4} /> Only approved members of the group see it.</p>
+        <p id={`${id}-street-hint`} className="tiny"><Icon name="lock" size={12} stroke={2.4} /> Only members see it.</p>
       </div>
       <div className="field">
         <label className="kicker" htmlFor={`${id}-area`}>neighbourhood for the map</label>
         <div className="findbar small">
           <Icon name="search" size={16} stroke={2.3} />
           <input id={`${id}-area`} className="input" maxLength={120} value={search.q} onChange={e => editQuery(e.target.value)} onKeyDown={onKey}
-            disabled={disabled} autoComplete="off" enterKeyHint="search" placeholder="Neighbourhood or postcode" aria-describedby={`${id}-area-hint`} />
+            disabled={disabled} autoComplete="off" enterKeyHint="search" placeholder="Neighbourhood or postcode" />
           <button type="button" className="btn soft mini" onClick={() => void run()} disabled={disabled || busy}>{busy ? "Searching…" : "Search"}</button>
         </div>
-        <p id={`${id}-area-hint`} className="tiny">Search the area, not the street. Your address stays inside the group.</p>
       </div>
       {error && <p className="err" role="alert">{error}</p>}
-      {results && results.length === 0 && <p className="tiny" role="status">No areas matched “{search.q.trim()}”. Try a postcode or a nearby neighbourhood.</p>}
+      {results && results.length === 0 && <p className="tiny" role="status">No areas matched “{search.q.trim()}”.</p>}
       {results && results.length > 0 && (
         <div className="field" role="group" aria-label="Matching areas">
           <span className="tiny">Pick the closest match:</span>
@@ -133,21 +132,17 @@ export default function LocationFields({ value, onChange, disabled = false, prev
           </div>
         </div>
       )}
-      {located ? (
+      {located && (
         <div className="field">
           <label className="kicker" htmlFor={`${id}-shown`}>shown on the map as</label>
           <input id={`${id}-shown`} className="input" maxLength={60} value={draft.area} onChange={e => commit({ ...draft, area: e.target.value })}
-            disabled={disabled} autoComplete="off" aria-describedby={`${id}-shown-hint`} />
-          <p id={`${id}-shown-hint`} className="tiny" aria-live="polite">
-            {chosen ? "The neighbourhood, as neighbours would say it. Not the street." : "Give the area a name, like a neighbourhood."}
-          </p>
+            disabled={disabled} autoComplete="off" aria-describedby={chosen ? undefined : `${id}-shown-hint`} />
+          {!chosen && <p id={`${id}-shown-hint`} className="tiny" aria-live="polite">Give the area a name.</p>}
         </div>
-      ) : (
-        <p className="tiny" aria-live="polite">No area chosen yet. Search, then pick a match.</p>
       )}
       {preview && chosen && (
         <div className="field">
-          <span className="tiny">This soft patch is roughly what people outside the group can see:</span>
+          <span className="tiny">Roughly what the map shows:</span>
           <HotspotMap still height={140} selectedId="preview" label={`Preview of the public area around ${draft.area}`}
             groups={[{ id: "preview", name: draft.area, color: "soda", locations: [{ lat: coarse(draft.lat), lng: coarse(draft.lng) }] }]} />
         </div>

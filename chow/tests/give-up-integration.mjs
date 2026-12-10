@@ -3,6 +3,7 @@
 // tests/give-up-cover.test.mjs; the usual-week part here works from the server's London today.
 import assert from "node:assert/strict";
 import { origin, call, appUrl } from "./local-http.mjs";
+import { endPlus, givePlus } from "./plus-http.mjs";
 
 const tag = crypto.randomUUID();
 const ids = {}, cookies = {};
@@ -36,6 +37,8 @@ for (const who of ["host", "cook", "couple"]) {
     diners: who === "couple" ? [{ name: "Mo", diet: "" }, { name: "Eli", diet: "" }] : [{ name: who, diet: "" }],
   });
 }
+// A group with a price on its spots runs on its owner's chow host on the test server (tests/plus-http.mjs).
+await givePlus(cookies.host);
 const { groupId } = await ok("host", "group.create", {
   name: "Give-up supper", description: "Local test only", area: "Camden", color: "yolk", eligibility: "mixed", contributionRule: "household",
   listed: true, accepting: true, maxDiners: 8, weeklyPrice: 2500, currency: "GBP", nights: [0, 1, 2, 3, 4, 5, 6],
@@ -89,6 +92,7 @@ assert.equal(g.paidSpots[week]?.[ids.cook] ?? 0, 0, "Nothing paid");
 await refused("cook", "meal.remove", { groupId, mealId: thuId, replace: owe }, 409, /already given this up/);
 
 // Paying instead: a couple keeps both plates with two paid spots. Someone taking the night over can't choose for them.
+// Paid spots run on the owner's chow host (see above): the couple needs nothing for theirs, as owing a night never did.
 await ok("couple", "meal.save", { ...dinner, date: fri });
 g = await groupFor("couple");
 const friId = on(g, fri).id;
@@ -134,4 +138,5 @@ assert.equal(on(g, thu).cookId, ids[accepts[0].status === 200 ? "host" : "couple
 assert.equal(on(g, thu).replacing, undefined);
 
 await ok("host", "group.update", { groupId, listed: false });
+await endPlus();
 console.log("Give-up cover passed: the reported deadlock, owing or paying in one change, couples, cook-only consent, forged, malformed, stale and repeated requests, takeovers, skipping a usual week, a replacement cook taking over once.");

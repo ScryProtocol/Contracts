@@ -1,6 +1,7 @@
 // Disposable accounts against the local Worker only; never run against production.
 import assert from 'node:assert/strict';
 import { call } from './local-http.mjs';
+import { endPlus, givePlus } from './plus-http.mjs';
 import { addDays, ledger, monday } from '../app/lib/calculations.ts';
 
 const users = {};
@@ -20,6 +21,9 @@ const ok = async (who, action, fields) => {
   assert.equal(r.status, 200, JSON.stringify(r.data));
   return r.data;
 };
+// A group with a price on its spots runs on its owner's chow host on the test server (tests/plus-http.mjs): to make it, and
+// to re-price it below. The households taking the spots need nothing.
+await givePlus(users.host.cookie);
 const created = await ok('host', 'group.create', {
   name: 'Settings integration', description: '', area: 'Seattle', color: 'soda', eligibility: 'mixed', contributionRule: 'household',
   listed: false, accepting: true, maxDiners: 8, weeklyPrice: 2500, currency: 'GBP', foodStyle: 'meat', joiningRoles: ['cook', 'paid'], nights: [0, 1, 2, 3, 4],
@@ -66,4 +70,5 @@ assert.equal(final.dinners.find(d => d.id === dinner.id).menu, 'Edited Thursday 
 assert.deepEqual(final.dinners.find(d => d.id === dinner.id).rsvps, before.dinners.find(d => d.id === dinner.id).rsvps);
 assert.equal((await api('host', 'group.update', { groupId, contributionRule: 'individual' })).status, 422);
 assert.equal((await api('host', 'group.update', { groupId, currency: 'USD' })).status, 422);
+await endPlus();
 console.log('Settings integration passed: host permissions, editable terms, storage round-trip, kept bookings and transfer marks, stale-price rejection, new-price spots and retained-dinner editing.');

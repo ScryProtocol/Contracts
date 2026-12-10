@@ -1,6 +1,6 @@
 import { getCookLocation } from "./cook-location.ts";
 import { canAddSpots, needsCover } from "./joining.ts";
-import type { ArchivedPay, CallIn, ContributionRule, Dinner, DinnerPay, DinnerRequest, GroupState, NightPay, OwedTurn, PayBasis, Payment, RSVP, SpotPart, SpotTerms, WeekPay } from "./types";
+import type { ArchivedPay, CallIn, ContributionRule, Dinner, DinnerPay, DinnerRequest, GroupState, JoinMode, JoinPlan, NightPay, OwedTurn, PayBasis, Payment, RSVP, SpotPart, SpotTerms, WeekPay } from "./types";
 
 export const FOOD_STYLES = ["meat", "vegetarian", "vegan", "pescatarian"] as const;
 
@@ -398,6 +398,28 @@ export function sharedNights(g: GroupState, week: string, from: string, free = r
   return paidNights(g, week, from, free).filter(d => parts.some(p => p.nights.includes(weekdayOf(d.date))));
 }
 
+/**
+ * Every number of nights a week can have (1 to 7) divides this, so a share of a spot's price for some of them is an
+ * exact whole number of 1/SHARE_SCALE pennies (see shareOut).
+ */
+export const SHARE_SCALE = 420;
+/**
+ * `exact` amounts, each in 1/`scale` pennies, in whole pennies that add up to their total rounded to the penny (half
+ * up): each rounded down, then the pennies left over one each to the largest fractions, a tie to the earlier in
+ * `exact`. `fixed[i]`, when it's `exact[i]` rounded down or up, is kept as it is (a transfer already marked) and the
+ * rest share what's left the same way, never below their own amount rounded down nor above it rounded up.
+ */
+export function shareOut(exact: number[], scale: number, fixed: (number | undefined)[] = []): number[] {
+  const down = exact.map(n => Math.floor(n / scale)), up = exact.map(n => Math.ceil(n / scale));
+  const kept = exact.map((_, i) => (fixed[i] === down[i] || fixed[i] === up[i] ? fixed[i] : undefined));
+  const total = Math.floor((2 * exact.reduce((a, b) => a + b, 0) + scale) / (2 * scale));
+  let left = total - exact.reduce((sum, _, i) => sum + (kept[i] ?? down[i]), 0);
+  const out = exact.map((_, i) => kept[i] ?? down[i]);
+  const order = exact.map((_, i) => i).filter(i => kept[i] === undefined && exact[i] % scale > 0)
+    .sort((a, b) => exact[b] % scale - exact[a] % scale || a - b);
+  for (const i of order) if (left-- > 0) out[i]++;
+  return out;
+}
 /** A line's marks as Money last saved them: sent, received, and whether a host wrote it off rather than anyone settling it. */
 const marks = (old?: Payment) => ({ sent: !!old?.sent, received: !!old?.received, ...(old?.writtenOff ? { writtenOff: old.writtenOff } : {}) });
 export function ledger(g: GroupState, week: string): Payment[] {
@@ -408,17 +430,24 @@ export function ledger(g: GroupState, week: string): Payment[] {
     // Each spot pays its share of each night it was taken for, at its own price: the group's terms now, or those kept
     // from before they changed. A dinner on a night none was taken for gets nothing from them.
     const parts = spotParts(g, week, from);
-    const cooks = new Map<string, number[]>();
+    const cooks = new Map<string, { nights: number[]; first: string }>();
     for (const d of paidNights(g, week, from, free)) {
-      const day = weekdayOf(d.date), nights = cooks.get(d.cookId) ?? parts.map(() => 0);
-      parts.forEach((p, i) => { if (p.nights.includes(day)) nights[i]++; });
-      cooks.set(d.cookId, nights);
+      const day = weekdayOf(d.date), cook = cooks.get(d.cookId) ?? { nights: parts.map(() => 0), first: d.date };
+      parts.forEach((p, i) => { if (p.nights.includes(day)) cook.nights[i]++; });
+      if (d.date < cook.first) cook.first = d.date;
+      cooks.set(d.cookId, cook);
     }
-    for (const [to, nights] of cooks) {
-      const cents = Math.round(parts.reduce((sum, p, i) => sum + p.cents * p.spots * nights[i] / p.nights.length, 0));
-      const key = `${week}|${from}|${to}`;
-      const old = g.payments.find(p => p.key === key && p.cents === cents);
-      if (cents) lines.push({ key, week, from, to, cents, ...marks(old) });
+    // Shared out to the penny: the cooks' shares add up to exactly what the spots cost for the nights cooked, a penny
+    // left over going to whoever cooks first that week. A share already marked sent or received keeps its amount.
+    const order = [...cooks.keys()].sort((a, b) => cooks.get(a)!.first.localeCompare(cooks.get(b)!.first) || a.localeCompare(b));
+    const key = (to: string) => `${week}|${from}|${to}`;
+    const shares = shareOut(
+      order.map(to => parts.reduce((sum, p, i) => sum + p.cents * p.spots * cooks.get(to)!.nights[i] * (SHARE_SCALE / p.nights.length), 0)),
+      SHARE_SCALE, order.map(to => g.payments.find(p => p.key === key(to) && (p.sent || p.received))?.cents));
+    for (const to of cooks.keys()) {
+      const cents = shares[order.indexOf(to)];
+      const old = g.payments.find(p => p.key === key(to) && p.cents === cents);
+      if (cents) lines.push({ key: key(to), week, from, to, cents, ...marks(old) });
     }
   }
   // One cook paid for the whole week: the amount agreed, all to the cook chosen, on a line of its own.
@@ -569,9 +598,13 @@ export function regularNight(g: GroupState, userId: string, date: string): Night
   return "open";
 }
 
+/** How a usual week eats on `night` of the week (0 = Monday): what it says for that night, else its `mode`. */
+export const joinMode = (j: JoinPlan, night: number): JoinMode => j.byDay?.[night] ?? j.mode;
+
 /**
  * Whether `userId`'s usual week books them into `meal`. "joined" or "skipped": it booked or skipped them, or skips
- * them with the next change (a night they said they won't come). "open": booked with the next change or load.
+ * them with the next change (a night they said they won't come, or a night of the week they skip). "open": booked with
+ * the next change or load, the way they eat that night of the week (see joinMode).
  * "answered": they answered themselves, which always sticks. Not booked: "cover", their week isn't covered for
  * everyone they bring, never for a household taking part as a cook (see needsCover); "full", no room at the table for
  * all of them; "mode", their way of eating isn't offered;
@@ -588,11 +621,12 @@ export function autoPlate(g: GroupState, userId: string, meal: Dinner, today: st
   const r = meal.rsvps[userId];
   if (r) return !r.auto ? "answered" : r.mode === "skip" ? "skipped" : "joined";
   if (!inPlanReach(meal.date, today)) return "out";
-  if (m.plan?.skipDates?.includes(meal.date)) return "skipped";
+  const mode = joinMode(j, weekdayOf(meal.date));
+  if (mode === "skip" || m.plan?.skipDates?.includes(meal.date)) return "skipped";
   if (needsCook(meal)) return "replacing";
-  if ((j.mode === "table" && !meal.allowTable) || (j.mode === "pickup" && !meal.allowPickup)) return "mode";
+  if ((mode === "table" && !meal.allowTable) || (mode === "pickup" && !meal.allowPickup)) return "mode";
   if (needsCover(m) && coverage(g, userId, monday(meal.date)) < j.dinerIds.length) return "cover";
-  if (j.mode === "table") {
+  if (mode === "table") {
     const cook = g.members.find(x => x.userId === meal.cookId)?.diners.length ?? 0;
     const seated = Object.values(meal.rsvps).filter(x => x.mode === "table").reduce((n, x) => n + x.dinerIds.length, 0);
     if (cook + seated + j.dinerIds.length > meal.seats) return "full";

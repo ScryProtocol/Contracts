@@ -1,6 +1,7 @@
 // Run only against the loopback built preview. The hosted dispatch owns these identity headers.
 import assert from "node:assert/strict";
 import { origin, call, appUrl } from "./local-http.mjs";
+import { endPlus, givePlus } from "./plus-http.mjs";
 const tag = crypto.randomUUID();
 const ids = {}, cookies = {};
 async function api(who, action, fields = {}) {
@@ -37,11 +38,19 @@ for (const who of ["owner", "couple", "a", "b"]) {
   name: who, color: "yolk", diners: who === "couple" ? [{ name: "Mo", diet: "No nuts" }, { name: "Eli", diet: "Vegetarian" }] : [{ name: who, diet: "Private food note" }],
   });
 }
-const created = await ok("owner", "group.create", {
+// Running paid spots needs the group owner's chow host, which the test server offers (tests/plus-http.mjs): without it a
+// group with a price on its spots is refused with 402 and nothing is made; with it, it is made as ever.
+const priced = {
   name: "Integration supper", description: "Test group", area: "Camden", color: "matcha", eligibility: "mixed", contributionRule: "household",
   listed: true, accepting: true, maxDiners: 4, weeklyPrice: 2500, currency: "GBP", nights: [0,1,2,3,4],
   venue: { name: "Kitchen", address: "Secret exact address", area: "Camden", lat: 51.54123, lng: -0.14123 },
-});
+};
+const noPlus = await api("owner", "group.create", priced);
+assert.deepEqual([noPlus.status, noPlus.data], [402, { error: "Paid spots need chow host." }]);
+assert.deepEqual((await ok("owner")).groups, [], "A refused group leaves nothing behind");
+await givePlus(cookies.owner);
+assert.equal((await ok("owner")).plus.tier, "plusplus");
+const created = await ok("owner", "group.create", priced);
 const groupId = created.groupId;
 for (const who of ["couple", "a", "b"]) await ok(who, "group.request", { groupId, message: "Hello" });
 await ok("owner", "group.update", { groupId, listed: false });
@@ -98,6 +107,9 @@ assert.equal(coupleGroup.venues[0].address, "Secret exact address");
 assert.deepEqual(coupleGroup.requests, []);
 assert.equal((await api(winner, "group.update", { groupId, maxDiners: 50 })).status, 403);
 await ok("owner", "meal.save", { groupId, date: "2030-01-07", menu: "Dinner", ingredients: "", allergens: "Soy", note: "", venueId: group.venues[0].id, time: "18:00", pickupTime: "18:30", allowTable: true, allowPickup: true, seats: 3 });
+// The households taking paid spots need no subscription of their own: it is the owner's chow host that runs them.
+assert.equal((await ok("couple")).plus.active, false, "chow host is the owner's own");
+assert.equal((await ok("couple")).groups.find(g => g.id === groupId).paidSpotsOff, undefined, "Paid spots are on while the owner has chow host");
 await ok("couple", "week.spots", { groupId, week: "2030-01-07", count: 2 });
 await ok(winner, "week.spots", { groupId, week: "2030-01-07", count: 1 });
 state = await ok("owner"); group = state.groups.find(g => g.id === groupId);
@@ -219,4 +231,5 @@ assert.deepEqual(owedFor(askGroup), [[ids[winner], askMeal.cookId]]);
 await ok("owner", "group.update", { groupId, listed: false });
 const blockedOrigin = await fetch(appUrl("/api/chow"), { method: "POST", headers: { "Content-Type": "application/json", Origin: "https://other.example", Cookie: cookies.owner }, body: JSON.stringify({ action: "group.leave", groupId }) });
 assert.equal(blockedOrigin.status, 403);
-console.log("Integration passed: auth, address privacy, host authorization, household characters, cook-location defaults and host edits, concurrent approval and atomic booking, owed-night naming and authorization, day requests with concurrent asks and claims, CSRF.");
+await endPlus();
+console.log("Integration passed: auth, address privacy, host authorization, household characters, cook-location defaults and host edits, paid spots running on the owner's chow host, concurrent approval and atomic booking, owed-night naming and authorization, day requests with concurrent asks and claims, CSRF.");

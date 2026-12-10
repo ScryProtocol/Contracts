@@ -88,8 +88,22 @@ test("the feed reaches eight weeks back, spans every group, and is a well-formed
   for (const line of ics.split("\r\n")) assert.ok(new TextEncoder().encode(line).length <= 75, `folded: ${line.length}`);
 });
 
+test("a note with a bare CR in it stays inside its own DESCRIPTION", t => {
+  at(t, TODAY);
+  let g = add(base(), "couple", two);
+  g = cook(g, "owner", ada, WED, { note: "Bring a box\rSTATUS:CANCELLED" });
+  g = book(g, "couple", two, WED, "table");
+  const ics = calendarFeed([g], "couple", TODAY, LINK, new Date("2030-01-01T09:30:00Z"));
+  assert.ok(!/\r(?!\n)/.test(ics), "no CR but the CRLF that ends each line");
+  assert.deepEqual(ics.split("\r\n").filter((line) => line.startsWith("STATUS:")), ["STATUS:CONFIRMED"]);
+  assert.ok(ics.replace(/\r\n /g, "").includes("Bring a box\\nSTATUS:CANCELLED"), "the note is kept, escaped");
+});
+
 test("text is escaped and long lines fold without splitting a character", () => {
   assert.equal(icsText("a,b;c\\d\ne"), "a\\,b\\;c\\\\d\\ne");
+  // Every kind of line break, a CR alone included: none is left in to end the line early.
+  assert.equal(icsText("one\r\ntwo\rthree\nfour\r\rfive"), "one\\ntwo\\nthree\\nfour\\n\\nfive");
+  assert.ok(!/[\r\n]/.test(icsText("Bring a box\rSTATUS:CANCELLED")), "a bare CR can't start a property of its own");
   const long = "DESCRIPTION:" + "é".repeat(100);
   const folded = foldLine(long);
   assert.equal(folded.replace(/\r\n /g, ""), long);

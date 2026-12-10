@@ -2,8 +2,12 @@ import { env } from "cloudflare:workers";
 import { requestOrigin } from "../../lib/origin";
 import { getChowUser } from "../../lib/chow-auth";
 import { membership, need, ChowError } from "../../lib/domain";
-import { groupNeeds, planInput, planRecipe, withCurrentProfiles } from "../../lib/recipe";
+import { RECENT_PLANS_LIMIT, anonymizePlanNames, groupNeeds, planInput, planRecipe, recentMenus, recentSavedNames, withCurrentProfiles } from "../../lib/recipe";
+import { recentAiPlans, recordAiPlan } from "../../lib/ai-plans";
+import { hasTier, plusSettings } from "../../lib/plus";
+import { PLUS_PLAN } from "../../lib/plus-tiers";
 import type { GroupState, Profile } from "../../lib/types";
+import { takeTurn } from "../../lib/rate-limit";
 import { readBody } from "../../lib/request-body";
 import { reportFailure, withRef } from "../../lib/report";
 import { z } from "zod";
@@ -12,18 +16,8 @@ const db = () => env.DB as D1Database;
 const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
   Response.json(data, { status, headers: { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", ...headers } });
 
-// Each plan takes 5 minutes of a rolling hour's allowance: 12 an hour per account, with room for a short burst.
+// Each plan takes 5 minutes of a rolling hour's allowance (see takeTurn): 12 an hour per account, with room for a short burst.
 const PLAN_SPACING = 5 * 60000, PLAN_WINDOW = 60 * 60000;
-/**
- * Atomic per-account limit (generic cell rate) on the existing `rate_limits` table: `until` holds when the account's
- * allowance is next full. One statement, so two requests at once can't both take the last turn.
- */
-async function takeTurn(key: string, now: number) {
-  const result = await db().prepare(`INSERT INTO rate_limits (key,until) VALUES (?1,?2)
-    ON CONFLICT(key) DO UPDATE SET until=MAX(rate_limits.until,?3)+?4 WHERE MAX(rate_limits.until,?3)+?4<=?3+?5`)
-    .bind(key, now + PLAN_SPACING, now, PLAN_SPACING, PLAN_WINDOW).run();
-  return result.meta.changes === 1;
-}
 
 export async function POST(request: Request) {
   try {
@@ -43,17 +37,43 @@ export async function POST(request: Request) {
     const group = v.groupId ? await memberGroup(v.groupId, user.userId) : null;
     const apiKey = env.ANTHROPIC_API_KEY;
     if (!apiKey) return json({ error: `Recipe planning isn’t turned on for this site yet. You can still write ${group ? "the dinner" : "a recipe"} yourself.` }, 503);
-    if (!await takeTurn(`recipe:${user.userId}`, Date.now())) return json({ error: "You’ve planned a lot of recipes just now. Try again in a few minutes." }, 429, { "Retry-After": "300" });
+    // Where this deployment offers chow+, planning a recipe needs it (see app/lib/plus.ts): the account's own, whoever's
+    // group the dinner is in, and chow host gives it too. Asked after everything else that could refuse, and before a turn
+    // is taken or anything goes to the provider, so a refusal costs nothing. The screens say so first (see RecipePlanner).
+    const plus = plusSettings(env);
+    if (plus) need(await hasTier(db(), plus, user.userId, "plus"), PLUS_PLAN, 402);
+    if (!await takeTurn(`recipe:${user.userId}`, Date.now(), PLAN_SPACING, PLAN_WINDOW)) return json({ error: "You’ve planned a lot of recipes just now. Try again in a few minutes." }, 429, { "Retry-After": "300" });
 
-    // Food needs come from each member's current profile, as GET /api/chow shows them, not from the group's older snapshot.
-    const { style, needs } = group
-      ? groupNeeds(withCurrentProfiles(group, await memberProfiles(group.members.map(m => m.userId))))
-      : { style: undefined, needs: [] };
+    // Food needs, last 10 AI plans, and recent dinner/saved menus come from the server so Claude avoids repeats across
+    // reloads and sessions unless the brief specifically asks for one.
+    let style: GroupState["foodStyle"] | undefined;
+    let needs: string[] = [];
+    let recent: string[] = [];
+    // The names the planner says it was just shown come from the browser, so for a group they lose its names like the rest.
+    let avoid = v.avoid;
+    const aiRecent = await recentAiPlans(db(), { accountId: user.userId, groupId: group?.id, limit: RECENT_PLANS_LIMIT });
+    if (group) {
+      const current = withCurrentProfiles(group, await memberProfiles(group.members.map(m => m.userId)));
+      ({ style, needs } = groupNeeds(current));
+      recent = [...anonymizePlanNames(aiRecent, current, RECENT_PLANS_LIMIT), ...recentMenus(current, RECENT_PLANS_LIMIT)];
+      if (avoid) avoid = anonymizePlanNames(avoid, current, RECENT_PLANS_LIMIT);
+    } else {
+      const rows = await db()
+        .prepare("SELECT data FROM saved_recipes WHERE owner_id=? ORDER BY saved_at DESC LIMIT ?")
+        .bind(user.userId, RECENT_PLANS_LIMIT * 2)
+        .all<{ data: string }>();
+      recent = [...aiRecent, ...recentSavedNames(rows.results, RECENT_PLANS_LIMIT)];
+    }
     // At most two provider requests (one repair for a malformed reply). Provider failures are logged by status only.
-    const result = await planRecipe(apiKey, { ...v, style, needs });
+    const result = await planRecipe(apiKey, { ...v, avoid, style, needs, recent });
     if (!result.ok) {
       if (result.providerStatus !== undefined) console.error("Recipe planning unavailable", result.providerStatus);
       return json({ error: result.error }, result.status);
+    }
+    try {
+      await recordAiPlan(db(), { accountId: user.userId, groupId: group?.id, name: result.recipe.name });
+    } catch (e) {
+      reportFailure("api/recipe:recordAiPlan", e);
     }
     return json({ recipe: result.recipe });
   } catch (e) { return failure(e); }

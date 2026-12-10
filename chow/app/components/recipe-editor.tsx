@@ -9,8 +9,8 @@ import { failure } from "./kit";
 type Props = {
   /** The recipe to change. Left out to write a new one from scratch. */
   recipe?: DinnerRecipe;
-  /** Where the changes go, said under the heading. */
-  lead: string;
+  /** What saving won't touch, said under the heading. Left out when there's nothing to say. */
+  lead?: string;
   saveLabel: string;
   /** Takes the changed recipe. The editor waits for a promise it returns, and a failure stays here, changes and all. */
   onSave: (recipe: DinnerRecipe) => void | Promise<void>;
@@ -108,7 +108,7 @@ export function RecipeEditor({ recipe, lead, saveLabel, onSave, onCancel }: Prop
   return (
     <section className="well redit" aria-labelledby={`${uid}-h`} onKeyDown={holdEnter}>
       <span className="kicker" id={`${uid}-h`} ref={headingRef} tabIndex={-1}>{recipe ? "change recipe" : "new recipe"}</span>
-      <p className="tiny">{lead}</p>
+      {lead && <p className="tiny">{lead}</p>}
 
       <div className="field">
         <label className="kicker" htmlFor={`${uid}-name`}>name</label>
@@ -181,15 +181,13 @@ export function RecipeEditor({ recipe, lead, saveLabel, onSave, onCancel }: Prop
 
       <div className="field">
         <label className="kicker" htmlFor={`${uid}-alg`}>allergens</label>
-        <input id={`${uid}-alg`} className="input" value={draft.allergens} maxLength={400} placeholder="celery, mustard" aria-describedby={`${uid}-alg-hint`} disabled={busy}
+        <input id={`${uid}-alg`} className="input" value={draft.allergens} maxLength={450} placeholder="celery, mustard" aria-describedby={`${uid}-alg-hint`} disabled={busy}
           onChange={(e) => change({ allergens: e.target.value })} />
-        <span id={`${uid}-alg-hint`} className="tiny">Name each one it has, with commas between them.</span>
+        <span id={`${uid}-alg-hint`} className="tiny">Name each one, with commas between.</span>
       </div>
-      <p className="tiny">{!recipe
-        ? "Give the amounts for the number it serves. A recipe you write has no nutrition estimate."
-        : recipe.nutrition
-          ? "Changing servings doesn’t rescale the amounts. Nutrition stays Claude’s estimate per serving from when it was planned, so check it if you change what’s in it."
-          : "Changing servings doesn’t rescale the amounts. It was written by hand, so it has no nutrition estimate."}</p>
+      {recipe && <p className="tiny">{recipe.nutrition
+        ? "Changing servings doesn’t rescale the amounts. The nutrition estimate stays as planned."
+        : "Changing servings doesn’t rescale the amounts."}</p>}
 
       {error && <p className="err" role="alert">{error}</p>}
       <div className="wrap">

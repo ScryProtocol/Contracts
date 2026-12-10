@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createGroup, changeGroup, leaveBlockers, ledger, stillHere } from "../app/lib/domain.ts";
+import { createGroup, changeGroup, leaveBlockers, ledger, ownDebtOnRemoval, stillHere } from "../app/lib/domain.ts";
 
 const one = { name: "Ada", color: "yolk", diners: [{ id: "ada", name: "Ada", diet: "No peanuts" }] };
 const two = { name: "Mo & Eli", color: "soda", diners: [{ id: "mo", name: "Mo", diet: "Vegetarian" }, { id: "eli", name: "Eli", diet: "No dairy" }] };
@@ -62,21 +62,39 @@ test("removal says what still holds them; writing off releases their nights, mar
   assert.throws(() => run(g, "owner", one, "member.remove", { userId: "couple" }), /still cooks 1 coming night/);
   assert.throws(() => run(g, "couple", two, "group.leave"), /upcoming cooking turns/);
 
-  // The dinner has happened: what the owner owes them for it stays, and the dinner is history.
+  // The dinner has happened: what the owner owes them for it stays, and the dinner is history. That's the owner's own
+  // debt, so never the owner's to write off.
   jump(t, "2030-01-09");
-  const later = run(g, "owner", one, "member.remove", { userId: "couple", writeOff: true });
-  assert.deepEqual(names(later), ["owner"]);
+  assert.deepEqual(ownDebtOnRemoval(g, "owner", "couple").map(l => [l.from, l.to]), [["owner", "couple"]], "the screens see it too");
+  assert.throws(() => run(g, "owner", one, "member.remove", { userId: "couple", writeOff: true }), /You owe Mo & Eli on 1 payment not marked paid\./);
+  // Another host, owing them nothing, can: the line is marked paid as written off by that host, and the owed night too.
+  const withHost = run(add(g, "bo", bo), "owner", one, "member.role", { userId: "bo", role: "host" });
+  const later = run(withHost, "bo", bo, "member.remove", { userId: "couple", writeOff: true });
+  assert.deepEqual(names(later), ["bo", "owner"]);
   const line = ledger(later, day).find(l => l.to === "couple");
   assert.ok(line.received && line.sent, "the line is marked paid");
-  assert.equal(line.writtenOff.by, "owner");
+  assert.equal(line.writtenOff.by, "bo");
   const turn = later.owedTurns.find(x => x.userId === "couple");
   assert.equal(turn.status, "fulfilled");
-  assert.equal(turn.writtenOff.by, "owner");
+  assert.equal(turn.writtenOff.by, "bo");
   assert.deepEqual(leaveBlockers(later, "couple"), { cooking: [], transfers: [], owed: [] });
+  // Or the owner pays it and they mark it received: then the owner removes them, and the payment stands as made.
+  const cents = ledger(g, day).find(l => l.to === "couple").cents;
+  let paid = run(g, "owner", one, "payment.sent", { week: day, toUserId: "couple", value: true, cents });
+  paid = run(paid, "couple", two, "payment.received", { week: day, fromUserId: "owner", value: true, cents });
+  const settled = run(paid, "owner", one, "member.remove", { userId: "couple", writeOff: true });
+  assert.deepEqual(names(settled), ["owner"]);
+  const made = ledger(settled, day).find(l => l.to === "couple");
+  assert.deepEqual([made.sent, made.received, made.writtenOff], [true, true, undefined]);
+  assert.equal(settled.owedTurns.find(x => x.userId === "couple").writtenOff.by, "owner", "their owed night is still the owner's to write off");
 
   // Before it happens, their night waits for a replacement cook with the owner's plate kept.
   jump(t, "2030-01-02");
   let booked = run(g, "owner", one, "rsvp.set", { mealId: g.dinners[0].id, dinerIds: ["ada"], mode: "table" });
+  // What the owner's spot would pay them goes with the night, to whoever takes it over: no debt of the owner's is
+  // written off, so the owner may remove them anyway, and the screens offer it.
+  assert.ok(leaveBlockers(booked, "couple").transfers.some(l => l.from === "owner"), "a line while they still cook it");
+  assert.deepEqual(ownDebtOnRemoval(booked, "owner", "couple"), []);
   const sooner = run(booked, "owner", one, "member.remove", { userId: "couple", writeOff: true });
   const d = sooner.dinners.find(x => x.date === day);
   assert.equal(d.cookId, "");
@@ -99,6 +117,20 @@ test("the owner hands the group to a host and can then leave like anyone", () =>
   assert.throws(() => run(g, "owner", one, "member.role", { userId: "bo", role: "host" }), /Only the owner/);
   g = run(g, "owner", one, "group.leave");
   assert.deepEqual(names(g), ["bo", "couple"]);
+});
+
+test("closing waits for owed cooking nights as it does for money: made up, taken off a week not begun, or written off", t => {
+  at(t, "2030-01-01");
+  let g = add(add(base(), "couple", two), "bo", bo);
+  g = cover(g, "couple", two, "2030-01-14", 0, 1);
+  assert.throws(() => run(g, "owner", one, "group.close"), { message: "1 owed cooking night is still to be made up. Make it up first, or remove that household anyway to write it off. Then the group can close." });
+  assert.ok(run(cover(g, "couple", two, "2030-01-14", 0, 0), "owner", one, "group.close").closed, "taken off a week that hasn't begun, it closes");
+  g = cover(g, "bo", bo, "2030-01-21", 0, 1);
+  assert.throws(() => run(g, "owner", one, "group.close"), /2 owed cooking nights are still to be made up/);
+  g = run(g, "owner", one, "member.remove", { userId: "couple", writeOff: true });
+  assert.throws(() => run(g, "owner", one, "group.close"), /1 owed cooking night/);
+  g = run(g, "owner", one, "member.remove", { userId: "bo", writeOff: true });
+  assert.ok(run(g, "owner", one, "group.close").closed, "written off with their households, it closes");
 });
 
 test("closing waits for dinners to happen and money to settle, drops nights only usual weeks claimed, then refuses every change", t => {

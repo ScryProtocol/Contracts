@@ -1,19 +1,23 @@
 "use client";
 
-import { moneyTotals, openLines, perPerson } from "../lib/money";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { moneyTotals, openLines, perPerson, type PersonDue } from "../lib/money";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { olderMessages } from "../lib/client";
+import { SETTLE_MAX } from "../lib/domain";
 import type { Dinner, GroupState, Message, OwedTurn, Payment } from "../lib/types";
 import type { Act } from "../lib/use-chow";
-import { archivedPays, callIns, ledger, monday, owedTurns, repayMeal, sameNights, settleProblem, settlingMeals, sharedNights, spotParts, spotWeek, turnFixed, weekPayOf } from "../lib/calculations";
-import { canAddSpots, needsCover } from "../lib/joining";
+import { archivedPays, ledger, monday, owedTurns, repayMeal, sameNights, settleProblem, settlingMeals, sharedNights, spotParts, spotWeek, turnFixed, weekPayOf } from "../lib/calculations";
+import { canAddSpots } from "../lib/joining";
+import { isDemoGroup } from "../lib/demo-groups";
 import { CallInAsk, CallInCard, callFor } from "./call-in";
+import { payLinks, type PayLink } from "../lib/pay-link";
 import { Icon } from "./icons";
+import { REPORT_THANKS, ReportFlag, ReportForm, Reported } from "./report";
 import { Avatar, Simmer, money, useToast } from "./ui";
 import { WeekNav } from "./week-view";
 import {
-  COVER_RULE, cap, clockOf, colorOf, coverRoom, dayLabel, dayName, dayShort, failure, firstName, householdNames, householdOf, joinAnd, todayIn, mascotOf, memberOf, nameOf,
-  nightNames, nightPayHelp, owedFor, owedRuleText, owedToName, pendingOwed, perNight, plural, settleChoices, shortDate, thisMonday, weekPhrase,
+  cap, clockOf, colorOf, copyText, coverRoom, dayLabel, dayName, dayShort, failure, firstName, householdNames, householdOf, joinAnd, todayIn, mascotOf, memberOf, nameOf,
+  nightNames, owedFor, owedToName, pendingOwed, perNight, plural, settleChoices, shortDate, thisMonday, weekPhrase,
 } from "./kit";
 
 /* ---------- chat ---------- */
@@ -35,7 +39,13 @@ function chatDay(at: number): string {
 /** How many messages a group keeps (see CHAT_KEEP in app/api/chow): past that, the oldest have gone. */
 const CHAT_KEPT = 2000;
 export function ChatView({ group, userId, onMeal }: { group: GroupState; userId: string; onMeal?: (meal: Dinner, focus?: "take") => void }) {
+  const notify = useToast();
   const logRef = useRef<HTMLDivElement>(null);
+  // Someone else's message can be reported to whoever runs chow (see ReportForm): the one whose form is open, and the
+  // ones this screen has sent a report of, by id. A practice group's chat never leaves this device, so has no flags.
+  const [reporting, setReporting] = useState<string | null>(null);
+  const [reported, setReported] = useState<ReadonlySet<string>>(() => new Set());
+  const flags = !isDemoGroup(group.id);
   // Earlier messages paged in (see olderMessages), kept while this group's tab is open; the group carries its last 50.
   const [older, setOlder] = useState<{ groupId: string; messages: Message[]; more: boolean | null }>({ groupId: group.id, messages: [], more: null });
   const [loading, setLoading] = useState(false);
@@ -113,10 +123,22 @@ export function ChatView({ group, userId, onMeal }: { group: GroupState; userId:
           {!mine && !cont && <span className="who">{name}</span>}
           {mine && <span className="sr">You said</span>}
           <p>{m.text}</p>
-          <span className="time">{clockOf(m.at)}</span>
+          {mine || !flags ? <span className="time">{clockOf(m.at)}</span> : (
+            <span className="bubble-foot">
+              {reported.has(m.id) ? <Reported />
+                : <ReportFlag label={`Report this message from ${name}`} open={reporting === m.id} onClick={() => setReporting(reporting === m.id ? null : m.id)} />}
+              <span className="time">{clockOf(m.at)}</span>
+            </span>
+          )}
         </div>
       </div>,
     );
+    if (flags && reporting === m.id) {
+      rows.push(
+        <ReportForm key={"report" + m.id} what={{ kind: "message", groupId: group.id, targetId: m.id }} about="this message" onClose={() => setReporting(null)}
+          onSent={() => { setReported((had) => new Set(had).add(m.id)); setReporting(null); notify(REPORT_THANKS); }} />,
+      );
+    }
     prevDay = k;
     prevUid = m.userId;
     prevAt = m.at;
@@ -130,7 +152,7 @@ export function ChatView({ group, userId, onMeal }: { group: GroupState; userId:
           return (
             <div key={d.id} className="chat-ev" role="note">
               <span><Icon name="swap" size={14} stroke={2.3} />
-                {`${gave ? "You" : cap(householdOf(group, d.replacing.from))} gave up ${dayLabel(d.date)}: a replacement cook is needed, and anyone can take it over.`}
+                {`${gave ? "You" : cap(householdOf(group, d.replacing.from))} gave up ${dayLabel(d.date)}: a replacement cook is needed.`}
               </span>
               {onMeal && <button type="button" className="btn soft mini" onClick={() => onMeal(d)}>{gave ? `Cook ${dayName(d.date)} after all` : `Take over ${dayName(d.date)}`}</button>}
             </div>
@@ -153,7 +175,7 @@ export function ChatView({ group, userId, onMeal }: { group: GroupState; userId:
         <section className="card empty">
           <Simmer size={64} />
           <span className="h2">No messages yet</span>
-          <span className="sub">Say hi, sort out who’s cooking, or ask if anyone has a spare container.</span>
+          <span className="sub">Say hi.</span>
         </section>
       ) : (
         <div ref={logRef} className="chat" role="log" aria-label={`${group.name} chat`}>
@@ -166,7 +188,6 @@ export function ChatView({ group, userId, onMeal }: { group: GroupState; userId:
           {rows}
         </div>
       )}
-      <p className="tiny chat-note">Only people in {group.name} can read this.</p>
     </>
   );
 }
@@ -214,8 +235,14 @@ function nightsFor(group: GroupState, l: Payment): string[] {
   return sharedNights(group, l.week, l.from).filter((d) => d.cookId === l.to).map((d) => d.date).sort().map(dayShort);
 }
 
-/** `running`: the line's week isn't over, so marking it paid is asked about first: the amount can still change until then. */
-function LedgerRow({ group, l, userId, act, showWeek, running }: { group: GroupState; l: Payment; userId: string; act: Act; showWeek?: boolean; running?: boolean }) {
+/**
+ * `running`: the line's week isn't over, so marking it paid is asked about first: the amount can still change until then.
+ * `under`: in one person's block in Settle up, whose head has said who owes whom and how much. The line leads with its
+ * week, says who owes whom only where lines there run both ways (`mixed`), and its amount unless it's the only one (`alone`).
+ */
+function LedgerRow({ group, l, userId, act, showWeek, running, under }: {
+  group: GroupState; l: Payment; userId: string; act: Act; showWeek?: boolean; running?: boolean; under?: { mixed: boolean; alone: boolean };
+}) {
   const notify = useToast();
   const [busy, setBusy] = useState(false);
   const [early, setEarly] = useState(false);
@@ -240,6 +267,8 @@ function LedgerRow({ group, l, userId, act, showWeek, running }: { group: GroupS
   const which = l.mealId ? { mealId: l.mealId } : l.kind === "week" ? { weekPay: true } : l.kind === "night" ? { night: l.night } : {};
   // Marked paid by a host as one side left the group (see "member.remove"): settled as far as Chow is concerned, and final.
   const writtenOff = l.writtenOff ? `written off by ${firstName(nameOf(group, l.writtenOff.by))}` : "";
+  const week = `Week of ${shortDate(l.week)}`;
+  const lead = under && !under.mixed ? week : label;
 
   async function toggle() {
     if (busy) return;
@@ -262,17 +291,19 @@ function LedgerRow({ group, l, userId, act, showWeek, running }: { group: GroupS
 
   return (
     <div className="lrow">
-      <span className="pair" aria-hidden="true">
-        <Avatar small mascot={mascotOf(group, l.from)} color={colorOf(group, l.from)} />
-        <Icon name="arrow" size={13} stroke={2.6} />
-        <Avatar small mascot={mascotOf(group, l.to)} color={colorOf(group, l.to)} />
-      </span>
+      {!under && (
+        <span className="pair" aria-hidden="true">
+          <Avatar small mascot={mascotOf(group, l.from)} color={colorOf(group, l.from)} />
+          <Icon name="arrow" size={13} stroke={2.6} />
+          <Avatar small mascot={mascotOf(group, l.to)} color={colorOf(group, l.to)} />
+        </span>
+      )}
       <div className="col" style={{ minWidth: 0 }}>
-        <b>{label}</b>
-        <span className="tiny">{showWeek ? `Week of ${shortDate(l.week)} · ` : ""}{what}{writtenOff ? ` · ${writtenOff}` : ""}</span>
+        <b>{lead}</b>
+        <span className="tiny">{showWeek && lead !== week ? `${week} · ` : ""}{what}{writtenOff ? ` · ${writtenOff}` : ""}</span>
       </div>
-      <span className="amt tnum">{money(l.cents, group.currency)}</span>
-      <div className="acts">
+      {!under?.alone && <span className="amt tnum">{money(l.cents, group.currency)}</span>}
+      <div className="acts split">
         {writtenOff ? <span className="chip static sm sent">Written off</span> : l.received ? <span className="chip static sm like">Paid</span> : l.sent ? <span className="chip static sm sent">Sent</span> : <span className="chip static sm love">Owed</span>}
         {fromMe && !l.received && (
           <button type="button" className="btn soft mini" disabled={busy} onClick={() => (running && !l.sent ? setEarly(true) : void toggle())}>{busy ? "Saving…" : l.sent ? "Not sent yet" : `I paid ${to}`}</button>
@@ -286,7 +317,7 @@ function LedgerRow({ group, l, userId, act, showWeek, running }: { group: GroupS
       {early && (
         <div className="banner wait" role="group" aria-label="This week isn’t over" style={{ gridColumn: "1 / -1" }}>
           <Icon name="info" size={20} />
-          <span>This week isn’t over, so this amount could still change as nights are claimed. Mark it paid now and it’s fixed: nothing can change this line after.</span>
+          <span>This week isn’t over, so this amount could still change. Mark it paid now and it’s fixed.</span>
           <div className="acts">
             <button type="button" className="btn primary mini" disabled={busy} onClick={() => { setEarly(false); void toggle(); }}>Mark it paid</button>
             <button type="button" className="btn soft mini" disabled={busy} onClick={() => setEarly(false)}>Wait</button>
@@ -357,11 +388,11 @@ function OwedRow({ group, turn, userId, act }: { group: GroupState; turn: OwedTu
   const covered = call?.status === "accepted" && call.mealId === turn.mealId;
   const madeWith = turn.mealDate ? `${madeMeal?.menu ? `${madeMeal.menu} on ` : ""}${dayLabel(turn.mealDate)}` : "a later dinner";
   // Who it's owed to, in words. Nights saved before cooks were named are owed to the group.
-  const toWhom = turn.toUserId === undefined ? "owed to the group, so an extra later night makes it up"
-    : turn.toUserId === null ? (fixed ? "no dinner booked that week, so an extra later night makes it up"
+  const toWhom = turn.toUserId === undefined ? "owed to the group"
+    : turn.toUserId === null ? (fixed ? "no dinner booked that week"
       : turn.date ? `owed to whoever cooks ${dayLabel(turn.date)} for ${mine ? "you" : "them"}`
       : `owed to the cook of ${mine ? "your" : "their"} first dinner that week`)
-    : !cookId ? "the cook has left, so an extra later night makes it up"
+    : !cookId ? "the cook has left"
     : "";
   const status = pending
     ? (reserved ? `booked earlier: ${toWhose} free ${dayLabel(reserved.date)} dinner repays it`
@@ -415,8 +446,8 @@ function OwedRow({ group, turn, userId, act }: { group: GroupState; turn: OwedTu
         <div className="acts">
           {showCall && call && <CallInCard group={group} call={call} userId={userId} act={act} />}
           {!fixed ? (
-            <span className="tiny">{from ? `You can ask for it once ${dayLabel(from.date)} has happened${turn.date || turn.night ? "" : ", if that stays their first dinner that week"}.`
-              : turn.chosen ? "You can ask for it once their first dinner that week has happened, or the week is over." : "You can ask for it once their dinner with you has happened."}</span>
+            <span className="tiny">{from ? `You can ask for it once ${dayLabel(from.date)} has happened.`
+              : turn.chosen ? "You can ask for it once their first dinner that week has happened." : "You can ask for it once their dinner with you has happened."}</span>
           ) : confirm && repaid && repay ? (
             <div className="banner wait" role="group" aria-label="Confirm this owed night is made up" style={{ width: "100%" }}>
               <Icon name="info" size={20} />
@@ -432,10 +463,7 @@ function OwedRow({ group, turn, userId, act }: { group: GroupState; turn: OwedTu
             <CallInAsk group={group} userId={userId} act={act} turn={turn} onClose={() => setCalling(false)} />
           ) : open && !cooked ? null : (
             <>
-              <span className="tiny">{repaid && repay
-                ? (cooked ? `${cap(who)} covered your ${dayLabel(repay.date)} cooking night. Mark it made up.` : `Your ${dayLabel(repay.date)} dinner with them has happened. Mark it made up.`)
-                : reserved ? `Your ${dayLabel(reserved.date)} dinner with them, booked earlier as a free dinner, repays it. Once it’s happened, either of you marks it made up.`
-                : `Ask ${who} to cover one of your cooking nights. They can accept or decline.`}</span>
+              {reserved && !repaid && <span className="tiny">Once it’s happened, either of you marks it made up.</span>}
               {!reserved && !open && <button type="button" className="btn primary mini" disabled={busy} onClick={() => { setCalling(true); setErr(""); }}>Ask them to cover a night</button>}
               {repaid && <button type="button" className="btn soft mini" disabled={busy} onClick={() => setConfirm(true)}>Mark made up</button>}
             </>
@@ -447,14 +475,9 @@ function OwedRow({ group, turn, userId, act }: { group: GroupState; turn: OwedTu
           {showCall && call && <CallInCard group={group} call={call} userId={userId} act={act} />}
           {open && !cooked ? null : !choices.length ? (
             <span className="tiny">
-              {reserved
-                ? `${cap(to || "the cook")} booked your ${dayLabel(reserved.date)} dinner earlier, as a free dinner for this night. Once it’s happened, mark it made up here.`
-                : to
-                  ? `${cap(to)} can ask you to cover one of their cooking nights. You can accept or decline; once you’ve covered it, mark it made up here.`
-                  : <>
-                    {blocked ? `${dayLabel(blocked.date)}: ${settleProblem(group, turn, blocked, today)} ` : ""}
-                    {`There’s nobody to cover for, so cook an extra night after ${weekPhrase(turn.week)}, on top of your own cover for that week. Once it’s happened, mark it made up here.`}
-                  </>}
+              {reserved ? "Once it’s happened, mark it made up here."
+                : to ? `${cap(to)} can ask you to cover one of their cooking nights.`
+                : `${blocked ? `${dayLabel(blocked.date)}: ${settleProblem(group, turn, blocked, today)} ` : ""}Cook an extra night after ${weekPhrase(turn.week)} to make it up.`}
             </span>
           ) : confirm && meal ? (
             <div className="banner wait" role="group" aria-label="Confirm making up this owed night" style={{ width: "100%" }}>
@@ -488,11 +511,6 @@ function OwedRow({ group, turn, userId, act }: { group: GroupState; turn: OwedTu
 
 function OwedNights({ group, userId, act }: { group: GroupState; userId: string; act: Act }) {
   const all = owedTurns(group);
-  const me = memberOf(group, userId);
-  // A cook never owes to book a dinner (see needsCover): their owed nights come from someone cooking a night of theirs.
-  const about = needsCover(me)
-    ? `Can’t cook and don’t want to pay? Owe a night instead, to a cook you choose from that week’s cooks, or, for a night nobody has claimed yet, whoever cooks it. Can’t make a night you took? Swap with someone from Can’t make it?: they cook it in your place for a night you’ll owe them. ${COVER_RULE} ${owedRuleText(group.contributionRule, me?.diners.length)}`
-    : `As a cook, you’re in for every dinner without owing. Can’t make a night you took? Swap with someone from Can’t make it?: they cook it in your place for a night you’ll owe them. ${COVER_RULE}`;
   const mineFirst = (t: OwedTurn) => (t.userId === userId ? 0 : t.toUserId === userId ? 1 : 2);
   const pending = all.filter((t) => t.status === "pending").sort((a, b) => mineFirst(a) - mineFirst(b) || a.week.localeCompare(b.week));
   const done = all.filter((t) => t.status === "fulfilled").sort((a, b) => (b.fulfilledAt ?? 0) - (a.fulfilledAt ?? 0)).slice(0, 8);
@@ -503,7 +521,6 @@ function OwedNights({ group, userId, act }: { group: GroupState; userId: string;
         <div className="col grow" style={{ gap: 2 }}>
           <span className="kicker" id="owed-h">owed nights</span>
           <span className="h2">{pending.length ? `${plural(pending.length, "cooking night")} to make up` : "No cooking nights owed"}</span>
-          <span className="sub">{about}</span>
         </div>
       </div>
       {pending.length + done.length > 0 && (
@@ -512,6 +529,151 @@ function OwedNights({ group, userId, act }: { group: GroupState; userId: string;
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * How to pay `to` what you owe them, from their own note (Profile.payNote). A pay link in it is one button, with the
+ * amount filled in where their page takes one (see lib/pay-link); several are a button each, side by side, in the
+ * order they gave them. Details to paste somewhere (an account number, a
+ * phone number, an email address) copy themselves at a tap, and the slip they're on ticks to say so. Anything else is
+ * said as they said it. chow only opens the page: the paying, and marking it paid, stay with you.
+ */
+function PayWay({ note, to, cents, currency, memo }: { note: string; to: string; cents: number; currency: string; memo: string }) {
+  const notify = useToast();
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const back = window.setTimeout(() => setCopied(false), 1600);
+    return () => window.clearTimeout(back);
+  }, [copied]);
+  const links = payLinks(note, { cents, currency, memo });
+  const link = links[0];
+  if (link) {
+    const pay = (l: PayLink) => (l.prefilled ? `Pay ${money(cents, currency)} with` : "Pay with");
+    return (
+      <div className="payway">
+        {links.length === 1 ? (
+          <a className="btn primary wide" href={link.url} target="_blank" rel="noopener noreferrer">
+            {`${pay(link)} ${link.provider}`}
+            <Icon name="arrow" size={14} stroke={2.4} />
+          </a>
+        ) : (
+          // More than one way: said once what they're for, then a button each, side by side, named for its page.
+          <>
+            <span className="payway-lead" aria-hidden="true">{links.every((l) => l.prefilled) ? pay(link) : "Pay with"}</span>
+            <div className="payway-ways">
+              {links.map((l) => (
+                <a key={l.provider} className="btn primary" href={l.url} target="_blank" rel="noopener noreferrer">
+                  <span><span className="sr">{pay(l)}</span> {l.provider}</span>
+                  <Icon name="arrow" size={14} stroke={2.4} />
+                </a>
+              ))}
+            </div>
+          </>
+        )}
+        {!link.onlyLink && <span className="tiny">{note}</span>}
+      </div>
+    );
+  }
+  if (/[\d@]/.test(note)) {
+    const copy = () => void copyText(note).then((ok) => { setCopied(ok); notify(ok ? `Copied ${to}’s payment details.` : "Couldn’t copy here."); });
+    return (
+      <button type="button" className={copied ? "paycopy done" : "paycopy"} onClick={copy}>
+        <span><span className="sr">Copy</span> {note}</span>
+        <span className="paycopy-ic" aria-hidden="true"><Icon name={copied ? "check" : "copy"} size={14} stroke={copied ? 3 : 2.4} /></span>
+      </button>
+    );
+  }
+  return <span className="tiny">{`Pay ${to}: ${note}`}</span>;
+}
+
+const sumOf = (lines: Payment[]) => lines.reduce((sum, l) => sum + l.cents, 0);
+
+/**
+ * One person's compartment in Settle up: their character, what stands between you as one total each way, how they've
+ * said to pay, then the lines it's made of. One line is simply there, with its own button. More fold away under how
+ * many weeks they run to, beside one button each way that marks the lot in a single change (see "payment.settle"):
+ * what you owe them as sent, or once it all is, as not sent after all; and what they owe you as paid. It names each
+ * line with the amount shown here, so all of them are marked or none is.
+ */
+function SettleWho({ group, p, userId, act }: { group: GroupState; p: PersonDue; userId: string; act: Act }) {
+  const notify = useToast();
+  const listId = useId();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState<"" | "sent" | "received">("");
+  const [err, setErr] = useState("");
+  const cur = group.currency;
+  const name = firstName(nameOf(group, p.userId));
+  const color = colorOf(group, p.userId);
+  const note = memberOf(group, p.userId)?.payNote?.trim();
+  // One total each way, what's yours to pay first: its amount is the one the block leads with.
+  const sums: [string, number][] = [];
+  if (p.owe) sums.push([`You owe ${name}`, p.owe]);
+  if (p.sent) sums.push([`${cap(name)} to confirm`, p.sent]);
+  if (p.owed) sums.push([`${cap(name)} owes you`, p.owed]);
+  const many = p.lines.length > 1;
+  const under = { mixed: p.owed > 0 && p.owe + p.sent > 0, alone: !many };
+  const weeks = new Set(p.lines.map((l) => l.week)).size;
+  // What one tap marks: every line you owe them that isn't sent yet, or with none left, every one that is; and every
+  // line they owe you. Never more lines than one change takes: past that, each line still has its own button.
+  const mine = p.lines.filter((l) => l.from === userId);
+  const unsent = mine.filter((l) => !l.sent);
+  const send = unsent.length ? unsent : mine;
+  const theirs = p.lines.filter((l) => l.to === userId);
+  const oneTap = (lines: Payment[]) => lines.length > 0 && lines.length <= SETTLE_MAX;
+
+  async function settle(mark: "sent" | "received", lines: Payment[], value: boolean) {
+    if (busy) return;
+    setBusy(mark);
+    setErr("");
+    try {
+      await act("payment.settle", { groupId: group.id, mark, userId: p.userId, lines: lines.map((l) => ({ week: l.week, key: l.key, cents: l.cents })), cents: sumOf(lines), value });
+      if (mark === "sent" && value) notify(`Marked as sent. ${cap(name)} can confirm it.`);
+      if (mark === "received") notify(mine.length ? "Marked as paid." : `Marked as paid. All square with ${cap(name)}.`);
+    } catch (e) {
+      setErr(failure(e, "That change couldn’t be saved. Please try again."));
+    } finally {
+      setBusy("");
+    }
+  }
+
+  return (
+    <li className="settle-who" style={{ "--w-soft": `var(--${color}-soft)` } as CSSProperties}>
+      <div className="settle-head">
+        <Avatar mascot={mascotOf(group, p.userId)} color={color} />
+        <div className="settle-sums">
+          {sums.map(([label, cents], i) => (
+            <div key={label}>{i ? <span>{label}</span> : <b>{label}</b>}<span className="amt tnum">{money(cents, cur)}</span></div>
+          ))}
+        </div>
+      </div>
+      {p.owe > 0 && note && <PayWay note={note} to={name} cents={p.owe} currency={cur} memo={group.name} />}
+      {many && (
+        <div className="settle-foot">
+          <button type="button" className="settle-more" aria-expanded={open} aria-controls={listId} onClick={() => setOpen(!open)}>
+            <span>{weeks === p.lines.length ? plural(weeks, "week") : plural(p.lines.length, "payment")} <span className="sr">with {name}</span></span>
+            <span className="settle-chev" aria-hidden="true"><Icon name="chevronD" size={14} stroke={2.6} /></span>
+          </button>
+          <div className="acts">
+            {oneTap(send) && (
+              <button type="button" className="btn soft mini" disabled={!!busy} onClick={() => void settle("sent", send, unsent.length > 0)}>
+                {busy === "sent" ? "Saving…" : unsent.length ? `I paid ${name} ${money(sumOf(unsent), cur)}` : "Not sent yet"}
+              </button>
+            )}
+            {oneTap(theirs) && (
+              <button type="button" className="btn primary mini" disabled={!!busy} onClick={() => void settle("received", theirs, true)}>
+                {busy === "received" ? "Saving…" : `${cap(name)} paid me ${money(sumOf(theirs), cur)}`}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+      {err && <p className="err" role="alert">{err}</p>}
+      {(open || !many) && (
+        <div className="list" id={listId}>{p.lines.map((l) => <LedgerRow key={l.key} group={group} l={l} userId={userId} act={act} showWeek under={under} />)}</div>
+      )}
+    </li>
   );
 }
 
@@ -535,8 +697,6 @@ export function MoneyView({ group, userId, week, onWeek, act, onSpots }: {
   const myOwed = owedFor(group, userId, week).length;
   const myWeek = weekPayOf(group, userId, week);
   const myPending = pendingOwed(group, userId).length;
-  const owedMe = owedTurns(group).filter((t) => t.status === "pending" && t.toUserId === userId).length;
-  const calledMe = callIns(group).filter((c) => c.status === "pending" && c.toUserId === userId).length;
   const canSpots = !!onSpots && week >= thisMonday(group) && (coverRoom(group, userId, week) > 0 || mySpots > 0 || myOwed > 0 || !!myWeek);
 
   return (
@@ -549,44 +709,23 @@ export function MoneyView({ group, userId, week, onWeek, act, onSpots }: {
         </div>
         {totals.sentByYou > 0 && <p className="sub"><b>{money(totals.sentByYou, cur)} you sent</b> is waiting to be confirmed.</p>}
         {(totals.comingFromYou > 0 || totals.comingToYou > 0) && (
-          <p className="sub"><b>Coming up:</b> {[totals.comingFromYou ? `you’ll owe ${money(totals.comingFromYou, cur)}` : "", totals.comingToYou ? `you’ll be owed ${money(totals.comingToYou, cur)}` : ""].filter(Boolean).join(" and ")} for weeks still running or ahead, due once each is over.</p>
+          <p className="sub"><b>Coming up:</b> {[totals.comingFromYou ? `you’ll owe ${money(totals.comingFromYou, cur)}` : "", totals.comingToYou ? `you’ll be owed ${money(totals.comingToYou, cur)}` : ""].filter(Boolean).join(" and ")}.</p>
         )}
-        {myPending > 0 && <p className="sub"><b>You also owe {plural(myPending, "cooking night")}.</b> Make {myPending === 1 ? "it" : "them"} up below.</p>}
-        {calledMe > 0 && <p className="sub"><b>{calledMe === 1 ? "You’ve been asked to cover a cooking night." : `You’ve been asked to cover ${calledMe} cooking nights.`}</b> Accept or decline below.</p>}
-        {owedMe > 0 && <p className="sub"><b>{plural(owedMe, "night")} owed to you.</b> Ask whoever owes it to cover one of your cooking nights, below.</p>}
-        <p className="sub">Pay each other however your group likes, then mark it here. chow never moves money.</p>
+        <p className="sub">Pay each other however you like, then mark it here. chow never moves money.</p>
       </section>
 
       {open.due.length > 0 && (
         <section className="card" aria-labelledby="due-h">
-          <span className="kicker" id="due-h">settle up · by person</span>
-          {perPerson(open.due, userId).map((p) => {
-            const name = firstName(nameOf(group, p.userId));
-            const note = memberOf(group, p.userId)?.payNote?.trim();
-            const heads = [
-              p.owe ? `You owe ${name} ${money(p.owe, cur)}` : "",
-              p.sent ? `${money(p.sent, cur)} sent, for ${name} to confirm` : "",
-              p.owed ? `${cap(name)} owes you ${money(p.owed, cur)}` : "",
-            ].filter(Boolean);
-            return (
-              <div key={p.userId} className="col" style={{ gap: 2 }}>
-                <div className="row" style={{ gap: 10, alignItems: "flex-start" }}>
-                  <Avatar mascot={mascotOf(group, p.userId)} color={colorOf(group, p.userId)} />
-                  <div className="col grow" style={{ minWidth: 0, gap: 2 }}>
-                    <b>{heads.join(" · ")}</b>
-                    {p.owe > 0 && <span className="tiny">{note ? `Pay ${name}: ${note}` : `Pay ${name} however your group likes, then mark each line.`}</span>}
-                  </div>
-                </div>
-                <div className="list">{p.lines.map((l) => <LedgerRow key={l.key} group={group} l={l} userId={userId} act={act} showWeek />)}</div>
-              </div>
-            );
-          })}
+          <span className="kicker" id="due-h">settle up</span>
+          <ul className="settle">
+            {perPerson(open.due, userId).map((p) => <SettleWho key={p.userId} group={group} p={p} userId={userId} act={act} />)}
+          </ul>
         </section>
       )}
       {open.coming.length > 0 && (
         <section className="card" aria-labelledby="coming-h">
           <span className="kicker" id="coming-h">coming up</span>
-          <p className="tiny">Weeks still running or ahead. What’s owed can change as nights are claimed, so each is due once its week is over.</p>
+          <p className="tiny">Due once each week is over.</p>
           <div className="list">{open.coming.map((l) => <LedgerRow key={l.key} group={group} l={l} userId={userId} act={act} showWeek running />)}</div>
         </section>
       )}
@@ -594,9 +733,6 @@ export function MoneyView({ group, userId, week, onWeek, act, onSpots }: {
         <section className="card empty">
           <Simmer size={56} />
           <span className="h2">{myPending ? "No payments due" : "All square"}</span>
-          <span className="sub">{myPending
-            ? "No money to settle right now. Your owed cooking nights are just below."
-            : "Nothing to settle right now. Money only comes up when someone takes a paid spot or pays someone to cook their night in their place."}</span>
         </section>
       )}
 
@@ -610,9 +746,7 @@ export function MoneyView({ group, userId, week, onWeek, act, onSpots }: {
           <div className="col grow" style={{ gap: 2 }}>
             <span className="kicker" id="spot-h">paid spots</span>
             <span className="h2">{group.weeklyPrice ? `${money(group.weeklyPrice, group.currency)} a week per person` : "Free spots"}</span>
-            <span className="sub">{group.weeklyPrice
-              ? `A paid spot covers one person for every dinner that week. Each night’s share, ${money(per, group.currency)}, goes to whoever cooks it. Can’t make a night you cook? ${cap(nightPayHelp(group))}.`
-              : canAddSpots(memberOf(group, userId)) ? "Take a spot and you’re in for every dinner that week." : "A spot covers one person for every dinner that week. As a cook, you’re in without one."}</span>
+            {group.weeklyPrice > 0 && <span className="sub">{`Each night’s share, ${money(per, group.currency)}, goes to whoever cooks it.`}</span>}
           </div>
         </div>
         <div className="row" style={{ gap: 8 }}>
@@ -628,7 +762,7 @@ export function MoneyView({ group, userId, week, onWeek, act, onSpots }: {
             </>
           ) : <span className="tiny">No paid spots {weekPhrase(week)}.</span>}
         </div>
-        {kept.length > 0 && <p className="tiny">{`Taken before the price or dinner nights changed, so kept as agreed: ${joinAnd(kept)}.`}</p>}
+        {kept.length > 0 && <p className="tiny">{`Kept as agreed: ${joinAnd(kept)}.`}</p>}
         {owers.length > 0 && (
           <div className="row" style={{ gap: 8 }}>
             <span className="stackav" aria-hidden="true">{owers.map((m) => <Avatar key={m.userId} small mascot={m.mascot} color={m.color} />)}</span>
@@ -641,7 +775,7 @@ export function MoneyView({ group, userId, week, onWeek, act, onSpots }: {
           </div>
         )}
         {mySpots > 0 && spotWeek(group, userId, week, todayIn(group)) === "spot" && !memberOf(group, userId)?.spot?.paused && (
-          <p className="tiny">{`Your ${mySpots === 2 ? "spots" : "spot"} ${weekPhrase(week)} ${mySpots === 2 ? "come" : "comes"} from your ongoing paid spot. What’s owed shows here as each night is claimed; only you and each cook mark it sent or paid. Pause it in People.`}</p>
+          <p className="tiny">{`Your ${mySpots === 2 ? "spots" : "spot"} ${weekPhrase(week)} ${mySpots === 2 ? "come" : "comes"} from your ongoing paid spot.`}</p>
         )}
         {canSpots && (
           <button type="button" className={mySpots || myOwed || myWeek ? "btn soft wide" : "btn primary wide"} onClick={() => onSpots?.(week)}>
@@ -654,7 +788,7 @@ export function MoneyView({ group, userId, week, onWeek, act, onSpots }: {
         <span className="kicker" id="ledger-h">breakdown · week of {shortDate(week)}</span>
         {lines.length
           ? <div className="list">{lines.map((l) => <LedgerRow key={l.key} group={group} l={l} userId={userId} act={act} />)}</div>
-          : <p className="sub">No payments owed {weekPhrase(week)}. When someone has a paid spot or pays someone to cook their night, what they owe each cook shows up here.</p>}
+          : <p className="sub">No payments owed {weekPhrase(week)}.</p>}
       </section>
     </>
   );

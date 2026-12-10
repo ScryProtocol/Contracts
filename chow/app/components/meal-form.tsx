@@ -47,7 +47,7 @@ function initial(group: GroupState, meal?: Dinner, userId?: string): Draft {
   return {
     menu: meal?.menu ?? "", ingredients: meal?.ingredients ?? "", allergens: meal?.allergens ?? "", note: meal?.note ?? "",
     venueId: meal ? (known ? meal.venueId : "") : (home?.id ?? ""),
-    time: meal?.time || "19:00", pickupTime: meal?.pickupTime || "18:00",
+    time: meal?.time || "19:00", pickupTime: meal?.pickupTime || "19:15",
     allowTable: meal?.allowTable ?? true, allowPickup: meal?.allowPickup ?? true,
     seats: String(meal?.seats ?? Math.min(100, Math.max(2, group.maxDiners))),
     recipe: meal?.recipe ?? null,
@@ -150,8 +150,6 @@ export function MealForm({ group, date, meal, save, onCancel, userId, act }: Pro
   const others = (list: [string, string[]][]) => list.filter(([uid]) => !accepting || uid !== userId);
   const tableBooked = t ? others(t.table) : [];
   const pickupBooked = t ? others(t.pickup) : [];
-  const plate = userId ? meal?.rsvps[userId] : undefined;
-  const ownPlate = accepting && !!plate && plate.mode !== "skip";
   // Claiming a night people asked for books them in as they asked, so their places and options are kept.
   // Your own request is replaced by cooking it.
   const waiting = meal ? [] : waitingOn(group, date).filter((r) => r.userId !== userId);
@@ -164,18 +162,6 @@ export function MealForm({ group, date, meal, save, onCancel, userId, act }: Pro
   const pickupUsed = t ? pickupBooked.length > 0 : waiting.some((r) => r.mode === "pickup");
   const booked = [...tableBooked, ...pickupBooked].map(([uid]) => householdOf(group, uid));
   const day = dayName(date);
-
-  // Say what the preselection means: picking another place is for this night only.
-  const chosen = venues.find((v) => v.id === draft.venueId);
-  const whereHint = meal && !accepting
-    ? `Changing the place only moves this dinner${own ? "; your cook location stays the same" : ""}.`
-    : mine
-      ? chosen?.id === mine.id
-        ? "Your cook location is picked. Choose another place just for this night if you like."
-        : chosen
-          ? `Just for this night. Your cook location stays ${mine.name}.`
-          : `Choose where dinner is. Your cook location is ${mine.name}.`
-      : `No cook location saved yet. Choose a place for this night${canAdd ? ", or add yours below" : ""}.`;
 
   // "Cook something again": your earlier dishes in this group, newest first, each once.
   const again = (() => {
@@ -262,27 +248,22 @@ export function MealForm({ group, date, meal, save, onCancel, userId, act }: Pro
 
   return (
     <form className="form" onSubmit={submit} noValidate aria-busy={pending}>
-      <p className="sub">{accepting ? "You take over cooking it for everyone booked, and it counts toward your week. Nothing changes until you save."
-        : meal ? "Changes show up for everyone right away." : "You cook for everyone who signs up, and it counts toward your week."}</p>
       {accepting && (
         <div className="well">
           <span className="kicker">already booked</span>
-          <p className="sub">
-            {booked.length ? `${cap(joinAnd(booked))}. Every booking stays exactly as it is, so the seats and ways of eating they booked stay on.` : "Nobody’s booked yet."}
-            {ownPlate ? " Your own plate here goes: your household eats as the cook’s." : ""}
-          </p>
+          <p className="sub">{booked.length ? `${cap(joinAnd(booked))}.` : "Nobody’s booked yet."}</p>
         </div>
       )}
       {waiting.length > 0 && (
         <div className="well">
           <span className="kicker">waiting for a cook</span>
           <p className="sub">
-            {`${cap(waitingWords(group, waiting, userId ?? ""))}. They’re booked in as they asked when you claim ${day}`}
-            {owers.length ? `, and ${joinAnd(owers)} will owe you a night.` : "."}
+            {`${cap(waitingWords(group, waiting, userId ?? ""))}.`}
+            {owers.length ? ` ${cap(joinAnd(owers))} will owe you a night.` : ""}
           </p>
         </div>
       )}
-      {ownAsk && <p className="tiny">You asked for dinner on {day}. Cooking it yourself replaces your request, and you won’t owe anyone for it.</p>}
+      {ownAsk && <p className="tiny">Cooking {day} yourself replaces your request for dinner.</p>}
 
       <div className="field">
         <label className="kicker" htmlFor={`${uid}-menu`}>what’s for dinner</label>
@@ -310,8 +291,7 @@ export function MealForm({ group, date, meal, save, onCancel, userId, act }: Pro
           ) : browsing && userId ? (
             <RecipeLibrary onUse={useSaved} onClose={closeLibrary} />
           ) : editing ? (
-            <RecipeEditor recipe={editing} saveLabel="Use changes" onSave={(r) => applyEdited(editing, r)} onCancel={closeEditor}
-              lead="Changes go on this dinner when you save it. Its menu and ingredients follow the recipe, and allergens you add or take out here change on the dinner too." />
+            <RecipeEditor recipe={editing} saveLabel="Use changes" onSave={(r) => applyEdited(editing, r)} onCancel={closeEditor} />
           ) : (
             <div className="wrap">
               {live && (
@@ -326,7 +306,7 @@ export function MealForm({ group, date, meal, save, onCancel, userId, act }: Pro
           )}
           {draft.recipe && !planning && !browsing && !editing && (
             <div className="col" style={{ gap: 6 }}>
-              <p className="tiny">Recipe on this dinner: <b>{draft.recipe.name}</b>, serving {draft.recipe.servings}{draft.recipe.nutrition ? ", with estimated nutrition per serving" : ""}. Check the portions and food needs for this dinner. Saving keeps it.{" "}
+              <p className="tiny">Recipe on this dinner: <b>{draft.recipe.name}</b>, serving {draft.recipe.servings}.{" "}
                 <button type="button" className="btn ghost mini" onClick={() => setDraft((d) => ({ ...d, recipe: null }))}>Take it off</button></p>
               <div className="wrap">
                 <button ref={editButton} type="button" className="btn soft mini" onClick={() => setEditing(draft.recipe)}>
@@ -368,31 +348,27 @@ export function MealForm({ group, date, meal, save, onCancel, userId, act }: Pro
         <div className="stepper">
           <button type="button" className="iconbtn sm" aria-label="One seat fewer" disabled={seatsNum <= minSeats} onClick={() => bump(-1)}><Icon name="minus" size={16} stroke={2.6} /></button>
           <input id={`${uid}-seats`} className="input tnum" type="number" inputMode="numeric" min={minSeats} max={100} step={1} value={draft.seats}
-            aria-describedby={`${uid}-seats-hint`} onChange={(e) => set("seats", e.target.value)} />
+            onChange={(e) => set("seats", e.target.value)} />
           <button type="button" className="iconbtn sm" aria-label="One more seat" disabled={seatsNum >= 100} onClick={() => bump(1)}><Icon name="plus" size={16} stroke={2.6} /></button>
         </div>
-        <span id={`${uid}-seats-hint`} className="tiny">Count your own household too{t && bookedTable ? `, plus the ${plural(bookedTable, "person", "people")} already booked` : waitTable ? `, plus the ${plural(waitTable, "person", "people")} waiting to eat together` : ""}.</span>
       </div>
 
-      <fieldset className="field" aria-describedby={venues.length ? `${uid}-where-hint` : undefined}>
+      <fieldset className="field">
         <legend className="kicker">where</legend>
         {venues.length ? (
-          <>
-            <div className="opts">
-              {venues.map((v) => (
-                <label key={v.id} className={draft.venueId === v.id ? "opt wide on" : "opt wide"}>
-                  <input type="radio" name={`${uid}-venue`} checked={draft.venueId === v.id} onChange={() => set("venueId", v.id)} />
-                  <span className="tile" aria-hidden="true" style={{ width: 38, height: 38 }}><Icon name="home" size={18} /></span>
-                  <span className="col" style={{ minWidth: 0 }}>
-                    <b>{v.name}</b>
-                    <span className="tiny">{v.address || `Around ${v.area}`}</span>
-                    {own && mine?.id === v.id && <span className="tiny"><Icon name="check" size={12} stroke={2.6} /> Your cook location</span>}
-                  </span>
-                </label>
-              ))}
-            </div>
-            <span id={`${uid}-where-hint`} className="tiny">{whereHint}</span>
-          </>
+          <div className="opts">
+            {venues.map((v) => (
+              <label key={v.id} className={draft.venueId === v.id ? "opt wide on" : "opt wide"}>
+                <input type="radio" name={`${uid}-venue`} checked={draft.venueId === v.id} onChange={() => set("venueId", v.id)} />
+                <span className="tile" aria-hidden="true" style={{ width: 38, height: 38 }}><Icon name="home" size={18} /></span>
+                <span className="col" style={{ minWidth: 0 }}>
+                  <b>{v.name}</b>
+                  <span className="tiny">{v.address || `Around ${v.area}`}</span>
+                  {own && mine?.id === v.id && <span className="tiny"><Icon name="check" size={12} stroke={2.6} /> Your cook location</span>}
+                </span>
+              </label>
+            ))}
+          </div>
         ) : (
           <p className="err">This group has no cook locations yet. Add one below.</p>
         )}
@@ -404,17 +380,12 @@ export function MealForm({ group, date, meal, save, onCancel, userId, act }: Pro
         {canAdd && adding && (
           <div className="well">
             <LocationFields value={place} onChange={setPlace} disabled={placeBusy} />
-            {own && mine ? (
+            {own && mine && (
               <label className={placeHome ? "opt wide on" : "opt wide"}>
                 <input type="checkbox" checked={placeHome} disabled={placeBusy} onChange={(e) => setPlaceHome(e.target.checked)} />
                 <span className="tile" aria-hidden="true" style={{ width: 38, height: 38 }}><Icon name={placeHome ? "check" : "home"} size={18} /></span>
-                <span className="col" style={{ minWidth: 0 }}>
-                  <b>Use as my cook location</b>
-                  <span className="tiny">{placeHome ? "New dinners you cook will start here." : `Your cook location stays ${mine.name}.`}</span>
-                </span>
+                <b>Use as my cook location</b>
               </label>
-            ) : (
-              <p className="tiny">{!own ? "This location is for this dinner. Your own cook location won’t change." : mine ? `Your cook location stays ${mine.name}.` : "It’ll also become your cook location, since you don’t have one yet."}</p>
             )}
             {placeErr && <p className="err" role="alert">{placeErr}</p>}
             <div className="wrap">
@@ -447,9 +418,8 @@ export function MealForm({ group, date, meal, save, onCancel, userId, act }: Pro
               ))}
             </div>
             <label className="sr" htmlFor={`${uid}-alg`}>Allergens, as text</label>
-            <input id={`${uid}-alg`} className="input" maxLength={1000} value={draft.allergens} placeholder="Anything else, like mustard or celery"
-              aria-describedby={`${uid}-alg-hint`} onChange={(e) => set("allergens", e.target.value)} />
-            <span id={`${uid}-alg-hint`} className="tiny">Name the ones you know are in it. Anyone with an allergy should still check with you.</span>
+            <input id={`${uid}-alg`} className="input" maxLength={1000} value={draft.allergens} placeholder="Anything else, like kiwi or coconut"
+              onChange={(e) => set("allergens", e.target.value)} />
           </div>
           <div className="field">
             <label className="kicker" htmlFor={`${uid}-note`}>note for everyone (optional)</label>

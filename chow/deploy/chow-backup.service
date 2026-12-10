@@ -1,0 +1,16 @@
+# One copy of chow's database, checked, into /var/backups/chow; the last fourteen are kept (scripts/backup.mjs).
+[Unit]
+Description=chow database backup
+
+[Service]
+Type=oneshot
+User=chow
+Group=chow
+WorkingDirectory=/opt/chow/current
+ExecStart=/opt/node22/bin/node --no-warnings scripts/backup.mjs --data /var/lib/chow --to /var/backups/chow --keep 14
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/backups/chow /var/lib/chow
+UMask=0077

@@ -76,7 +76,6 @@ button.card { font: inherit; cursor: pointer; }
 .opt .hh { margin-bottom: 2px; }
 .opt.wide, .form label.opt.wide { grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; gap: 12px; padding: 10px 14px; text-align: start; }
 .opt.wide .tile { background: var(--surface); }
-.example { margin: 0; font-weight: 500; line-height: 1.45; }
 
 /* colour swatches as real radios */
 .swatch { position: relative; }
@@ -388,12 +387,183 @@ div.night-head { cursor: default; }
 .uw-night.off .uw-date { border: 1.5px dashed color-mix(in srgb, var(--text) 24%, transparent); background: var(--surface); color: var(--text-55); box-shadow: none; }
 .uw-ttl { font-family: var(--font-display); font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
 .uw-ttl.tbd { color: var(--text-55); }
+/* how you'll eat, night by night: a row for each of the group's dinner nights, its day on a tab in that day's own
+   colour and the three ways on a track beside it, each as wide as its words need. The tab is pale until there's a
+   choice, filled with a lip once you eat that night, and stitched and empty on a night you skip, where the thumb goes
+   white too. The night you cook is a stitched label in the same place: said, not chosen. */
+.uw-eats { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.uw-eat { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 8px; min-height: 54px; }
+.uw-day { display: grid; place-items: center; border-radius: 16px; background: color-mix(in srgb, var(--ds) 85%, var(--surface)); color: var(--text-70); font-size: 11px; font-weight: 700; letter-spacing: 1px; line-height: 1; text-transform: uppercase; transition: background .18s, color .18s, box-shadow .18s; }
+.uw-eat:is(.on, .cook) .uw-day { background: var(--d); color: var(--on-fill); box-shadow: inset 0 -3px 0 var(--de); }
+.uw-eat.skip .uw-day { border: 1.5px dashed color-mix(in srgb, var(--text) 24%, transparent); background: none; color: var(--text-55); }
+.uw-eat .seg > button { flex: 1 1 auto; padding-inline: 8px; }
+.uw-eat.skip .seg > button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 0 var(--lip); }
+.uw-cook { display: flex; align-items: center; gap: 8px; padding: 0 16px; border: 1.5px dashed color-mix(in srgb, var(--text) 18%, transparent); border-radius: 999px; color: var(--text-70); font-family: var(--font-display); font-size: 13.5px; font-weight: 700; }
+.uw-cook svg { flex: none; color: var(--text-55); }
 
 /* dinner details */
 .detail-head { align-items: center; padding: 12px 14px; border-radius: 20px; background: color-mix(in srgb, var(--ds, var(--yolk-soft)) 85%, var(--surface)); }
 .detail-head .hero-title { font-size: 18px; }
 .who-list .prow { padding-block: 9px; }
 .who-list .prow .tnum { justify-self: end; padding: 2px 9px; border-radius: 999px; background: var(--surface); }
+
+/* a dinner's scores, once it has happened: a yolk panel in its sheet and on its card, the same in every world and
+   beside every household's own colour, as its stars are. The average is a small star pill, only ever there once two
+   households have scored. A household that was booked gives its own on a meter: ten numbers in a trough, a yolk bar
+   with a lip that fills up to the one tapped, and a knob on the bar's end under that number. It's saved as it lands. */
+.rated { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px 3px 7px; border-radius: 999px; background: color-mix(in srgb, var(--w-soft) 75%, var(--surface)); color: var(--text); font-size: 12px; font-weight: 700; line-height: 1.3; white-space: nowrap; }
+.rated svg { flex: none; color: var(--yolk-edge); fill: var(--yolk); }
+.night-top .rated, .well .rated { background: var(--surface); }
+/* still to score: the same pill with its star empty */
+.rated.ask { color: var(--text-70); }
+.rated.ask svg { fill: none; }
+.well.rating { gap: 10px; background: color-mix(in srgb, var(--yolk-soft) 85%, var(--surface)); }
+/* as tall with no average as with one, so the meter never moves under a thumb when the pill arrives */
+.rating > .spread { min-height: 29px; }
+/* and in its panel the pill is a size up: there it's what the dinner got, not one tag among a card's */
+.rating .rated { gap: 5px; padding: 5px 12px 5px 9px; font-size: 14.5px; }
+.rating .rated svg { width: 15px; height: 15px; }
+/* the trough is sunk where the bar is raised: a lip along the inside of its top, pale yolk on white, and the page's own
+   dark lip in the dark */
+:root { --rate-dip: color-mix(in srgb, var(--yolk-edge) 45%, #FFFFFF); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-mode="light"]) { --rate-dip: var(--lip); }
+}
+:root[data-theme="dark"]:not([data-mode="light"]), :root[data-mode="dark"] { --rate-dip: var(--lip); }
+/* the meter. --cell is the step from one number to the next, and the trough's sides are padded by what's left of the
+   bar's round end beyond its number: so the bar is a bead on 1, fills the trough on 10, and always ends dead centre on
+   the number it has reached. Sliding along it moves the bar with the finger, so touch-action leaves the page only its
+   up and down. */
+.rate-scale { --bar: 36px; --inset: 4px; --cell: calc((100% - 2 * var(--inset) - var(--bar)) / 9); position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); padding: var(--inset) calc(var(--inset) + (var(--bar) - var(--cell)) / 2) calc(var(--inset) + 2px); border-radius: 999px; background: var(--surface); box-shadow: inset 0 2px 0 var(--rate-dip); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.rate-scale::before, .rate-scale::after { content: ""; position: absolute; z-index: -1; border-radius: 999px; transition: width .3s var(--ease), inset-inline-start .3s var(--ease), opacity .2s; }
+.rate-scale::before { top: var(--inset); inset-inline-start: var(--inset); width: calc(var(--bar) + (max(var(--n, 0), 1) - 1) * var(--cell)); height: var(--bar); background: var(--yolk); box-shadow: 0 2px 0 var(--yolk-edge); }
+.rate-scale::after { top: calc(var(--inset) + 4px); inset-inline-start: calc(var(--inset) + 4px + (max(var(--n, 0), 1) - 1) * var(--cell)); width: calc(var(--bar) - 8px); height: calc(var(--bar) - 8px); background: #FFFDF7; box-shadow: 0 1.5px 0 var(--yolk-edge); }
+.rate-scale:not(:has(.on))::before, .rate-scale:not(:has(.on))::after { opacity: 0; }
+.rate-scale.sliding::before, .rate-scale.sliding::after { transition-duration: .12s; }
+/* ten across a 360px phone: each a thumb tall, and narrower than a sheet's buttons are otherwise let be */
+.rate-scale .rate-pip, .sheetWrap .rate-scale .rate-pip { min-width: 0; }
+.rate-pip { position: relative; display: grid; place-items: center; height: 44px; margin-block: -4px; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--text-55); font-family: var(--font-display); font-size: 15.5px; font-weight: 700; line-height: 1; cursor: pointer; transition: color .2s, transform .18s var(--ease); }
+/* a disc the knob's size under each number: where the pointer is, and the keyboard's ring */
+.rate-pip::before { content: ""; position: absolute; z-index: -1; top: 50%; left: 50%; width: calc(var(--bar) - 8px); height: calc(var(--bar) - 8px); margin: calc((var(--bar) - 8px) / -2); border-radius: 50%; transition: background .18s; }
+.rate-pip.under { color: color-mix(in srgb, var(--on-fill) 78%, var(--yolk)); }
+.rate-pip.on { color: var(--on-fill); font-size: 17.5px; font-weight: 900; }
+.rate-pip:active { transform: scale(.9); }
+.rate-pip:focus-visible { outline: none; }
+.rate-pip:focus-visible::before { outline: 3px solid var(--focus, var(--soda-edge)); outline-offset: 1px; }
+.rate-scale[aria-busy="true"] .rate-pip { cursor: progress; }
+@media (hover: hover) {
+  .rate-pip:not(.on):hover { color: var(--text); }
+  .rate-pip:not(.on):hover::before { background: color-mix(in srgb, var(--yolk) 40%, transparent); }
+  .rate-pip.under:hover { color: var(--on-fill); }
+  .rate-pip.under:hover::before { background: rgba(255, 253, 247, .55); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rate-pip.on { animation: rate-pop .26s var(--ease); }
+  .rate-scale[aria-busy="true"]::after { animation: rate-wait .7s .35s ease-in-out infinite alternate; }
+  @keyframes rate-pop { from { transform: scale(.8); } }
+  @keyframes rate-wait { to { opacity: .5; } }
+}
+
+/* settling up: a compartment for each person there's money due with, tinted in their own colour (--w-soft, set on
+   it). At its head their character and what stands between you: one total each way, the first in the largest type.
+   Then the lines it's made of, under a stitch: each leads with its week, its state on the left and the button that
+   marks it on the right. On a tint a line's state is a white tag, as a household's tags are. */
+.settle { --seam: color-mix(in srgb, var(--text) 13%, transparent); display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.settle-who { --ctl-fill: var(--surface); display: grid; gap: 12px; min-width: 0; padding: 14px; border-radius: 20px; background: color-mix(in srgb, var(--w-soft) 65%, var(--surface)); }
+.settle-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
+.settle-sums { display: grid; align-content: center; gap: 1px; min-height: 34px; }
+.settle-sums > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: var(--text-70); font-size: 12.5px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.settle-sums b { color: var(--text); font-family: var(--font-display); font-size: 15.5px; line-height: 1.3; }
+.settle-sums .amt { flex: none; font-size: 13.5px; line-height: 1.3; }
+.settle-sums b + .amt { color: var(--text); font-size: 19px; }
+.settle-who > .list { border-top: 1.5px dashed var(--seam); }
+.settle .lrow { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding-block: 11px; }
+.settle .lrow:last-child { padding-bottom: 0; }
+.settle .lrow + .lrow { border-top-color: var(--seam); }
+/* the week and the amount share the first line; what it's for runs the full width under both */
+.settle .lrow > .col { display: contents; }
+.settle .lrow > .col > b { grid-area: 1 / 1; align-self: baseline; min-width: 0; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.settle .lrow > .col > .tiny { grid-area: 2 / 1 / auto / -1; }
+.settle .lrow .amt { grid-area: 1 / 2; align-self: baseline; font-size: 15px; line-height: 1.4; }
+.settle .lrow .acts { grid-column: 1 / -1; margin-top: 6px; }
+.settle .chip.static { background: var(--surface); }
+.lrow .acts.split { justify-content: space-between; }
+.lrow > .col > .tiny { font-weight: 500; }
+/* more than one line folds away. Under the stitch, where a line's state would be, how many weeks they run to: tap it
+   and they unfold beneath, as a night's lid does. On the right, the one button that marks the lot; with money both
+   ways there are two, one under the other, and they stay beside the fold while the wider of them fits there. */
+.settle-foot { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 10px; padding-top: 12px; border-top: 1.5px dashed var(--seam); }
+.settle-foot > .acts { flex: 1 1 auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; width: min-content; min-width: 0; }
+.settle-foot .btn { width: max-content; max-width: 100%; }
+.settle-more { display: inline-flex; align-items: center; gap: 7px; min-height: 37px; padding: 0; border: 0; background: none; color: var(--text-70); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.settle-chev { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--surface); color: var(--text-55); transition: transform .22s var(--ease); }
+.settle-more[aria-expanded="true"] .settle-chev { transform: rotate(180deg); }
+.settle-more:focus-visible { outline-offset: 4px; border-radius: 12px; }
+.settle-foot ~ .list { border-top: 1px solid var(--seam); }
+@media (hover: hover) { .settle-more:hover { color: var(--text); } }
+@media (prefers-reduced-motion: no-preference) { .settle-foot ~ .list { animation: unfold .22s var(--ease); } }
+/* and under what you owe them, how they've said to pay. Their pay page is one button across the compartment
+   (lib/pay-link), whatever else their note says beneath it. A note with details to paste somewhere is a slip that
+   copies itself at a tap, and ticks to say so: squarer than a button, as it can run to three lines. */
+.payway { display: grid; gap: 6px; }
+.payway .btn { padding: 11px 16px; font-size: 14px; }
+.payway .btn svg { flex: none; }
+.payway .tiny { padding-inline: 2px; font-weight: 500; overflow-wrap: anywhere; }
+/* more than one pay page: what they're for is said once, then a button each in two columns, named for its page. An
+   odd one out takes the whole of the last row, so the compartment's edges stay square. */
+.payway-lead { padding-inline: 2px; color: var(--text-70); font-size: 12.5px; font-weight: 700; line-height: 1.4; }
+.payway-ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.payway-ways > :nth-child(odd):last-child { grid-column: 1 / -1; }
+.payway-ways .btn { min-width: 0; padding-inline: 10px; }
+.paycopy { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; padding: 8px 8px 8px 14px; border: 0; border-radius: 16px; background: var(--ctl-fill); color: var(--text); font: inherit; font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.4; text-align: start; overflow-wrap: anywhere; cursor: pointer; box-shadow: 0 2px 0 var(--lip); transition: transform .18s var(--ease), box-shadow .18s var(--ease), background .18s; }
+.paycopy:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--lip); }
+.paycopy-ic { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, var(--w-soft) 80%, var(--surface)); color: var(--text-55); transition: background .18s, color .18s; }
+.paycopy.done .paycopy-ic { background: var(--good-bg); color: var(--good-fg); }
+@media (hover: hover) { .paycopy:hover { background: color-mix(in srgb, var(--accent) 25%, var(--ctl-fill)); } }
+@media (prefers-reduced-motion: no-preference) {
+  .paycopy.done .paycopy-ic svg { animation: pay-seen .26s var(--ease); }
+}
+/* how to pay you: under the field, a chip for each pay page, three to a row. A tap starts that page's link in the
+   field, so there's only a name left to type; once what's typed is a link Money can open in one tap, its chip turns to
+   a green tick, as Paid does on a line. Every chip keeps its place and size either way, so nothing moves as you type. */
+.pay-picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 2px; }
+.pay-pick { justify-content: center; min-width: 0; min-height: 40px; padding-inline: 6px; white-space: nowrap; }
+.sheetWrap .pay-pick { min-height: 44px; }
+.pay-pick svg { color: var(--text-55); }
+.pay-pick.like svg { color: inherit; }
+@media (prefers-reduced-motion: no-preference) {
+  .pay-pick.like svg { animation: pay-seen .26s var(--ease); }
+  @keyframes pay-seen { from { opacity: 0; transform: scale(.8); } }
+}
+
+/* chow+ and chow host (components/plus.tsx): their mark is a yolk coin, the same in every world as a dinner's star
+   is, with a plus on it for chow+ and an owner's crown for chow host, and stitched and empty where the account isn't
+   on it. It leads every line said of them. Where a recipe needs chow+ or a paid spot needs chow host, that line keeps
+   close to the button that gets it, as one block. In the household sheet each has a row, stitched apart from the
+   other: its mark and name with its one button beside them, and under both the one line said of it, as wide as the
+   row, so a long one never squeezes past the button. */
+.plus-mark { flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--yolk); color: var(--on-fill); box-shadow: inset 0 -2px 0 var(--yolk-edge); }
+.plus-mark.off { border: 1.5px dashed color-mix(in srgb, var(--text) 32%, transparent); background: none; color: var(--text-55); box-shadow: none; }
+.plus-note { display: flex; align-items: flex-start; gap: 7px; color: var(--text-70); font-size: 12.5px; font-weight: 700; line-height: 18px; }
+.col > .plus-note { margin-top: 4px; }
+.plus-gate { display: grid; gap: 10px; min-width: 0; }
+.banner > .plus-gate { grid-column: 1 / -1; }
+/* a choice that waits on chow host (keeping your plates with a paid spot): stitched and open, as an open night is,
+   rather than faded like one the rules rule out, with the button that gets chow host inside it, under its words, for the
+   group's owner */
+.opt-gate { display: grid; gap: 10px; padding: 10px 14px 12px; border: 1.5px dashed color-mix(in srgb, var(--text) 18%, transparent); border-radius: 20px; }
+.opt-gate > label.opt.off { padding: 0; border: 0; border-radius: 0; background: none; opacity: 1; cursor: default; }
+.opt-gate > label.opt.off > input { cursor: default; }
+.opt-gate > label.opt.off b { color: var(--text-70); }
+.opt-gate .opt.wide .tile { background: var(--ctl-fill); color: var(--text-55); }
+.opt-gate .tiny { display: flex; align-items: center; gap: 6px; }
+.opt-gate > :is(.wrap, .err) { padding-left: 50px; }
+.well.plus-care { gap: 12px; }
+.plus-tier { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; }
+.plus-tier + .plus-tier { padding-top: 12px; border-top: 1.5px dashed color-mix(in srgb, var(--text) 14%, transparent); }
+.plus-tier > .kicker { grid-area: 1 / 1; display: flex; align-items: center; gap: 7px; }
+.plus-tier > .wrap { grid-area: 1 / 2; }
+.plus-tier > :is(.tiny, .err) { grid-column: 1 / -1; }
 
 /* hosts' desk */
 .req { display: grid; gap: 10px; padding: 14px; border-radius: 20px; background: color-mix(in srgb, var(--w-soft) 70%, var(--surface)); }
@@ -445,11 +615,9 @@ div.night-head { cursor: default; }
 .shelf-meta svg { flex: none; }
 .tile.shelf-tile { width: 44px; height: 44px; border-radius: 14px; background: var(--t); color: var(--on-fill); box-shadow: inset 0 -3px 0 var(--te); }
 .shelf-empty { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: color-mix(in srgb, var(--w-soft) 65%, var(--surface)); }
-.shelf-empty .tiny { font-weight: 500; }
 /* nothing saved yet: an empty, stitched place on the shelf with Simmer waiting by it */
 .shelf-empty.big { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 4px; padding: 22px 20px; border: 1.5px dashed color-mix(in srgb, var(--text) 16%, transparent); background: transparent; text-align: center; }
 .shelf-empty.big b { margin-top: 6px; font-family: var(--font-display); font-size: 16px; line-height: 1.3; }
-.shelf-empty.big .tiny { max-width: 32ch; }
 
 /* loading: the shape of what's coming, so nothing jumps when it arrives */
 .shelf-skel { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 10px 12px 10px 10px; border-radius: 18px; background: color-mix(in srgb, var(--w-soft) 65%, var(--surface)); }
@@ -515,8 +683,34 @@ div.night-head { cursor: default; }
 .composer-err { position: absolute; left: 10px; right: 10px; bottom: calc(100% + 8px); padding: 8px 12px; border-radius: 14px; background: var(--owe-bg); }
 .chat-ev .btn { justify-self: center; }
 
+/* reporting (components/report.tsx): a flag that keeps out of the way until it's wanted, and the one short form it opens */
+.flag { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin: -4px -6px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-40); cursor: pointer; transition: color 0.18s var(--ease), background 0.18s var(--ease); }
+/* A fingertip's worth of room around a mark this small. */
+.flag::after { content: ""; position: absolute; inset: -9px; }
+.flag[aria-expanded="true"] { color: var(--owe-fg); background: var(--owe-bg); }
+.bubble-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.bubble-foot .tiny { font-size: 10.5px; font-weight: 500; }
+.hrow-name .flag, .hrow-name .reported { margin-left: auto; }
+.hrow-name .reported { font-weight: 500; }
+.well.report { gap: 10px; text-align: left; }
+/* In a household's row it is part of the row: across its whole width, under a hairline, on the row's own ground. */
+.hrow > .report { grid-column: 1 / -1; margin-top: 2px; padding: 12px 0 2px; border-top: 1.5px solid var(--line); border-radius: 0; background: none; }
+.report .input { background: var(--surface); }
+.report .wrap .tiny { flex: 1 1 150px; font-weight: 500; }
+@media (hover: hover) {
+  .flag:hover { color: var(--owe-fg); }
+}
+
 /* location fields */
 .location { gap: 12px; }
+
+/* terms and privacy (app/terms, app/privacy): the same cards, set for reading, in a frame wide enough to read in */
+.legal .hello .sub { max-width: 52ch; }
+.legal .card { gap: 10px; }
+.legal .card :is(p, li) { color: var(--text-70); font-size: 13.5px; font-weight: 500; overflow-wrap: anywhere; }
+.legal .card ul { display: grid; gap: 6px; margin: 0; padding-left: 18px; }
+.legal .card b { color: var(--text); font-weight: 700; }
+@media (min-width: 521px) { .phone.reading { width: min(680px, calc(100% - 36px)); } }
 
 @media (max-width: 370px) {
   .opts.three-up { gap: 6px; }

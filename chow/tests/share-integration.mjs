@@ -1,6 +1,7 @@
 // Deliberately local-only: disposable accounts exercise the real Worker and D1 database.
 import assert from "node:assert/strict";
 import { call, origin, appUrl } from "./local-http.mjs";
+import { endPlus, givePlus } from "./plus-http.mjs";
 
 // A group's own page (/g/<id>) and the tags an invite or shared link unfurls with: open for a listed group, for an
 // unlisted one only with its invite code, never more than the public listing, and gone with the group.
@@ -32,6 +33,8 @@ const settings = {
   accepting: true, maxDiners: 6, weeklyPrice: 2500, currency: "GBP", nights: [1, 3],
   venue: { name: "Kitchen", address: "Secret exact address", area: "Camden", lat: 51.54123, lng: -0.14123 },
 };
+// Groups with a price on their spots run on their owner's chow host on the test server (tests/plus-http.mjs).
+await givePlus(cookie);
 const { groupId: listedId } = await ok("group.create", { ...settings, name: "Share supper " + tag.slice(0, 8), listed: true });
 const { groupId: hiddenId } = await ok("group.create", { ...settings, name: "Hidden supper " + tag.slice(0, 8), listed: false });
 const groups = (await ok()).groups;
@@ -81,4 +84,5 @@ assert.doesNotMatch(r.html, /Share supper|Hidden supper/);
 await ok("group.close", { groupId: listedId });
 r = await page(`/g/${listedId}`);
 assert.equal(r.status, 404);
+await endPlus();
 console.log("Share integration passed: a listed group's page with its preview tags and nothing private, an unlisted one's only by invite and unindexed, invite and shared links unfurling from the app's address, and a closed group's page gone.");

@@ -24,6 +24,22 @@ function compose(size, fill) {
 </svg>`;
 }
 
+/**
+ * The badge a notification shows in Android's status bar (public/sw.js), which uses only its shape: Simmer's
+ * silhouette in white on nothing, the eyes and mouth cut out of it.
+ */
+function badge(size, fill) {
+  const shape = inner
+    .replace(/<g fill="#FFFFFF">[\s\S]*?<\/g>/i, "")
+    .replace(/#45362F/gi, "#000000")
+    .replace(/#(?!000000)[0-9A-F]{6}/gi, "#FFFFFF");
+  const side = Math.round(size * fill), offset = Math.round((size - side) / 2);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+<mask id="shape"><svg x="${offset}" y="${offset}" width="${side}" height="${side}" viewBox="${viewBox}">${shape}</svg></mask>
+<rect width="${size}" height="${size}" fill="#FFFFFF" mask="url(#shape)"/>
+</svg>`;
+}
+
 const out = path.join(root, "public/icons");
 mkdirSync(out, { recursive: true });
 const icons = [
@@ -31,10 +47,11 @@ const icons = [
   ["icon-512.png", 512, 0.84],
   ["maskable-512.png", 512, 0.62],
   ["apple-touch-icon.png", 180, 0.8],
+  ["badge-96.png", 96, 0.92, badge],
 ];
-for (const [name, size, fill] of icons) {
+for (const [name, size, fill, make = compose] of icons) {
   const svg = path.join(out, name.replace(/\.png$/, ".svg"));
-  writeFileSync(svg, compose(size, fill));
+  writeFileSync(svg, make(size, fill));
   execFileSync("rsvg-convert", ["-w", String(size), "-h", String(size), "-o", path.join(out, name), svg]);
   execFileSync("rm", [svg]);
   console.log(`${name} ${size}×${size}`);

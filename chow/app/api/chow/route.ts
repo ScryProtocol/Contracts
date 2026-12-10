@@ -1,12 +1,21 @@
 import { env } from "cloudflare:workers";
 import { requestOrigin } from "../../lib/origin";
 import { withBase } from "../../lib/base-path";
+import { readSession, secretHash } from "../../lib/auth-crypto";
 import { calendarKey, getChowUser } from "../../lib/chow-auth";
-import { changeGroup, createGroup, ChowError, keepMascot, need, privateGroup, profileSchema, publicGroup, today, uid } from "../../lib/domain";
+import { firebaseSettings } from "../../lib/firebase-auth";
+import { trustsPlatformHeaders } from "../../lib/platform-headers";
+import { changeGroup, createGroup, ChowError, keepMascot, need, privateGroup, profileSchema, publicGroup, sizeProblem, today, uid } from "../../lib/domain";
+import { byteLength, findGroups, insertGroup, keepUp, OWNED_GROUPS, updateGroup, updateProfile } from "../../lib/group-store";
 import { notices } from "../../lib/notices";
 import { noticeStatements } from "../../lib/notify";
+import { pushReady } from "../../lib/notify-push";
+import { sendChat, sendReminder } from "../../lib/group-messages";
+import { groupRatings } from "../../lib/ratings";
+import { getPlus, hasTier, plusSettings, plusView, withoutTier } from "../../lib/plus";
+import { OWNER_SPOT, PLUS_SPOT, markPlus, pricesSpots, runsPaid, spotTaker } from "../../lib/plus-spots";
 import { mascotId } from "../../lib/mascots";
-import type { GroupState, Profile, Bootstrap, Message } from "../../lib/types";
+import type { GroupListing, GroupState, Profile, Bootstrap, Message } from "../../lib/types";
 import { readBody } from "../../lib/request-body";
 import { reportFailure, withRef } from "../../lib/report";
 import { z } from "zod";
@@ -17,19 +26,6 @@ const db = () => env.DB as D1Database;
 const headers = { "Cache-Control": "private, no-cache", "Vary": "Cookie", "X-Content-Type-Options": "nosniff" };
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers });
 async function profileRow(id: string) { return db().prepare("SELECT * FROM profiles WHERE id = ?").bind(id).first<Row>(); }
-/**
- * Every group `userId` may see, each once, found by index rather than by reading the whole table (see db/schema.ts):
- * the listed ones, their own and the ones they've asked to join (group_people), and the one an invite names.
- */
-async function visibleGroups(userId: string | null, invite: string | null): Promise<GroupState[]> {
-  const rows = (await db().prepare(`
-    SELECT g.id, g.data, g.version FROM groups g WHERE g.listed=1
-    UNION SELECT g.id, g.data, g.version FROM groups g JOIN group_people p ON p.group_id=g.id WHERE p.account_id=?
-    UNION SELECT g.id, g.data, g.version FROM groups g WHERE g.invite_code=?
-  `).bind(userId ?? "", invite ?? "").all<Row>()).results;
-  // A closed group is history: out of every list, and no invite opens it.
-  return rows.map(r => JSON.parse(r.data) as GroupState).filter(g => !g.closed).sort((a, b) => a.createdAt - b.createdAt);
-}
 function hydrate(g: GroupState, profiles: Map<string, Profile>) {
   g.members = g.members.map(m => {
     const p = profiles.get(m.userId);
@@ -38,9 +34,8 @@ function hydrate(g: GroupState, profiles: Map<string, Profile>) {
   });
   return g;
 }
-const fitsRow = (serialized: string) => new TextEncoder().encode(serialized).byteLength < 750000;
-/** How many of a group's messages the bootstrap carries, and how many a group keeps: the oldest go as new ones arrive. */
-const CHAT_PAGE = 50, CHAT_KEEP = 2000;
+/** How many of a group's messages the bootstrap carries (a group keeps CHAT_KEEP, see sendChat). */
+const CHAT_PAGE = 50;
 type ChatRow = { id: string; group_id: string; account_id: string; name: string; text: string; at: number };
 /**
  * Each group's chat as the bootstrap carries it (see db/schema.ts): its last CHAT_PAGE messages, oldest first, how
@@ -75,16 +70,25 @@ async function conditional(request: Request, body: Bootstrap) {
   return new Response(text, { status: 200, headers: { ...headers, ETag: etag, "Content-Type": "application/json" } });
 }
 /**
- * Everything the app shows, in one answer. A read writes nothing: own groups are served as they stand today (usual
- * weeks and ongoing spots rolled forward in the view, see privateGroup), and the next change saves that for real.
+ * Everything the app shows, in one answer. Own groups are served as they stand today (usual weeks and ongoing spots
+ * rolled forward, see privateGroup), and saved so once a day a group (see keepUp): a dinner shown stays, whoever saves
+ * next. Where paid spots need their group owner's chow host, that day's save also pauses the ones in a group whose
+ * owner's has ended, and every group and listing whose owner isn't on it says so (`paidSpotsOff`, see spotsOff).
+ * Listed groups are read from their listings alone (see findGroups), and never carry a score.
  */
 export async function GET(request: Request) {
   try {
     const user = await getChowUser(request);
+    const fb = firebaseSettings(request);
     const invite = new URL(request.url).searchParams.get("invite");
-    const [profile, groups] = await Promise.all([user ? profileRow(user.userId) : null, visibleGroups(user?.userId ?? null, invite)]);
+    // chow+ and chow host, where this deployment offers them: the account's row as it stands, with nothing asked of Stripe here.
+    const plus = plusSettings(env);
+    const [profile, found, plusRow] = await Promise.all([user ? profileRow(user.userId) : null, findGroups(db(), user?.userId ?? null, invite), user && plus ? getPlus(db(), user.userId) : null]);
+    const myPlus = user ? plusView(plus, plusRow, !!env.ANTHROPIC_API_KEY) : undefined;
     const mine = (g: GroupState) => !!user && g.members.some(m => m.userId === user.userId);
-    const own = groups.filter(mine);
+    const own = await keepUp(db(), found.groups.filter(s => mine(s.group)), undefined, !!plus);
+    const invited = invite && found.groups.find(s => s.group.inviteCode === invite)?.group;
+    const off = plus ? await spotsOff(invited ? [...own, invited] : own, found.listings, found.owners) : null;
     const profiles = new Map<string, Profile>();
     const people = [...new Set(own.flatMap(g => g.members.map(m => m.userId)))];
     if (people.length) {
@@ -96,9 +100,15 @@ export async function GET(request: Request) {
       }
     }
     // Chat lives in its own table: each group gets its last messages, their count and this account's read mark.
+    // So do the scores finished dinners got (see app/lib/ratings.ts): each group they're a member of gets, by dinner,
+    // how many households scored it, the average once two have, and their own score. Never who gave what; and never
+    // on a listing or an invite's preview, which are made from the group alone (see publicGroup).
     if (own.length) {
-      const chats = await recentChat(own.map(g => g.id), user!.userId);
+      const ids = own.map(g => g.id);
+      const [chats, scores] = await Promise.all([recentChat(ids, user!.userId), groupRatings(db(), ids, user!.userId)]);
       for (const g of own) {
+        const rated = scores.get(g.id);
+        if (rated) g.ratings = rated;
         const c = chats.get(g.id);
         if (!c) continue;
         g.chat = c.chat;
@@ -106,19 +116,43 @@ export async function GET(request: Request) {
         if (c.seen !== undefined) g.chatSeen = c.seen;
       }
     }
-    const invited = invite && groups.find(g => g.inviteCode === invite);
     // Their own calendar feed, once they have a household: the link is theirs alone (see app/api/calendar).
     const key = user && profile ? await calendarKey(user.userId) : null;
+    const vapid = user ? await pushReady() : "off";
+    const here = typeof vapid !== "string" && !!(await db().prepare("SELECT 1 AS x FROM push_subscriptions WHERE session_id=? AND account_id=? LIMIT 1")
+      .bind(secretHash("session", readSession(request) ?? ""), user!.userId).first());
     const body: Bootstrap = {
-      user: user ? { id: user.userId, name: user.fullName || "Your household", notify: user.notify } : null,
+      user: user ? { id: user.userId, name: user.fullName || "Your household", email: user.email, notify: user.notify, signIn: user.signIn } : null,
+      auth: { ...(fb ? { firebase: fb } : {}), ...(trustsPlatformHeaders(env) ? { move: true } : {}) },
       profile: profile ? JSON.parse(profile.data) : null,
-      listings: groups.filter(g => g.listed || !!user && (g.members.some(m => m.userId === user.userId) || g.requests.some(r => r.userId === user.userId && r.status !== "accepted"))).map(g => publicGroup(g, user?.userId)),
-      groups: own.map(g => privateGroup(hydrate(g, profiles), user!.userId)),
-      inviteGroup: invited ? publicGroup(invited, user?.userId) : null,
+      listings: found.listings.map(l => (off?.has(l.id) ? { ...l, paidSpotsOff: true as const } : l)),
+      groups: own.map(g => ({ ...privateGroup(hydrate(g, profiles), user!.userId), ...(off?.has(g.id) ? { paidSpotsOff: true as const } : {}) })),
+      inviteGroup: invited ? { ...publicGroup(invited, user?.userId), ...(off?.has(invited.id) ? { paidSpotsOff: true as const } : {}) } : null,
       ...(user && key ? { calendar: `${withBase("/api/calendar")}?u=${encodeURIComponent(user.userId)}&k=${key}` } : {}),
+      // Notifications on this device, where they're set up (see app/api/push).
+      ...(typeof vapid !== "string" ? { push: { key: vapid.publicKey, here } } : {}),
+      // Where this account stands with chow+ and chow host (see app/api/plus).
+      ...(myPlus ? { plus: myPlus } : {}),
     };
     return conditional(request, body);
   } catch (e) { return failure(e, { method: "GET" }); }
+}
+/**
+ * The groups, of those the answer shows (`whole`: the account's own, and the one an invite names; `listings`: the
+ * rest, whose owners `owners` names), where paid spots can't be taken for now, by id: the ones that need their
+ * owner's chow host (see runsPaid: spots that cost, outside California's home kitchens) and whose owner isn't on it, by
+ * the owners' rows as they stand, with nothing asked of Stripe. So the screens say it before anyone tries, and never
+ * offer a household something that is the owner's to get. A failure to read is only logged: nothing is said to be off,
+ * and the change itself still asks (see POST).
+ */
+async function spotsOff(whole: GroupState[], listings: GroupListing[], owners: Map<string, string>): Promise<Set<string>> {
+  const owned = new Map<string, string>();
+  for (const g of whole) if (runsPaid(g)) owned.set(g.id, g.ownerId);
+  for (const l of listings) { const owner = owners.get(l.id); if (owner && runsPaid(l)) owned.set(l.id, owner); }
+  if (!owned.size) return new Set();
+  const without = await withoutTier(db(), [...new Set(owned.values())], "plusplus")
+    .catch(e => { reportFailure("api/chow", e, { reading: "plus" }); return new Set<string>(); });
+  return new Set([...owned].flatMap(([id, owner]) => (without.has(owner) ? [id] : [])));
 }
 export async function POST(request: Request) {
   let action: string | undefined;
@@ -152,11 +186,9 @@ export async function POST(request: Request) {
         need(r.meta.changes === 1, "Your profile changed. Reload and try again.", 409);
       } else {
         const sameHousehold = previous!.diners.length === diners.length && diners.every(d => previous!.diners.some(p => p.id === d.id));
-        // Atomic exclusion with group acceptance: size edits cannot race an approval.
-        const r = await db().prepare(`UPDATE profiles SET data=?,version=version+1 WHERE id=? AND version=? AND (? OR NOT EXISTS (
-          SELECT 1 FROM group_people WHERE account_id=? AND kind='member'
-        ))`).bind(next, actor, old.version, sameHousehold ? 1 : 0, actor).run();
-        need(r.meta.changes === 1, "To change household size, leave your groups first; otherwise refresh and retry.", 409);
+        // Atomic exclusion with group acceptance: size edits cannot race an approval. Closed groups hold nobody.
+        const saved = await updateProfile(db(), actor, next, old.version, !sameHousehold);
+        need(saved, "To change household size, leave your groups first; otherwise refresh and retry.", 409);
       }
       return json({ ok: true });
     }
@@ -165,24 +197,14 @@ export async function POST(request: Request) {
     const profile: Profile = JSON.parse(profileRecord.data);
     if (action === "chat.send") {
       // A message is a row of its own (see db/schema.ts): no group's version moves, so chat never makes a booking retry
-      // and a group's document stays small however much is said. Members only, in a group still open.
+      // and a group's document stays small however much is said. Members only, in a group still open, as the write
+      // itself checks (see sendChat): a removal or a close at the same moment can't let one more through.
       const groupId = z.string().uuid().parse(input.groupId);
       const said = z.string().trim().min(1, "Say something first.").max(1000).parse(input.text);
-      const member = await db().prepare("SELECT json_extract(g.data, '$.closed') AS closed FROM groups g JOIN group_people p ON p.group_id=g.id WHERE g.id=? AND p.account_id=? AND p.kind='member'")
-        .bind(groupId, actor).first<{ closed: string | null }>();
-      need(member, "Join this group first.", 403);
-      need(!member.closed, "This group has closed.", 410);
       const message: Message = { id: uid(), userId: actor, name: profile.name, text: said, at: Date.now() };
-      await db().batch([
-        db().prepare("INSERT INTO messages (id,group_id,account_id,name,text,at) VALUES (?,?,?,?,?,?)").bind(message.id, groupId, actor, message.name, message.text, message.at),
-        // Everyone else hears of it, gathered up with the rest of the conversation when it's sent (see app/lib/notify.ts).
-        db().prepare("INSERT INTO notices (id,account_id,kind,group_id,payload,created) SELECT lower(hex(randomblob(16))), p.account_id, 'chat', ?, json_object('name', ?, 'text', ?), ? FROM group_people p WHERE p.group_id=? AND p.kind='member' AND p.account_id<>?")
-          .bind(groupId, message.name, message.text, message.at, groupId, actor),
-        // Only the last CHAT_KEEP are kept: the oldest go as new ones arrive.
-        db().prepare("DELETE FROM messages WHERE group_id=? AND id IN (SELECT id FROM messages WHERE group_id=? ORDER BY at DESC, id DESC LIMIT -1 OFFSET ?)").bind(groupId, groupId, CHAT_KEEP),
-        // Said by you, read by you.
-        db().prepare("INSERT INTO chat_seen (group_id,account_id,at) VALUES (?,?,?) ON CONFLICT(group_id,account_id) DO UPDATE SET at=MAX(at, excluded.at)").bind(groupId, actor, message.at),
-      ]);
+      const sent = await sendChat(db(), groupId, message);
+      need(sent !== "member", "Join this group first.", 403);
+      need(sent !== "closed", "This group has closed.", 410);
       return json({ ok: true, groupId });
     }
     if (action === "meal.remind") {
@@ -199,18 +221,27 @@ export async function POST(request: Request) {
       need(d.date >= today(g), "That dinner has passed.");
       const quiet = g.members.filter(m => m.userId !== actor && !d.rsvps?.[m.userId]).map(m => m.userId);
       need(quiet.length, "Everyone has answered already.");
-      const lately = await db().prepare("SELECT COUNT(*) AS n FROM notices WHERE kind='remind' AND group_id=? AND json_extract(payload, '$.mealId')=? AND created>?").bind(groupId, mealId, Date.now() - 86400000).first<{ n: number }>();
-      need(!lately?.n, "You’ve nudged everyone about this dinner today. Once a day is plenty.", 429);
-      await db().batch(noticeStatements([{ kind: "remind", groupId, to: quiet, at: Date.now(), payload: { group: g.name, date: d.date, cook: profile.name, menu: d.menu, mealId } }]));
+      // The once-a-day check and the notices are one statement (see sendReminder): two presses at once nudge once.
+      const nudged = await sendReminder(db(), groupId, mealId, quiet, { group: g.name, date: d.date, cook: profile.name, menu: d.menu }, Date.now());
+      need(nudged, "You’ve nudged everyone about this dinner today. Once a day is plenty.", 429);
       return json({ ok: true, groupId, nudged: quiet.length });
     }
+    // Where this deployment offers chow host, running paid spots in a group needs its owner's (see app/lib/plus-spots.ts):
+    // to price them, and for anyone to take one. Never the households taking them, who need nothing; and never in a
+    // paid group cooking in California, where cooks and diners pay chow nothing (see plusFree there). Each owner is
+    // asked about once a request, so a retry below never asks Stripe twice.
+    const plus = plusSettings(env);
+    const asked = new Map<string, Promise<boolean>>();
+    const runs = (ownerId: string) => {
+      const known = asked.get(ownerId) ?? hasTier(db(), plus!, ownerId, "plusplus");
+      asked.set(ownerId, known);
+      return known;
+    };
     if (action === "group.create") {
       const g = createGroup(actor, profile, input);
-      // Whether a group was written is read back as its id: the triggers that keep group_people in step write rows of
-      // their own, so a count of rows changed would not be 1.
-      const written = await db().prepare(`INSERT INTO groups (id,data,version) SELECT ?,?,1 WHERE EXISTS(SELECT 1 FROM profiles WHERE id=? AND version=?) AND (SELECT COUNT(*) FROM groups WHERE owner_id=?) < 20 RETURNING id`)
-        .bind(g.id, JSON.stringify(g), actor, profileRecord.version, actor).first<{ id: string }>();
-      need(written, "Refresh your profile and retry. Each account can own up to 20 groups.", 409);
+      // A new group with a price on its spots is its maker's to run: nothing is made without their chow host.
+      if (plus && runsPaid(g)) need(await runs(actor), PLUS_SPOT, 402);
+      need(await insertGroup(db(), g, profileRecord.version), `Refresh your profile and retry. Each account can own up to ${OWNED_GROUPS} open groups.`, 409);
       return json({ ok: true, groupId: g.id });
     }
     const groupId = z.string().uuid().parse(input.groupId);
@@ -224,13 +255,24 @@ export async function POST(request: Request) {
       const currentProfile: Profile = JSON.parse(guard.data);
       const g: GroupState = JSON.parse(row.data);
       const next = changeGroup(g, actor, action === "request.approve" ? profile : currentProfile, action, input, action === "request.approve" ? currentProfile : undefined);
+      // Whether the change waits on the owner's chow host, read off the group before and after it, once the rules have
+      // had their say: a paid spot taken, by anyone, or the spots priced. So every other refusal comes first, nothing
+      // is written on this one, and an ongoing spot started here is saved marked, to pause when the owner's chow host
+      // ends (see keepUp). Only the owner is ever told it is theirs to get (402); anyone else, that it is the owner's.
+      const taken = plus ? spotTaker(g, next, actor) : null;
+      if (taken || (plus && pricesSpots(g, next))) {
+        const owner = next.ownerId === actor;
+        need(await runs(next.ownerId), owner ? PLUS_SPOT : OWNER_SPOT, owner ? 402 : 409);
+        if (taken?.ongoing) markPlus(next, taken.who);
+      }
       const serialized = JSON.stringify(next);
-      need(fitsRow(serialized), "This group's history is full. Start a fresh group.");
+      // A group grown full takes on nothing new, but can always settle up, shrink and close (see sizeProblem).
+      const tooBig = sizeProblem(g, next, action, input, byteLength(serialized));
+      need(!tooBig, tooBig);
       // What this change means to the people in the group goes in the same batch, and lands only if the write did
       // (see noticeStatements): told once, and never of a change that didn't happen.
       const [wrote] = await db().batch([
-        db().prepare(`UPDATE groups SET data=?,version=version+1 WHERE id=? AND version=? AND EXISTS(SELECT 1 FROM profiles WHERE id=? AND version=?) RETURNING id`)
-          .bind(serialized, groupId, row.version, guardId, guard.version),
+        updateGroup(db(), next, row.version, serialized, { id: guardId, version: guard.version }),
         ...noticeStatements(notices(g, next, actor, Date.now()), true),
       ]);
       if (wrote.results.length) return json({ ok: true, groupId });

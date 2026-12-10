@@ -10,7 +10,8 @@ of identity or an authorization claim. Passwords use salted scrypt with the
 OWASP 16 MiB profile (N=16384, r=8, p=5), using the native node:crypto runtime.
 Sessions are random 256-bit secrets in host-only, Secure, HttpOnly, SameSite=Lax
 cookies. Only their SHA-256 hashes are stored in D1. They expire after 30 days.
-Rate limits are atomic in D1 and apply by account, network address and globally.
+Rate limits are atomic in D1: a sign-in attempt is admitted and counted in one
+statement, by account (email) and network address. There is no site-wide limit.
 All account mutations enforce same-origin JSON requests and bounded input.
 
 Signup displays a 256-bit recovery code once; only its hash is retained.
@@ -57,6 +58,27 @@ account has read is kept per account (chat_seen, POST /api/messages, never
 backwards; said by you is read by you), so the dock's dot is the same on every
 device; practice groups keep their chat in the document on the device. A
 member's messages stay with the group as history, and come with their export.
+What households made of a dinner is its own table as well (meal_ratings,
+drizzle/0010_ratings.sql: one row a group, dinner and account, the score held
+to 1 to 10 by a CHECK). A score is never part of a group document, so giving
+one moves no group's data, version or listing, and nothing a browser is sent
+says who gave what, or which households have. POST /api/ratings (same-origin
+JSON, a small body, a session, membership of an open group, then 15 at once
+and one every four seconds an account) saves the signed-in household's score
+for a dinner over any it gave before, by the rule in app/lib/ratings.ts: only
+a household booked for that dinner, at the table or to pick up, never its
+cook, a household that skipped it or never answered, or anyone outside; and
+only once it has happened, which is from the day after, where the group is.
+The write asks again that they are still a member of a group still open. The
+bootstrap gives each group a member is in, by dinner, { count, average, mine }
+and nothing else: how many households have scored it, their average to one
+decimal place once two have (null before that, so one score is never there to
+read), and the asker's own. On the Week tab a finished dinner's card wears its
+average, and a household that still has a score to give is asked: on the card,
+and in To do for three days. The dinner's sheet has the ten pips it is given
+on, and changed on. A household that leaves keeps its score in the dinner's
+count; a deleted account takes its scores with it. Practice groups keep their
+own household's score in the document on the device, and never an average.
 
 Hosts and accounts
 A host removes a household (member.remove) under the same checks as leaving:
@@ -73,11 +95,48 @@ and Money is settled: usual weeks stop, planned nights go, waiting requests are
 declined, and the record is kept but refuses every change (410) and leaves
 every list, feed and invite. DELETE /api/auth, with the password (checked under
 the sign-in rate limits), leaves every group by the leaving rules (an owner must
-hand over or close first), withdraws every request still waiting, then deletes
-recipes, sessions, household and account; GET /api/auth?export=1 hands the
-signed-in account everything held about it as one JSON file: account, household,
-every group it is in as it sees it (closed ones included), its waiting requests,
-and its recipes.
+hand over or close first), withdraws every request still waiting, ends its
+chow+ or chow host at Stripe (see chow+ and chow host; while Stripe can't be told,
+503 and the account stays), then deletes recipes, the scores it gave dinners,
+its subscription's row,
+sessions, household and account, and takes its name and words off any report
+it made (see Reports and moderation); GET
+/api/auth?export=1 hands the signed-in account everything held about it as one
+JSON file: account, household, every group it is in as it sees it (closed ones
+included), its waiting requests, its recipes, the scores it gave dinners
+(its own only: no group in the file carries anyone's), the reports it made,
+and where its chow+ or chow host stands.
+
+Reports and moderation
+Anyone signed in can report a group they can see (listed, theirs, asked to
+join, or opened by its invite), a household in a group of theirs, or a message
+in its chat, never their own (app/lib/moderation.ts; POST /api/reports:
+same-origin JSON, a session, ten at once then one every six minutes an
+account). A report is a row in reports (drizzle/0013_reports.sql): kind, the
+group, the household's account or the message's id, one of four reasons, up to
+500 characters of the reporter's own, and a snapshot of what was reported as
+it stood (the group's name; a household's name; a message's sender, text and
+time; never an address or a food note). One open report per reporter and
+thing (a partial unique index); made again, its reason and words change. No
+group's data or version moves and nobody is told. The screens offer it from a
+flag on other people's messages in Chat and on other households in People,
+and a line under the group in People and on its public page
+(app/components/report.tsx); practice groups have none.
+The operator reads and acts through POST /api/moderation, which opens to one
+key: 32 random bytes the Worker makes the first time anyone knocks and keeps
+in operator_key, which scripts/moderate.mjs reads off the database file
+(read-only) before asking the server on loopback. No session opens it, nginx
+passes none of it on, and nothing has to be set. Actions: list, show (the
+report with what it is about as that stands now), dismiss, message.delete
+(the message and the chat notices quoting it go), group.unlist (listed false
+and GroupState.mapHold set, under the usual compare-and-swap: group.update
+refuses listing while it is held; group.relist lifts the hold) and
+household.remove (removeByOperator in app/lib/domain.ts: a host's "remove
+anyway" by OPERATOR, who is in no group, so write-offs read "by chow" and
+the notice to whoever went says chow removed them; never the owner). Each
+closes the open reports about its subject; closed reports go 90 days on, as
+others are closed. A deleted account's reports stay open with reporter_id
+null and no note. /api/health says how many are open.
 
 Privacy
 Public discovery uses an explicit list of summary fields and coarsens every
@@ -92,6 +151,9 @@ on the server with Open Graph tags, for a listed group, or an unlisted one with
 its invite code in the query (and then noindex); a closed group has no page. The
 app's own address carries the same tags for ?invite= and ?g= links, so either
 unfurls in a chat. The HTML never holds more than a listing does.
+Dinner scores reach none of these: a listing, an invite's preview and the
+shared page are made from the group alone, which never holds one (see Storage
+and accounts), and only a group's members are sent its counts and averages.
 
 Maps
 Leaflet 1.9.4 is vendored with its official release integrity hashes checked.
@@ -143,6 +205,17 @@ request owes, a night the group stopped having (no new requests, cooking it
 still allowed for whoever waits), or the usual week's note; with nothing, the
 lid is the whole card. Up next offers the same pair for the first open night
 while no dinner is coming.
+A usual week says how its household eats on each of the group's dinner nights
+it doesn't cook: together, picking up, or skipping that night (plan.save;
+JoinPlan in app/lib/types.ts). `mode` is the usual way and `byDay` holds only
+the nights that differ, by night of the week (0 = Monday), so a week that eats
+one way is kept exactly as before and needs no migration; joinMode reads
+either. Each dinner is booked that night's way, a skipped night shows its
+cook a skip as "Not this one" does, and changing one night leaves the other
+nights' automatic plates and seats alone. Skipping every night is turned
+down: that is joining switched off. The sheet has a row for each night, the
+cooking night said rather than chosen; the first way picked fills every night
+still without one.
 Other roles and older memberships retain their existing weekly cover rules.
 The household rule covers both diners with one cooking turn. The individual
 rule covers one diner per cooking turn. Remaining diners can have paid weekly
@@ -199,7 +272,36 @@ sends them; with neither, each is logged as one line and marked sent, so the
 queue never grows. Unsent for a day, a notice is let go with a warning. Links
 use APP_ORIGIN; notices about the account itself (a reset link, "your email
 changed", the latter to the old address) go whatever the account asked about
-its groups. Not yet: verification mail at signup, and web push.
+its groups. Not yet: verification mail at signup.
+
+Notifications on a device
+The same notices go to people's own devices as Web Push, from a pass of its
+own in the same run (app/lib/notify-push.ts, run first by sendPending, its
+failures reported and never stopping email), marked in notices.pushed beside
+sent so neither waits for the other. A device turns them on for itself
+(app/lib/push-client.ts: the browser's question from a press, public/sw.js
+registered then, the subscription posted to POST /api/push), and the row in
+push_subscriptions is tied to the session that made it: signing out, an
+expired session or a new password, and that device gets nothing more, with
+nothing asked of it. One row per endpoint (its id a hash of it), the newest
+ten devices an account. Every kind about a group is pushed, chat included as
+one notification per group a run and none for what's already read; never a
+reset link or a changed email. The words are the email's subject and body
+without the foot (renderPush, app/lib/notify-text.ts), and tapping opens
+?g=<group>&meal=<dinner>#<tab>, in the window already open (no reload) or a
+new one. The payload is encrypted to the browser's keys (RFC 8291, aes128gcm)
+and signed with the deployment's VAPID key (RFC 8292) by Web Crypto alone
+(app/lib/web-push.ts, tested against the RFC's own example); chow posts only
+to the browsers' push services (FCM, Mozilla, Windows, Apple), checked as a
+subscription is given and as it's used. A 404 or 410 forgets the subscription;
+a notice every device failed is tried again for twenty minutes, then let go;
+one unpushed for six hours is dropped. With no VAPID keys set nobody is
+offered them, and each notice is marked pushed as it comes. The offer shows
+once, above the group screen, after this device's first booking answer or a
+host's yes, never on arriving or in a practice group; an iPhone outside the
+home screen is told how to get there. The bootstrap carries the public key and
+whether this sign-in holds a subscription, so a device that wants them
+subscribes again by itself after signing in afresh or a key change.
 
 Money
 The Money tab says what to pay whom, now (app/lib/money.ts): lines of weeks
@@ -211,6 +313,37 @@ first, since the amount can still change as nights are claimed (a mark fixes
 it, see checkLedger). The Money dot and the To do list follow the same rule:
 a due line of yours not yet sent, a line sent to you to confirm, or a cooking
 night you owe; never what is merely coming.
+
+A person's block with one due line is that line, with its own button. With
+more, the lines fold away under how many weeks they run to, beside one button
+each way that marks the lot: what you owe them as sent ("I paid Maya £25";
+once all of it is sent, the same button takes it back), and what they owe you
+as paid ("Maya paid me £25"). It sends payment.settle, naming every line by
+its week and key with the amount shown, and their total. The rules mark them
+in one change, so one save in a group and one write on the device in a
+practice space, or mark none: a line that is gone, has another amount, or is
+not between those two that way refuses the lot, so a total that has moved on
+is never marked as it was. Up to 60 lines at once (SETTLE_MAX, so the request
+always fits); past that each line keeps its own button. A mark sends no
+notice, alone or together: the Money dot says it.
+
+Where a pay note carries a link to someone's pay page (PayPal.me, Monzo.me,
+Revolut.me, Venmo, Cash App or Wise), what you owe them has it as one button
+(app/lib/pay-link.ts). A note can carry several, joined by spaces, commas,
+semicolons, "or" or a slash standing alone ("paypal.me/sam / $sam"): payLinks
+gives each, one for a provider, and Money shows them as a button each, side by
+side. A Cash App name by itself counts ("$sam"): a $ and then a letter, so
+never an amount ("$25", "$US25"). The address is never the note's own: it is
+built from the provider's https host and a handle checked letter by letter, so
+nothing else a note says can reach it. What's owed is filled in only where the
+page takes an amount in the group's currency (PayPal in all three, Monzo in
+pounds, Venmo and Cash App in dollars, with the group's name as the note where
+one goes along); otherwise the button opens the plain page and names no amount.
+A note with details to paste (an account number, an email address) copies at
+a tap, and anything else is shown as written. The household form has a chip
+for each provider under the field: a tap starts that link in the note, ready
+for a name, and the chip ticks green once what's typed is such a link. chow
+only opens the page: paying happens there, and marking it paid stays by hand.
 
 Time zones
 Each group has an IANA time zone (GroupState.timeZone; app/lib/zones.ts), the
@@ -236,9 +369,84 @@ Bootstrap carries the account's own link as `calendar`; the People tab offers it
 as webcal and copy. Private addresses are in the feed, as members see them.
 The hosting Site's visitor-access policy still applies: a Site private to its
 owner can't serve the feed to a calendar app.
-The app records externally sent/received transfers;
-it does not charge cards or move money. Recorded transfer amounts cannot be
-silently changed by editing the cooking schedule.
+The app records externally sent/received transfers between members;
+it does not charge cards for them or move their money. Recorded transfer
+amounts cannot be silently changed by editing the cooking schedule.
+
+chow+ and chow host
+Apart from all of that, and only where a deployment sets STRIPE_SECRET_KEY,
+STRIPE_WEBHOOK_SECRET, STRIPE_PLUS_PRICE_ID and STRIPE_PLUS_PLUS_PRICE_ID:
+chow's own two monthly subscriptions, an account on one at most
+(app/lib/plus.ts, app/lib/plus-tiers.ts). chow+ ("plus") is a person's own,
+for planning recipes with AI. chow host ("plusplus") is a group owner's, for
+running paid spots in the groups they own, and gives everything chow+ does
+(covers). Members and diners need neither. Which one a subscription is is
+read off the price its item is on (subscriptionTier), never from anywhere
+else; a subscription on any other price unlocks nothing. Both are paid for on
+Stripe's Checkout and managed in Stripe's Customer Portal, reached by a
+redirect from the household sheet (POST /api/plus: checkout with the tier
+wanted, portal, sync), so chow holds no card details and the page loads
+nothing of Stripe's; the Content-Security-Policy is as it was. An account on
+chow+ asking for chow host is sent to the portal's page that moves its
+subscription to the other price (flow_data subscription_update_confirm), so
+it is never billed for both. Stripe is given the account's email and id, to
+make its customer. The chow_plus table (0012_plus, with `tier` from
+0015_plus_tiers) keeps one row an account: the Stripe customer, tied to the
+account before it leaves for Checkout, and that customer's subscription as
+Stripe last gave it, with which of the two it is for. The row changes one way
+only: syncCustomer asks Stripe for the customer's subscriptions and writes
+down what it says (of several, a going chow host before a going chow+), under a
+`checked` stamp taken before asking, so a slow answer never replaces a newer
+one. Stripe's webhook (POST /api/stripe, let in by its signature over the raw
+body and by nothing else) and the return from Stripe's pages (?plus=done or
+?plus=back) both do just that, so events arriving twice or out of order
+change nothing and no event's contents are believed (but for
+"customer.deleted": that customer is forgotten, and the account's next one is
+new). A subscription counts while it is active, trialing or past_due (a
+failed card Stripe is still retrying). The signed-in Bootstrap carries `plus`
+({ active, tier?, ends?, ending?, due?, planning? }) where they are offered
+and nothing where they aren't; /api/health says off, test, live or
+incomplete. Deleting the account deletes the Stripe customer, which cancels
+the subscription at once with no refund.
+
+chow+ gates planning a recipe: where it is offered, POST /api/recipe needs
+the account's own chow+ or chow host (hasTier), else 402 { error: "Plan with AI
+needs chow+." }, after every other refusal and before a turn is taken or
+anything is sent to the provider. `plus.planning` says recipes can be planned
+here at all (ANTHROPIC_API_KEY), which is when chow+ is on offer. The planner
+shows the way to chow+ where its brief would be (usePlanLock, PlusGate).
+
+chow host gates running paid spots (app/lib/plus-spots.ts), and what is asked is
+always whether the group's owner has it, never the household acting. Where it
+is offered, POST /api/chow asks, of each change once the rules have passed
+it: whether it prices the group's spots (pricesSpots: a price where there was
+none, or another one; group.create with a price likewise), and whether it
+takes a spot that costs (spotTaker, read off the group before and after,
+never off the action's name: a new paid request; an approval; an ongoing spot
+started, resumed, carried on at a new price or switched to from cooking; paid
+spots added to a week by hand, by week.cover, week.spots, or replace.spots as
+a night is given up). Weeks an ongoing spot fills by rolling forward never
+count: they are compared with the group as it stands today. Free spots,
+cooking, owing a night, pausing, leaving and every other setting need
+nothing, and nor does anything in a California home kitchen (plusFree).
+Without the owner's chow host nothing is written: the owner is answered 402
+{ error: "Paid spots need chow host." }, anyone else 409 { error: "Paid spots
+are off here until the group’s owner is on chow host." }. hasTier reads the
+owner's row, asking Stripe again first once it is two days past what was paid
+for, and believes the row when Stripe can't be reached. GET /api/chow marks
+every group and listing it shows where that is so with `paidSpotsOff`
+(spotsOff: by the owners' rows alone), so the screens say it first: the owner
+is shown the way to chow host (PlusGate, and the group form's own button), and
+everyone else one line and nothing to buy (SpotsOff). An ongoing spot started
+under the owner's chow host is saved with spot.plusplus, which privateGroup
+shows to its own household only. When the owner's chow host ends, every such
+spot in the group pauses at its next daily roll (keepUp, from GET /api/chow
+and GET /api/calendar), as each household's own member.spot pause would, in
+the same save as the roll, by rows alone: a page load asks Stripe nothing.
+Spots going before chow host was needed have no mark and carry on, and so do
+those marked spot.plus under the single chow Plus there was before, which is
+never shown and pauses nothing. The choice an owner left for Checkout is kept
+in sessionStorage and sent on the way back, once chow host is on.
 
 Local development
 npm run dev

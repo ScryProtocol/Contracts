@@ -14,15 +14,18 @@
     "test:e2e": "playwright test",
     "test:integration": "node scripts/integration-tests.mjs",
     "typecheck": "tsc --noEmit",
-    "start": "node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js dev --config dist/server/wrangler.json --local --persist-to .wrangler/state --ip 127.0.0.1 --inspector-port 0",
+    "start": "node scripts/serve.mjs",
     "start:test": "node scripts/start-test.mjs",
     "lint": "eslint .",
     "check": "npm run typecheck && npm run lint && npm test && npm run test:components",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "node scripts/migrate.mjs"
+    "db:migrate": "node scripts/migrate.mjs",
+    "push:keys": "node scripts/vapid-keys.mjs",
+    "test:firebase": "node scripts/firebase-tests.mjs"
   },
   "dependencies": {
     "drizzle-orm": "0.45.2",
+    "firebase": "^13.4.0",
     "next": "16.3.4",
     "react": "19.2.6",
     "react-dom": "19.2.6",
@@ -44,6 +47,7 @@
     "eslint-config-next": "16.3.4",
     "jsdom": "^31.0.0",
     "json-rpc-2.0": "1.7.1",
+    "miniflare": "4.20260515.0",
     "raw-body": "3.0.2",
     "react-server-dom-webpack": "19.2.6",
     "typescript": "5.9.3",

@@ -180,6 +180,29 @@ test("practice usual weeks persist on the device, roll forward in view exactly a
   assert.deepEqual(readDemoGroups(storage, "user-a"), [], "a usual week on anyone else is rejected");
 });
 
+test("a practice usual week keeps how each night eats through a reload, and one saved before nights could differ still loads", t => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2030-01-01T12:00:00Z") });
+  const storage = deviceStorage();
+  let groups = run(run([], "group.request"), "demo.approve");
+  const mine = list => list[0].members.find(m => m.userId === "user-a").plan.join;
+  // The group's nights are Tuesday to Friday: Wednesday to go, Friday skipped, the rest at the table.
+  groups = run(groups, "plan.save", mixed, one, "user-a", { cook: null, join: { dinerIds: ["ada"], mode: "table", byDay: { 1: "table", 2: "pickup", 4: "skip" } } });
+  assert.deepEqual(mine(groups), { dinerIds: ["ada"], mode: "table", byDay: { 2: "pickup", 4: "skip" } });
+  saveDemoGroups(storage, "user-a", groups);
+  assert.deepEqual(readDemoGroups(storage, "user-a"), groups, "each night's way survives a reload");
+  assert.deepEqual(mine(readDemoGroups(storage, "user-a")).byDay, { 2: "pickup", 4: "skip" });
+  // One way every night is stored as it always was, and loads as it always did.
+  groups = run(groups, "plan.save", mixed, one, "user-a", { cook: null, join: { dinerIds: ["ada"], mode: "pickup" } });
+  saveDemoGroups(storage, "user-a", groups);
+  assert.deepEqual(mine(readDemoGroups(storage, "user-a")), { dinerIds: ["ada"], mode: "pickup" });
+  // A way of eating that isn't one, or a night that isn't a night of the week, is a broken snapshot.
+  for (const byDay of [{ 2: "maybe" }, { 9: "skip" }, { tue: "table" }]) {
+    const broken = { ...groups[0], members: groups[0].members.map(m => m.userId === "user-a" ? { ...m, plan: { ...m.plan, join: { ...m.plan.join, byDay } } } : m) };
+    saveDemoGroups(storage, "user-a", [broken]);
+    assert.deepEqual(readDemoGroups(storage, "user-a"), [], JSON.stringify(byDay));
+  }
+});
+
 test("a To do row put away in a practice group stays put away through a reload", t => {
   t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2030-01-01T12:00:00Z") });
   const storage = deviceStorage();

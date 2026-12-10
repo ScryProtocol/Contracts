@@ -3,20 +3,20 @@
 import { Fragment, useId, useState, type FormEvent } from "react";
 import type { Bootstrap, GroupState } from "../lib/types";
 import type { Act } from "../lib/use-chow";
-import { ledger, monday, owedCook, spotParts, spotWeek, waitingOn, weekPayOf } from "../lib/calculations";
+import { ledger, monday, owedCook, spotParts, waitingOn, weekPayOf } from "../lib/calculations";
 import {
   NO_DRAFT, coverChoice, coverFacts, coverFields, coverFloor, coverOptions, coverRest, coverSame, coverWeekPay, hasCover, pickWay,
   type CoverDraft, type CoverOption, type CoverWay,
 } from "../lib/cover-choice";
-import { takesRole } from "../lib/joining";
 import { withBase } from "../lib/base-path";
 import { Icon, type IconName } from "./icons";
 import { Household, Seg, Simmer, money, useToast } from "./ui";
 import { StatusChip, allListings, isSample } from "./discovery";
+import { SpotGate, spotLock } from "./plus";
 import { platesLost, shareWords, tryChange } from "./usual-week";
 import {
   allergenList, cap, copyText, dayLabel, dayName, dayOfMonth, dayShort, dayVars, failure, fmtTime, householdNames, householdOf, joinAnd, todayIn,
-  memberOf, nameOf, nightDates, nightNames, nightPayHelp, owedFor, owedRuleText, peopleFor, shortDate, thisMonday, weekPhrase,
+  memberOf, nameOf, nightDates, nightNames, owedFor, peopleFor, shortDate, thisMonday, weekPhrase,
   dinnerOn,
 } from "./kit";
 
@@ -58,7 +58,6 @@ export function ModePicker() {
       <span className="kicker">light or dark</span>
       <Seg label="Light or dark" value={mode} onChange={choose}
         options={[{ value: "auto", label: "Auto" }, { value: "light", label: "Light" }, { value: "dark", label: "Dark" }]} />
-      <span className="tiny">Only changes this device.</span>
     </div>
   );
 }
@@ -87,7 +86,7 @@ export function GroupsSheet({ data, currentId, onSelect, onDiscover, onCreate, o
           ))}
         </ul>
       ) : (
-        <p className="sub">You’re not in a group yet. Find one on the map, or start your own.</p>
+        <p className="sub">You’re not in a group yet.</p>
       )}
 
       {requests.length > 0 && (
@@ -133,9 +132,11 @@ const WAY_ICONS: Record<CoverWay, IconName> = { now: "check", owe: "clock", mix:
  * the unsaved picks of the one left, and nothing changes until Save. What can't change any more stays as it is: spots
  * and owed nights once the week has started, and an earlier payment to one cook for the week (a kind no longer made),
  * once it's marked or its week has started. Swapping a night you cook with someone, for pay or a night owed, is from
- * that night (see CantMakeIt): said here, never offered for a week. Taking part as a cook, there's nothing to owe or
+ * that night (see CantMakeIt), never offered for a week. Taking part as a cook, there's nothing to owe or
  * add, as a cook is in for every dinner: what's saved can only be kept or dropped (see needsCover). Nights already
- * saved keep their cook. It opens on what's saved, with nothing new picked.
+ * saved keep their cook. It opens on what's saved, with nothing new picked. Where paid spots are off until the group's
+ * owner is on chow host, a way that adds one says so instead of saving, and leads the owner to chow host (see SpotGate);
+ * owing a night and dropping never wait.
  */
 export function CoverSheet({ group, userId, week, act, onClose }: {
   group: GroupState; userId: string; week: string; act: Act; onClose: () => void;
@@ -156,6 +157,7 @@ export function CoverSheet({ group, userId, week, act, onClose }: {
   const [draft, setDraft] = useState<CoverDraft>(NO_DRAFT);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const lock = spotLock(group, userId);
   if (!me || !facts) return null;
   const n = me.diners.length;
   const two = n === 2;
@@ -202,6 +204,8 @@ export function CoverSheet({ group, userId, week, act, onClose }: {
   const tried = fields ? tryChange(group, me, "week.cover", fields) : null;
   const lost = platesLost(group, userId, tried?.next ?? null);
   const usual = tried?.next?.dinners.find((d) => d.cookId === userId && d.planned && monday(d.date) === week && !group.dinners.some((x) => x.id === d.id));
+  // More paid spots than are saved wait on the owner's chow host, only where the choice could otherwise be saved.
+  const gated = !!lock && !!target && target.spots > facts.spots && !!fields && !tried?.problem;
 
   /** Each night's share of the chosen spots goes to whoever cooks it: Money's split, run on a draft of this week. */
   function shares(spots: number): string {
@@ -227,12 +231,9 @@ export function CoverSheet({ group, userId, week, act, onClose }: {
     savedOwed ? `owing ${owedNames} ${savedOwed === 2 ? "two nights" : "a night"}` : "",
   ].filter(Boolean);
   const nowAbout = [
-    wp ? `${money(wp.cents, group.currency)} to ${wpCook} for the whole of ${phrase}, a kind of payment chow no longer makes. It stays as it is, or stops.${wpNote}` : "",
+    wp ? `${money(wp.cents, group.currency)} to ${wpCook} for the whole of ${phrase}.${wpNote}` : "",
     // Spots taken before the group's price changed stay at theirs, free or not (see spotParts).
-    savedSpots ? (spotParts(group, week, userId).some((p) => p.cents > 0) ? `Shared night by night among whoever cooks. ${shares(savedSpots)}` : "Spots are free in this group.") : "",
-    savedOwed ? (legacy
-      ? `No money changes hands. Cook ${savedOwed === 2 ? "two extra nights" : "an extra night"} in a later week to make ${savedOwed === 2 ? "them" : "it"} up.`
-      : `No money now. Later, ${named ? owedNames : "they"} can ask you to cover ${savedOwed === 2 ? "two" : "one"} of their cooking nights; you can accept or decline.`) : "",
+    savedSpots && spotParts(group, week, userId).some((p) => p.cents > 0) ? shares(savedSpots) : "",
   ].filter(Boolean).join(" ");
   // A couple's one split: a spot for one of you, an owed night for the other. A cook's only ever keeps a spot saved.
   const mixText = `${asCook ? `Keep a ${spotWord}` : `A ${price ? "shared paid spot" : "free spot"}`} for one of you, owe a night for the other`;
@@ -265,22 +266,17 @@ export function CoverSheet({ group, userId, week, act, onClose }: {
     }
     return noneTitle;
   }
+  /** What a way's title can't say: what's owed, to whom, or why it's off. Often nothing. */
   function about(o: CoverOption): string {
     if (o.way === "now") return nowAbout;
     if (o.way === "owe") {
       if (o.off === "household") return `${cap(keptBy)} already ${keptVerb} one of you, and an owed night covers your whole household.`;
-      if (o.off === "cooks") return `Nobody else is cooking ${phrase} yet, so there’s nobody to owe. Once someone claims a night you can owe them, or ask for dinner on an open night and owe whoever cooks it.`;
-      return `No money now. You’ll owe the cook you choose ${two && !household && !forRest ? "a night for each of you it covers" : "a night"}. Later, they can ask you to cover one of their cooking nights; you can accept or decline.`;
+      if (o.off === "cooks") return `Nobody else is cooking ${phrase} yet, so there’s nobody to owe.`;
+      return "They can later ask you to cover one of their cooking nights.";
     }
-    if (o.way === "mix") return `${mixText}. Saved together, so nobody’s covered twice.`;
-    if (o.way === "spots") {
-      if (asCook) return price ? `${savedSpots === 2 ? `One of the ${spotWord}s` : `The ${spotWord}`} you already have, shared night by night among whoever cooks ${phrase}.` : "Spots are free in this group.";
-      return price
-        ? `${money(price, group.currency)} a week per person, for every dinner ${phrase}, split night by night. Each night’s share goes to whoever cooks it.`
-        : "Spots are free in this group.";
-    }
-    if (asCook) return `You take part as a cook, so you’re in for every dinner ${phrase} without it.`;
-    return `${two && credits ? `The other one of you sits ${phrase} out.` : `Only cooking gets you dinners ${phrase}.`} Plates you’ve booked need other cover.`;
+    if (o.way === "mix") return `${mixText}.`;
+    if (o.way === "spots") return price && !asCook ? `${money(price, group.currency)} a week per person.` : "";
+    return asCook ? "" : "Plates you’ve booked need other cover.";
   }
 
   const kSeg = (labels: [string, string]) => (
@@ -296,9 +292,6 @@ export function CoverSheet({ group, userId, week, act, onClose }: {
         <option value="" disabled>Choose a cook…</option>
         {cooks.map((c) => <option key={c} value={c}>{householdOf(group, c)}</option>)}
       </select>
-      <span className="tiny">{oweId
-        ? `${cap(newTo)} can later ask you to cover one of their cooking nights. It stays owed to them, whoever you eat with ${phrase}.`
-        : `Anyone cooking ${phrase}. Only the cook you choose can ask for the night back.`}</span>
     </>
   );
   const owedStays = !!target && !adds && target.owed > 0 && target.owed === savedOwed
@@ -335,7 +328,7 @@ export function CoverSheet({ group, userId, week, act, onClose }: {
   }
 
   async function save() {
-    if (busy || !fields || !target) return;
+    if (busy || !fields || !target || gated) return;
     setBusy(true);
     setErr("");
     try {
@@ -356,54 +349,46 @@ export function CoverSheet({ group, userId, week, act, onClose }: {
   if (past) {
     return (
       <div className="form">
-        <p className="sub">That week is over, so its cover can’t change now.</p>
+        <p className="sub">That week is over.</p>
         <button type="button" className="btn ghost wide" onClick={onClose}>Close</button>
       </div>
     );
   }
-  // Swapping a night you cook with someone, for pay or a night owed, is from that night (see CantMakeIt): said where
-  // people look for it, never offered for a week.
-  const payNight = ` Cooking a night ${phrase} you can’t make? ${cap(nightPayHelp(group))}.`;
   if ((room === 0 || asCook) && !savedSpots && !savedOwed && !wp) {
     return (
       <div className="form">
         <div className="row" style={{ alignItems: "flex-start" }}>
           <Simmer size={52} />
           <p className="sub">{asCook
-            ? `You take part as a cook, so you’re in for every dinner ${phrase}, whether or not you cook. There’s nothing to pay or owe.`
-            : `Your cooking already covers ${two ? "both of you" : "you"} ${phrase}, so there’s nothing to owe.`}{payNight}</p>
+            ? `As a cook, you’re in for every dinner ${phrase}.`
+            : `Your cooking already covers ${two ? "both of you" : "you"} ${phrase}.`}</p>
         </div>
         <button type="button" className="btn ghost wide" onClick={onClose}>Close</button>
       </div>
     );
   }
-  // Shared paid spots come after owing a night: another way to cover the week, not a second one. A cook's are only ever
-  // the ones saved, so they're not offered as another way.
-  const secondary = !asCook && price > 0 && options.some((o) => o.way === "owe" || o.way === "mix");
-  const takesSpots = takesRole(group, "paid");
   return (
     <div className="form">
-      <div className="row" style={{ alignItems: "flex-start" }}>
-        <span className="tile pop" aria-hidden="true" style={{ width: 52, height: 52 }}><Icon name="ticket" size={24} /></span>
-        <p className="sub">{asCook
-          ? `You take part as a cook, so you’re in for every dinner ${phrase} without paying or owing. What’s saved for ${phrase} from before can stay, or go while the week hasn’t started.`
-          : `Can’t cook ${phrase}? Pick one way to cover it: ${price ? "owe a cook a night, or take a shared paid spot" : "owe a cook a night, or take a free spot"}. Only the way you pick is saved.${two && credits ? " Your cooking already covers one of you." : ""}`}</p>
-      </div>
-      <p className="tiny well">{asCook ? payNight.trim() : `${owedRuleText(group.contributionRule, n)} Covering their night doesn’t count as your own cooking that week.${payNight}`}</p>
+      {asCook && (
+        <div className="row" style={{ alignItems: "flex-start" }}>
+          <span className="tile pop" aria-hidden="true" style={{ width: 52, height: 52 }}><Icon name="ticket" size={24} /></span>
+          <p className="sub">{`As a cook, you’re in for every dinner ${phrase} without paying or owing.`}</p>
+        </div>
+      )}
       <fieldset className="field">
         <legend className="kicker">how to cover {phrase}</legend>
         <div className="opts">
           {options.map((o) => {
             const on = way === o.way;
+            const note = about(o);
             return (
               <Fragment key={o.way}>
-                {o.way === "spots" && secondary && <span className="tiny">Or share the cost among that week’s cooks instead:</span>}
                 <label className={"opt wide" + (on ? " on" : "") + (o.off ? " off" : "")}>
                   <input type="radio" name={`cover-${week}`} checked={on} disabled={busy || !!o.off} onChange={() => choose(o.way)} />
                   <span className="tile" aria-hidden="true" style={{ width: 38, height: 38 }}><Icon name={WAY_ICONS[o.way]} size={18} /></span>
                   <span className="col" style={{ minWidth: 0 }}>
                     <b>{title(o)}</b>
-                    <span className="tiny">{about(o)}</span>
+                    {note && <span className="tiny">{note}</span>}
                   </span>
                 </label>
                 {on && details(o)}
@@ -412,31 +397,27 @@ export function CoverSheet({ group, userId, week, act, onClose }: {
           })}
         </div>
       </fieldset>
-      {asCook && (savedSpots > 0 || takesSpots) && (
-        <p className="tiny">{`${savedSpots ? `You take part as a cook, so you don’t add ${spotWord}s.` : `${cap(spotWord)}s are a different way to take part.`}${takesSpots ? ` Switch to a ${spotWord} in People to take them.` : ""}`}</p>
-      )}
       {drops.length > 0 && <p className="tiny">{`Saving this ${way === "none" ? "drops" : "replaces"} ${joinAnd(drops)}.`}</p>}
-      {price > 0 && !!target?.spots && (
-        <p className="tiny">You pay each cook yourself, however your group likes, and mark it in Money. chow never moves money.</p>
-      )}
-      {usual && <p className="tiny">{`With nothing else covering ${phrase}, your usual ${dayName(usual.date)} is claimed for it: cooking covers you.`}</p>}
+      {usual && <p className="tiny">{`With no other cover, your usual ${dayName(usual.date)} is claimed.`}</p>}
       {lost.length > 0 && <p className="tiny warn">{`Your automatic plates on ${joinAnd(lost.map(dayLabel))} go with this cover.`}</p>}
-      {started && <p className="tiny">This week’s dinners have started, so cover can be added but not dropped or swapped.</p>}
-      {/* An ongoing spot leaves a week set here alone from then on, so a choice made by hand sticks. */}
-      {me.spot && !me.spot.paused && fields && spotWeek(group, userId, week, today) !== "hand" && (
-        <p className="tiny">{`${spotWeek(group, userId, week, today) === "spot" ? `Your ongoing ${spotWord} covers ${phrase} now. ` : ""}Saving sets ${phrase} by hand: your ongoing ${spotWord} leaves it as you set it, and carries on the weeks after.`}</p>
-      )}
+      {started && <p className="tiny">This week has started, so cover can be added but not dropped.</p>}
       {tried?.problem && <p className="err" role="alert">{tried.problem}</p>}
       {err && <p className="err" role="alert">{err}</p>}
-      <div className="col" style={{ gap: 10 }}>
-        <button type="button" className="btn primary wide" disabled={busy || !fields || !!tried?.problem} onClick={() => void save()}>
-          {busy ? "Saving…" : same ? (saved ? "That’s what you have" : "Pick an option")
-            : missing === "k" ? "Choose who it covers" : missing === "mix" ? "Choose how to split it"
-            : missing === "oweTo" ? "Choose who you’ll owe"
-            : "Save cover"}
-        </button>
-        <button type="button" className="btn ghost wide" onClick={onClose}>Not now</button>
-      </div>
+      {gated && lock && fields ? (
+        <SpotGate lock={lock} wide then={{ action: "week.cover", fields: { groupId: group.id, ...fields } }}>
+          <button type="button" className="btn ghost wide" onClick={onClose}>Not now</button>
+        </SpotGate>
+      ) : (
+        <div className="col" style={{ gap: 10 }}>
+          <button type="button" className="btn primary wide" disabled={busy || !fields || !!tried?.problem} onClick={() => void save()}>
+            {busy ? "Saving…" : same ? (saved ? "That’s what you have" : "Pick an option")
+              : missing === "k" ? "Choose who it covers" : missing === "mix" ? "Choose how to split it"
+              : missing === "oweTo" ? "Choose who you’ll owe"
+              : "Save cover"}
+          </button>
+          <button type="button" className="btn ghost wide" onClick={onClose}>Not now</button>
+        </div>
+      )}
     </div>
   );
 }
@@ -528,7 +509,6 @@ export function InviteCodeSheet({ onClose }: { onClose: () => void }) {
   }
   return (
     <form className="form" onSubmit={go} noValidate>
-      <p className="sub">Paste the link a host sent you. We’ll open their group so you can ask to join.</p>
       <div className="field">
         <label className="kicker" htmlFor="invite-in">invite link or code</label>
         <input id="invite-in" className="input" autoComplete="off" autoCapitalize="off" spellCheck={false} value={text}

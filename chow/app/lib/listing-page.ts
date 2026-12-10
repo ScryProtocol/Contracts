@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { withBase } from "./base-path";
 import { publicGroup } from "./domain";
+import { isCaHomeKitchen, kitchenTagline } from "./home-kitchen";
 import type { GroupListing, GroupState } from "./types";
 import { ELIGIBILITY_LABEL, foodStyleLabel, joinAnd, money, nightNames } from "./words";
 
@@ -37,12 +38,18 @@ export async function siteOrigin(): Promise<string> {
   const proto = h.get("x-forwarded-proto") || (/^(127\.0\.0\.1|localhost)(:|$)/.test(host) ? "http" : "https");
   return host ? `${proto}://${host}` : "";
 }
-/** One line about a group, for a link preview: "Around Peckham · Everyone · Vegetarian · £25 a week each · Dinner on Tue, Wed and Thu". */
+/**
+ * One line about a group, for a link preview: "Around Peckham · Everyone · Vegetarian · £25 a week each · Dinner on Tue,
+ * Wed and Thu". A paid group cooking in California is advertised by its preview, so it ends as the law has a home
+ * kitchen's advertising end: "Made in a Home Kitchen", with the permit's number and agency once posted (see
+ * kitchenTagline in ./home-kitchen.ts).
+ */
 export function describe(g: GroupListing): string {
   return [
     `Around ${g.area}`, ELIGIBILITY_LABEL[g.eligibility], foodStyleLabel(g.foodStyle),
     g.weeklyPrice ? `${money(g.weeklyPrice, g.currency)} a week each` : "Free spots",
     `Dinner on ${joinAnd(nightNames(g.nights)) || "nights to be set"}`,
+    ...(isCaHomeKitchen(g) ? [kitchenTagline(g.homeKitchen)] : []),
   ].join(" · ");
 }
 /** What a messenger shows when the link at `path` is pasted. An unlisted group's page is not for search engines. */

@@ -4,7 +4,7 @@ import { call, origin, appUrl } from "./local-http.mjs";
 
 // Notices: saved with the change that causes them, sent by the sender as each account asked (logged here, with no
 // email provider set), chat held back to arrive as one, nudges once a day, and email settings on the account.
-// The sender's door needs the secret the Worker was started with (CHOW_NOTIFY_SECRET, see .github/workflows/chow.yml).
+// The sender's door needs the secret the Worker was started with (CHOW_NOTIFY_SECRET when it isn't start:test's own).
 
 const tag = crypto.randomUUID();
 const cookies = {};
@@ -19,7 +19,8 @@ async function ok(who, action, fields) {
   assert.equal(r.status, 200, JSON.stringify(r.data));
   return r.data;
 }
-const secret = process.env.CHOW_NOTIFY_SECRET || "";
+// The secret npm run start:test gives the Worker unless told another (scripts/start-test.mjs).
+const secret = process.env.CHOW_NOTIFY_SECRET || "ci-notify-secret";
 const send = async (bearer = secret) => {
   const res = await fetch(appUrl("/api/notices"), { method: "POST", headers: { Connection: "close", ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}) } });
   return { status: res.status, data: await res.json() };

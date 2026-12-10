@@ -10,10 +10,28 @@ export type Diner = { id: string; name: string; diet: string };
 export type Profile = { name: string; color: Color; diners: Diner[]; mascot?: MascotId; payNote?: string };
 export type Venue = { id: string; name: string; address: string; area: string; lat: number; lng: number; by: string };
 export type PublicLocation = { lat: number; lng: number; area: string };
+/**
+ * What the hosts of a paid group cooking in California post of its home kitchen (a "microenterprise home kitchen
+ * operation", see lib/home-kitchen.ts), every part optional: `permit`, the permit's number, and `agency`, the local
+ * health agency that issued it; `business`, the name it trades under; `address`, an address they chose to show
+ * everyone, unlike a cook location's, which only members see. `consentAt`: when a host agreed that chow may give the
+ * kitchen's name and permit number to health agencies when the law asks it to (Health & Safety Code §114367.6(a)(9));
+ * a permit is only ever posted with it, and it never leaves the group (see PostedKitchen).
+ */
+export type HomeKitchen = { permit?: string; agency?: string; business?: string; address?: string; consentAt?: number };
+/** A home kitchen as anyone is shown it: what was posted, and never when its hosts consented. */
+export type PostedKitchen = Omit<HomeKitchen, "consentAt">;
 /** The dinner settings a regular night is claimed with each week, at its cook's cook location. `night`: 0 = Monday. */
 export type CookPlan = { night: number; time: string; pickupTime: string; allowTable: boolean; allowPickup: boolean; seats: number };
-/** Which of a household's diners are booked into everyone else's dinners automatically, and how they eat. */
-export type JoinPlan = { dinerIds: string[]; mode: "table" | "pickup" };
+/** How a household eats on a dinner night it joins automatically; "skip": it isn't booked in that night. */
+export type JoinMode = "table" | "pickup" | "skip";
+/**
+ * Which of a household's diners are booked into everyone else's dinners automatically, and how they eat: `mode`, unless
+ * `byDay` says otherwise for that night of the week (0 = Monday, as in `GroupState.nights`; see joinMode). `byDay` only
+ * ever holds the group's dinner nights that differ from `mode`, never the night its household cooks, and is left out
+ * when none does: so a usual week saved before nights could differ has none, and reads as it always did.
+ */
+export type JoinPlan = { dinerIds: string[]; mode: "table" | "pickup"; byDay?: Partial<Record<number, JoinMode>> };
 /**
  * A household's usual week, saved by them and seen only by the group's members. Households without one plan
  * every week by hand, as before. `skipWeeks`: Mondays of weeks they won't cook. `skipDates`: dinner nights
@@ -45,16 +63,23 @@ export type SpotTerms = { diners: number; cents: number; currency: GroupState["c
  * is ever marked sent or paid for anyone. `at`: when it was agreed or last resumed. `paused`: it adds no more weeks.
  * `weeks`: coming weeks it put spots in, so it never adds them twice and pausing takes back only those. `skipWeeks`:
  * coming weeks the household set by hand since, left as they set them. Both only ever hold coming weeks.
+ * `plusplus`: started while paid spots here needed the group owner's chow host, so it pauses when that ends (see
+ * lib/plus-spots.ts). Shown to its own household only (see privateGroup). `plus`: the mark of the single chow Plus
+ * there was before, which a household held for itself: it means nothing now, pauses nothing and is shown to nobody.
  */
-export type OngoingSpot = SpotTerms & { from: string; at: number; paused?: true; weeks?: string[]; skipWeeks?: string[] };
+export type OngoingSpot = SpotTerms & { from: string; at: number; paused?: true; weeks?: string[]; skipWeeks?: string[]; plusplus?: true; plus?: true };
 /**
  * `hidden`: rows of the Week tab's To do list this household put away with their ✕ (see "todo.hide"), by key (see
  * todoKey in lib/todo.ts): hidden in this group on every device, until brought back. Only rows that are listed are ever
  * kept, and ones that have gone are dropped as others are put away, so it never piles up.
  */
 export type Member = { userId: string; name: string; color: Color; diners: Diner[]; role: "owner" | "host" | "member"; joinedAt: number; cookVenueId?: string | null; mascot?: MascotId; payNote?: string; plan?: WeeklyPlan; joiningRole?: JoiningRole; spot?: OngoingSpot; hidden?: string[] };
-/** `spot`: for a paid spot, the terms the household was shown as it asked, which approval holds to. */
-export type JoinRequest = { userId: string; name: string; diners: Diner[]; message: string; status: "pending" | "declined" | "withdrawn" | "accepted"; at: number; joiningRole?: JoiningRole; spot?: SpotTerms };
+/**
+ * `spot`: for a paid spot, the terms the household was shown as it asked, which approval holds to. `answeredAt`: when
+ * it stopped waiting (approved, declined or withdrawn); requests answered before it was kept have none, and count from
+ * `at`. Answered ones go 30 days on (see dropAnswered in lib/domain.ts).
+ */
+export type JoinRequest = { userId: string; name: string; diners: Diner[]; message: string; status: "pending" | "declined" | "withdrawn" | "accepted"; at: number; answeredAt?: number; joiningRole?: JoiningRole; spot?: SpotTerms };
 /** `auto`: booked (or skipped) by the household's usual week. Any answer they give themselves replaces it and sticks. */
 export type RSVP = { dinerIds: string[]; mode: "table" | "pickup" | "skip"; auto?: true };
 /**
@@ -85,13 +110,20 @@ export type SavedRecipe = { id: string; savedAt: number; recipe: DinnerRecipe };
 export type Dinner = { id: string; date: string; menu: string; ingredients: string; allergens: string; note: string; cookId: string; venueId: string; time: string; pickupTime: string; allowTable: boolean; allowPickup: boolean; seats: number; swapRequested: boolean; rsvps: Record<string, RSVP>; planned?: true; replacing?: { from: string; at: number }; recipe?: DinnerRecipe };
 export type Message = { id: string; userId: string; name: string; text: string; at: number };
 /**
+ * What a member is shown of the scores a finished dinner got (see app/lib/ratings.ts), and all that ever leaves the
+ * server about them: `count`, how many households scored it; `average`, out of 10 to one decimal place, once two have,
+ * and null until then, so one household's score is never there to read; `mine`, the asker's own, or null. Never who
+ * gave what, or which households have.
+ */
+export type MealRating = { count: number; average: number | null; mine: number | null };
+/**
  * A line of what's owed. `mealId`: a direct payment for that one dinner, saved before paying the cook covered the week.
  * `kind: "week"`: one cook paid for a household's whole week, saved before paying covered your own night instead (see
  * WeekPay). `kind: "night"`: someone paid to cook `night`, the dinner of one of `from`'s own cooking nights, in their
  * place (see NightPay). None of these: a share of weekly paid spots.
  */
 export type Payment = { key: string; week: string; from: string; to: string; cents: number; sent: boolean; received: boolean; mealId?: string; kind?: "week" | "night"; night?: string; archived?: true;
-  /** Marked paid by a host as its payer or payee was removed from the group, rather than settled (see "member.remove"). */
+  /** Marked paid by a host as its payer or payee was removed from the group, rather than settled (see "member.remove"); or by OPERATOR (lib/domain.ts), whoever runs chow. */
   writtenOff?: { by: string; at: number } };
 /**
  * A payment of a kind no longer made, put away once its week was over: `kind: "week"`, one cook paid for a household's
@@ -216,29 +248,74 @@ export type GroupState = {
    */
   closed?: { at: number; by: string };
   /**
+   * Taken off the map by whoever runs chow (see unlistGroup in lib/moderation.ts): `listed` is false and stays so, as
+   * no host can list it again until that is lifted. Everything else about the group carries on, by invite link.
+   * Groups nobody has taken off have none.
+   */
+  mapHold?: { at: number };
+  /**
    * The IANA time zone the group's days turn on ("America/New_York"): what "today", "past" and "tonight" mean for it,
    * on the server and the screens, and the clock the calendar feed writes from. Groups saved before zones existed have
    * none, and are London's (see zoneOf in lib/zones.ts).
    */
   timeZone?: string;
   /**
+   * Its California home kitchen permit, as a host posted it in settings (see HomeKitchen). Kept whatever the group's
+   * price and places become, and shown only while it's a paid group with a cook location in California (see
+   * isCaHomeKitchen in lib/home-kitchen.ts). Groups that never posted one have none.
+   */
+  homeKitchen?: HomeKitchen;
+  /**
+   * The day (YYYY-MM-DD, where the group is) its usual weeks and ongoing spots were last rolled forward to, while anyone
+   * has either: rolling forward again first rolls each day missed since, so a dinner shown on any of them is still there
+   * on its night and after (see bringUp in lib/domain.ts). Groups saved before it was kept have none.
+   */
+  rolledOn?: string;
+  /**
    * Set on reads only, never stored (see app/api/chow): how many messages the group has, `chat` holding the last 50
    * of them, and how far the signed-in account has read (the `at` of the newest message it has seen, see
    * app/api/messages). Practice groups keep their chat in the document and have neither.
    */
   chatTotal?: number; chatSeen?: number;
+  /**
+   * Set on reads only, never stored (see app/api/chow): what the signed-in account is shown of the scores this group's
+   * finished dinners got, by dinner id, for the dinners anyone has scored. The scores themselves are rows of their own
+   * (meal_ratings, see db/schema.ts), never part of this document. A practice group, which only its own household is
+   * in, keeps that household's scores here, on the device.
+   */
+  ratings?: Record<string, MealRating>;
+  /**
+   * Set on reads only, never stored (see app/api/chow): paid spots can't be taken here for now, as they need the
+   * group owner's chow host and its owner isn't on it (see lib/plus-spots.ts). Never on a group whose spots are free, on
+   * a home kitchen in California, or where the deployment offers no chow host.
+   */
+  paidSpotsOff?: true;
 };
 export type GroupListing = Pick<GroupState, "id" | "name" | "description" | "area" | "color" | "eligibility" | "contributionRule" | "listed" | "accepting" | "maxDiners" | "weeklyPrice" | "currency" | "nights" | "foodStyle" | "joiningRoles" | "timeZone"> & {
   memberCount: number; householdCount: number; locations: PublicLocation[];
   relationship: "none" | "member" | "pending" | "declined" | "withdrawn";
+  /**
+   * There only on a paid group with a cook location in California, which the server works out from its places as they
+   * are, never the rounded ones here (see publicGroup): what its hosts posted of their permit, `{}` when nothing yet.
+   */
+  homeKitchen?: PostedKitchen;
   /** The joining role on your own pending request, when it has one, and its paid spot's terms. Never anyone else's. */
   requestRole?: JoiningRole;
   requestSpot?: SpotTerms;
+  /** Paid spots can't be taken here for now: its owner isn't on chow host (see GroupState.paidSpotsOff). Set as it is read, never kept in a saved listing. */
+  paidSpotsOff?: true;
 };
 /** What an account wants email about (see app/lib/notify.ts): everything in its groups, requests and bookings only, or nothing. */
 export type NotifyLevel = "all" | "some" | "none";
 export type Bootstrap = {
-  user: { id: string; name: string; notify?: NotifyLevel } | null;
+  /** `signIn`: who keeps its password, Firebase or chow itself (the household sheet changes it accordingly). */
+  user: { id: string; name: string; email: string; notify?: NotifyLevel; signIn: "firebase" | "password" } | null;
+  /**
+   * How people sign in here. `firebase`: the project's web config for Firebase's SDK (public by design), when the
+   * deployment signs in with Firebase, with the emulator's address under test (see app/lib/firebase-auth.ts); absent,
+   * accounts are chow's own. `move`: whether "Move an existing ChatGPT account" can work (only on that platform).
+   */
+  auth: { firebase?: { apiKey: string; authDomain: string; projectId: string; appId?: string; emulator?: string }; move?: boolean };
   profile: Profile | null;
   listings: GroupListing[];
   groups: GroupState[];
@@ -248,12 +325,35 @@ export type Bootstrap = {
    * booked into, in every group, for calendar apps to subscribe to once (see app/lib/calendar.ts). Only ever theirs.
    */
   calendar?: string;
+  /**
+   * Notifications on this device (Web Push), when this deployment sends them and someone is signed in: `key` is its
+   * VAPID public key (base64url), which the browser subscribes with; `here`, whether chow holds a subscription for
+   * this very sign-in, so a device that wants them and was signed in afresh subscribes again (see app/lib/push-client.ts).
+   */
+  push?: { key: string; here: boolean };
+  /** The signed-in account's chow+ or chow host, where this deployment offers them (see PlusView); absent where it doesn't. */
+  plus?: PlusView;
 };
+/**
+ * chow's two subscriptions (see app/lib/plus.ts), an account on one at most: "plus" is chow+, a person's own, for
+ * planning recipes with AI; "plusplus" is chow host, a group owner's, for running paid spots in the groups they own, with
+ * everything chow+ gives (see covers in app/lib/plus-tiers.ts).
+ */
+export type PlusTier = "plus" | "plusplus";
+/**
+ * Where its own account stands with them, as it is shown (see app/lib/plus.ts): paid for and managed on Stripe's
+ * pages. `tier`: which one it is on, there whenever `active`. `ends`: when what is paid for runs out (ms); `ending`:
+ * set to stop then rather than renew; `due`: the last payment didn't go through and Stripe is still trying it.
+ * `planning`: recipes can be planned with AI on this deployment, so chow+ has something to unlock and is on offer.
+ * Times are absolute, so an idle poll still answers 304.
+ */
+export type PlusView = { active: boolean; tier?: PlusTier; ends?: number; ending?: true; due?: true; planning?: true };
+/** `meal.rate` is the one that isn't /api/chow's: a dinner's score goes to /api/ratings, which keeps it out of the group (see mutate in ./client). */
 export type Action =
   "profile.save" | "group.create" | "group.update" | "group.request" | "group.leave" | "group.invite" | "group.transfer" | "group.close" |
   "request.withdraw" | "request.approve" | "request.decline" | "demo.approve" | "member.role" | "member.remove" | "member.joining" | "member.spot" |
-  "venue.add" | "venue.remove" | "venue.default" | "meal.save" | "meal.remove" | "meal.swap" | "meal.take" | "meal.accept" | "meal.remind" |
+  "venue.add" | "venue.remove" | "venue.default" | "meal.save" | "meal.remove" | "meal.swap" | "meal.take" | "meal.accept" | "meal.remind" | "meal.rate" |
   "rsvp.set" | "week.spots" | "week.cover" | "turn.settle" | "turn.confirm" | "day.request" | "day.withdraw" |
   "plan.save" | "plan.skipWeek" | "plan.skipDay" | "call.ask" | "call.cancel" | "call.accept" | "call.decline" |
   "night.ask" | "night.cancel" | "night.accept" | "night.decline" |
-  "chat.send" | "payment.sent" | "payment.received" | "payment.widen" | "todo.hide" | "todo.show";
+  "chat.send" | "payment.sent" | "payment.received" | "payment.settle" | "payment.widen" | "todo.hide" | "todo.show";

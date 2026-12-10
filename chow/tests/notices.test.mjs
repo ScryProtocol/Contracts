@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createGroup, changeGroup } from "../app/lib/domain.ts";
 import { notices } from "../app/lib/notices.ts";
-import { NEEDED, renderChatDigest, renderNotice } from "../app/lib/notify-text.ts";
+import { ACCOUNT, NEEDED, pushPath, renderChatDigest, renderChatPush, renderNotice, renderPush } from "../app/lib/notify-text.ts";
 
 // What a change means to the people in a group, read off the group before and after it: who hears what.
 
@@ -39,6 +39,27 @@ test("a request tells the hosts, its answer tells who asked, and a removal tells
   const left = run(two, "bo", bo, "group.leave");
   assert.deepEqual(told(two, left, "bo"), [], "leaving is your own doing");
   assert.deepEqual(told(g, g, "ada"), [], "nothing changed, nothing said");
+});
+
+test("a request changed while it waits tells the hosts once: three submissions, one notice; asked again after an answer, they hear again", t => {
+  at(t, "2030-01-01");
+  let g = run(run(base(), "bo", bo, "group.request", { inviteCode: base().inviteCode, joiningRole: "cook" }), "ada", ada, "request.approve", { userId: "bo" }, bo);
+  g = run(g, "ada", ada, "member.role", { userId: "bo", role: "host" });
+  const heard = [];
+  for (const ask of [{ joiningRole: "cook", message: "Hello!" }, { joiningRole: "cook", message: "Hello! We cook a lot of dal." }, { joiningRole: "paid", spot: { diners: 2, cents: 2500, currency: "GBP" } }]) {
+    t.mock.timers.tick(60_000); // a minute between each, as a person changing their mind takes
+    const next = run(g, "cy", cy, "group.request", { inviteCode: g.inviteCode, ...ask });
+    heard.push(...notices(g, next, "cy", 1));
+    g = next;
+  }
+  assert.deepEqual(heard.map((n) => [n.kind, n.to.sort().join("+")]), [["request", "ada+bo"]], "the hosts heard once, of the first");
+  assert.deepEqual(g.requests.filter((r) => r.userId === "cy").map((r) => [r.status, r.joiningRole]), [["pending", "paid"]], "and see it as it is now");
+  const withdrawn = run(g, "cy", cy, "request.withdraw");
+  const again = run(withdrawn, "cy", cy, "group.request", { inviteCode: g.inviteCode, joiningRole: "cook" });
+  assert.deepEqual(told(withdrawn, again, "cy"), [["request", "ada+bo"]], "withdrawn and asked again: a new request");
+  const declined = run(again, "ada", ada, "request.decline", { userId: "cy" });
+  const after = run(declined, "cy", cy, "group.request", { inviteCode: g.inviteCode, joiningRole: "cook" });
+  assert.deepEqual(told(declined, after, "cy"), [["request", "ada+bo"]], "declined and asked again: a new request");
 });
 
 test("bookings tell the cook, a menu or a claim tells the booked, and giving up tells them a cook is needed", t => {
@@ -103,4 +124,53 @@ test("the words: a subject and a plain-text body each, with the app and the way 
   assert.equal(digest.subject, "2 new messages in Supper");
   assert.match(digest.text, /^Ada: Soup tonight\nBo: x{139}…\n/);
   assert.ok(NEEDED.has("request") && NEEDED.has("booked") && !NEEDED.has("chat") && !NEEDED.has("menu"), "requests and bookings, not talk or menus");
+});
+
+test("as a notification: the email's subject and words, no foot and no link, opening the group on the tab it's about", () => {
+  const link = "https://example.test/?g=g1", manage = "https://example.test/api/notices?prefs=1&u=x&k=y";
+  const payloads = {
+    request: { group: "Supper", name: "Bo", diners: 2, role: "paid" },
+    approved: { group: "Supper" }, declined: { group: "Supper" }, removed: { group: "Supper" },
+    booked: { group: "Supper", date: "2030-01-15", who: "Ada", plates: 2, mode: "table", mealId: "m1" },
+    givenUp: { group: "Supper", date: "2030-01-15", by: "Ada" },
+    menu: { group: "Supper", date: "2030-01-15", menu: "Dal", cook: "Ada", mealId: "m1" },
+    remind: { group: "Supper", date: "2030-01-15", cook: "Ada", menu: "Dal" },
+    callAsked: { group: "Supper", date: "2030-01-15", by: "Ada" },
+    callAnswered: { group: "Supper", date: "2030-01-15", by: "Ada", status: "accepted" },
+    offerMade: { group: "Supper", date: "2030-01-15", by: "Ada", cents: 2500, currency: "GBP", owe: false, asked: false },
+    offerAnswered: { group: "Supper", date: "2030-01-15", by: "Ada", status: "declined" },
+    owedFixed: { group: "Supper", by: "Ada" },
+    chat: { name: "Ada", text: "Soup?" },
+  };
+  const tabs = { request: "people", callAsked: "money", callAnswered: "money", owedFixed: "money", chat: "chat" };
+  for (const [kind, payload] of Object.entries(payloads)) {
+    const push = renderPush({ kind, payload }, "g1", "n-" + kind);
+    const mail = renderNotice({ kind, payload }, link, manage);
+    assert.equal(push.title, mail.subject, kind);
+    assert.ok(mail.text.startsWith(push.body + "\n\n— chow"), `${kind}: the email's words, without its foot`);
+    assert.doesNotMatch(push.body, /https?:|— chow|Email from chow/, `${kind}: no link and no foot`);
+    assert.equal(push.tag, "n-" + kind);
+    const meal = payload.mealId ? "&meal=m1" : "";
+    assert.equal(push.url, kind === "removed" ? "" : `?g=g1${meal}#${tabs[kind] ?? "week"}`, kind);
+  }
+  assert.equal(renderPush({ kind: "booked", payload: payloads.booked }, "g1", "n").title, "Ada booked for Tuesday 15 January");
+  assert.equal(renderPush({ kind: "booked", payload: payloads.booked }, "g1", "n").body, "Ada booked 2 plates at the table for your dinner on Tuesday 15 January.");
+  // About the account itself: never on a lock screen, wherever it would go.
+  for (const kind of ACCOUNT) {
+    assert.equal(renderPush({ kind, payload: { link: "https://example.test/?reset=abc", to: "a@example.test" } }, "", "n"), null, kind);
+    assert.equal(pushPath(kind, "", {}), "");
+  }
+  assert.equal(pushPath("booked", "a b&c", { mealId: "m/1" }), "?g=a%20b%26c&meal=m%2F1#week", "ids are escaped");
+  assert.equal(pushPath("approved", "", {}), "", "no group, nowhere in particular");
+});
+
+test("chat as a notification: one message says who and what, several the last few, and each replaces the last for that group", () => {
+  const one = renderChatPush("Supper", [{ name: "Ada", text: "Soup tonight?" }], "g1");
+  assert.deepEqual(one, { title: "Ada in Supper", body: "Soup tonight?", url: "?g=g1#chat", tag: "chat:g1" });
+  assert.equal(renderChatPush("Supper", [{ name: "Ada", text: "x".repeat(200) }], "g1").body, "x".repeat(139) + "…");
+  const many = renderChatPush("Supper", [{ name: "Ada", text: "Soup?" }, { name: "Bo", text: "Yes" }, { name: "Cy", text: "Bread too" }, { name: "Ada", text: "Lovely" }], "g1");
+  assert.equal(many.title, "4 new messages in Supper");
+  assert.equal(many.body, "Bo: Yes\nCy: Bread too\nAda: Lovely");
+  assert.equal(many.tag, "chat:g1");
+  assert.equal(many.url, "?g=g1#chat");
 });

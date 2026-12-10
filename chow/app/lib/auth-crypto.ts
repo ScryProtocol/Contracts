@@ -1,4 +1,4 @@
-import { randomBytes, scrypt, timingSafeEqual, createHash } from "node:crypto";
+import { randomBytes, scrypt, timingSafeEqual, createHash, createHmac } from "node:crypto";
 import { Buffer } from "node:buffer";
 
 // OWASP's 16 MiB scrypt profile fits the Worker's memory budget.
@@ -30,6 +30,18 @@ export async function verifyPassword(password: string, encoded: string | null): 
 
 export const randomSecret = () => randomBytes(32).toString("hex");
 export const secretHash = (purpose: string, value: string) => createHash("sha256").update(`${purpose}:${value}`).digest("hex");
+/**
+ * The key in a link that works without signing in (a calendar feed, "stop these emails", a password reset): made with
+ * the deployment's KEY_SECRET, so whoever reads the accounts table, a backup of it included, still can't make one.
+ * Without a secret set it falls back to a plain hash of what's in the table, which is fine for a preview and no more.
+ */
+export const linkKey = (secret: string | undefined, purpose: string, value: string) =>
+  secret ? createHmac("sha256", secret).update(`${purpose}:${value}`).digest("hex") : secretHash(purpose, value);
+/**
+ * A stored "password" that no password matches: for an account whose password Firebase keeps (see
+ * app/lib/firebase-auth.ts). Random, so the link keys made from it are still the account's own.
+ */
+export const noPassword = () => `firebase$${randomBytes(32).toString("hex")}`;
 export const recoveryText = (secret: string) => secret.match(/.{1,8}/g)!.join("-");
 export const normalizeRecovery = (value: string) => value.replace(/[\s-]/g, "").toLowerCase();
 export function validRecovery(value: string, hash: string | null): boolean {
@@ -44,9 +56,10 @@ export const RESET_MINUTES = 60;
 /**
  * A password-reset link's token: the account, when the link expires, and a key over both and the password hash as it
  * stands, so the link stops working once the password changes (used, or changed another way) or the hour is up.
+ * `secret`: the deployment's KEY_SECRET (see linkKey).
  */
-export function resetToken(userId: string, passwordHash: string, expires: number): string {
-  return `${encodeURIComponent(userId)}.${expires}.${secretHash("reset", `${userId}:${passwordHash}:${expires}`)}`;
+export function resetToken(userId: string, passwordHash: string, expires: number, secret?: string): string {
+  return `${encodeURIComponent(userId)}.${expires}.${linkKey(secret, "reset", `${userId}:${passwordHash}:${expires}`)}`;
 }
 export function parseResetToken(token: string): { userId: string; expires: number; key: string } | null {
   const m = /^([^.]{1,200})\.(\d{1,16})\.([a-f0-9]{64})$/.exec(token);
@@ -54,8 +67,8 @@ export function parseResetToken(token: string): { userId: string; expires: numbe
   try { return { userId: decodeURIComponent(m[1]!), expires: Number(m[2]), key: m[3]! }; } catch { return null; }
 }
 /** Whether a parsed reset token still holds for the account's password hash now, and hasn't expired. */
-export function validReset(parsed: { userId: string; expires: number; key: string }, passwordHash: string, now = Date.now()): boolean {
-  const expected = secretHash("reset", `${parsed.userId}:${passwordHash}:${parsed.expires}`);
+export function validReset(parsed: { userId: string; expires: number; key: string }, passwordHash: string, now = Date.now(), secret?: string): boolean {
+  const expected = linkKey(secret, "reset", `${parsed.userId}:${passwordHash}:${parsed.expires}`);
   return timingSafeEqual(Buffer.from(parsed.key, "hex"), Buffer.from(expected, "hex")) && parsed.expires >= now;
 }
 

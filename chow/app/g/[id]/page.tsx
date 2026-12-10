@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
+import { HomeKitchenFacts } from "../../components/home-kitchen-facts";
 import HotspotMap from "../../components/hotspot-map";
 import { Icon } from "../../components/icons";
+import { ReportGroup } from "../../components/report";
 import { Household } from "../../components/ui";
 import { withBase } from "../../lib/base-path";
+import { isCaHomeKitchen } from "../../lib/home-kitchen";
 import { listingFor, listingMetadata, siteOrigin } from "../../lib/listing-page";
 import { ELIGIBILITY_LABEL, eligibilityText, foodStyleLabel, foodStyleText, joinAnd, money, nightLongNames, plural } from "../../lib/words";
 
@@ -56,13 +59,17 @@ export default async function GroupPage({ params, searchParams }: Props) {
                 <li><Icon name="ticket" size={16} stroke={2.3} /><span>{g.weeklyPrice ? `A paid spot is up to ${money(g.weeklyPrice, g.currency)} a week each, each night’s share going to whoever cooks it. Cooks are in for every dinner without one.` : "Spots are free: anyone not cooking still eats."}</span></li>
                 <li><Icon name="home" size={16} stroke={2.3} /><span>{plural(g.householdCount, "household")} · {g.memberCount} of {g.maxDiners} places taken{g.accepting ? "" : " · not taking requests right now"}</span></li>
                 <li><Icon name="lock" size={16} stroke={2.3} /><span>Exact addresses, the menu and the chat open up once a host approves you.</span></li>
+                {/* A paid group cooking in California: what the law asks a listing to say (see app/lib/home-kitchen.ts). */}
+                <HomeKitchenFacts group={g} />
               </ul>
             </section>
             {g.locations.length > 0 && (
               <HotspotMap still height={180} selectedId={g.id} label={`Rough area of ${g.name}`}
                 groups={[{ id: g.id, name: g.name, color: g.color, locations: g.locations }]} />
             )}
-            <p className="tiny center">chow is a little dinner group: cook one night, eat all week. <a href={withBase("/")}>Find a group near you</a>, or start your own.</p>
+            <p className="tiny center">chow: cook one night, eat all week. <a href={withBase("/")}>Find a group near you</a>.</p>
+            {/* Something wrong with what this page says goes to whoever runs chow, from anyone signed in (see ReportGroup). */}
+            <ReportGroup groupId={g.id} {...(invite ? { invite } : {})} foodSafety={isCaHomeKitchen(g)} />
           </main>
         </div>
       </div>

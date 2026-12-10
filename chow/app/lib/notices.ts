@@ -28,10 +28,12 @@ export function notices(before: GroupState, after: GroupState, actor: string, at
   };
   const group = after.name;
 
-  // Requests: a new one to the hosts; an answer to whoever asked.
+  // Requests: a new one to the hosts; an answer to whoever asked. One asked again while it still waits, to change it,
+  // is the same request to the hosts: they heard of it when it was first made, and see it as it is now.
   for (const r of after.requests) {
     const was = before.requests.find((x) => x.userId === r.userId && x.at === r.at);
-    if (r.status === "pending" && was?.status !== "pending") add("request", hostsOf(after), { group, name: r.name, diners: r.diners.length, role: r.joiningRole ?? null });
+    const waiting = before.requests.some((x) => x.userId === r.userId && x.status === "pending");
+    if (r.status === "pending" && !waiting) add("request", hostsOf(after), { group, name: r.name, diners: r.diners.length, role: r.joiningRole ?? null });
     if ((r.status === "accepted" || r.status === "declined") && was?.status === "pending") add(r.status === "accepted" ? "approved" : "declined", [r.userId], { group });
   }
   // Removed by a host (leaving is their own doing, so says nothing).

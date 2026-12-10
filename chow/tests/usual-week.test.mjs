@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createGroup, changeGroup, publicGroup, privateGroup, currentGroup, rollForward, coverage, ledger, autoPlate, regularNight, planMealId } from "../app/lib/domain.ts";
+import { createGroup, changeGroup, publicGroup, privateGroup, currentGroup, rollForward, coverage, ledger, autoPlate, joinMode, regularNight, planMealId } from "../app/lib/domain.ts";
 
 const one = { name: "Ada", color: "yolk", diners: [{ id: "ada", name: "Ada", diet: "No peanuts" }] };
 const two = { name: "Mo & Eli", color: "soda", diners: [{ id: "mo", name: "Mo", diet: "Vegetarian" }, { id: "eli", name: "Eli", diet: "No dairy" }] };
@@ -320,4 +320,172 @@ test("usual weeks stay among members: never in public listings, and food notes s
   for (const secret of ["plan", "skip", "2030-01-09", "No dairy", "Private", planMealId("owner", "2030-01-10")]) assert.ok(!listing.includes(secret), secret);
   assert.equal(privateGroup(g, "couple").members.find(m => m.userId === "owner").plan.cook.night, 3, "members can see each other's usual nights");
   assert.throws(() => privateGroup(g, "stranger"), /Join/);
+});
+
+/* ---------- how you eat, night by night ---------- */
+
+/** Bo joining automatically: `mode` every night, but for the nights of the week `byDay` names (0 = Monday). */
+const eats = (mode, byDay) => ({ dinerIds: ["bo"], mode, ...(byDay ? { byDay } : {}) });
+const auto = (mode, dinerIds = ["bo"]) => (mode === "skip" ? { mode, dinerIds: [], auto: true } : { mode, dinerIds, auto: true });
+const plates = (g, who, dates) => dates.map(d => on(g, d).rsvps[who]);
+
+test("how you eat can differ by night of the week: each dinner is booked that night's way, and a night you skip says so to its cook", t => {
+  at(t, "2030-01-01");
+  let g = add(add(base()), "bo", bo);
+  const week = ["2030-01-07", "2030-01-09", "2030-01-10", "2030-01-11"];
+  for (const day of week) g = cook(g, "owner", one, day);
+  g = cover(g, "bo", bo, "2030-01-07", 1, 0);
+  g = plan(g, "bo", bo, null, eats("table", { 2: "pickup", 4: "skip" }));
+  assert.deepEqual(planOf(g, "bo"), { join: { dinerIds: ["bo"], mode: "table", byDay: { 2: "pickup", 4: "skip" } }, skipWeeks: [], skipDates: [] });
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map(n => joinMode(planOf(g, "bo").join, n)), ["table", "table", "pickup", "table", "skip", "table", "table"]);
+  assert.deepEqual(plates(g, "bo", week), [auto("table"), auto("pickup"), auto("table"), auto("skip")], "Monday and Thursday at the table, Wednesday to go, Friday skipped");
+  assert.deepEqual(week.map(d => autoPlate(g, "bo", on(g, d), "2030-01-01")), ["joined", "joined", "joined", "skipped"]);
+  assert.deepEqual([g.owedTurns ?? [], Object.keys(g.paidSpots)], [[], ["2030-01-07"]], "no debt or spot appears for it");
+  assert.equal(rollForward(g), null, "rolling forward again changes nothing");
+  assert.deepEqual(currentGroup(JSON.parse(JSON.stringify(g))), g, "as saved and loaded again");
+  // A dinner that turns up later is booked the same way: its own night's.
+  const later = cook(cook(g, "owner", one, "2030-01-08"), "owner", one, "2030-01-16", { allowPickup: false });
+  assert.deepEqual(on(later, "2030-01-08").rsvps.bo, auto("table"));
+  assert.equal(on(later, "2030-01-16").rsvps.bo, undefined, "not covered that week, so not booked");
+  // What a night offers is checked against that night's way, not the usual one: Wednesday is pickup, and this one has none.
+  const covered = cover(later, "bo", bo, "2030-01-14", 1, 0);
+  assert.deepEqual([on(covered, "2030-01-16").rsvps.bo, autoPlate(covered, "bo", on(covered, "2030-01-16"), "2030-01-01")], [undefined, "mode"]);
+  const tableOnly = cook(cover(g, "bo", bo, "2030-01-14", 1, 0), "owner", one, "2030-01-14", { allowPickup: false });
+  assert.deepEqual(on(tableOnly, "2030-01-14").rsvps.bo, auto("table"), "a table-only Monday suits a Monday at the table");
+});
+
+test("a usual week that eats one way every night is kept exactly as before, and one saved before nights could differ works the same", t => {
+  at(t, "2030-01-01");
+  let g = add(add(base()), "bo", bo);
+  g = cook(cook(g, "owner", one, "2030-01-09"), "owner", one, "2030-01-10");
+  g = cover(g, "bo", bo, "2030-01-07", 1, 0);
+  const legacy = plan(g, "bo", bo, null, { dinerIds: ["bo"], mode: "pickup" });
+  assert.deepEqual(planOf(legacy, "bo"), { join: { dinerIds: ["bo"], mode: "pickup" }, skipWeeks: [], skipDates: [] });
+  assert.ok(!("byDay" in planOf(legacy, "bo").join));
+  // Every night named and all the same, or only nights the group doesn't have: nothing more is kept than the one way.
+  for (const byDay of [{}, { 0: "pickup", 1: "pickup", 2: "pickup", 3: "pickup", 4: "pickup" }, { 5: "table", 6: "skip" }]) {
+    const same = plan(g, "bo", bo, null, eats("pickup", byDay));
+    assert.deepEqual([planOf(same, "bo"), same.dinners], [planOf(legacy, "bo"), legacy.dinners], JSON.stringify(byDay));
+    assert.equal(JSON.stringify(planOf(same, "bo").join), '{"dinerIds":["bo"],"mode":"pickup"}');
+  }
+  // As it was stored before: only `mode`. Loading, rolling forward and saving it again leave it and its plates alone.
+  const stored = JSON.parse(JSON.stringify(legacy));
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map(n => joinMode(planOf(stored, "bo").join, n)), Array(7).fill("pickup"));
+  assert.equal(rollForward(stored), null);
+  assert.deepEqual(currentGroup(stored), legacy);
+  assert.deepEqual(plates(stored, "bo", ["2030-01-09", "2030-01-10"]), [auto("pickup"), auto("pickup")]);
+  const again = plan(stored, "bo", bo, null, { dinerIds: ["bo"], mode: "pickup" });
+  assert.deepEqual([planOf(again, "bo"), again.dinners], [planOf(stored, "bo"), stored.dinners], "saving it again changes nothing");
+  // Changing the one way still moves every automatic plate, as it always did.
+  const table = plan(stored, "bo", bo, null, { dinerIds: ["bo"], mode: "table" });
+  assert.deepEqual(plates(table, "bo", ["2030-01-09", "2030-01-10"]), [auto("table"), auto("table")]);
+});
+
+test("only the nights that differ are kept: never the night you cook, one the group doesn't have, or one that eats the usual way", t => {
+  at(t, "2030-01-01");
+  const g = kitchen(add(add(base()), "bo", bo), "bo", bo);
+  const saved = plan(g, "bo", bo, slot(2), eats("pickup", { 0: "table", 1: "pickup", 2: "table", 3: "skip", 5: "table", 6: "skip" }));
+  assert.deepEqual(planOf(saved, "bo").join, { dinerIds: ["bo"], mode: "pickup", byDay: { 0: "table", 3: "skip" } });
+  assert.deepEqual(Object.keys(planOf(saved, "bo").join.byDay), ["0", "3"]);
+  // Moving the cooking night keeps what the others said, and lets go of the new one's.
+  const moved = plan(saved, "bo", bo, slot(0), planOf(saved, "bo").join);
+  assert.deepEqual(planOf(moved, "bo").join, { dinerIds: ["bo"], mode: "pickup", byDay: { 3: "skip" } });
+  // Stopping joining lets go of all of it.
+  assert.equal(planOf(plan(saved, "bo", bo, slot(2), null), "bo").join, undefined);
+});
+
+test("a night's way of eating must be one of the three, on a night of the week; skipping every night there is to eat is turned down", t => {
+  at(t, "2030-01-01");
+  const g = add(add(base()), "bo", bo);
+  for (const byDay of [{ 7: "table" }, { "-1": "skip" }, { mon: "table" }, { 1.5: "pickup" }, { "01": "skip" }, { 0: "maybe" }, { 0: "" }, { 0: null }, { 0: true }, { 0: ["skip"] }, ["table"], "skip", 3, null]) {
+    assert.throws(() => plan(g, "bo", bo, null, { dinerIds: ["bo"], mode: "table", byDay }), undefined, JSON.stringify(byDay));
+  }
+  // The usual way itself is never "skip": that's joining turned off.
+  assert.throws(() => plan(g, "bo", bo, null, { dinerIds: ["bo"], mode: "skip" }));
+  const all = { 0: "skip", 1: "skip", 2: "skip", 3: "skip", 4: "skip" };
+  assert.throws(() => plan(g, "bo", bo, null, eats("table", all)), /Pick at least one night to eat, or turn off joining automatically\./);
+  assert.equal(g.members.find(m => m.userId === "bo").plan, undefined, "nothing is saved of it");
+  // The night you cook isn't one you eat at someone else's: skipping all the others is still every night.
+  const k = kitchen(g, "bo", bo);
+  assert.throws(() => plan(k, "bo", bo, slot(2), eats("table", { 0: "skip", 1: "skip", 3: "skip", 4: "skip" })), /at least one night to eat/);
+  assert.throws(() => plan(k, "bo", bo, slot(2), eats("table", { ...all, 2: "pickup" })), /at least one night to eat/, "a way to eat on your own cooking night doesn't count");
+  // One night to eat is enough; the usual night can still be saved without joining.
+  assert.deepEqual(planOf(plan(g, "bo", bo, null, eats("pickup", { 0: "skip", 1: "skip", 2: "skip", 3: "skip" })), "bo").join.byDay, { 0: "skip", 1: "skip", 2: "skip", 3: "skip" });
+  assert.deepEqual(planOf(plan(k, "bo", bo, slot(2), null), "bo"), { cook: slot(2), skipWeeks: [], skipDates: [] });
+  // A group whose only dinner night is the one you cook leaves no night to choose: joining is for whatever else turns up.
+  const lone = kitchen(add(base({ nights: [3] }), "bo", bo), "bo", bo);
+  assert.deepEqual(planOf(plan(lone, "bo", bo, slot(3), eats("table", { 3: "skip" })), "bo").join, { dinerIds: ["bo"], mode: "table" });
+});
+
+test("changing how you eat one night leaves the other nights' automatic plates, and their seats, alone", t => {
+  at(t, "2030-01-01");
+  // Cy joined before Bo, so would be offered a freed seat first.
+  const cy = { name: "Cy", color: "matcha", diners: [{ id: "cy", name: "Cy", diet: "" }] };
+  let g = add(add(add(base()), "cy", cy), "bo", bo);
+  g = cook(cook(g, "owner", one, "2030-01-07"), "owner", one, "2030-01-10", { seats: 2 });
+  g = cover(cover(g, "bo", bo, "2030-01-07", 1, 0), "cy", cy, "2030-01-07", 1, 0);
+  g = plan(g, "bo", bo, null, eats("table"));
+  g = plan(g, "cy", cy, null, { dinerIds: ["cy"], mode: "table" });
+  const thursday = s => [on(s, "2030-01-10").rsvps.bo, on(s, "2030-01-10").rsvps.cy];
+  assert.deepEqual([...thursday(g), autoPlate(g, "cy", on(g, "2030-01-10"), "2030-01-01")], [auto("table"), undefined, "full"], "Bo has the last seat on Thursday");
+  // Monday becomes pickup: Monday's plate follows, and Thursday's stays Bo's rather than going round again.
+  g = plan(g, "bo", bo, null, eats("table", { 0: "pickup" }));
+  assert.deepEqual([on(g, "2030-01-07").rsvps.bo, ...thursday(g)], [auto("pickup"), auto("table"), undefined]);
+  // Monday skipped: the cook sees that, and Thursday is still untouched.
+  g = plan(g, "bo", bo, null, eats("table", { 0: "skip" }));
+  assert.deepEqual([on(g, "2030-01-07").rsvps.bo, ...thursday(g)], [auto("skip"), auto("table"), undefined]);
+  // An answer Bo gives himself on a night he skips sticks, whatever the usual week says after.
+  g = book(g, "bo", bo, "2030-01-07", "table");
+  // Thursday itself changing gives its seat up, to the next household joining automatically.
+  g = plan(g, "bo", bo, null, eats("pickup", { 0: "skip" }));
+  assert.deepEqual([on(g, "2030-01-07").rsvps.bo, ...thursday(g)], [{ mode: "table", dinerIds: ["bo"] }, auto("pickup"), auto("table", ["cy"])]);
+  // Stopping joining lets every automatic plate go, as before, and keeps the answer he gave.
+  g = plan(g, "bo", bo, null, null);
+  assert.deepEqual([on(g, "2030-01-07").rsvps.bo, on(g, "2030-01-10").rsvps.bo], [{ mode: "table", dinerIds: ["bo"] }, undefined]);
+});
+
+test("who comes changing books every night afresh, each still its own way", t => {
+  at(t, "2030-01-01");
+  let g = add(base());
+  g = cook(cook(g, "owner", one, "2030-01-09"), "owner", one, "2030-01-10");
+  g = cover(g, "couple", two, "2030-01-07", 2, 0);
+  g = plan(g, "couple", two, null, { dinerIds: ["mo", "eli"], mode: "table", byDay: { 3: "pickup" } });
+  assert.deepEqual(plates(g, "couple", ["2030-01-09", "2030-01-10"]), [auto("table", ["mo", "eli"]), auto("pickup", ["mo", "eli"])]);
+  g = plan(g, "couple", two, null, { dinerIds: ["eli"], mode: "table", byDay: { 3: "pickup" } });
+  assert.deepEqual(plates(g, "couple", ["2030-01-09", "2030-01-10"]), [auto("table", ["eli"]), auto("pickup", ["eli"])]);
+  assert.throws(() => plan(g, "couple", two, null, { dinerIds: ["ada"], mode: "table", byDay: { 3: "pickup" } }), /your own diners/);
+});
+
+test("“Not this one” still skips a single night, and joining after all books it that night's way; a night of the week you skip stays skipped", t => {
+  at(t, "2030-01-01");
+  let g = add(add(base()), "bo", bo);
+  g = cover(g, "bo", bo, "2030-01-07", 1, 0);
+  g = plan(g, "bo", bo, null, eats("table", { 2: "pickup", 3: "skip" }));
+  g = run(g, "bo", bo, "plan.skipDay", { date: "2030-01-09", skip: true });
+  g = cook(cook(g, "owner", one, "2030-01-09"), "owner", one, "2030-01-10");
+  assert.deepEqual(plates(g, "bo", ["2030-01-09", "2030-01-10"]), [auto("skip"), auto("skip")]);
+  g = run(g, "bo", bo, "plan.skipDay", { date: "2030-01-09", skip: false });
+  assert.deepEqual(on(g, "2030-01-09").rsvps.bo, auto("pickup"), "Wednesday's own way, not the usual one");
+  // Thursday is skipped by its night of the week, not the date: joining that one after all changes nothing.
+  g = run(g, "bo", bo, "plan.skipDay", { date: "2030-01-10", skip: false });
+  assert.deepEqual([on(g, "2030-01-10").rsvps.bo, planOf(g, "bo").skipDates], [auto("skip"), []]);
+  // Eating Thursdays again books it, and a night skipped by date stays skipped through the change.
+  g = run(g, "bo", bo, "plan.skipDay", { date: "2030-01-09", skip: true });
+  g = plan(g, "bo", bo, null, eats("table", { 2: "pickup" }));
+  assert.deepEqual([...plates(g, "bo", ["2030-01-09", "2030-01-10"]), planOf(g, "bo").skipDates], [auto("skip"), auto("table"), ["2030-01-09"]]);
+  // Booking a skipped night yourself is always there, and sticks.
+  g = book(g, "bo", bo, "2030-01-09", "table");
+  assert.deepEqual([on(g, "2030-01-09").rsvps.bo, rollForward(g)], [{ mode: "table", dinerIds: ["bo"] }, null]);
+});
+
+test("a night with no way of its own eats the usual way: someone else cooking on your usual night", t => {
+  at(t, "2030-01-01");
+  let g = kitchen(add(add(base()), "bo", bo), "bo", bo);
+  // A paid spot that week, so Bo's own Wednesday isn't claimed on top, and Ada cooks it instead.
+  g = cover(g, "bo", bo, "2030-01-07", 1, 0);
+  g = plan(g, "bo", bo, slot(2), eats("pickup", { 0: "table", 2: "table", 3: "table", 4: "table" }));
+  assert.deepEqual(planOf(g, "bo").join, { dinerIds: ["bo"], mode: "pickup", byDay: { 0: "table", 3: "table", 4: "table" } });
+  assert.equal(regularNight(g, "bo", "2030-01-09"), "covered");
+  g = cook(cook(g, "owner", one, "2030-01-09"), "owner", one, "2030-01-10");
+  assert.deepEqual(plates(g, "bo", ["2030-01-09", "2030-01-10"]), [auto("pickup"), auto("table")]);
 });

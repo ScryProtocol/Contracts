@@ -465,7 +465,6 @@ export function HotspotMap<G extends HotspotGroup>({ groups, areaGroups, selecte
           </button>
         ) : null}
       </div>
-      {error && !still ? <p className="tiny" role="status">Every group is still in the list below.</p> : null}
     </div>
   );
 }

@@ -1,0 +1,45 @@
+# chow: the built Worker under scripts/serve.mjs, on loopback for nginx. Installed by deploy/deploy.sh as
+# /etc/systemd/system/chow.service; `journalctl -u chow` holds its log (one JSON line per event or failure).
+[Unit]
+Description=chow (dinner groups)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=10
+
+[Service]
+Type=simple
+# Its own user: nothing else on the machine is the server's to read or write.
+User=chow
+Group=chow
+WorkingDirectory=/opt/chow/current
+# The port nginx proxies to, the database's directory, and the settings (deploy/chow.env.example says which).
+ExecStart=/opt/node22/bin/node scripts/serve.mjs --host 127.0.0.1 --port 8792 --data /var/lib/chow --env-file /etc/chow/chow.env
+# serve.mjs exits when the runtime stops answering; either way, a fresh one.
+Restart=always
+RestartSec=2
+# Stopped by SIGTERM it leaves with 143 (128 + 15): that is a clean stop, not a failure.
+SuccessExitStatus=143
+TimeoutStopSec=20
+Environment=NODE_ENV=production
+# Leave room for everything else on a small machine: slowed past the first, stopped past the second.
+MemoryHigh=500M
+MemoryMax=700M
+# The checkout is read-only to it; only its own data directory can be written.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/var/lib/chow
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

@@ -2,19 +2,20 @@
 
 import { useState, type ReactNode } from "react";
 import type { Bootstrap } from "../lib/types";
-import { nearest, readPlace, shortArea } from "../lib/discover";
+import { deviceStorage, nearest, readPlace, shortArea } from "../lib/discover";
 import { Icon, type IconName } from "./icons";
+import { LegalLinks } from "./legal";
 import { Household, Mascot, Simmer } from "./ui";
 import { StatusChip, allListings } from "./discovery";
 import { ELIGIBILITY_LABEL, foodStyleLabel, isFoodStyle, peopleFor } from "./kit";
 import ProfileForm from "./profile-form";
 
 const HOW: { icon: IconName; pop?: boolean; title: string; text: string }[] = [
-  { icon: "map", pop: true, title: "Find your table", text: "Groups show up as soft patches on the map. Exact addresses stay private until you’re in." },
-  { icon: "mail", title: "Ask to join", text: "Say hello. A host says yes, and the week, the menu and the chat open up." },
-  { icon: "bowl", title: "Grab a night", text: "Cook one night for everyone. The others eat at your table or pick up a plate." },
-  { icon: "people", title: "Just you, or two of you", text: "One account can book for you alone, or for you and your partner, each with their own food notes." },
-  { icon: "ticket", title: "Can’t cook? Grab a spot", text: "Take a paid spot: each night’s share goes to whoever cooks it." },
+  { icon: "map", pop: true, title: "Find your table", text: "Groups near you, on the map." },
+  { icon: "mail", title: "Ask to join", text: "Say hello, and a host lets you in." },
+  { icon: "bowl", title: "Grab a night", text: "Cook one night for everyone." },
+  { icon: "people", title: "Just you, or two of you", text: "One account books for both." },
+  { icon: "ticket", title: "Can’t cook? Grab a spot", text: "Pay the cooks instead." },
 ];
 
 export function HowItWorks() {
@@ -37,7 +38,7 @@ export function Landing({ data, onFind, onSignIn, onCreate, onOpenListing, onInv
   data: Bootstrap; onFind: () => void; onSignIn: () => void; onCreate: () => void; onOpenListing: (id: string) => void; onInviteCode: () => void;
 }) {
   // The place the map was last taken to on this device: the real groups nearest it come first. Never a practice group.
-  const [place] = useState(() => readPlace(typeof localStorage === "undefined" ? undefined : localStorage));
+  const [place] = useState(() => readPlace(deviceStorage()));
   const near = nearest(allListings(data), place, 3);
   const where = place ? (place.label === "Near you" ? "you" : shortArea(place.label)) : "";
   return (
@@ -58,7 +59,6 @@ export function Landing({ data, onFind, onSignIn, onCreate, onOpenListing, onInv
         <section className="card empty" aria-label="No groups yet">
           <Simmer size={56} />
           <span className="h2">{where ? `No groups near ${where} yet` : "No groups on the map yet"}</span>
-          <span className="sub">Start one; it takes two minutes. Neighbours find it on the map, or come by your invite link.</span>
           <button type="button" className="btn primary mini" onClick={onCreate}>Start a group</button>
         </section>
       )}
@@ -82,6 +82,8 @@ export function Landing({ data, onFind, onSignIn, onCreate, onOpenListing, onInv
         </section>
       )}
       <HowItWorks />
+      {/* One press from the front door: chow's terms and privacy policy (app/terms, app/privacy), and what California asks a site listing home kitchens to post (app/california-home-kitchens). */}
+      <p className="tiny center"><LegalLinks california /></p>
     </>
   );
 }
@@ -93,9 +95,7 @@ export function Welcome({ data, save, footer }: { data: Bootstrap; save: (fields
         <Mascot size={96} />
         <span className="kicker">nice to meet you</span>
         <h1 className="h1">Who’s eating at your table?</h1>
-        <p className="sub">
-          {data.inviteGroup ? `Tell us who’s coming, then you can ask to join ${data.inviteGroup.name}.` : "Tell us who’s coming. Hosts and cooks see these names and food notes. You can change them later."}
-        </p>
+        {data.inviteGroup && <p className="sub">{`Then you can ask to join ${data.inviteGroup.name}.`}</p>}
       </section>
       <section className="card stitch">
         <ProfileForm profile={null} hasGroups={data.groups.length > 0} userName={data.user?.name ?? ""} save={save} />

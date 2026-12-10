@@ -78,7 +78,7 @@ export function PlacePicker({ group, meal, userId, value, onChange, disabled }: 
     <>
       <div className="field" style={{ gridColumn: "1 / -1" }}>
         <label className="kicker" htmlFor={`${id}-where`}>where you’ll cook it</label>
-        <select id={`${id}-where`} className="input" value={value.where} disabled={disabled} aria-describedby={`${id}-where-hint`}
+        <select id={`${id}-where`} className="input" value={value.where} disabled={disabled}
           onChange={(e) => onChange({ ...value, where: e.target.value })}>
           <option value="" disabled>Choose a place…</option>
           {group.venues.map((v) => (
@@ -86,14 +86,10 @@ export function PlacePicker({ group, meal, userId, value, onChange, disabled }: 
           ))}
           {group.venues.length < 30 && <option value="new">A new location for this dinner…</option>}
         </select>
-        <span id={`${id}-where-hint`} className="tiny">{adding
-          ? `Just for this dinner: it’s added to the group’s locations, and ${home ? `your cook location stays ${home.name}` : "it doesn’t become your cook location"}.`
-          : "Keep it where it is now, pick another of the group’s locations, or add a new one. It’s for this dinner only: your cook location stays as it is."}</span>
       </div>
       {adding && (
         <div className="well" style={{ gridColumn: "1 / -1" }}>
           <LocationFields value={value.draft} onChange={(v) => onChange({ ...value, draft: v })} disabled={disabled} />
-          {!complete(value.draft) && <span className="tiny">Add its name and full address, then search for the neighbourhood and pick a match, to see what accepting does.</span>}
         </div>
       )}
     </>
@@ -189,8 +185,8 @@ export function CallInCard({ group, call, userId, act }: { group: GroupState; ca
 
   if (call.status === "declined") {
     return <p className="tiny" style={{ gridColumn: "1 / -1", width: "100%" }}>{isBy
-      ? `${cap(to)} declined covering your ${day} cooking night. You still cook it, and they still owe you the night.`
-      : `You declined covering ${whose(by)} ${day} cooking night. You still owe them the night.`}</p>;
+      ? `${cap(to)} declined covering your ${day} cooking night.`
+      : `You declined covering ${whose(by)} ${day} cooking night.`}</p>;
   }
   if (call.status === "pending") {
     return isBy ? (
@@ -269,11 +265,10 @@ export function CallInAsk({ group, userId, act, turn, meal, onClose }: {
   if (!t || !d || !me) {
     // Nothing to ask them to cover yet: say why.
     const coming = group.dinners.filter((x) => x.cookId === userId && x.date >= today).sort(byDate);
-    const debtor = t ? householdOf(group, t.userId) : "them";
     return (
       <div className="col" style={{ gap: 8, gridColumn: "1 / -1", width: "100%" }}>
         <p className="tiny">{!coming.length
-          ? `You’re not cooking any coming dinners. Claim a night first, then ask ${debtor} to cover it.`
+          ? "You’re not cooking any coming dinners."
           : t && coming[0] ? `${dayLabel(coming[0].date)}: ${callProblem(group, t, coming[0], today)}` : "None of your coming cooking nights can be covered now."}</p>
         <button type="button" className="btn soft mini" style={{ justifySelf: "start" }} onClick={onClose}>Not now</button>
       </div>
@@ -357,7 +352,7 @@ export function MealCallIn({ group, meal, userId, act }: { group: GroupState; me
       ) : callable.length > 0 && (
         <div className="wrap" style={{ alignItems: "center" }}>
           <button type="button" className="btn soft mini" onClick={() => setAsking(true)}>Ask them to cover it</button>
-          <span className="tiny">{`${cap(joinAnd(debtors))} ${debtors.length === 1 ? owesWord(debtors[0] ?? "") : "owe"} you a night: ask ${debtors.length === 1 ? "them" : "one of them"} to cover this cooking night.`}</span>
+          <span className="tiny">{`${cap(joinAnd(debtors))} ${debtors.length === 1 ? owesWord(debtors[0] ?? "") : "owe"} you a night.`}</span>
         </div>
       )}
     </>

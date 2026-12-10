@@ -26,14 +26,13 @@ export function FeedCard({ path }: { path: string }) {
         <div className="col grow" style={{ gap: 2 }}>
           <span className="kicker" id="feed-h">your calendar</span>
           <span className="h2">Every dinner, in your calendar</span>
-          <span className="sub">Subscribe once, and every dinner you cook or book, in every group, shows up on its own and keeps up as plans change.</span>
         </div>
       </div>
       <div className="btn-row">
         <a className="btn primary" href={webcal}><Icon name="calAdd" size={16} stroke={2.3} /> Subscribe</a>
         <button type="button" className="btn soft" onClick={() => void copy()}><Icon name="copy" size={16} stroke={2.3} /> Copy link</button>
       </div>
-      <p className="tiny">Works with Apple, Google and Outlook calendars: add a calendar from a link. The link is yours alone, so share it with nobody; changing your password makes a new one.</p>
+      <p className="tiny">The link is yours alone: don’t share it.</p>
     </section>
   );
 }

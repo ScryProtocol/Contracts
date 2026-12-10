@@ -1,6 +1,7 @@
 // Disposable accounts against the local Worker only. Old saved agreements are covered in full-pay.test.mjs.
 import assert from "node:assert/strict";
 import { origin, call, appUrl } from "./local-http.mjs";
+import { endPlus, givePlus } from "./plus-http.mjs";
 
 const tag = crypto.randomUUID();
 const ids = {}, cookies = {};
@@ -35,6 +36,8 @@ for (const who of ["host", "cook", "legacy", "couple"]) {
   });
 }
 // £25 a week and four dinner nights, Tuesday to Friday: a weekly paid spot's share of one night is £6.25.
+// A group with a price on its spots runs on its owner's chow host on the test server (tests/plus-http.mjs).
+await givePlus(cookies.host);
 const { groupId } = await ok("host", "group.create", {
   name: "Full-pay supper", description: "Local test only", area: "Camden", color: "yolk", eligibility: "mixed", contributionRule: "household",
   listed: true, accepting: true, maxDiners: 8, weeklyPrice: 2500, currency: "GBP", nights: [1, 2, 3, 4],
@@ -71,6 +74,7 @@ for (const [action, fields] of [
 ]) await refused("cook", action, fields, 409, /one of your own cooking nights/);
 assert.equal(JSON.stringify(await groupFor("cook")), before);
 // Ordinary shared spots still work and split the weekly price; they never create a whole-week payment to one cook.
+// The couple needs nothing for a paid spot: the group's owner has chow host (see above).
 await ok("couple", "week.cover", { groupId, week, spots: 1, owed: 0 });
 await ok("couple", "rsvp.set", { groupId, mealId: wedId, mode: "pickup", dinerIds: [dinersOf(g, "couple")[0]] });
 g = await groupFor("host");
@@ -79,4 +83,5 @@ await ok("couple", "payment.sent", { groupId, week, toUserId: ids.host, cents: 6
 await ok("host", "payment.received", { groupId, week, fromUserId: ids.couple, cents: 625, value: true });
 const publicState = JSON.stringify(await ok(null));
 for (const secret of ["weekPays", "dinnerPays", wedId, "Full-pay secret address"]) assert.ok(!publicState.includes(secret), secret);
+await endPlus();
 console.log("Legacy weekly-payment HTTP checks passed: no new agreements, refused changes preserve bookings, ordinary shared spots and confirmations work, private dinner data stays private.");

@@ -1,5 +1,6 @@
 import type { Eligibility, FoodStyle } from "./types";
 import { FOOD_STYLES } from "./calculations.ts";
+import { HK_REPORT_REASON } from "./home-kitchen.ts";
 
 // Words the screens and the server-rendered group page (app/g/[id]) share: days, who a group is for, what it cooks,
 // and money. Plain TypeScript, so a server component can use them: components/kit.tsx and components/ui.tsx are
@@ -37,6 +38,38 @@ export function foodStyleText(s?: string): string {
   if (s === "pescatarian") return "Fish and veg, but no meat.";
   return "The hosts haven’t said what the group cooks yet. Ask them before you join.";
 }
+
+/**
+ * The 14 allergens UK food law names (the Food Information Regulations 2014), in the words the dinner form's chips use:
+ * gluten for the cereals that contain it, dairy for milk, soy for soya, sulphites for sulphur dioxide too. The planner
+ * is told to name the same ones (see SYSTEM in ./recipe.ts). A dinner's allergens are free text, so one saved under
+ * another name, "shellfish" say, stays as its cook wrote it.
+ */
+export const ALLERGENS = ["Gluten", "Dairy", "Eggs", "Tree nuts", "Peanuts", "Soy", "Fish", "Crustaceans", "Molluscs", "Sesame", "Celery", "Mustard", "Lupin", "Sulphites"];
+
+/**
+ * What can be reported to whoever runs chow (see ./moderation.ts): a group, a household in one, or a message in its
+ * chat. And what can be wrong with it, as the report form's chips say it: a few plain words to choose from, the last
+ * one for anything else. The server takes these ids and no others. "Food safety or hygiene" is offered, and taken,
+ * only for a paid group cooking in California (see FOOD_SAFETY, and ./home-kitchen.ts), where the law asks for a way
+ * to say exactly that; everywhere else the form is the other four.
+ */
+export const REPORT_KINDS = ["group", "member", "message"] as const;
+export type ReportKind = typeof REPORT_KINDS[number];
+export const REPORT_REASONS = [
+  { id: "spam", label: "Spam or a scam" },
+  { id: "abuse", label: "Harassment or hate" },
+  { id: "unsafe", label: "Unsafe or illegal" },
+  { id: "food_safety", label: HK_REPORT_REASON },
+  { id: "other", label: "Something else" },
+] as const;
+export type ReportReason = typeof REPORT_REASONS[number]["id"];
+/** The reason only a California home kitchen's reports can give. */
+export const FOOD_SAFETY: ReportReason = "food_safety";
+/** The reasons the form offers: all of them where `foodSafety` (a California home kitchen), else all but that one. */
+export const reportReasons = (foodSafety = false) => REPORT_REASONS.filter(r => foodSafety || r.id !== FOOD_SAFETY);
+/** How much a reporter can add in their own words. */
+export const REPORT_NOTE_MAX = 500;
 
 export function money(cents: number, currency: string): string {
   const whole = Math.round(cents) % 100 === 0;

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Dinner, DinnerRecipe, FoodStyle, GroupState, Profile, RecipeNutrition } from "./types";
+import { ALLERGENS } from "./words.ts";
 
 /**
  * Recipe planning with Claude (Anthropic Messages API, called with fetch from the server only). Nothing here reads
@@ -10,10 +11,15 @@ export const PLAN_URL = "https://api.anthropic.com/v1/messages";
 export const PLAN_TIMEOUT_MS = 30000;
 /** Plans are cooked for a group: portions match a dinner's capacity, and a time limit a cook can actually use. */
 export const PLAN_LIMITS = { brief: 500, portions: 100, minutesMin: 10, minutesMax: 240, slack: 10 };
-/** Every bound a stored recipe must meet. The model is told these too, since the provider schema can't enforce them. */
+/** How many recent plans are shown to Claude so it doesn't repeat them unless asked. */
+export const RECENT_PLANS_LIMIT = 10;
+/**
+ * Every bound a stored recipe must meet. The model is told these too, since the provider schema can't enforce them.
+ * `allergens`: room for each of the 14 UK food law names (see ALLERGENS in ./words.ts).
+ */
 export const RECIPE_LIMITS = {
   name: 150, prepMinutes: 480, cookMinutes: 960, ingredients: 20, quantity: 24, item: 60,
-  steps: 12, step: 400, allergens: 12, allergen: 30,
+  steps: 12, step: 400, allergens: 14, allergen: 30,
   kcal: 3000, proteinG: 300, carbsG: 400, fatG: 300, fiberG: 100, sodiumMg: 10000,
 };
 const PROVIDER_ERROR = "Claude couldn’t plan this just now. Please try again shortly.";
@@ -58,6 +64,7 @@ export const planInput = z.object({
   brief: z.string().trim().min(3, "Say what you’d like to cook.").max(PLAN_LIMITS.brief, "Keep the brief under 500 characters."),
   portions: z.number().int().min(1).max(PLAN_LIMITS.portions),
   minutes: z.number().int().min(PLAN_LIMITS.minutesMin).max(PLAN_LIMITS.minutesMax),
+  avoid: z.array(z.string().trim().min(1).max(L.name)).max(RECENT_PLANS_LIMIT).optional(),
 }).strict();
 
 /** `quantity item` lines, one per ingredient: the text a dinner's ingredients field holds once a recipe is applied. */
@@ -68,6 +75,12 @@ export function ingredientsText(r: Pick<DinnerRecipe, "ingredients">): string {
 export function recipeMatches(r: DinnerRecipe, menu: string, ingredients: string): boolean {
   return r.name === menu.trim() && ingredientsText(r) === ingredients.trim();
 }
+/**
+ * Whether Claude planned a recipe: only its plans carry a nutrition estimate (see plannedSchema), and one changed by
+ * hand since keeps it (see readRecipeDraft). So a dinner whose recipe has one had its allergens named by AI first,
+ * and says so beside them.
+ */
+export const aiPlanned = (r?: Pick<DinnerRecipe, "nutrition"> | null): boolean => !!r?.nutrition;
 
 /**
  * Portions to plan for: the cook's household plus everyone booked at the table or for pickup, each person counted once.
@@ -97,15 +110,45 @@ const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/g;
 const LINK = /(?:https?:\/\/|www\.)\S*[^\s.,;:!?)]|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|co\.uk|org|net|io)\b/gi;
 /** 8 to 15 digits joined by single spaces, dots, dashes or brackets. "200 g" and "1000 ml" are short or have units, so they stay. */
 const PHONE = /\+?\d(?:[ ().-]?\d){7,14}/g;
+/** A letter of any script, a mark joined to one, or a digit: what a name can't be touching, either side, and still be that name. */
+const NAME_CHAR = "[\\p{L}\\p{M}\\p{N}]";
 /**
- * A diet note with every name in the group, and any email, link or phone number, taken out, so the provider only ever
- * sees food constraints.
+ * A diet note with every one of `names`, and any email, link or phone number, taken out, so the provider only ever
+ * sees food constraints. A name goes wherever it stands by itself, however it's capitalised and whichever way its
+ * accents were typed (both are read composed, as NFC): "José," and "ZOË’s" go, which \b never saw the end of, and "Jo"
+ * goes while "Jollof" stays, as the letter after makes it another word. The longest first, so a whole name goes as one.
  */
 function anonymous(text: string, names: string[]) {
-  let out = text;
-  for (const n of names) out = out.replace(new RegExp(`\\b${escapeRe(n)}\\b`, "gi"), "someone");
+  let out = text.normalize("NFC");
+  const each = [...names].sort((a, b) => b.length - a.length).map(n => escapeRe(n.normalize("NFC")).replace(/\s+/g, "\\s+"));
+  if (each.length) out = out.replace(new RegExp(`(?<!${NAME_CHAR})(?:${each.join("|")})(?!${NAME_CHAR})`, "giu"), "someone");
   out = out.replace(EMAIL, "[email removed]").replace(LINK, "[link removed]").replace(PHONE, "[phone removed]");
   return out.replace(/\s+/g, " ").trim();
+}
+/**
+ * Words that stay in a note whoever is called them, as one word of a longer name: the ones household names are joined
+ * with ("Mia and Jo"), and the ones a food need turns on, "no" and its kin and the allergens themselves.
+ */
+const PLAIN_WORD = /^(?:and|the|or|family|household|house|home|flat|no|not|non|nor|none|never|without|free|gluten|wheat|rye|barley|oats?|dairy|milk|eggs?|nuts?|peanuts?|almonds?|hazelnuts?|walnuts?|cashews?|pecans?|pistachios?|brazils?|soya?|fish|shellfish|crustaceans?|molluscs?|sesame|celery|mustard|lupin|sulphites?)$/i;
+/** Whether `word` is, from end to end, one of the foods a style check reads for (see breaksStyle): "Lamb", and never "Lamb-Smith". */
+const foodWord = (word: string) => [MEAT, FISH, ANIMAL].some(food => food.exec(word)?.[0].length === word.length);
+const plainWord = (word: string) => PLAIN_WORD.test(word) || foodWord(word);
+/** Whatever a word of a name is wrapped in: the brackets of "(Ada)", the full stop of "J.", an "&" by itself. */
+const WORD_EDGES = /^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu;
+/** A name as it's often typed, without its accents: "Jose" for José, "Zoe" for Zoë. */
+const unaccented = (name: string) => name.normalize("NFD").replace(/\p{M}+/gu, "").normalize("NFC");
+/**
+ * The names to take out of what a group sends: every household's and every diner's as written, and each word of one
+ * with several, so "Ada" goes, and "Lovelace", where her diner is "Ada Lovelace"; each without its accents too. A
+ * single letter is no name, and neither is the 12 of "Flat 12". Nor, as one word of a longer name, is a plain word
+ * (see PLAIN_WORD): with an Ann Fish in the group "no fish" still says no, and still says fish. A name that is such a
+ * word and nothing else goes all the same.
+ */
+export function groupNames(g: Pick<GroupState, "members">): string[] {
+  const whole = g.members.flatMap(m => [m.name, ...m.diners.map(d => d.name)]).map(n => n.normalize("NFC").trim()).filter(n => n.length >= 2);
+  const words = whole.flatMap(n => n.split(/\s+/)).map(w => w.replace(WORD_EDGES, "")).filter(w => w.length >= 2 && /\p{L}/u.test(w) && !plainWord(w));
+  const names = [...whole, ...words];
+  return [...new Set([...names, ...names.map(unaccented).filter(n => !plainWord(n))])];
 }
 /**
  * The group's food style and the anonymous food needs of everyone in it, read from the group on the server. Every
@@ -114,9 +157,52 @@ function anonymous(text: string, names: string[]) {
  * 100 × 500 × 3.5 characters.
  */
 export function groupNeeds(g: Pick<GroupState, "foodStyle" | "members">): { style?: FoodStyle; needs: string[] } {
-  const names = g.members.flatMap(m => [m.name, ...m.diners.map(d => d.name)]).map(n => n.trim()).filter(n => n.length >= 2);
+  const names = groupNames(g);
   const notes = g.members.flatMap(m => m.diners).map(d => anonymous(d.diet || "", names)).filter(Boolean);
   return { style: g.foodStyle, needs: [...new Set(notes)] };
+}
+/** Deduplicates dish names case-insensitively, keeping the first (most recent) occurrence, up to `limit`. */
+function uniqueDishNames(raw: string[], names: string[], limit: number): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const entry of raw) {
+    const clean = anonymous(entry, names).slice(0, L.name).trim();
+    if (!clean) continue;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(clean);
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+/**
+ * The group's most recent dinner menus (up to `limit`, newest first), anonymized like diet notes so Claude avoids
+ * repeating recent plans unless the cook's brief specifically asks for one. Skips blank menus and un-cooked nights.
+ */
+export function recentMenus(g: Pick<GroupState, "dinners" | "members">, limit = RECENT_PLANS_LIMIT): string[] {
+  const sorted = [...(g.dinners ?? [])]
+    .filter(d => !d.replacing)
+    .sort((a, b) => b.date.localeCompare(a.date));
+  return uniqueDishNames(sorted.map(d => (d.recipe?.name || d.menu || "").trim()), groupNames(g), limit);
+}
+/**
+ * Strips group member/diner names, emails, links and phone numbers from dish names before sending to Claude: the
+ * group's recent AI plans, and the ones a planner says it has just been shown (`avoid`, see app/api/recipe).
+ */
+export function anonymizePlanNames(items: string[], g: Pick<GroupState, "members">, limit = RECENT_PLANS_LIMIT): string[] {
+  return uniqueDishNames(items, groupNames(g), limit);
+}
+/** Extracts anonymized dish names from recent `saved_recipes` JSON rows (newest first), up to `limit`. */
+export function recentSavedNames(rows: { data: string }[], limit = RECENT_PLANS_LIMIT): string[] {
+  const raw: string[] = [];
+  for (const row of rows) {
+    try {
+      const parsed = JSON.parse(row.data) as { name?: unknown };
+      if (typeof parsed?.name === "string") raw.push(parsed.name);
+    } catch { /* ignore unreadable row */ }
+  }
+  return uniqueDishNames(raw, [], limit);
 }
 /**
  * The group as its members' saved profiles say it is now: each member's name and each diner's name and diet note,
@@ -150,7 +236,7 @@ const SYSTEM = [
   `quantity: only the amount and unit, such as "200 g", "2" or "1 tsp", at most ${L.quantity} characters. Never repeat the ingredient name in it. Use "" for to taste.`,
   `item: only the ingredient name, at most ${L.item} characters, such as "red lentils" or "salt, to taste".`,
   `steps: from 1 to ${L.steps} plain sentences in order, each at most ${L.step} characters.`,
-  `allergens: up to ${L.allergens} names, each at most ${L.allergen} characters, or an empty list.`,
+  `allergens: up to ${L.allergens} names, each at most ${L.allergen} characters, or an empty list. Name every one of the 14 allergens UK food law lists that the dish contains, in these words: ${ALLERGENS.join(", ").toLowerCase()}.`,
   `nutrition: per serving. kcal is a whole number from 0 to ${L.kcal}, proteinG 0 to ${L.proteinG}, carbsG 0 to ${L.carbsG}, fatG 0 to ${L.fatG}, fiberG 0 to ${L.fiberG}, and sodiumMg a whole number from 0 to ${L.sodiumMg}.`,
 ].join(" ");
 
@@ -191,13 +277,14 @@ export const RECIPE_JSON_SCHEMA = {
   },
 };
 
-export type PlanRequest = z.infer<typeof planInput> & { style?: FoodStyle; needs: string[] };
+export type PlanRequest = z.infer<typeof planInput> & { style?: FoodStyle; needs: string[]; recent?: string[] };
 type Want = { portions: number; minutes: number; style?: FoodStyle };
 
 /** The Messages API body: no temperature, top_p or top_k, and the JSON schema as structured output. `repair` asks again after a malformed reply. */
 export function planBody(p: PlanRequest, repair = false) {
   const styleText = p.style ? STYLE_RULE[p.style] : "No particular food style is set.";
   const needs = p.needs.length ? p.needs.map(n => `- ${n}`).join("\n") : "- None noted.";
+  const recent = uniqueDishNames([...(p.recent ?? []), ...(p.avoid ?? [])], [], RECENT_PLANS_LIMIT * 2);
   const user = [
     `Dish brief from the cook (JSON string): ${JSON.stringify(p.brief)}`,
     `Portions: ${p.portions}. Every quantity must be for exactly ${p.portions} servings.`,
@@ -205,6 +292,10 @@ export function planBody(p: PlanRequest, repair = false) {
     `Food style: ${styleText}`,
     "Food needs noted by people in the group. Each one is a must-respect constraint:",
     needs,
+    ...(recent.length ? [
+      "Recent plans (most recent first). Plan something different from these unless the cook's brief specifically asks for one of them:",
+      recent.map(r => `- ${r}`).join("\n"),
+    ] : []),
     "Write the recipe in the requested JSON format. Use metric quantities.",
     ...(repair ? ["Your last reply did not match the JSON format and limits above. Reply again with only the corrected JSON object."] : []),
   ].join("\n");

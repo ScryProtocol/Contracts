@@ -1,22 +1,16 @@
 # chow
 
-Chow Site v49 (`df91572fc5c10893ac249686457415a9203b75ff`), using Chow v8's
-dinner-group interface, connected to accounts and shared group data.
-The frontend is implemented by Claude Opus 5.5 at max effort; the backend and
-integration are implemented by Codex.
+Dinner groups: neighbours take turns cooking, and everyone eats all week. Chow v8's dinner-group interface on
+accounts and shared group data. Production is https://chow.eat.
 
-This checkout serves the v49 welcome screen and app under `/chow`. Existing
-`/chow/landing` links remain an alias of the same entry screen. The local
-base path, proxy-aware origin checks, email auth, D1 binding, schema and
-migrations are retained. Mascot assets, invitations and auth return URLs use
-the same base path. No Site registration or publication is needed for local work.
+- **The app** is a Cloudflare Worker (vinext, React) with a D1 (SQLite) database. Edit under `app/`.
+- **In production** the built Worker runs under `scripts/serve.mjs` on a server of our own, behind nginx
+  (see [Running it](#running-it)). `npm run dev` is for working on it; nothing of the dev server is in production.
+- **Sign-in** is by Firebase Authentication where the deployment is set up for it (production is), and chow's own
+  email-and-password accounts where it isn't (a fresh checkout, CI). See [Sign-in](#sign-in).
 
-- Chow owns its email/password accounts in the existing D1 database. There is
-  no Firebase dependency or signup email-verification step.
-- Signup gives a one-time recovery code. Resetting a password needs that code,
-  rotates it, and revokes existing sessions. No recovery email is sent.
-- Existing ChatGPT-based Chow users can choose “Move an existing ChatGPT
-  account” to retain the same household, groups, and balances.
+What it does:
+
 - One account manages one or two diners, with separate dietary notes.
 - Hosts choose singles, couples, or mixed groups and approve join requests.
 - Discovery uses one geographic hotspot enclosing all of a group's approximate
@@ -38,7 +32,7 @@ the same base path. No Site registration or publication is needed for local work
   groups carry the map's stitched edge and say first that they are examples.
 - A new group is asked on its own, once it exists, whether to show on the map,
   with the soft patch as neighbours would see it; every listed group has a page
-  to share (`/chow/g/<id>`), and it and invite links unfurl in chats.
+  to share (`/g/<id>`), and it and invite links unfurl in chats.
 - Each group keeps its own time zone (the device's, for a new one): tonight is
   tonight where the group is, and the calendar feed's times follow it.
 - Money says what to pay whom now: weeks that are over, by person, with their
@@ -47,157 +41,432 @@ the same base path. No Site registration or publication is needed for local work
 - Chat is its own table: a message never makes a booking retry, the tab pages
   back through earlier messages and stays where you're reading, and where you've
   read up to follows your account to every device.
-- Email, when set up (below): requests and their answers, bookings, nights given
-  up, offers and asks, nudges from a cook, and new messages gathered up, each as
-  you ask from your household sheet, with a link to change that under every one.
-  Forgot your password? A reset link by email, beside the recovery code; and the
-  household sheet changes your password or email with your password.
+- Each account has a calendar feed to subscribe to once (`/api/calendar`, from
+  the People tab): every dinner it cooks or is booked into, kept up as plans change.
+- On a wide screen (a laptop, a desktop, a tablet) the same app opens out: the four
+  sections down a rail on the left, tonight beside the week, the map in a pane of its
+  own beside the list, sheets in the middle. A phone keeps the layout it always had.
+- Where a deployment switches them on, chow has two monthly subscriptions of its
+  own, paid and managed on Stripe's pages from the household sheet: chow+, a
+  person's own, for planning recipes with AI, and chow host, a group owner's, for
+  running paid spots in the groups they own. Members and diners pay chow
+  nothing. Both are apart from the money members settle between themselves. See
+  [chow+ and chow host](#chow-and-chow-host).
+- Anyone signed in can report a group, a household in their group or a message
+  in its chat to whoever runs chow, and the operator deletes a message, takes a
+  group off the map or removes a household from the server. Nothing to set up.
+  See [Reports and moderation](#reports-and-moderation).
+- A paid group with a cook location in California says what the state asks a
+  site to post beside a home kitchen: "Made in a Home Kitchen" with its permit,
+  chow's fees and insurance, and where to complain about food safety. Nothing
+  changes for any other group. See [California home kitchens](#california-home-kitchens).
+- A dinner lists allergens from the 14 UK food law names (chips in the dinner
+  form, and anything else as text), and one whose recipe was planned with AI says
+  so beside them.
+
+## Sign-in
+
+With `FIREBASE_API_KEY` and `FIREBASE_PROJECT_ID` set (the project's web config, see `deploy/chow.env.example`),
+Firebase Authentication keeps the passwords and sends the mail about the account itself:
+
+- **Signing up** makes a Firebase user in the browser (Firebase's SDK, fetched only when someone signs in). The browser
+  hands chow the ID token; chow checks it and makes its own account and its own session (a host-only, HttpOnly
+  cookie), and the browser lets go of Firebase's own sign-in. From then on that cookie is what says who you are.
+- **A token is believed** only when its signature and claims check out against Google's published keys for this
+  project (`app/lib/firebase-token.ts`), and Firebase, asked just then, still knows the user and the token
+  (`app/lib/firebase-auth.ts`). A password reset or change at Firebase ends every older chow session at the next sign-in.
+- **Nothing waits for a confirmed email.** No confirmation link is sent and no banner asks for one: a new account
+  can put a group on the map, ask to join one found there and plan a recipe at once, and chow's own email about
+  groups goes to the address as it was given (each with its link to stop them).
+- **Forgot your password?** Firebase emails the reset link, and the new password is chosen on chow's own page for
+  Firebase's links, `/auth/action` (`app/auth/action`, `app/components/auth-action.tsx`). The same page confirms an
+  email, changes it, and undoes a change. Opening it only reads what the link's one-time code is for; the code is
+  used when the button is pressed, so a mail scanner that follows every link can't spend it first.
+- **Changing the password or email**, from the household sheet, is done with Firebase after proving the password; a new
+  email takes effect when the link sent to it is opened.
+- **Deleting the account** removes everything chow holds. The Firebase sign-in goes too when chow's sign-up made it;
+  one that existed before (the Firebase project is shared with other apps) stays, and the answer says which. (A
+  report the account made to whoever runs chow stays to be dealt with, without who made it or the words they added.)
+- **Accounts from before Firebase** keep working: the first sign-in with the old password moves the account across
+  (Firebase gets the same email and password, chow lets go of its copy). If Firebase already has that email under
+  another password, or the password is forgotten, "Forgot your password?" joins the two: opening the reset link
+  Firebase emails proves whose address it is. Until then a Firebase sign-in for that address is turned away (typing
+  an address is no proof of owning its account), and the old password still signs in.
+
+In the Firebase console, the project needs **Authentication → Sign-in method → Email/Password** enabled. Add the site's
+domain under **Authentication → Settings → Authorized domains** too: links in Firebase's
+emails name it as where to come back to (a reset or email change is refused with `auth/unauthorized-continue-uri`
+when it isn't listed), and other sign-in methods (Google) cannot be offered without it. The wording and sender of
+Firebase's emails are under **Authentication → Templates**; there, **Customize action URL** set to
+`https://<the site>/auth/action` makes the links open chow's page rather than Firebase's plain one.
+
+Without those two settings, accounts are chow's own, as they always were: an email and a password, a one-time
+recovery code at sign-up, and a reset link by chow's own email. There is no confirmation step there either.
 
 ## Email
 
-Notices are saved as things happen and sent every five minutes by the Worker's
-cron trigger, or by a timer on a self-hosted deployment. To send real email, set
-two secrets on the Worker (`wrangler secret put`, or the hosting platform's
-secrets): `RESEND_API_KEY` (a Resend key) and `NOTIFY_FROM` (the From address,
-on a domain verified with Resend, e.g. `chow <chow@example.com>`), and the
-variable `APP_ORIGIN` (where the app is reached, e.g. `https://pogchamp.tv`) so
-the links in email point home. With no provider set, every notice is logged as
-one line and marked sent, so nothing piles up.
+Two senders, for two kinds of mail:
 
-Self-hosted without cron triggers, set `NOTIFY_SECRET` and run the sender from
-a timer (systemd, cron) every few minutes:
+- **About the account** (reset your password, your email changed): Firebase, where it is set up.
+- **About groups** (requests and their answers, bookings, nights given up, offers and asks, nudges from a cook, new
+  messages gathered up): chow itself, through [Resend](https://resend.com), as each account asked from its household
+  sheet. Every such email has a link to stop them; following it shows a button, and pressing it is what stops them.
 
-```sh
-curl -fsS -X POST -H "Authorization: Bearer $NOTIFY_SECRET" https://pogchamp.tv/chow/api/notices
-```
+Notices are saved as things happen and sent every five minutes (`scripts/serve.mjs` runs the Worker's cron trigger).
+To send real email set `RESEND_API_KEY`, `NOTIFY_FROM` (a From address on a domain verified with Resend, e.g.
+`chow <chow@example.com>`) and `APP_ORIGIN` (where the app is reached; links are built from it and from nothing a
+request says). Without all three, every notice is logged as one line and marked sent, so nothing piles up, and
+`GET /api/health` says `"mail":"log"`.
 
-It answers with what became of the waiting notices (sent, logged, skipped,
-waiting, failed, dropped).
-- Each account has a calendar feed to subscribe to once (`/api/calendar`, from
-  the People tab): every dinner it cooks or is booked into, kept up as plans change.
+## Notifications on a device
 
-Run `npm run dev` for a loopback preview. The starter notes below explain
-local sign-in, migration setup, and the Sites runtime. The project uses the
-`DB` D1 binding and the migration in `drizzle/`; apply a pending migration only
-once to a new local database.
+The same notices about groups also go to people's own phones and computers as notifications (Web Push), beside
+email or without it, from the same five-minute run. Nothing about the account itself (a reset link, a changed email)
+is ever pushed. Each device turns them on for itself: chow offers it once, after someone's first answer to a dinner
+(never on arriving), and the household sheet has the switch, with "Send a test". On an iPhone or iPad they need chow
+on the home screen first, and chow says how. Tapping one opens the group on the tab it's about, and the dinner.
 
-Checks (`npm run check` runs all three; `.github/workflows/chow.yml` runs them and the build on every push and pull
-request touching `chow/`). The unit tests import `.ts` files directly, which needs Node 22.18 or later, or 24:
+To switch them on, give the deployment a key pair of its own and say who runs it:
 
 ```sh
-npm run typecheck   # tsc --noEmit
-npm run lint        # eslint .
-npm test            # node --test tests/*.test.mjs
+npm run push:keys          # prints VAPID_PUBLIC_KEY=… and VAPID_PRIVATE_KEY=… for the env file
 ```
 
-The HTTP integration tests run against the built Worker on the test port
-(5174; `CHOW_PORT` changes it for both sides) with the migrations applied, and
-exercise email account recovery, sessions, authorization, concurrent approvals
-and reservations, cooking turns, owed nights, usual weeks, settings and the
-recipe library with disposable test accounts. They are restricted to the
-loopback preview; nothing they make is ever seeded into production.
+and `VAPID_SUBJECT` (`mailto:you@chow.example` or an `https://` address; the push services ask for it). Without all
+three nobody is offered notifications and `GET /api/health` says `"push":"off"`; set but unusable, `"invalid"`, and
+health answers 503. A new key pair turns them off on every device until it next opens chow, which then subscribes
+again by itself. On Cloudflare, `wrangler secret put` each of the three. The worker that shows them is `public/sw.js`,
+registered only on a device that turns them on; it caches nothing.
+
+## chow+ and chow host
+
+chow has two monthly subscriptions of its own, for a deployment that wants them. An account is on one at most. They
+are off unless Stripe's four settings are there, and they have nothing to do with the Money tab: what members owe each
+other is still settled between them, elsewhere, and chow moves none of it.
+
+| | who it is for | what it unlocks | price in Stripe |
+| --- | --- | --- | --- |
+| **chow+** | a person, for themselves | planning recipes with AI ("Plan with AI") | $4.99 a month |
+| **chow host** | the owner of a group | running paid spots in the groups they own, and everything in chow+ | $19.99 a month |
+
+Which of the two a subscription is is read off the price it is on, each time Stripe is asked (`subscriptionTier` in
+`app/lib/plus.ts`), and kept as `tier` on the account's row. A subscription on any other price unlocks nothing here.
+That chow host includes chow+ is said in one place (`covers` in `app/lib/plus-tiers.ts`). chow host was first called
+chow++, and is still `plusplus` wherever it is stored or sent (the `tier` on a row and in Stripe's metadata,
+`STRIPE_PLUS_PLUS_PRICE_ID`, `spot.plusplus`): only the name people read changed, so nothing saved needs migrating.
+
+**chow+ unlocks planning a recipe.** Where a deployment offers it, `POST /api/recipe` needs the account's own chow+
+(or chow host): without it the answer is 402, "Plan with AI needs chow+.", before a turn is taken or anything goes to
+Anthropic. The planner says so first, with "Get chow+" where the brief would be. It is the account's own, whoever's
+group the dinner is in. Writing a recipe by hand, saved recipes and everything else are as open as ever. chow+ is only
+offered where recipes can be planned at all (`ANTHROPIC_API_KEY`); with none of Stripe's settings, everyone plans
+recipes as before.
+
+**chow host unlocks running paid spots, and it is the group owner's to have.** Members and diners need no subscription:
+they ask to join with a paid spot, start, resume and re-price their ongoing one, and add paid spots to a week, and chow
+charges them nothing. What is asked is whether **the group's owner** is on chow host, in two places:
+
+- *Pricing the spots.* Making a group with paid spots, giving a free group one need the owner's chow host. Making free, and every other setting, need nothing.
+- *A paid spot being taken, by anyone.* Read off the group before and after each change (`spotTaker`), never off an
+  action's name, so every way of taking one is covered.
+
+Without it nothing is saved. The owner is told 402, "Paid spots need chow host.", and shown the way to it; anyone else (a
+diner asking, a co-host approving or re-pricing) is told 409, "Paid spots are off here until the group’s owner is on
+chow host.", and is never offered anything to buy. So that the screens can say it before anyone tries, `GET /api/chow`
+marks each group and listing where that is so with `paidSpotsOff`. A free spot, cooking, owing a night, pausing and
+leaving need nothing. The owner's row is asked of Stripe again first
+once it is two days past what it paid for (`hasTier` in `app/lib/plus.ts`), so a lost "subscription ended" can't keep
+spots running; with Stripe out of reach the row is believed, so an outage never blocks dinner.
+
+What was already agreed stays. A paid spot going before the group needed chow host carries on untouched until it is next
+started, resumed or re-priced; so does one started under the single chow Plus there was before this (see below). One
+started under the owner's chow host is saved marked (`spot.plusplus`), and when that chow host ends (cancelled, unpaid, its
+customer deleted, or the group handed to an owner who has none; a failed card Stripe is still retrying, and "ends on a
+date", still count) every marked spot in the group pauses at its next daily roll, exactly as if its household had
+paused it: weeks under way, payments already marked and plates they booked themselves keep their spots, and money
+already owed is untouched. That roll reads rows only and asks Stripe nothing, so a row gone stale rolls on until a paid
+spot is next taken in one of that owner's groups. Only its own household is shown a spot's mark. Practice groups run on
+the device and are never asked.
+
+The household sheet has a row for each, under its own mark (a plus for chow+, the owner's crown for chow host): its
+name, one button, and one line saying who it is for ("For you: plan dinners with AI.", "For groups you own: run paid
+spots. Members pay chow nothing.") or where the account stands. "Get chow+" and "Get chow host" go straight to Stripe's
+Checkout, and "Manage" to Stripe's Customer Portal (the card, receipts, changing between the two, cancelling); Stripe sends the
+browser back with `?plus=done` or `?plus=back`. An account on chow+ that asks for chow host is not sent to pay for a
+second subscription: it lands on the portal's own page for moving the one it has to the other price, where Stripe says
+what that costs before anything changes. Wherever an owner's change waits on chow host (a price in the group form, a paid
+request to approve, a paid spot of their own), the same button stands where the save button would be: no confirm step,
+and paying finishes the tap. Back from Checkout with chow host on, what they were doing is saved for them (kept in that
+tab for half an hour, and only ever one of those changes). chow never sees a card and loads nothing of Stripe's into
+the page. It keeps one row an account (`chow_plus`: the Stripe customer, how the subscription stands, which of the two
+it is for, when it is paid to), and Stripe is given the account's email and id to make that customer with. Every
+webhook about a subscription, and every return from Stripe's pages, does one thing: asks Stripe how that customer's
+subscription stands and writes the answer down, so an event that arrives twice, late or out of order changes nothing (a
+customer deleted at Stripe is simply forgotten). A failed card keeps a subscription while Stripe is still retrying it
+and loses it when Stripe gives up. Deleting a chow account deletes its Stripe customer first, which cancels the
+subscription at once with no refund (the sheet says so before they do); while Stripe can't be told, the account stays,
+so nobody is billed for an account that has gone.
+
+To switch them on, in Stripe (in test mode first):
+
+1. Create two products, each with a monthly price: chow+ at $4.99 and chow host at $19.99. Copy the two prices' ids
+   (`price_…`). The prices live in Stripe, not here: chow never shows an amount, Checkout does before anything is paid.
+2. Save the Customer Portal's settings once (portal sessions fail until then), with cancelling allowed, and with
+   customers allowed to switch plans between those two prices: moving from chow+ to chow host happens on the portal's page.
+3. Limit customers to one subscription, and have a subscription cancelled when its payment retries run out.
+4. Add a webhook endpoint at `https://<this site>/api/stripe` for `checkout.session.completed`,
+   `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted` and
+   `customer.deleted`, and copy its signing secret (`whsec_…`).
+5. Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PLUS_PRICE_ID` (chow+) and `STRIPE_PLUS_PLUS_PRICE_ID`
+   (chow host): test keys in `.dev.vars`, live ones in `/etc/chow/chow.env` (then `systemctl restart chow`); on
+   Cloudflare, `wrangler secret put` each. `deploy/chow.env.example` carries chow's own two price ids. The key and the
+   signing secret are secrets and never belong in Git; a price id is not one.
+
+`GET /api/health` then says `"plus":"test"` or `"plus":"live"`; `"off"` with none of the four, and `"incomplete"` with
+only some of them, or with one price given for both (nobody is offered either, nothing is asked for, and health still
+answers ok). On a machine of your own, `stripe listen --forward-to localhost:8787/api/stripe` forwards test-mode events
+and prints the `whsec_…` to use.
+
+**Coming from the single chow Plus.** Before this there was one subscription, which each household needed to take a
+paid spot, set with `STRIPE_PRICE_ID`. That setting is no longer read: until both new ones are set, health says
+`"incomplete"` and nothing is gated. Migration `0015_plus_tiers` adds `tier` and counts every subscription there
+already was as chow+, until Stripe is next asked about its customer and its price says what it really is; one on a
+price that is neither of the two then unlocks nothing while still being billed, so move such subscriptions to the
+chow+ price in Stripe (or cancel them) as part of switching over. Households no longer need anything for a paid spot:
+their ongoing spots carry on, and the old mark on them (`spot.plus`) pauses nothing and is shown to nobody. Paid spots
+in a group whose owner isn't on chow host yet can't be newly taken, resumed or re-priced until they are.
+
+Not here yet: tax (VAT, Stripe Tax), trials and promotion codes, terms and privacy wording that names Stripe, the
+prices shown in chow itself (Checkout shows them before anything is paid), a notice when the end of an owner's chow host
+pauses a group's spots (Stripe's own emails to the owner, and the line in People, say it for now), and a word to a
+group's hosts when its owner hands it to someone who isn't on chow host.
+
+## California home kitchens
+
+In California a home cook may sell meals with a county or city permit, as a "microenterprise home kitchen operation"
+(Health & Safety Code §113825, §§114367 to 114367.6), and a site that lists one has things to post beside it
+(§114367.6). chow treats **a group whose spots cost and that has a cook location in California** as one
+(`isCaHomeKitchen` in `app/lib/home-kitchen.ts`, by an outline of the state, so there is nothing to set). For those
+groups, and no others:
+
+- **Its info card gains three rows** (`app/components/home-kitchen-facts.tsx`): on the People tab, in Find's sheet and
+  on its public page (`/g/<id>`). "Made in a Home Kitchen" with the permit's number and issuing agency, the year's
+  permit limits and a link to the California Department of Public Health (CDPH); chow's fees, insurance and delivery, in
+  one fixed sentence (`HK_DISCLOSURE`); and how to complain about food safety. Its link preview ends "Made in a Home
+  Kitchen", with the permit once posted.
+- **Group settings ask for the permit**: number, issuing agency (one tap for LA County), and optionally a business name
+  and an address to show everyone. All optional, but a number is posted only with its agency and with "Share with
+  health agencies" switched on, which the law has chow ask first; when that was agreed is kept (`homeKitchen` in the
+  group's own document, so no table or column).
+- **"Catering" is refused** in its name, description, business name, and its dinners' menus and notes, on the server
+  and in the form.
+- **Reports can be about "Food safety or hygiene"**, with CDPH's complaint page linked from the form. Such a report
+  keeps the permit as posted then; `moderate show` prints it. After three unrelated ones about a kitchen in a calendar
+  year the law has chow give that kitchen's name and permit number to the issuing agency within two weeks: that part
+  is the operator's to do by hand.
+`/california-home-kitchens` says all of it on one static page for anyone signed out, linked from the landing page and
+from each of those rows. The numbers and links live in `app/lib/home-kitchen.ts`: `HK_LIMITS` holds the year's limits
+(the sales cap is adjusted every January; CDPH publishes the new one), and `CDPH` its pages.
+
+Not done by the code: registering with CDPH as an internet food service intermediary (form CDPH 9144), which the law
+asks of a site that lists home kitchens, and telling cooks in writing a month ahead if chow's fees for them ever rise.
+
+## Reports and moderation
+
+Anyone signed in can tell whoever runs chow that something is wrong, and it needs no setting: it is on wherever chow
+runs.
+
+- **A group**, from the last line of its People tab, or of its public page (`/g/<id>`).
+- **A household** in a group of theirs, from the small flag by it in People.
+- **A message** in that group's chat, from the small flag on it.
+
+One of four reasons (five for a [California home kitchen](#california-home-kitchens), which adds "Food safety or
+hygiene"), a few words of their own if they like, and Send. A report is a row of its own (`reports`, see
+`app/lib/moderation.ts`) holding what was reported as it stood then: the group's name; a household's name; or who said
+a message, and what. Never an address or a food note. Nothing about the group changes and nobody in it is told.
+Reporting the same thing again changes the report already open. `POST /api/reports` takes them: same-origin JSON and a
+session, ten at once and then one every six minutes an account.
+
+`GET /api/health` says how many are open (`"reports":{"open":2}`, never what they say), and each one made is a line in
+the server's log (`"where":"reports"`), so whatever watches either can tell you to look.
+
+Reading them, and acting, is done on the server itself with `scripts/moderate.mjs`, as root or the `chow` user:
+
+```sh
+cd /opt/chow/current
+alias moderate='node --no-warnings scripts/moderate.mjs --port 8792 --data /var/lib/chow'
+moderate                                          # the open reports, oldest first
+moderate show 3f9a1c2b                            # one report: what it is about as that stands now, and what can be done
+moderate delete-message <message id>              # out of its group's chat for everyone, and out of mail not yet sent
+moderate unlist <group id>                        # off the map and its public page, and held off: its hosts can't list it again
+moderate relist <group id>                        # lifts that hold; a host lists it again when they choose
+moderate remove-household <group id> <account id> # out of that group, as a host's "remove anyway" does it
+moderate dismiss 3f9a1c2b                         # looked at, nothing to do
+moderate list --all                               # with the ones dealt with in the last 90 days
+```
+
+`show` prints the ids and the exact lines to run. Deleting a message, unlisting a group and removing a household each
+close every open report about it; a closed report is kept 90 days and then goes. A household removed this way leaves
+as one a host removes anyway: the nights it still cooked wait for a replacement cook with every booking kept, what was
+owed with it on it is written off (Money says "written off by chow"), and it is told by chow. A group's owner can't be
+removed from it: take the group off the map instead. A group held off the map carries on by invite link, and its
+settings say why "On the map" can't be chosen.
+
+There is no password to set because there is nothing to guess. The tool asks the running server through a door of its
+own, `POST /api/moderation`, which opens to one key: the server makes it the first time anyone knocks and keeps it in
+its database (`operator_key`), and the tool reads it straight off the database file (reading only, which is safe while
+the server runs, as the nightly backup does). So whoever can read that file is the operator, and nobody else is: no
+session opens the door, nginx passes none of it on from outside (`deploy/nginx-chow.conf`), and every change is made
+by the server itself, by the same rules as any other. What the operator did is one line each in the log
+(`"where":"moderation"`), by id, never by content.
+
+On a checkout, `node scripts/moderate.mjs` finds `npm start` by itself (port 8787, `.wrangler/state`). On Cloudflare
+there is no file to read: after one knock, `wrangler d1 execute <db> --remote --command "SELECT key FROM operator_key"`
+gives the key, and `--url https://<the site> --key <it>` uses it.
+
+When an account is deleted, its name and the words it added come off the reports it made, which stay to be dealt
+with; reports about it stay until they are dealt with. An account's own copy of its data lists the reports it made.
+
+## Working on it
+
+Node 22.18 or later (the tests and the server import `.ts` files directly).
+
+```sh
+npm ci
+npm run dev                 # the dev server, with hot reload, on http://localhost:5173
+npm run check               # types, lint, the rules' tests (node:test), the component tests (vitest)
+```
+
+Against the built Worker, as production runs it:
 
 ```sh
 npm run build
-npm run db:migrate          # the local database under .wrangler/state
-npm run start:test &        # the built Worker on 127.0.0.1:5174
-npm run test:integration    # waits for /api/health, then runs tests/*integration.mjs in turn
+npm run start:test &        # scripts/serve.mjs on 127.0.0.1:5174, on an empty database of its own in a temp directory
+npm run test:integration    # every HTTP flow, with disposable accounts (tests/*integration.mjs)
+npm run test:e2e            # in a real browser: sign up, a group, tonight claimed, a guest joins and books
+npm run test:firebase       # sign-in by Firebase, against a stand-in for it on this machine; its own Worker and database
 ```
 
-`GET /api/health` answers 200 with the build id, whether the database answers,
-the tables the app needs that are missing, and the latest migration applied, or
-503 when something is wrong; `npm run db:migrate` applies the migrations in
-`drizzle/` that a database hasn't had yet (recorded in `schema_migrations`;
-`-- --remote` for a Cloudflare D1 database, `-- --baseline` once for a database
-that was migrated by hand before the table existed, `-- --dry-run` to look).
-A request that fails unexpectedly answers with a short reference
-(`… (ref 3f9a1c2b).`) that matches one JSON line in the Worker's log with the
-route, action, error and stack.
+`npm start` is the same server on port 8787 with the local database under `.wrangler/state` (shared with `npm run
+dev`) and settings from `.dev.vars` beside `package.json` (`KEY=VALUE` lines; Git ignores it). The test servers read
+no settings file, start on an empty database, and refuse to start with a mail provider set; `npm run start:test`
+refuses a live Stripe key too, and otherwise gives chow+ and chow host made-up settings that reach only a stand-in for
+Stripe on this machine (`tests/stripe-stub.mjs`). Paid spots need their group owner's chow host there, so the integration
+tests with a priced group play that stand-in themselves and give its owner chow host first (`tests/plus-http.mjs`).
+`CHOW_CHROME` points the
+browser tests at a Chromium of your own where Playwright's can't be downloaded. CI
+(`.github/workflows/chow.yml`) runs all of the above on every push and pull request touching `chow/`.
 
-The Site's audience is separate from group membership. An owner-private Site
-must have its visitor-access policy changed before other people can open group
-invitations. Group invitations never bypass that hosting policy.
+The app is served at the root of its own address. To build it for a path instead (`https://example.com/chow/`), set
+`NEXT_PUBLIC_BASE_PATH=/chow` for the build and the tests (`app/lib/base-path.ts`).
 
-## Deploying behind nginx
+After changing `db/schema.ts`, `npm run db:generate` writes the migration; the server applies it as it next starts.
+Migrations only ever add: an older build must keep running on a newer schema (that is what makes going back safe).
 
-Production is the built Worker (`npm run build`, then `npm start`) on loopback,
-with nginx in front at `https://pogchamp.tv/chow`. nginx is the only thing that
-may speak for the visitor, so it must pass the public scheme and the visitor's
-address, which the Worker reads for its same-origin check and its per-address
-sign-in limit (`app/lib/origin.ts`), and drop the headers a visitor could write
-to pass as the hosting platform or as another address:
+`GET /api/health` answers 200 with the build id, which optional parts are switched on (never a value), whether the
+database has every table and trigger, whether its schema is the one this build was made for, whether notices are
+going out, and how many reports are waiting to be looked at; 503 when any of the first four is wrong. A request that fails unexpectedly answers with a short reference
+(`… (ref 3f9a1c2b).`) that matches one JSON line in the server's log with the route, action, error and stack.
 
-```nginx
-location /chow/ {
-    proxy_pass http://127.0.0.1:8787;   # the port `npm start` prints
-    proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-Proto $scheme;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header CF-Connecting-IP "";
-    proxy_set_header oai-authenticated-user-id "";
-    proxy_set_header oai-authenticated-user-email "";
-    proxy_set_header oai-authenticated-user-full-name "";
-    proxy_set_header oai-authenticated-user-full-name-encoding "";
-}
-```
+## Running it
 
-The Worker protects itself as well. Unless the deployment sets
-`TRUST_PLATFORM_HEADERS=1`, which is only right where a hosting platform such
-as ChatGPT Sites sets those headers itself, it drops every
-`oai-authenticated-user-*` header at its door (`build/sites-worker.ts`,
-`app/lib/platform-headers.ts`), so "Move an existing ChatGPT account" is
-unavailable self-hosted. The visitor's address is the last hop of
-`X-Forwarded-For`, the one nginx appends, so a visitor's own `X-Forwarded-For`
-or `CF-Connecting-IP` can't pick their rate-limit bucket. Local variables and
-secrets for `npm start` go in `.dev.vars`, which Git ignores. Check a deployment
-with the headers a visitor might send:
+Production is the built Worker under `scripts/serve.mjs`, as a systemd service on loopback, with nginx in front.
+
+`serve.mjs` hosts the Worker in workerd through Miniflare's library, and nothing of `wrangler dev` is around it: no
+database explorer, no `/cdn-cgi/` trigger paths, no inspector, no file watcher. It does what a hosting platform would
+otherwise do: applies the migrations the database hasn't had before serving, runs the Worker's five-minute cron
+trigger (which sends the waiting notices), and asks its own `/api/health` every half minute, exiting when the runtime
+has stopped answering so systemd starts a fresh one.
+
+| What | Where on the server |
+| --- | --- |
+| Releases, and the one running | `/opt/chow/releases/<time>-<build>/`, `/opt/chow/current` |
+| The runtime (Miniflare, 28 packages) | `/opt/chow/runtime/<lockfile hash>/node_modules` |
+| The database (one SQLite file) | `/var/lib/chow/v3/d1/miniflare-D1DatabaseObject/` |
+| Settings and secrets | `/etc/chow/chow.env` (see `deploy/chow.env.example`) |
+| Nightly backups, the last 14 | `/var/backups/chow/` |
+| The service, and its log | `chow.service` (user `chow`), `journalctl -u chow` |
+| The nginx site | `/etc/nginx/sites-available/<domain>` (from `deploy/nginx-chow.conf`) |
+
+### Deploying
 
 ```sh
-curl -H 'oai-authenticated-user-id: probe' -H 'oai-authenticated-user-email: probe@example.com' \
-  'https://pogchamp.tv/chow/api/auth?legacy=1'   # must answer {"legacyName":null}
+deploy/deploy.sh root@server chow.eat
 ```
 
-`NOMINATIM_CONTACT` (a Worker variable, in `.dev.vars` locally) names who runs this deployment in the User-Agent of area
-searches, as Nominatim's usage policy asks; without it the User-Agent carries only the app's address.
+It runs the checks and the build here, uploads a release holding only the built Worker, the scripts that run it and
+the migrations, takes a checked backup of the database, points `/opt/chow/current` at the new release and restarts
+the service, and then insists: `/api/health` must answer ok with the new build's id within a minute, or
+`/opt/chow/current` goes back to the release before and the service restarts on that. Then it installs the nginx
+site if it changed (tested before it is loaded, put back if the test fails) and checks the public address from
+outside. Nothing is uploaded from `.dev.vars`; settings are edited on the server (`/etc/chow/chow.env`, then
+`systemctl restart chow`).
 
-### Running it: build, database, secrets, rollback, backups
+Going back by hand: `ln -sfn /opt/chow/releases/<older> /opt/chow/current && systemctl restart chow`. The last five
+releases are kept. If a release went out with a bad migration, restore the backup from before it as well (below).
 
-Everything a second person needs to run or move this deployment.
+### nginx
 
-- **Build.** `npm ci && npm run build` writes the Worker to `dist/server/index.js`, its config to
-  `dist/server/wrangler.json` (the D1 binding `DB` and the cron trigger come from `vite.config.ts`), and the client to
-  `dist/client/`. CI (`.github/workflows/chow.yml`) runs the types, lint, unit tests, build, migrations and the HTTP
-  integration suite on every change under `chow/`; deploy only what it has passed.
-- **Run.** `npm start` runs the built Worker through Wrangler on `127.0.0.1` (`npm start -- --port 8787` to pick the port
-  nginx proxies to). As a service, a systemd unit with `WorkingDirectory` at this folder, `ExecStart=/usr/bin/npm start --
-  --port 8787`, `Restart=always` and the user the files belong to is enough; `journalctl -u chow` then holds the Worker's
-  log, where every failure is one JSON line with a `ref` the person saw (`app/lib/report.ts`).
-- **Where the data lives.** Self-hosted, the database is Miniflare's local D1: one SQLite file under
-  `.wrangler/state/v3/d1/miniflare-D1DatabaseObject/`, shared by `npm start`, `npm run dev` and `npm run db:migrate`.
-  Back it up by copying that directory while the Worker is stopped, or with `sqlite3 <file> ".backup chow-$(date +%F).sqlite"`
-  while it runs; keep a few days of copies off the box. On Cloudflare's hosted D1 instead, backups are D1 Time Travel
-  (`wrangler d1 time-travel restore`) and nothing to copy.
-- **Migrations.** `npm run db:migrate` applies, in order, every file in `drizzle/` the database hasn't had and records it in
-  `schema_migrations`; `GET /api/health` reports the latest tag, so production and a checkout can be compared.
-  Run it after `npm run build` and before restarting the Worker; `--dry-run` lists what would run, `--remote` targets
-  the hosted D1 the built Worker is bound to. Migrations only add; none drops data, so an older Worker still runs on a
-  newer schema while you roll back.
-- **Secrets and variables.** Self-hosted, `npm start` reads `.dev.vars` in this folder (`KEY=VALUE` lines; Git ignores
-  it): `ANTHROPIC_API_KEY` (recipe planning), `RESEND_API_KEY` and `NOTIFY_FROM` (email), `NOTIFY_SECRET` (the sender's
-  door for a timer), `APP_ORIGIN` (links in email), `NOMINATIM_CONTACT`, and `TRUST_PLATFORM_HEADERS` only where a
-  hosting platform sets the identity headers itself. On Cloudflare, `wrangler secret put <NAME>` for each.
-- **Roll back.** Keep the previous checkout's build: `git checkout <last good commit>`, `npm ci && npm run build`, restart
-  the service. The database needs nothing: migrations are additive and every Worker tolerates columns and tables it
-  doesn't know. If a release went out with a bad migration, restore the backup from before it and roll the code back
-  together.
-- **Check it.** `curl -fsS https://pogchamp.tv/chow/api/health` answers with the build id and the latest migration; the
-  header probe above must answer `{"legacyName":null}`; `npm run check` runs the types, lint, the rules' tests and the
-  component tests (React Testing Library in jsdom, `tests/components`); against a local `npm run start:test`,
-  `npm run test:integration` exercises every HTTP flow and `npm run test:e2e` walks the one flow everything hangs off in a
-  real browser (sign up, a group, tonight claimed, a second account joins by invite and books, Money all square; set
-  `CHOW_CHROME` to a Chromium of your own where Playwright's can't be downloaded).
+nginx is the only thing that may speak for the visitor, so the site file (`deploy/nginx-chow.conf`) has it name the
+site itself (`Host`, fixed: chow's same-origin check and links rest on it), say who the visitor is
+(`X-Forwarded-Proto`, and `X-Forwarded-For` with the visitor's address appended last, which is the hop chow reads for
+its sign-in limits), drop the headers a visitor could write to pass as a hosting platform or another address, refuse
+any address holding a backslash or `cdn-cgi`, and send `Strict-Transport-Security`. The other security headers
+(Content-Security-Policy, no framing, no sniffing, referrer and permissions policies) are the app's own
+(`app/lib/security-headers.ts`). Anything else the site serves beside chow goes in
+`/etc/nginx/snippets/<domain>-extra.conf`, which the site file includes when it exists.
 
-The app installs to a home screen: `app/manifest.ts` is the web manifest, served at `/chow/manifest.webmanifest`, and the
+Unless the deployment sets `TRUST_PLATFORM_HEADERS=1`, which is only right where a hosting platform such as ChatGPT
+Sites sets those headers itself, the Worker also drops every `oai-authenticated-user-*` header at its own door
+(`build/sites-worker.ts`, `app/lib/platform-headers.ts`), and "Move an existing ChatGPT account" isn't offered.
+
+### Backups
+
+`chow-backup.timer` runs `scripts/backup.mjs` every night: SQLite writes a consistent copy of the database while the
+server runs, the copy is opened and checked (integrity, and that every group in it reads), and the last 14 are kept
+in `/var/backups/chow/`. The deploy script takes one more before every switch.
+
+**These copies are on the same machine as the database.** Copy them somewhere else as well (rsync or rclone from a
+timer, to storage that isn't this server): a backup that dies with the disk is not one. Nothing does that yet.
+
+Restoring: stop the service, put a copy in place of the database file, start it.
+
+```sh
+systemctl stop chow
+cd /var/lib/chow/v3/d1/miniflare-D1DatabaseObject
+rm -f *.sqlite-wal *.sqlite-shm
+install -o chow -g chow -m 600 /var/backups/chow/chow-<when>.sqlite "$(ls *.sqlite | grep -v metadata)"
+systemctl start chow
+node /opt/chow/current/scripts/backup.mjs --check /var/backups/chow/chow-<when>.sqlite    # look at a copy without restoring it
+```
+
+The database file's name comes from the database id in `vite.config.ts`: change that id and the server opens a new,
+empty database beside the old one.
+
+### Checking a deployment
+
+```sh
+curl -fsS https://chow.eat/api/health                    # ok, the build id, what is switched on, the migration
+curl -sI https://chow.eat/sw.js                           # text/javascript, and no long Cache-Control
+journalctl -u chow -n 50                                  # the server's log
+systemctl list-timers chow-backup.timer                   # when the next backup runs
+curl -s --path-as-is -o /dev/null -w '%{http_code}\n' 'https://chow.eat/..\cdn-cgi/explorer/api/d1/database'   # 400
+curl -H 'oai-authenticated-user-id: probe' 'https://chow.eat/api/auth?legacy=1'                                 # {"legacyName":null}
+curl -s -o /dev/null -w '%{http_code}\n' -X POST 'https://chow.eat/api/moderation'                              # 404: the operator's door is never passed on
+```
+
+Never run the test suites against a deployment: they make and delete accounts. They start servers of their own.
+
+### On Cloudflare instead
+
+The same build deploys to Cloudflare Workers with a hosted D1: a real database id in place of the placeholder in
+`vite.config.ts`, `npm run db:migrate -- --remote`, the settings as `wrangler secret put <NAME>`, and the cron
+trigger and backups (D1 Time Travel) become Cloudflare's to run. Nothing in the app is specific to the server above.
+
+`NOMINATIM_CONTACT` names who runs this deployment in the User-Agent of area searches, as Nominatim's usage policy
+asks; without it the User-Agent carries only the app's address.
+
+The app installs to a home screen: `app/manifest.ts` is the web manifest, served at `/manifest.webmanifest`, and the
 icons in `public/icons/` come from `node scripts/make-icons.mjs` (needs `rsvg-convert`), which renders Simmer's face from
 `public/favicon.svg`. Zen Maru Gothic is served from `app/fonts/` (SIL Open Font License, `app/fonts/OFL.txt`) rather than
 fetched from Google Fonts.
@@ -207,6 +476,9 @@ The platform authentication reference below is used only by the legacy-account
 migration option. Normal Chow sign-in uses `/api/auth` and a secure HttpOnly cookie.
 
 ## Runtime reference: Vinext starter
+
+What the project was started from, kept for the parts still in use (the dev server, the build, the hosting platform's
+identity headers). Where it and the sections above disagree about running the built Worker, the sections above are right.
 
 A clean full-stack starter running on [vinext](https://github.com/cloudflare/vinext), with optional Cloudflare D1 and Drizzle support.
 
@@ -238,7 +510,7 @@ For browser QA on managed Linux, use `sites-preview start`. The project's dev sc
 
 The portable profile simulates ChatGPT sign-in only for loopback development requests. Visit `/signin-with-chatgpt?return_to=/` to sign in as `local_seedy` (`seedy@sites.test`, display name `Seedy`) and `/signout-with-chatgpt?return_to=/` to sign out. The development cookie preserves that identity across server restarts. Mock auth is disabled in the managed-linux profile and is not included in production builds; hosted authentication remains dispatch-owned.
 
-The Worker uses `vinext/server/fetch-handler`, including Vinext's config-aware image handling. After building, `npm start` runs that Worker locally through Wrangler on `127.0.0.1`, sharing `.wrangler/state` with dev preview and local D1 migrations; it does not deploy the site or simulate sign-in. Use the URL printed by the server. Pass `npm start -- --port <port>` to select a different built-preview port.
+The Worker uses `vinext/server/fetch-handler`, including Vinext's config-aware image handling. After building, `npm start` runs that Worker on `127.0.0.1` under `scripts/serve.mjs` (see Running it, above), sharing the database in `.wrangler/state` with the dev preview; it does not deploy the site or simulate sign-in. Pass `npm start -- --port <port>` to select a different port.
 
 Local previews use Miniflare's placeholder `Request.cf` metadata without a network lookup. Set `CLOUDFLARE_CF_FETCH_ENABLED=true` to opt into fetching preview metadata; this setting does not change hosted request metadata.
 
@@ -308,22 +580,16 @@ Use SIWC for account pages, user-specific dashboards, saved records, and write a
 
 ## Local D1 migrations
 
-For a D1-backed local preview, generate SQL with `npm run db:generate`. Build once through the Sites skill's build entrypoint (or `npm run build` for standalone use) to generate `dist/server/wrangler.json`, rebuilding if bindings change. From the project root, apply each pending migration in order:
-
-```sh
-node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_example.sql
-```
-
-Replace the filename with the pending migration and `DB` with your D1 binding name if different. Use `.wrangler/state`, not `.wrangler/state/v3`; Wrangler adds the versioned directories. Do not replay migrations already applied locally. This updates only the preview database; publishing applies production migrations separately.
-
-`npm run db:migrate` does the same for every pending migration in journal order and records each one, so it is safe to run again; see the checks section above.
+Generate SQL with `npm run db:generate` after changing `db/schema.ts`. The server applies every pending migration in
+`drizzle/` as it starts and records it in `schema_migrations`, so there is nothing to run by hand; `npm run db:migrate`
+does the same for a database nobody is serving (`-- --dry-run` to look, `-- --remote` for a Cloudflare D1 database).
 
 ## Diagnostic Commands
 
 - `npm run install:ci`: perform the one locked dependency install
 - `npm run dev`: start the Vite/Vinext development server
 - `npm run build`: build the deployable Sites artifact
-- `npm run start`: preview the built Worker locally with D1/R2 support
+- `npm run start`: run the built Worker locally, as production does (`scripts/serve.mjs`)
 - `npm run db:generate`: generate Drizzle migrations after schema changes
 
 When using the Sites plugin, follow its skill instructions for installation, builds, and publishing. These npm commands remain available for standalone use.

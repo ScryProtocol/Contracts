@@ -2,6 +2,8 @@ import handler from "vinext/server/fetch-handler";
 import { trustsPlatformHeaders, withoutPlatformHeaders } from "../app/lib/platform-headers";
 import { drainBody } from "../app/lib/request-body";
 import { sendPending } from "../app/lib/notify";
+import { reportFailure } from "../app/lib/report";
+import { firebaseConnect, withSecurityHeaders } from "../app/lib/security-headers";
 import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 
@@ -38,10 +40,19 @@ export default {
     const spare = request.body ? request.clone() : null;
     const response = await runWithConnectorBinding(binding, () => handler.fetch(request, env, ctx));
     if (spare) await drainBody(spare);
-    return response;
+    // The dev server's pages need what a strict policy forbids (hot reload's socket and eval); the built Worker's don't.
+    if (import.meta.env.DEV) return response;
+    const firebase = env.FIREBASE_API_KEY && env.FIREBASE_PROJECT_ID;
+    return withSecurityHeaders(response, { connect: firebase ? firebaseConnect(env.FIREBASE_AUTH_EMULATOR) : [] });
   },
-  /** The cron trigger (see triggers in vite.config.ts): email whatever notices are waiting (see app/lib/notify.ts). */
+  /** The cron trigger (see triggers in vite.config.ts): email and push whatever notices are waiting (see app/lib/notify.ts). */
   async scheduled(_event: ScheduledController, env: Cloudflare.Env, ctx: ExecutionContext) {
-    ctx.waitUntil(sendPending(env.APP_ORIGIN || "").then((report) => console.log(JSON.stringify({ level: "info", where: "notify", ...report }))));
+    ctx.waitUntil(sendPending(env.APP_ORIGIN || "").then(
+      (report) => {
+        const pushed = report.push.sent + report.push.failed + report.push.gone + report.push.dropped;
+        if (report.sent + report.logged + report.failed + report.dropped + pushed) console.log(JSON.stringify({ level: "info", where: "notify", ...report }));
+      },
+      (error: unknown) => { reportFailure("notify", error, { trigger: "cron" }); },
+    ));
   },
 };

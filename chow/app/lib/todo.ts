@@ -1,12 +1,14 @@
 import type { Diner, GroupState, JoiningRole, Payment } from "./types";
 import { addDays, callIns, coverage, dateIn, daysBetween, ledger, ledgerWeeks, monday, needsCook, nightPays, owedTurns, repayMeal, settleProblem, turnFixed, weekEnd, weekdayOf } from "./calculations.ts";
 import { needsCover } from "./joining.ts";
+import { canRate } from "./ratings.ts";
 
 // Everything waiting on one household in a group, as one list for the Week tab: requests to approve, nights to cover
-// or cook for someone, owed nights to mark made up, money to confirm or pay, menus to add, dinners to answer, the
-// first steps of a new group, and a usual week to set up. In the order it's worth looking at them. Words and buttons are the screen's (see
-// components/todo.tsx); this just says what's there. Any row can be put away with its ✕ (see "todo.hide" in domain.ts):
-// `todos` is everything waiting all the same, and `shownTodos` is the list as the tab shows it, by `todoKey`.
+// or cook for someone, owed nights to mark made up, money to confirm or pay, menus to add, dinners to answer, dinners
+// just eaten to score, the first steps of a new group, and a usual week to set up. In the order it's worth looking at
+// them. Words and buttons are the screen's (see components/todo.tsx); this just says what's there. Any row can be put
+// away with its ✕ (see "todo.hide" in domain.ts): `todos` is everything waiting all the same, and `shownTodos` is the
+// list as the tab shows it, by `todoKey`.
 
 export type Todo =
   /** `waited`: whole days since they asked, so the row can say how long they've waited. */
@@ -25,6 +27,8 @@ export type Todo =
   | { kind: "pay"; line: Payment }
   | { kind: "menu"; mealId: string; date: string; planned: boolean }
   | { kind: "answer"; mealId: string; date: string; cookId: string; menu: string }
+  /** A dinner you were booked for in the last few days, not scored yet (see lib/ratings.ts). */
+  | { kind: "rate"; mealId: string; date: string; cookId: string; menu: string }
   | { kind: "invite" }
   | { kind: "claim"; date: string }
   | { kind: "notes" }
@@ -42,6 +46,8 @@ function nextOpen(g: GroupState, from: string): string | null {
 }
 /** How many dinners to answer for, menus to add and the like are listed before the rest fold away. */
 const EACH = 3;
+/** How many days after a dinner its score is asked for here. After that it's still there to give, on the dinner itself. */
+const RATE_DAYS = 3;
 
 export function todos(g: GroupState, userId: string, today: string): Todo[] {
   const me = g.members.find((m) => m.userId === userId);
@@ -89,6 +95,12 @@ export function todos(g: GroupState, userId: string, today: string): Todo[] {
   const open = g.dinners.filter((d) => d.cookId !== userId && !needsCook(d) && d.date >= today && d.date <= until && !d.rsvps?.[userId]
     && (!needsCover(me) || coverage(g, userId, monday(d.date)) > 0)).sort(byDate);
   for (const d of open.slice(0, EACH)) out.push({ kind: "answer", mealId: d.id, date: d.date, cookId: d.cookId, menu: d.menu });
+  // Dinners of the last few days you were booked for and haven't scored, newest first: one a day at most, so never
+  // more than RATE_DAYS. Scores are kept out of the group (see lib/ratings.ts), so only what a screen was sent says
+  // which you've given (`ratings`); the server, asking which rows can be put away, lists every one of these dinners.
+  const since = addDays(today, -RATE_DAYS);
+  const eaten = g.dinners.filter((d) => d.date >= since && d.date < today && canRate(g, d.id, userId, today) && g.ratings?.[d.id]?.mine == null);
+  for (const d of eaten.sort(byDate).reverse()) out.push({ kind: "rate", mealId: d.id, date: d.date, cookId: d.cookId, menu: d.menu });
   // A new group's first steps, until people are in and a night is claimed.
   const many = g.members.length > 1, claimed = g.dinners.length > 0;
   if (!(many && claimed)) {
@@ -114,6 +126,7 @@ export function todoKey(t: Todo): string {
     case "confirm": case "pay": return `${t.kind}:${t.line.key}`;
     case "menu": return `menu:${t.mealId}`;
     case "answer": return `answer:${t.mealId}`;
+    case "rate": return `rate:${t.mealId}`;
     default: return t.kind;
   }
 }

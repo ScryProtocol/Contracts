@@ -5,6 +5,8 @@ import { withBase } from "../../lib/base-path";
 import { calendarFeed } from "../../lib/calendar";
 import { calendarKey } from "../../lib/chow-auth";
 import { currentGroup, today } from "../../lib/domain";
+import { keepUp } from "../../lib/group-store";
+import { plusSettings } from "../../lib/plus";
 import { requestOrigin } from "../../lib/origin";
 import { reportFailure, withRef } from "../../lib/report";
 import type { GroupState, Profile } from "../../lib/types";
@@ -27,9 +29,12 @@ export async function GET(request: Request) {
     if (!userId || userId.length > 200 || !KEY.test(key)) return gone();
     const expected = await calendarKey(userId);
     if (!expected || !timingSafeEqual(Buffer.from(key, "hex"), Buffer.from(expected, "hex"))) return gone();
-    // Only the groups they're an accepted member of, as they stand today: usual weeks and all (see currentGroup).
+    // Only the groups they're an accepted member of, as they stand today: usual weeks and all (see currentGroup), saved
+    // so where that's due, as the app's own read does (see keepUp), so a dinner the feed shows stays on its night. And
+    // as that read does where paid spots need chow host: this one may be the day's first, and its save the day's roll.
     const rows = (await db().prepare("SELECT g.id, g.data, g.version FROM groups g JOIN group_people p ON p.group_id=g.id WHERE p.account_id=? AND p.kind='member'").bind(userId).all<Row>()).results;
-    const groups = rows.map(r => JSON.parse(r.data) as GroupState).filter(g => !g.closed).map(currentGroup).filter(g => g.members.some(m => m.userId === userId));
+    const open = rows.map(r => ({ group: JSON.parse(r.data) as GroupState, version: r.version })).filter(s => !s.group.closed && s.group.members.some(m => m.userId === userId));
+    const groups = (await keepUp(db(), open, undefined, !!plusSettings(env))).map(currentGroup).filter(g => g.members.some(m => m.userId === userId));
     // Names as households have them now, as the app shows them.
     const people = [...new Set(groups.flatMap(g => g.members.map(m => m.userId)))];
     const profiles = new Map<string, Profile>();

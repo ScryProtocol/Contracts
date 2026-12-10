@@ -1,11 +1,12 @@
 "use client";
 
-import { useId, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import type { Color, MascotId, Profile } from "../lib/types";
 import { MASCOTS, MASCOT_IDS, mascotId } from "../lib/mascots";
+import { PAY_STARTS, payLinks } from "../lib/pay-link";
 import { Icon } from "./icons";
 import { Avatar, Household } from "./ui";
-import { COLORS, COLOR_NAME, failure, householdNames } from "./kit";
+import { COLORS, COLOR_NAME, failure, householdNames, joinAnd } from "./kit";
 
 type Props = {
   profile: Profile | null;
@@ -19,6 +20,19 @@ type DraftDiner = { id?: string; name: string; diet: string };
 
 const NAME_MAX = 60;
 const DIET_MAX = 500;
+const PAY_MAX = 120;
+
+/**
+ * `note` with `start` (what a provider's link starts with, see PAY_STARTS) at its end, ready for a name: after whatever
+ * it says already, as one more way to pay. A start left unfinished there, this one or another, gives way to it, so a
+ * second tap changes which rather than piling them up.
+ */
+function withStart(note: string, start: string): string {
+  const said = note.trimEnd();
+  const open = PAY_STARTS.find((p) => said.toLowerCase().endsWith(p.start));
+  const kept = (open ? said.slice(0, -open.start.length) : said).trimEnd();
+  return kept ? `${kept}${/(?:[,;/]|\bor)$/i.test(kept) ? " " : ", "}${start}` : start;
+}
 
 // Keep two draft rows at all times so flipping Just me / Two of us never discards typing.
 function seedDiners(profile: Profile | null, userName: string): DraftDiner[] {
@@ -46,6 +60,23 @@ export default function ProfileForm({ profile, hasGroups, userName, save, onCanc
   const active = diners.slice(0, couple ? 2 : 1);
   const derived = householdNames(active.filter((d) => d.name.trim())).slice(0, NAME_MAX);
   const shownName = nameTouched ? name : derived;
+  // The pay links in the note as it's typed: Money will offer each as one button (see lib/pay-link).
+  const seen = payLinks(payNote).map((l) => l.provider);
+  const payRef = useRef<HTMLInputElement>(null);
+  // Counts the starts put in the note, so the caret lands after each once it's there.
+  const [started, setStarted] = useState(0);
+  useEffect(() => {
+    const field = payRef.current;
+    if (started && field) field.setSelectionRange(field.value.length, field.value.length);
+  }, [started]);
+
+  /** A provider's chip: its link is started at the note's end, and the field is ready for the name. */
+  function startPay(start: string) {
+    setPayNote(withStart(payNote, start));
+    setError("");
+    payRef.current?.focus();
+    setStarted((n) => n + 1);
+  }
 
   function editDiner(index: number, patch: Partial<DraftDiner>) {
     setDiners((list) => list.map((d, i) => (i === index ? { ...d, ...patch } : d)));
@@ -84,7 +115,6 @@ export default function ProfileForm({ profile, hasGroups, userName, save, onCanc
         <input type="radio" name={`${uid}-size`} checked={on} disabled={busy || (hasGroups && !on)} onChange={() => { setCouple(two); setError(""); }} />
         <Household people={two ? 2 : 1} color={color} size={48} />
         <b>{two ? "Two of us" : "Just me"}</b>
-        <span className="tiny">{two ? "One account books for both, each with their own food notes." : "You book one plate at a time."}</span>
       </label>
     );
   };
@@ -97,9 +127,6 @@ export default function ProfileForm({ profile, hasGroups, userName, save, onCanc
           {sizeOption(false)}
           {sizeOption(true)}
         </div>
-        {hasGroups && (
-          <span className="tiny">You’re in a group, so this stays as it is. Leave your groups first to switch between just you and two of you.</span>
-        )}
       </fieldset>
 
       {active.map((diner, i) => {
@@ -122,7 +149,6 @@ export default function ProfileForm({ profile, hasGroups, userName, save, onCanc
           </fieldset>
         );
       })}
-      <p className="tiny"><Icon name="lock" size={12} stroke={2.4} /> Hosts see names and food notes when you ask to join. Cooks see them for their nights.</p>
 
       <div className="field">
         <label className="kicker" htmlFor={`${uid}-name`}>name your group sees</label>
@@ -132,9 +158,19 @@ export default function ProfileForm({ profile, hasGroups, userName, save, onCanc
 
       <div className="field">
         <label className="kicker" htmlFor={`${uid}-pay`}>how to pay you (optional)</label>
-        <input id={`${uid}-pay`} className="input" value={payNote} maxLength={120} placeholder="monzo.me/you, PayPal, bank transfer, cash is fine"
-          disabled={busy} autoComplete="off" onChange={(e) => { setPayNote(e.target.value); setError(""); }} aria-describedby={`${uid}-pay-hint`} />
-        <span className="tiny" id={`${uid}-pay-hint`}>Shown only to people in your groups, in Money beside what they owe you. chow never moves money.</span>
+        <input ref={payRef} id={`${uid}-pay`} className="input" value={payNote} maxLength={PAY_MAX} placeholder="paypal.me/you, or cash is fine"
+          disabled={busy} autoComplete="off" onChange={(e) => { setPayNote(e.target.value); setError(""); }} />
+        {/* A chip for each provider starts its link for you; once what's typed is a link Money can open, it ticks. */}
+        <div className="pay-picks" role="group" aria-label="Pay links">
+          {PAY_STARTS.map(({ provider, start }) => (seen.includes(provider) ? (
+            <span key={provider} className="chip static sm like pay-pick"><Icon name="check" size={12} stroke={3} />{provider}</span>
+          ) : (
+            <button key={provider} type="button" className="chip sm pay-pick" disabled={busy || withStart(payNote, start).length > PAY_MAX} onClick={() => startPay(start)}>
+              <Icon name="plus" size={12} stroke={3} /><span className="sr">Add</span>{" "}{provider}
+            </button>
+          )))}
+        </div>
+        <span className="sr" role="status">{seen.length ? `1-tap ${joinAnd(seen)} ${seen.length === 1 ? "link" : "links"}` : ""}</span>
       </div>
 
       <fieldset className="field">
@@ -160,7 +196,6 @@ export default function ProfileForm({ profile, hasGroups, userName, save, onCanc
             );
           })}
         </div>
-        <span className="tiny">Everyone in your groups sees your character beside your name.</span>
       </fieldset>
 
       <fieldset className="field">
@@ -174,7 +209,6 @@ export default function ProfileForm({ profile, hasGroups, userName, save, onCanc
             </label>
           ))}
         </div>
-        <span className="tiny">Colours your buttons and sits behind your character for everyone.</span>
       </fieldset>
 
       {error && <p className="err" role="alert">{error}</p>}

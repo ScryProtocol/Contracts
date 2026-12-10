@@ -6,6 +6,7 @@
 // racing answers and making the night up live in tests/call-in.test.mjs.
 import assert from "node:assert/strict";
 import { origin, call, appUrl } from "./local-http.mjs";
+import { endPlus, givePlus } from "./plus-http.mjs";
 
 const tag = crypto.randomUUID();
 const ids = {}, cookies = {};
@@ -36,6 +37,8 @@ for (const who of ["sam", "alex", "bo", "stranger"]) {
   ids[who] = (await ok(who)).user.id;
   await ok(who, "profile.save", { name: who, color: "soda", diners: [{ name: who, diet: "" }] });
 }
+// A group with a price on its spots runs on its owner's chow host on the test server (tests/plus-http.mjs).
+await givePlus(cookies.sam);
 const { groupId } = await ok("sam", "group.create", {
   name: "Call-in supper", description: "Local test only", area: "Camden", color: "yolk", eligibility: "mixed", contributionRule: "household",
   listed: true, accepting: true, maxDiners: 8, weeklyPrice: 2500, currency: "GBP", nights: [0, 1, 2, 3, 4, 5, 6],
@@ -116,4 +119,5 @@ assert.equal((await groupFor("sam")).venues.length, 2, "Sam's kitchen and Alex's
 const publicState = JSON.stringify(await ok(null));
 for (const secret of ["callIns", "owedTurns", thuId, "Alex's private call-in address", "Call-in secret address"]) assert.ok(!publicState.includes(secret), secret);
 await ok("sam", "group.update", { groupId, listed: false });
+await endPlus();
 console.log("Call-in passed over HTTP: routing, malformed, forged and unknown requests, creditor-only asking on their own dinners, no host or outsider standing in, not before the night is Sam's, concurrent refusals saving nothing, no free return dinners, no stray locations, privacy.");

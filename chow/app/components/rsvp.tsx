@@ -63,7 +63,7 @@ export function RsvpControl({ group, meal, userId, act, onSpots, onOwe }: {
 
   if (past) return <div><span className="chip static sm">{pickText(mine, true, diners.length)}</span></div>;
   if (waits && (!mine || mine.mode === "skip")) {
-    return <p className="tiny">{mine ? "You’re skipping this one. " : ""}Nobody’s cooking it yet, so nobody new books here. Book once someone takes it over, or take it over yourself.</p>;
+    return <p className="tiny">{mine ? "You’re skipping this one. " : ""}Booking opens once someone takes it over.</p>;
   }
 
   if (cover === 0 && (!mine || mine.mode === "skip")) {
@@ -137,12 +137,10 @@ export function RsvpControl({ group, meal, userId, act, onSpots, onOwe }: {
   return (
     <div className="rsvp" aria-busy={busy}>
       {back && booked && (
-        <p className="tiny">{back.status === "pending"
-          ? `Booked earlier as a free dinner, for the night ${cook} ${owesWord(cook)} you, so it stays free while you’re booked.`
-          : `Booked earlier as a free dinner, for the night ${cook} owed you.`}</p>
+        <p className="tiny">{`Booked earlier as a free dinner, for the night ${cook} ${back.status === "pending" ? owesWord(cook) : "owed"} you.`}</p>
       )}
       {picked && (
-        <p className="tiny">{booked ? `You owe ${owedTo} a night for this one.` : `You picked ${day} and owe ${pickedTurn?.chosen ? owedTo : "whoever cooks it"} a night. Book a plate, or skip to let it go.`}</p>
+        <p className="tiny">{booked ? `You owe ${owedTo} a night for this one.` : `You picked ${day} and owe ${pickedTurn?.chosen ? owedTo : "whoever cooks it"} a night. Skip to let it go.`}</p>
       )}
       <Seg label={`Your plan for ${day}`} value={mine?.mode ?? null} options={modes} disabled={busy}
         onChange={(m) => void save(m, chosen())} />

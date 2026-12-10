@@ -1,21 +1,22 @@
 import { monday, coverage, coverGap, ledger, changesTransfer, cookCredit, dinnerRequests, firstBooking, owedIn, owedTurns, pendingTurns, pickedBooking, pickedTurns, platesCovered, repayMeal, returnMeals, settleProblem, turnCredit, turnFixed, waitingOn, FOOD_STYLES,
-  autoPlate, inPlanReach, planDates, planEnd, plannedDinner, regularNight, weekdayOf, ledgerWeeks, paidPlates, callIns, callProblem, calledMeals, openCall,
+  autoPlate, inPlanReach, joinMode, PLAN_WEEKS, planDates, planEnd, plannedDinner, regularNight, weekdayOf, ledgerWeeks, paidPlates, callIns, callProblem, calledMeals, openCall,
   nightPays, paidMeals, payProblem, weekCooks, weekCredit, weekPayOf, weekPays, addDays, needsCook, nextWeek, planWeeks, sameTerms, spotTerms, spotWeek, weekStarted,
   sameNights, spotParts, archivedPays, dinnerPays, paidCents, weekEnd, dateIn } from "./calculations.ts";
 import { isZone, zoneOf } from "./zones.ts";
 export { DEFAULT_ZONE, zoneOf } from "./zones.ts";
 export { monday, coverage, coverGap, ledger, cookCredit, dinnerRequests, owedCook, owedCredit, owedTurns, pendingTurns, pickedTurns, repayMeal, returnMeals, settleProblem, turnFixed, waitingOn, FOOD_STYLES,
-  PLAN_WEEKS, autoPlate, planDates, planEnd, planMealId, regularNight, dinnerPays, ledgerWeeks, paidCents, paidPlates, payBasis, paysIn, callIns, callProblem, calledMeals, openCall,
+  PLAN_WEEKS, autoPlate, joinMode, planDates, planEnd, planMealId, regularNight, dinnerPays, ledgerWeeks, paidCents, paidPlates, payBasis, paysIn, callIns, callProblem, calledMeals, openCall,
   nightPays, openPay, paidMeals, payProblem, ruleBasis, weekCooks, weekCredit, weekPayOf, weekPays, directPayChanges,
   nextWeek, planWeeks, sameTerms, spotTerms, spotTotal, spotWeek, weekStarted, payPrice, sharedNights, spotParts } from "./calculations.ts";
 export { JOINING_ROLES, canAddSpots, isJoiningRole, joiningRoles, needsCover, takesEvery, takesRole } from "./joining.ts";
 import { z } from "zod";
 import { getCookLocation } from "./cook-location.ts";
+import { CATERING_PROBLEM, HK_NOT_HERE, cateringWord, isCaHomeKitchen, kitchenProblem, postedKitchen } from "./home-kitchen.ts";
 import { JOINING_ROLES, canAddSpots, joiningRoles, needsCover, roleAs, roleName, roleNoun, rolesNoun, takesEvery, takesRole } from "./joining.ts";
 import { MASCOT_IDS, isMascot } from "./mascots.ts";
 import { recipeMatches, recipeSchema } from "./recipe.ts";
 import { todoKey, todos } from "./todo.ts";
-import type { ArchivedPay, GroupState, Profile, Member, GroupListing, CallIn, Dinner, DinnerPay, NightPay, OwedTurn, MascotId, CookPlan, JoiningRole, SpotPart, SpotTerms } from "./types";
+import type { ArchivedPay, GroupState, Profile, Member, GroupListing, CallIn, Dinner, DinnerPay, NightPay, OngoingSpot, OwedTurn, MascotId, CookPlan, JoinPlan, JoiningRole, Payment, SpotPart, SpotTerms } from "./types";
 
 export class ChowError extends Error {
   status: number;
@@ -25,6 +26,11 @@ export function need(condition: unknown, message: string, status = 422): asserts
   if (!condition) throw new ChowError(message, status);
 }
 export const uid = () => crypto.randomUUID();
+/**
+ * Who a change is by when whoever runs chow made it (see removeByOperator, and lib/moderation.ts): in no group, and
+ * nobody's account, which are "email:…" or a hosting platform's own ids. The screens say "chow" for it.
+ */
+export const OPERATOR = "operator:chow";
 /** Today where `g` is, as YYYY-MM-DD: what "past", "coming" and "tonight" mean for it (see zoneOf). With no group, London. */
 export const today = (g?: Pick<GroupState, "timeZone"> | null) => dateIn(Date.now(), zoneOf(g));
 
@@ -62,6 +68,22 @@ function dinnerRecipe(sent: z.infer<typeof recipeSchema> | null | undefined, men
 export const joiningRole = z.enum(JOINING_ROLES, { errorMap: () => ({ message: "Choose Cook or Paid spot." }) });
 /** A paid spot's terms exactly as the screen showed them: for the whole household, at the group's price per person. */
 const spotInput = z.object({ diners: z.number().int().min(1).max(2), cents: z.number().int().min(0).max(100000), currency: z.enum(["GBP", "USD", "EUR"]) }).strict();
+/** How many lines one "payment.settle" marks at most: Money offers its one button for no more, so what it sends always fits a request. */
+export const SETTLE_MAX = 60;
+/**
+ * What Money's one button for a person sends (see "payment.settle"): which mark, the other household, every line it
+ * covers by week and key with the amount the screen showed for it, and their total as the button said it.
+ */
+const settleInput = z.object({
+  mark: z.enum(["sent", "received"]), userId: z.string().max(100),
+  lines: z.array(z.object({ week: date, key: z.string().min(1).max(400), cents: z.number().int().min(1) })).min(1).max(SETTLE_MAX),
+  cents: z.number().int().min(1), value: z.boolean(),
+});
+/**
+ * A California home kitchen's permit as the group form sends it (see ./home-kitchen.ts): the parts filled in, and
+ * `consent`, whether the box beside them is ticked. Strict: nothing else is kept.
+ */
+const kitchenInput = z.object({ permit: text(40), agency: text(120), business: text(70), address: text(200), consent: z.boolean() }).partial().strict();
 const settings = z.object({
   name, description: text(1000), area: text(120).min(1), color,
   eligibility: z.enum(["singles", "couples", "mixed"]),
@@ -75,14 +97,49 @@ const settings = z.object({
   joiningRoles: z.array(joiningRole).min(1, "Take cooks, paid spots or both.").max(2).refine(v => new Set(v).size === v.length, "Choose each role once.").optional(),
   // Optional so groups saved before zones existed stay London's (see zoneOf): any time zone the runtime knows.
   timeZone: z.string().max(64).refine(isZone, "Choose a time zone from the list.").optional(),
+  // Optional, and only ever a paid group's that cooks in California (see postKitchen); null takes it down.
+  homeKitchen: kitchenInput.nullable().optional(),
 });
 export const memberCount = (g: GroupState) => g.members.reduce((n, m) => n + m.diners.length, 0);
 export const fits = (g: Pick<GroupState, "eligibility">, count: number) => g.eligibility === "mixed" || count === (g.eligibility === "couples" ? 2 : 1);
 export const host = (m: Member) => m.role === "owner" || m.role === "host";
+/** How long a request to join stays on a group once it's answered: long enough to be seen, never to pile up. */
+const ANSWERED_DAYS = 30;
+/** Requests approved, declined or withdrawn more than ANSWERED_DAYS before `at` go. Ones still waiting always stay. */
+function dropAnswered(g: GroupState, at: number) {
+  const since = at - ANSWERED_DAYS * 24 * 60 * 60 * 1000;
+  const kept = (r: GroupState["requests"][number]) => r.status === "pending" || (r.answeredAt ?? r.at) >= since;
+  if (!g.requests.every(kept)) g.requests = g.requests.filter(kept);
+}
 export function membership(g: GroupState, actor: string) {
   const m = g.members.find(m => m.userId === actor);
   need(m, "Join this group first.", 403);
   return m;
+}
+
+/* ---------- a home kitchen in California ---------- */
+
+/**
+ * Posts what a host `sent` of the group's home kitchen permit (see HomeKitchen), or takes it down when that is null or
+ * empty. Only on a paid group cooking in California, a number only with the agency that issued it, and only with the
+ * host's consent to what chow must tell health agencies (see kitchenProblem). `consentAt` is when that was first
+ * given, and stays while each save says so again; saying nothing of it is not consent.
+ */
+function postKitchen(g: GroupState, sent: z.infer<typeof kitchenInput> | null, at: number) {
+  const { consent = false, ...fields } = sent ?? {};
+  const posted = postedKitchen(fields);
+  if (!Object.keys(posted).length && !consent) { delete g.homeKitchen; return; }
+  need(isCaHomeKitchen(g), HK_NOT_HERE);
+  const problem = kitchenProblem(posted, consent);
+  need(!problem, problem);
+  g.homeKitchen = { ...posted, ...(consent ? { consentAt: g.homeKitchen?.consentAt ?? at } : {}) };
+}
+/**
+ * A home kitchen in California never advertises as "catering" (§114367.6(c), see cateringWord): so a paid group
+ * cooking there can't be named or described with the word, nor a dinner's menu or note there use it.
+ */
+function noCatering(g: GroupState, ...words: (string | undefined)[]) {
+  need(!isCaHomeKitchen(g) || !words.some(cateringWord), CATERING_PROBLEM);
 }
 
 /* ---------- joining roles: cook or an ongoing paid spot ---------- */
@@ -463,10 +520,24 @@ function placeSpots(g: GroupState, now: string) {
   }
 }
 /**
+ * How a household joins automatically, as it's kept: `byDay` only for the group's dinner nights where it eats another
+ * way than `mode`, never the night it cooks itself (`cookNight`), and left out when there are none. So a usual week that
+ * eats the same way every night is kept exactly as one saved before nights could differ.
+ */
+function tidyJoin(g: GroupState, join: JoinPlan, cookNight: number | undefined): JoinPlan {
+  const byDay: NonNullable<JoinPlan["byDay"]> = {};
+  for (const night of g.nights) {
+    const mode = joinMode(join, night);
+    if (night !== cookNight && mode !== join.mode) byDay[night] = mode;
+  }
+  return { dinerIds: join.dinerIds, mode: join.mode, ...(Object.keys(byDay).length ? { byDay } : {}) };
+}
+/**
  * Rolls every household's usual week forward to `now`, the same way whoever works it out: each regular night still
  * open is claimed (see regularNight), then each ongoing paid spot covers the weeks nothing else does (see placeSpots),
  * then each household joining automatically is booked into every coming dinner its cover, the table and the cook's
- * options allow, or skipped on nights it said it won't come (see autoPlate). Beyond ongoing spots, which only add what
+ * options allow, the way it eats that night of the week (see joinMode), or skipped on nights it said it won't come and
+ * nights of the week it skips (see autoPlate). Beyond ongoing spots, which only add what
  * their households agreed to, it never adds a second cook, another household's answer, cover, a debt or money.
  */
 function planAhead(g: GroupState, now: string) {
@@ -494,17 +565,53 @@ function planAhead(g: GroupState, now: string) {
     const j = m.plan?.join;
     if (!j || d.rsvps[m.userId]) continue;
     const status = autoPlate(g, m.userId, d, now);
-    if (status === "open") d.rsvps[m.userId] = { mode: j.mode, dinerIds: [...j.dinerIds], auto: true };
+    const mode = joinMode(j, weekdayOf(d.date));
+    if (status === "open" && mode !== "skip") d.rsvps[m.userId] = { mode, dinerIds: [...j.dinerIds], auto: true };
     else if (status === "skipped") d.rsvps[m.userId] = { mode: "skip", dinerIds: [], auto: true };
   }
 }
-/** Usual weeks and ongoing spots rolled forward, with requests and owed nights following any night just claimed or booked. */
+/**
+ * Usual weeks and ongoing spots rolled forward to `now`, with requests and owed nights following any night just claimed
+ * or booked; the group then keeps `now` as the day it was rolled to (see bringUp). One nobody plans in keeps none.
+ */
 function rollPlans(g: GroupState, now: string) {
-  if (!planning(g)) return;
+  if (!planning(g)) { delete g.rolledOn; return; }
   planAhead(g, now);
   tidyDays(g, now);
   nameCooks(g);
+  g.rolledOn = now;
 }
+/** At most how many missed days are rolled again (see missedDays): a little more than usual weeks reach. */
+const CATCH_UP_DAYS = 7 * (PLAN_WEEKS + 1);
+/**
+ * The days between the one `g`'s usual weeks were last rolled forward to and `now`, oldest first, at most
+ * CATCH_UP_DAYS of them. A group saved before that day was kept misses yesterday at least: tonight was in reach then.
+ */
+function missedDays(g: GroupState, now: string): string[] {
+  if (!planning(g)) return [];
+  const last = g.rolledOn && !isNaN(Date.parse(g.rolledOn + "T12:00:00Z")) ? g.rolledOn : addDays(now, -2);
+  const after = addDays(last, 1), earliest = addDays(now, -CATCH_UP_DAYS);
+  const days: string[] = [];
+  for (let day = after > earliest ? after : earliest; day < now; day = addDays(day, 1)) days.push(day);
+  return days;
+}
+/**
+ * `g` as it stands on `now`, in place: tidied (see tidyDays), with its usual weeks and ongoing spots rolled forward a
+ * day at a time over every day missed since it was last rolled, as a change on each of them would have, then to `now`.
+ * Usual weeks only ever claim nights after the day they're rolled to (see planDates), so a night shown as coming on a
+ * day nobody saved stays claimed on its own day and after: a dinner never drops off on its night, nor out of history
+ * after, for want of someone saving in between. Tonight is still never claimed by a usual week first saved today.
+ */
+function bringUp(g: GroupState, now: string) {
+  for (const day of missedDays(g, now)) { tidyDays(g, day); rollPlans(g, day); }
+  tidyDays(g, now);
+  rollPlans(g, now);
+}
+/**
+ * Whether `g` as saved hasn't been rolled forward today and has usual weeks or ongoing spots to roll: a read then saves
+ * it rolled (see keepUp in lib/group-store.ts), once a day at most.
+ */
+export const rollDue = (g: GroupState) => planning(g) && g.rolledOn !== today(g);
 /**
  * `uid`'s own automatic plates go with the cover they relied on, so changing your cover never fails on plates
  * you didn't book yourself. Plates you booked yourself still hold it in place (see checkCommitments). A household
@@ -772,7 +879,8 @@ function retime(g: GroupState, d: Dinner, c: CookPlan) {
 }
 /**
  * The group with usual weeks and ongoing spots rolled forward to today, exactly as the next change would save it, or
- * null when that changes nothing. Groups where nobody has saved a usual week or an ongoing spot are never touched.
+ * null when that changes nothing but the day it counts as rolled to. Groups where nobody has saved a usual week or an
+ * ongoing spot are never touched.
  */
 export function rollForward(g: GroupState): GroupState | null {
   const now = today(g);
@@ -780,9 +888,9 @@ export function rollForward(g: GroupState): GroupState | null {
   // Groups without a usual week or an ongoing spot are touched only to put away a payment whose week is over.
   if (!planning(g) && !weekly.length && !direct.length) return null;
   const next = structuredClone(g);
-  tidyDays(next, now);
-  rollPlans(next, now);
-  return JSON.stringify(next) === JSON.stringify(g) ? null : next;
+  bringUp(next, now);
+  // The day it was rolled to, moving on alone, is bookkeeping: nothing anyone sees has changed.
+  return JSON.stringify({ ...next, rolledOn: g.rolledOn }) === JSON.stringify(g) ? null : next;
 }
 /**
  * What keeps `userId` in the group for now, as leaving and being removed check it: coming dinners they cook, lines of
@@ -810,11 +918,56 @@ export function stillHere(target: Member, b: ReturnType<typeof leaveBlockers>): 
   const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0];
   return `${target.name} ${list}. Settle that first, or remove them anyway: their nights wait for a replacement cook, money with them on it is marked paid by you, and owed nights are written off.`;
 }
-/** `m` goes: their coming plates, dinner requests and spots in weeks still to come go with them. History stays. */
+/** Why a host can't remove `target` anyway: `n` of the lines it would mark paid are the host's own debt to them. */
+const ownDebt = (target: Member, n: number) =>
+  `You owe ${target.name} on ${plural(n, "payment")} not marked paid. Pay it and have it marked received in Money first, or ask another host to remove them: nobody writes off their own debt.`;
+/**
+ * `target` goes "anyway" (see "member.remove"), from `g` as it stands today: the nights they cook wait for a
+ * replacement cook with every booking kept (one only a usual week claimed just goes), asks to or from them just go,
+ * owed nights are marked made up as written off by `actor`, and they leave as anyone leaves. Returns every line still
+ * open with them on it as the group then stands, at what it comes to then, so a mark put on one sits on a line that
+ * is really there: what writing off marks paid.
+ */
+function removeAnyway(g: GroupState, target: Member, actor: string, at: number): Payment[] {
+  const userId = target.userId, now = today(g);
+  for (const d of [...g.dinners]) {
+    if (d.date < now || d.cookId !== userId) continue;
+    if (onlyPlanned(d)) g.dinners = g.dinners.filter(x => x.id !== d.id);
+    else needCook(g, d);
+  }
+  // Nothing waits on them any more: asks to cook in someone's place, or to cover a night they owe, just go.
+  if (g.callIns) g.callIns = g.callIns.filter(c => c.status !== "pending" || (c.byUserId !== userId && c.toUserId !== userId));
+  if (g.nightPays) g.nightPays = g.nightPays.filter(p => p.status !== "pending" || (p.byUserId !== userId && p.toUserId !== userId));
+  for (const t of g.owedTurns ?? []) if (t.status === "pending" && t.userId === userId) Object.assign(t, { status: "fulfilled", fulfilledAt: at, confirmedBy: actor, writtenOff: { by: actor, at } });
+  pauseSpot(g, target, now, true);
+  dropMember(g, target, now);
+  return ledgerWeeks(g).flatMap(w => ledger(g, w)).filter(x => (x.from === userId || x.to === userId) && !x.received);
+}
+/**
+ * What `actor` owes `userId` that removing them anyway would mark paid: the host's own debt, which they can't write
+ * off (see "member.remove"). Read off the group as it would stand once they're gone, as the server reads it: a coming
+ * night they cook goes to a replacement cook, and what was owed them for it with it. The screens ask before offering.
+ */
+export function ownDebtOnRemoval(g: GroupState, actor: string, userId: string): Payment[] {
+  const view = currentGroup(g);
+  const target = view.members.find(x => x.userId === userId);
+  return target ? removeAnyway(view, target, actor, Date.now()).filter(l => l.from === actor) : [];
+}/**
+ * `m` goes: their coming plates, dinner requests and spots in weeks still to come go with them. History stays, and so
+ * does a spot in a week that has started or that a transfer already marked rests on (the rule pauseSpot keeps): that
+ * money is owed or settled like any other, and Money goes on saying so. Taking such a spot away would leave marks
+ * with no line under them, which every later change would then be refused for.
+ */
 function dropMember(g: GroupState, m: Member, now: string) {
   for (const d of g.dinners) if (d.date >= now) delete d.rsvps[m.userId];
   if (g.dinnerRequests) g.dinnerRequests = g.dinnerRequests.filter(r => r.userId !== m.userId);
-  for (const w of Object.keys(g.paidSpots)) if (w >= monday(now)) delete g.paidSpots[w][m.userId];
+  for (const week of Object.keys(g.paidSpots)) {
+    if (week < monday(now) || !(m.userId in g.paidSpots[week]) || weekStarted(g, week, now)) continue;
+    const spots = { ...g.paidSpots, [week]: { ...g.paidSpots[week] } };
+    delete spots[week][m.userId];
+    if (changesTransfer(g, { ...g, paidSpots: spots })) continue;
+    g.paidSpots = spots;
+  }
   g.members = g.members.filter(x => x.userId !== m.userId);
 }
 /** A coming dinner that exists only because a usual week claimed it: no menu yet, and nobody booked it by hand. */
@@ -831,6 +984,9 @@ export function publicGroup(g: GroupState, actor?: string): GroupListing {
     ...(g.foodStyle && (FOOD_STYLES as readonly string[]).includes(g.foodStyle) ? { foodStyle: g.foodStyle } : {}),
     // The clock its nights turn on, so screens outside the group read "tonight" as it does (see zoneOf).
     ...(g.timeZone ? { timeZone: g.timeZone } : {}),
+    // A paid group cooking in California is a home kitchen there, told from its places as they are (see isCaHomeKitchen):
+    // what its hosts posted of their permit, for anyone to read, `{}` with nothing posted yet. No other group has one.
+    ...(isCaHomeKitchen(g) ? { homeKitchen: postedKitchen(g.homeKitchen) } : {}),
     // Who can ask to join as what now; older groups take both. Of anyone's own role, only your waiting request's.
     joiningRoles: joiningRoles(g),
     ...(requestStatus === "pending" && request?.joiningRole ? { requestRole: request.joiningRole } : {}),
@@ -843,12 +999,58 @@ export function publicGroup(g: GroupState, actor?: string): GroupListing {
     relationship: g.members.some(m => m.userId === actor) ? "member" : requestStatus && requestStatus !== "accepted" ? requestStatus : "none",
   };
 }
-/** The group as it stands today, before anyone's next change saves it: see tidyDays and planAhead. */
+/**
+ * What the groups table keeps as `g`'s listing (see db/schema.ts): while it's listed and open, its public projection
+ * as anyone outside it sees it (see publicGroup), with when it began, to put listings in order; else null. Saved
+ * listings stay as they were made until their group's next save, so a change to what publicGroup gives ships with a
+ * migration setting `listing` back to null: each is then made again from its group the first time it's read.
+ */
+export function listingOf(g: GroupState): string | null {
+  return g.listed && !g.closed ? JSON.stringify({ ...publicGroup(g), createdAt: g.createdAt }) : null;
+}
+
+/* ---------- how big a group's document can grow ---------- */
+
+/** The size (UTF-8 bytes of its JSON) past which a group takes on nothing new, only changes that wind it down. */
+export const GROWTH_CAP = 750_000;
+/** The size no change takes a group past, those included: well inside what one row holds. */
+export const SIZE_CAP = 950_000;
+/**
+ * Whether `action`, taking `before` to `after` with `input`, settles up or winds the group down: marking a payment or
+ * taking a mark back, making up an owed night, letting a household go, closing, taking the group off the map or closing
+ * it to requests, answering or withdrawing a request, or calling off a dinner, a booking, a day asked for, a usual week,
+ * a paid spot or an ask to cover a night. A full group can always do these (see sizeProblem), so it's never stuck.
+ */
+export function windsDown(before: GroupState, after: GroupState, action: string, input: Input): boolean {
+  switch (action) {
+    case "payment.sent": case "payment.received": case "payment.settle": case "turn.settle": case "turn.confirm":
+    case "member.remove": case "group.leave": case "group.close": case "request.decline": case "request.withdraw":
+    case "meal.remove": case "day.withdraw": case "call.cancel": case "call.decline": case "night.cancel": case "night.decline":
+      return true;
+    case "rsvp.set": return input.mode === "skip";
+    case "plan.save": return input.cook === null && input.join === null;
+    case "plan.skipWeek": return input.skip === true;
+    case "member.spot": return input.spot === null;
+    case "group.update":
+      // Off the map or closed to requests, and nothing else about it changed.
+      return (Object.keys(settings.shape) as (keyof typeof settings.shape)[]).every(k => (k === "listed" || k === "accepting")
+        ? !after[k] || after[k] === before[k] : JSON.stringify(after[k]) === JSON.stringify(before[k]));
+    default: return false;
+  }
+}
+/**
+ * Why `after` can't be saved for its size, `bytes` (see GROWTH_CAP), or "" when it can: under GROWTH_CAP anything is,
+ * and up to SIZE_CAP a change that winds the group down (see windsDown).
+ */
+export function sizeProblem(before: GroupState, after: GroupState, action: string, input: Input, bytes: number): string {
+  if (bytes < GROWTH_CAP || (bytes <= SIZE_CAP && windsDown(before, after, action, input))) return "";
+  return "This group’s history is full, so it can’t take on anything new. It can still settle up, let households go and close: start a fresh group for new dinners.";
+}
+
+/** The group as it stands today, before anyone's next change saves it: see bringUp. */
 export function currentGroup(g: GroupState): GroupState {
   const next = structuredClone(g);
-  const now = today(g);
-  tidyDays(next, now);
-  rollPlans(next, now);
+  bringUp(next, today(g));
   return next;
 }
 export function privateGroup(g: GroupState, actor: string) {
@@ -858,26 +1060,38 @@ export function privateGroup(g: GroupState, actor: string) {
   const calls = view.callIns ? { callIns: view.callIns.filter(c => c.status === "accepted" || c.byUserId === actor || c.toUserId === actor) } : {};
   // So is an ask to cook a night for pay. An offer to anyone is everyone's to take.
   const pays = view.nightPays ? { nightPays: view.nightPays.filter(p => p.status === "accepted" || p.toUserId === null || p.byUserId === actor || p.toUserId === actor) } : {};
-  return { ...view, ...calls, ...pays, requests: host(m) ? view.requests : [], inviteCode: host(m) ? view.inviteCode : "" };
+  // Whether an ongoing spot was started while it needed the owner's chow host is its own household's to know (see
+  // OngoingSpot.plusplus): what paused a spot is between its household and the group's owner. The mark of the chow
+  // Plus there was before means nothing now, and is shown to nobody.
+  const members = view.members.map(x => (x.spot && (x.spot.plus || (x.spot.plusplus && x.userId !== actor)) ? { ...x, spot: unmarked(x.spot, x.userId === actor) } : x));
+  return { ...view, ...calls, ...pays, members, requests: host(m) ? view.requests : [], inviteCode: host(m) ? view.inviteCode : "" };
+}
+function unmarked(spot: OngoingSpot, own: boolean): OngoingSpot {
+  const shown = { ...spot };
+  delete shown.plus;
+  if (!own) delete shown.plusplus;
+  return shown;
 }
 export function createGroup(actor: string, p: Profile, input: unknown): GroupState {
   const v = settings.extend({ venue: venueSchema }).parse(input);
   need(fits(v, p.diners.length), "This group type must include your household.");
-  const { venue, ...s } = v;
+  const { venue, homeKitchen: kitchen, ...s } = v;
   const venueId = uid();
   // The owner's own joining role starts unchosen, like anyone's, until they choose it from People.
   const g: GroupState = { ...s, id: uid(), ownerId: actor, inviteCode: uid().replaceAll("-", ""), venues: [{ ...venue, id: venueId, by: actor }],
     members: [{ ...p, userId: actor, role: "owner", joinedAt: Date.now(), cookVenueId: venueId }], requests: [], dinners: [], chat: [], paidSpots: {}, payments: [], createdAt: Date.now() };
   checkRoles(g);
+  if (kitchen) postKitchen(g, kitchen, g.createdAt);
+  noCatering(g, g.name, g.description, g.homeKitchen?.business);
   return g;
 }
 type Input = Record<string, unknown>;
 export function changeGroup(original: GroupState, actor: string, profile: Profile, action: string, input: Input, applicant?: Profile): GroupState {
   need(!original.closed, "This group has closed.", 410);
   const g = structuredClone(original);
-  tidyDays(g, today(g));
+  dropAnswered(g, Date.now());
   // Every change starts from the usual weeks as they stand today, as everyone sees them.
-  rollPlans(g, today(g));
+  bringUp(g, today(g));
   const str = (k: string) => z.string().max(100).parse(input[k]);
   const m = g.members.find(m => m.userId === actor);
   const isHost = !!m && host(m);
@@ -909,7 +1123,7 @@ export function changeGroup(original: GroupState, actor: string, profile: Profil
   if (action === "request.withdraw") {
     const r = g.requests.find(r => r.userId === actor && r.status === "pending");
     need(r, "There is no pending request.");
-    r.status = "withdrawn"; return g;
+    r.status = "withdrawn"; r.answeredAt = Date.now(); return g;
   }
   need(m, "Only accepted members can do this.", 403);
   if (action === "member.joining") {
@@ -942,7 +1156,7 @@ export function changeGroup(original: GroupState, actor: string, profile: Profil
     }
   } else if (action === "group.update") {
     need(isHost, "Only hosts can change the group.", 403);
-    const patch = settings.partial().parse(input);
+    const { homeKitchen: kitchen, ...patch } = settings.partial().parse(input);
     // A new price or new dinner nights apply from now on, this week included. Everything already agreed keeps the ones
     // it was agreed on first (see keepTerms), so no booking, payment or mark changes with them.
     if ((patch.weeklyPrice !== undefined && patch.weeklyPrice !== g.weeklyPrice) || (patch.nights && !sameNights(patch.nights, g.nights))
@@ -951,6 +1165,12 @@ export function changeGroup(original: GroupState, actor: string, profile: Profil
       g.termsRevision = (g.termsRevision ?? 0) + 1;
     }
     Object.assign(g, patch);
+    // A home kitchen's permit goes up, changes or comes down as sent, on the price as it now is. And nothing a host
+    // just wrote, or a price that just made the group a paid one, leaves a California home kitchen called "catering".
+    if (kitchen !== undefined) postKitchen(g, kitchen, Date.now());
+    if (kitchen !== undefined || patch.name !== undefined || patch.description !== undefined || patch.weeklyPrice !== undefined) noCatering(g, g.name, g.description, g.homeKitchen?.business);
+    // Taken off the map by whoever runs chow (see GroupState.mapHold): it stays off, whatever its hosts choose, until they lift that.
+    need(!g.listed || !g.mapHold, "chow has taken this group off the map, so it can’t go back on for now. It still works by invite link.");
     need(g.members.every(x => fits(g, x.diners.length)), "The group type must include every current household.");
     need(memberCount(g) <= g.maxDiners, "Capacity cannot be below current diner count.");
     checkRoles(g);
@@ -989,6 +1209,7 @@ export function changeGroup(original: GroupState, actor: string, profile: Profil
         ...(asked ? { spot: { ...asked, from: nextWeek(today(g)), at: Date.now() } } : {}) });
       r.status = "accepted";
     } else r.status = "declined";
+    r.answeredAt = Date.now();
   } else if (action === "member.role") {
     need(m.role === "owner", "Only the owner can change hosts.", 403);
     const target = membership(g, str("userId"));
@@ -1017,26 +1238,22 @@ export function changeGroup(original: GroupState, actor: string, profile: Profil
     need(target.role !== "owner", "The owner can’t be removed. They can hand the group over first.");
     need(m.role === "owner" || target.role !== "host", "Only the owner can remove a host.", 403);
     const writeOff = z.boolean().optional().parse(input.writeOff) === true;
-    const blockers = leaveBlockers(g, userId);
-    if (!writeOff) need(!stillHere(target, blockers), stillHere(target, blockers));
-    else {
+    if (!writeOff) {
+      const blockers = leaveBlockers(g, userId);
+      need(!stillHere(target, blockers), stillHere(target, blockers));
+      pauseSpot(g, target, today(g), true);
+      dropMember(g, target, today(g));
+    } else {
+      // Every line still open with them on it is marked paid, by the host. Never by a host who owes them on one of
+      // those lines: nobody marks their own debt paid. They settle it first, or another host does the removing.
       const at = Date.now();
-      for (const d of [...g.dinners]) {
-        if (d.date < today(g) || d.cookId !== userId) continue;
-        if (onlyPlanned(d)) g.dinners = g.dinners.filter(x => x.id !== d.id);
-        else needCook(g, d);
+      const open = removeAnyway(g, target, actor, at);
+      const mine = open.filter(x => x.from === actor);
+      need(!mine.length, ownDebt(target, mine.length));
+      for (const l of open) {
+        g.payments = [...g.payments.filter(p => p.key !== l.key), { ...l, sent: true, received: true, writtenOff: { by: actor, at } }];
       }
-      // Nothing waits on them any more: asks to cook in someone's place, or to cover a night they owe, just go.
-      if (g.callIns) g.callIns = g.callIns.filter(c => c.status !== "pending" || (c.byUserId !== userId && c.toUserId !== userId));
-      if (g.nightPays) g.nightPays = g.nightPays.filter(p => p.status !== "pending" || (p.byUserId !== userId && p.toUserId !== userId));
-      for (const t of g.owedTurns ?? []) if (t.status === "pending" && t.userId === userId) Object.assign(t, { status: "fulfilled", fulfilledAt: at, confirmedBy: actor, writtenOff: { by: actor, at } });
     }
-    pauseSpot(g, target, today(g), true);
-    if (writeOff) {
-      const at = Date.now();
-      for (const l of leaveBlockers(g, userId).transfers) g.payments = [...g.payments.filter(p => p.key !== l.key), { ...l, sent: true, received: true, writtenOff: { by: actor, at } }];
-    }
-    dropMember(g, target, today(g));
   } else if (action === "group.transfer") {
     // The owner hands the group to one of its hosts, and becomes a host, so they can leave like anyone.
     need(m.role === "owner", "Only the owner can hand the group over.", 403);
@@ -1047,15 +1264,19 @@ export function changeGroup(original: GroupState, actor: string, profile: Profil
     m.role = "host";
     g.ownerId = target.userId;
   } else if (action === "group.close") {
-    // Off the map and out of everyone's list, with nothing changed again: once every dinner has happened and Money is
-    // settled. Nights only a usual week claimed just go; requests still waiting are declined.
+    // Off the map and out of everyone's list, with nothing changed again: once every dinner has happened, Money is
+    // settled and no cooking night is still owed. Nights only a usual week claimed just go; requests still waiting are
+    // declined.
     need(m.role === "owner", "Only the owner can close the group.", 403);
     // Usual weeks and ongoing spots stop: nothing is claimed or covered in a group that's closing.
     for (const x of g.members) { delete x.plan; pauseSpot(g, x, today(g), true); }
     g.dinners = g.dinners.filter(d => d.date < today(g) || !onlyPlanned(d));
     need(!g.dinners.some(d => d.date >= today(g)), "Dinners are still coming up. Close the group once they’ve happened, or once their cooks have given them up.");
     need(!ledgerWeeks(g).some(w => ledger(g, w).some(l => !l.received)), "Settle what’s owed in Money first. Then the group can close.");
-    for (const r of g.requests) if (r.status === "pending") r.status = "declined";
+    // So are owed cooking nights, like money: made up, or written off by removing their household anyway.
+    const owed = owedTurns(g).filter(t => t.status === "pending" && g.members.some(x => x.userId === t.userId));
+    need(!owed.length, `${plural(owed.length, "owed cooking night")} ${owed.length === 1 ? "is" : "are"} still to be made up. Make ${owed.length === 1 ? "it" : "them"} up first, or remove that household anyway to write ${owed.length === 1 ? "it" : "them"} off. Then the group can close.`);
+    for (const r of g.requests) if (r.status === "pending") Object.assign(r, { status: "declined", answeredAt: Date.now() });
     g.closed = { at: Date.now(), by: actor };
     g.listed = false;
     g.accepting = false;
@@ -1082,6 +1303,7 @@ export function changeGroup(original: GroupState, actor: string, profile: Profil
   } else if (action === "meal.save") {
     const v = mealInput.parse(input);
     need(v.date >= today(g), "Past dinners cannot be changed.");
+    noCatering(g, v.menu, v.note);
     const existing = v.id ? g.dinners.find(d => d.id === v.id) : undefined;
     // A night that stops being one of the group's takes nothing new, but a dinner already claimed on it stays its cook's
     // to edit, and a day people were already waiting for a cook on can still be cooked for them.
@@ -1122,6 +1344,7 @@ export function changeGroup(original: GroupState, actor: string, profile: Profil
     // One whose night has passed is already gone (see tidyDays).
     need(d && d.replacing && (v.asked === undefined || v.asked === d.replacing.at), NOT_REPLACING, 409);
     need(v.date === d.date, "Keep its date: everyone booked is booked for that night.");
+    noCatering(g, v.menu, v.note);
     need(v.allowTable || v.allowPickup, "Offer eating together, pickup, or both.");
     need(v.venueId && g.venues.some(x => x.id === v.venueId), "Choose where you’ll cook it, so everyone booked knows where to go.");
     const rsvps = { ...d.rsvps };
@@ -1417,7 +1640,11 @@ export function changeGroup(original: GroupState, actor: string, profile: Profil
     // changes or stops either; nothing is planned for a household until it saves one.
     const v = z.object({
       cook: z.object({ night: z.number().int().min(0).max(6), time, pickupTime: time, allowTable: z.boolean(), allowPickup: z.boolean(), seats: z.number().int().min(1).max(100) }).nullable(),
-      join: z.object({ dinerIds: z.array(z.string()).min(1).max(2), mode: z.enum(["table", "pickup"]) }).nullable(),
+      join: z.object({
+        dinerIds: z.array(z.string()).min(1).max(2), mode: z.enum(["table", "pickup"]),
+        // Optional: a usual week that eats the same way every night is sent, and kept, without it.
+        byDay: z.record(z.enum(["0", "1", "2", "3", "4", "5", "6"]), z.enum(["table", "pickup", "skip"])).optional(),
+      }).nullable(),
     }).parse(input);
     const now = today(g), c = v.cook, was = m.plan;
     if (c) {
@@ -1429,6 +1656,10 @@ export function changeGroup(original: GroupState, actor: string, profile: Profil
       need(!other, `${DAYS[c.night]} is already ${other?.name ?? "another household"}’s usual night. Pick another, or cook a ${DAYS[c.night]} they skip.`);
     }
     if (v.join) need(new Set(v.join.dinerIds).size === v.join.dinerIds.length && v.join.dinerIds.every(id => m.diners.some(x => x.id === id)), "Select your own diners.");
+    const join = v.join ? tidyJoin(g, v.join, c?.night) : null;
+    // Skipping every night there is to eat joins nothing: said, rather than saved as joining.
+    const eating = g.nights.filter(n => n !== c?.night);
+    need(!join || !eating.length || eating.some(n => joinMode(join, n) !== "skip"), "Pick at least one night to eat, or turn off joining automatically.");
     // Your coming planned nights follow the new plan where nothing hangs on them. One somebody has booked, or that
     // you already gave a menu, stays as an ordinary dinner you cook: give it up from the night itself if you must.
     for (const d of g.dinners.filter(x => x.cookId === actor && x.planned && x.date > now)) {
@@ -1436,12 +1667,17 @@ export function changeGroup(original: GroupState, actor: string, profile: Profil
       if (d.menu || Object.entries(d.rsvps).some(([who, r]) => who !== actor && r.mode !== "skip")) delete d.planned;
       else g.dinners = g.dinners.filter(x => x !== d);
     }
-    // Automatic plates follow a new choice of who and how: the old ones go and the new ones are booked below.
+    // Automatic plates follow a new choice of who and how: where either changed for a dinner's night of the week, the
+    // old one goes and the new one is booked below; a night you eat as before keeps its plate, and its seat.
     // Answers you gave yourself stay, and so does today's plate.
-    if (JSON.stringify(was?.join ?? null) !== JSON.stringify(v.join)) {
-      for (const d of g.dinners) if (d.date > now && d.rsvps[actor]?.auto) delete d.rsvps[actor];
+    const old = was?.join;
+    const sameDiners = JSON.stringify(old?.dinerIds) === JSON.stringify(join?.dinerIds);
+    for (const d of g.dinners) {
+      if (d.date <= now || !d.rsvps[actor]?.auto) continue;
+      const night = weekdayOf(d.date);
+      if (!old || !join || !sameDiners || joinMode(old, night) !== joinMode(join, night)) delete d.rsvps[actor];
     }
-    if (c || v.join) m.plan = { ...(c ? { cook: c } : {}), ...(v.join ? { join: v.join } : {}), skipWeeks: c ? was?.skipWeeks ?? [] : [], skipDates: v.join ? was?.skipDates ?? [] : [] };
+    if (c || join) m.plan = { ...(c ? { cook: c } : {}), ...(join ? { join } : {}), skipWeeks: c ? was?.skipWeeks ?? [] : [], skipDates: join ? was?.skipDates ?? [] : [] };
     else delete m.plan;
   } else if (action === "plan.skipWeek") {
     // Skip cooking one coming week, or cook it after all. Your usual night carries on the week after.
@@ -1511,11 +1747,58 @@ export function changeGroup(original: GroupState, actor: string, profile: Profil
     need(line, "The balance has changed. Refresh before recording a transfer.");
     if (action === "payment.sent") line.sent = value; else line.received = value;
     g.payments = [...g.payments.filter(p => p.key !== line.key), line];
+  } else if (action === "payment.settle") {
+    // Money's one button for a person: lines between the actor and `userId`, all one way, marked in one change. `mark`
+    // "sent" is what the actor owes them, "received" what they owe the actor. Each line is named by its week and key
+    // with the amount the screen showed, and `cents` is their total as the button said it. Every one must still stand
+    // exactly so, or nothing is marked: a total that has moved on is never marked as it was.
+    const v = settleInput.parse(input);
+    const [from, to] = v.mark === "sent" ? [actor, v.userId] : [v.userId, actor];
+    const weeks = new Map<string, Payment[]>();
+    const lines = v.lines.flatMap(l => {
+      const week = weeks.get(l.week) ?? ledger(g, l.week);
+      weeks.set(l.week, week);
+      const line = week.find(p => p.key === l.key && p.from === from && p.to === to && p.cents === l.cents);
+      return line ? [line] : [];
+    });
+    const keys = new Set(lines.map(l => l.key));
+    need(lines.length === v.lines.length && keys.size === lines.length && lines.reduce((sum, l) => sum + l.cents, 0) === v.cents,
+      "The balance has changed. Refresh before recording a transfer.");
+    for (const line of lines) if (v.mark === "sent") line.sent = v.value; else line.received = v.value;
+    g.payments = [...g.payments.filter(p => !keys.has(p.key)), ...lines];
   } else if (action === "payment.widen") {
     // Your own payment for one dinner, made to cover its whole week instead, as older screens offered. Paying now covers
     // your own cooking night, so it stays for its own dinner, and one made to cover the week before stays as it is.
     throw new ChowError(NO_WIDEN, 409);
   } else throw new ChowError("Unknown action.", 400);
+  return settled(original, g, actor, action, own);
+}
+/**
+ * The operator removes `userId`'s household from `original` (see removeHousehold in lib/moderation.ts), as a host
+ * removes one anyway (see "member.remove"), whoever in the group that leaves owing whom: the nights they cook wait for
+ * a replacement cook with every booking kept, asks to or from them go, the nights they owe are written off, and every
+ * line still open with them on it is marked paid, each by OPERATOR, who is nobody in the group and owes nobody in it.
+ * Never the owner: a group is its owner's until they hand it over, so it is taken off the map instead.
+ */
+export function removeByOperator(original: GroupState, userId: string, at = Date.now()): GroupState {
+  need(!original.closed, "This group has closed.", 410);
+  const g = structuredClone(original);
+  dropAnswered(g, at);
+  bringUp(g, today(g));
+  const target = g.members.find(m => m.userId === userId);
+  need(target, "That household isn’t in this group.", 404);
+  need(target.role !== "owner", `${target.name} owns this group, and a group is its owner’s until they hand it over. Take it off the map instead.`, 409);
+  for (const l of removeAnyway(g, target, OPERATOR, at)) {
+    g.payments = [...g.payments.filter(p => p.key !== l.key), { ...l, sent: true, received: true, writtenOff: { by: OPERATOR, at } }];
+  }
+  return settled(original, g, OPERATOR, "member.remove", false);
+}
+/**
+ * `g`, changed from `original` by `actor`'s `action`, as it is saved: everything that follows from a change follows
+ * (cover, direct payments, days asked for, kept terms, usual weeks), and nothing that must hold is broken by it (every
+ * plate still covered, no recorded transfer moved). `own`: `actor` gave up a night they cook in this change.
+ */
+function settled(original: GroupState, g: GroupState, actor: string, action: string, own: boolean): GroupState {
   // Before cooking is recounted: a return dinner that's gone or taken over no longer uses its owed night.
   releaseReturns(g);
   // Cooking replaces other cover for the diners it now covers: pending owed nights first
@@ -1557,9 +1840,13 @@ export function changeGroup(original: GroupState, actor: string, profile: Profil
     const ahead = structuredClone(g);
     rollPlans(ahead, today(g));
     if (!changesTransfer(original, ahead)) Object.assign(g, ahead);
-  }
+    // Meanwhile it counts as rolled to yesterday, so the next roll does today again and nothing shown now is missed.
+    else g.rolledOn = addDays(today(g), -1);
+  } else delete g.rolledOn;
   nameCooks(g);
   checkCommitments(g, actor, action, own);
   checkLedger(original, g);
+  // And never saved at odds with itself: a transfer this very change marked must sit on a line the result still has.
+  checkLedger(g, g);
   return g;
 }

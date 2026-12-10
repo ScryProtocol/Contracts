@@ -9,21 +9,22 @@ import type { Color, ContributionRule, Diner, Dinner, DinnerRequest, Eligibility
 import { cookCredit, coverage, dateIn, dinnerRequests, monday, owedTurns, returnMeals, settleProblem, spotTotal } from "../lib/calculations";
 import { zoneOf } from "../lib/zones";
 import {
-  DAY_LONG, DAY_SHORT, ELIGIBILITY_LABEL, FOOD_STYLE_LABEL, FOOD_STYLE_LIST, FOOD_STYLE_UNSET, eligibilityText, foodStyleLabel, foodStyleText,
+  ALLERGENS, DAY_LONG, DAY_SHORT, ELIGIBILITY_LABEL, FOOD_STYLE_LABEL, FOOD_STYLE_LIST, FOOD_STYLE_UNSET, eligibilityText, foodStyleLabel, foodStyleText,
   isFoodStyle, joinAnd, nightLongNames, nightNames, plural,
 } from "../lib/words";
 import { needsCover } from "../lib/joining";
 import { mascotId } from "../lib/mascots";
 import { datePlus } from "../lib/client";
 import { isDemoGroup } from "../lib/demo-groups";
+import { OPERATOR } from "../lib/domain";
 import { money } from "./ui";
 
 // Words shared with the server-rendered group page live in ../lib/words; the screens take them from here as before.
-export { DAY_LONG, DAY_SHORT, ELIGIBILITY_LABEL, FOOD_STYLE_LABEL, FOOD_STYLE_LIST, FOOD_STYLE_UNSET, eligibilityText, foodStyleLabel, foodStyleText, isFoodStyle, joinAnd, nightLongNames, nightNames, plural };
+// ALLERGENS among them: the UK's 14, which the planner is told to name as well (see ../lib/recipe).
+export { ALLERGENS, DAY_LONG, DAY_SHORT, ELIGIBILITY_LABEL, FOOD_STYLE_LABEL, FOOD_STYLE_LIST, FOOD_STYLE_UNSET, eligibilityText, foodStyleLabel, foodStyleText, isFoodStyle, joinAnd, nightLongNames, nightNames, plural };
 const DAY_WORLD: Color[] = ["salmon", "matcha", "yolk", "sakura", "ube", "soda", "salmon"];
 export const COLORS: Color[] = ["yolk", "salmon", "matcha", "sakura", "ube", "soda"];
 export const COLOR_NAME: Record<Color, string> = { yolk: "Yolk", salmon: "Salmon", matcha: "Matcha", sakura: "Sakura", ube: "Ube", soda: "Soda" };
-export const ALLERGENS = ["Gluten", "Dairy", "Eggs", "Tree nuts", "Peanuts", "Soy", "Fish", "Shellfish", "Sesame"];
 
 /* ---------- dates ---------- */
 
@@ -133,28 +134,28 @@ export const householdNames = (diners: { name: string }[]) => joinAnd(diners.map
  * SyntaxError, AbortError) has only a browser's words, so gets the fallback.
  */
 export const failure = (e: unknown, fallback: string) => (e instanceof Error && e.name === "Error" && e.message ? e.message : fallback);
+/** A dinner's allergens as names: up to 14, room for every one of ALLERGENS, as a recipe names them (RECIPE_LIMITS.allergens in ../lib/recipe). */
 export function allergenList(text: string): string[] {
-  return (text || "").split(/[,;\n]+|\s+and\s+/i).map((s) => s.trim()).filter(Boolean).slice(0, 12);
+  return (text || "").split(/[,;\n]+|\s+and\s+/i).map((s) => s.trim()).filter(Boolean).slice(0, 14);
 }
 
 /* ---------- groups, rules ---------- */
 
 export const peopleFor = (e: Eligibility): 1 | 2 | 3 => (e === "singles" ? 1 : e === "couples" ? 2 : 3);
 export const RULE_LABEL: Record<ContributionRule, string> = { household: "Cooking counts per household", individual: "Cooking counts per diner" };
-/** `rest`: what covers the other one of a couple cooking once, as their way of taking part allows (see canAddSpots). */
-export function ruleText(rule: ContributionRule, party?: number | null, rest = "a paid spot or an owed night"): string {
+export function ruleText(rule: ContributionRule, party?: number | null): string {
   if (rule === "household") {
     if (party === 2) return "Cook one night and both of you eat all week.";
     if (party === 1) return "Cook one night and you eat all week.";
     return "Cook one night and your whole household eats all week.";
   }
-  if (party === 2) return `Each night you cook covers one of you. Cook twice, or cook once and add ${rest}.`;
+  if (party === 2) return "Each night you cook covers one of you.";
   if (party === 1) return "Cook one night and you eat all week.";
-  return `Each night you cook covers one person. A couple cooks twice, or once plus ${rest}.`;
+  return "Each night you cook covers one person.";
 }
 
 /** A cook's way of taking part, in a line: in for every dinner, whether or not they cook (see needsCover). */
-export const COOK_IN = "Cooks are in for every dinner, whether or not they cook that week, and never pay or owe to book one.";
+export const COOK_IN = "Cooks are in for every dinner, and never pay or owe.";
 export const fits = (e: Eligibility, size: number) => e === "mixed" || size === (e === "singles" ? 1 : 2);
 
 /* ---------- food style: the group's cooking, never anyone's allergies ---------- */
@@ -174,11 +175,12 @@ export function namesFor(group: GroupState, ids: string[]): string {
   const map = dinerLookup(group);
   return joinAnd(ids.map((id) => firstName(map.get(id)?.name ?? "someone")));
 }
-export const nameOf = (group: GroupState, uid: string) => memberOf(group, uid)?.name ?? "A former member";
-/** "Mo and Eli", "Ada", or "a former member". */
+/** A household's name; "chow" where whoever runs chow did it (see OPERATOR), which only ever writes something off. */
+export const nameOf = (group: GroupState, uid: string) => memberOf(group, uid)?.name ?? (uid === OPERATOR ? "chow" : "A former member");
+/** "Mo and Eli", "Ada", "a former member", or "chow" (see nameOf). */
 export function householdOf(group: GroupState, uid: string): string {
   const m = memberOf(group, uid);
-  return m ? householdNames(m.diners) : "a former member";
+  return m ? householdNames(m.diners) : uid === OPERATOR ? "chow" : "a former member";
 }
 /** "owes" for one person, "owe" for a couple or "you". */
 export const owesWord = (who: string) => (who === "you" || who === "You" || who.includes(" and ") ? "owe" : "owes");
@@ -208,13 +210,13 @@ export const pendingOwed = (group: GroupState, uid: string) =>
 /** The group's rule for owing, for a household of `party`. */
 export function owedRuleText(rule: ContributionRule, party?: number | null): string {
   if (rule === "household") {
-    return party === 2 ? "Cooking counts per household here, so one owed night covers both of you."
+    return party === 2 ? "One owed night covers both of you."
       : party === 1 ? "One owed night covers you for the week."
-      : "Cooking counts per household here, so one owed night covers a whole household, couples included.";
+      : "One owed night covers a whole household.";
   }
-  return party === 2 ? "Cooking counts per diner here, so each owed night covers one of you. Covering both of you means owing two nights."
+  return party === 2 ? "Each owed night covers one of you."
     : party === 1 ? "One owed night covers you for the week."
-    : "Cooking counts per diner here, so each owed night covers one person. A couple owes two nights to cover both.";
+    : "Each owed night covers one person.";
 }
 /**
  * Past dinners that can make up `turn` now, newest first: the cooking night its debtor covered for the cook they owe
@@ -237,7 +239,7 @@ export function savedReturn(group: GroupState, userId: string, meal: Dinner): Ow
   return bound?.toUserId === userId ? bound : undefined;
 }
 /** The owed-night rule in one line, as everyone sees it. */
-export const COVER_RULE = "The cook you owe can ask you to cover one of their cooking nights: you take over cooking that dinner, at a place you choose. You can accept or decline.";
+export const COVER_RULE = "The cook you owe can ask you to cover one of their cooking nights.";
 /* ---------- asking for a day nobody has claimed ---------- */
 
 export const requestOf = (group: GroupState, uid: string, date: string): DinnerRequest | undefined =>
@@ -253,13 +255,6 @@ export function waitingWords(group: GroupState, list: DinnerRequest[], userId: s
 /** Which option led to the "Can't cook?" sheet. It opens on what's saved either way, with nothing new picked. */
 
 export const perNight = (group: Pick<GroupState, "weeklyPrice" | "nights">) => (group.nights.length ? group.weeklyPrice / group.nights.length : 0);
-/**
- * "swap with someone from Can’t make it?: they cook it in your place for £25 or a night you’ll owe them": having a night
- * you cook but can't make cooked in your place, as help text says it, in the group's price and currency. Paying only
- * where spots cost something. It stays your cooking for its week (see NightPay).
- */
-export const nightPayHelp = (group: Pick<GroupState, "currency" | "weeklyPrice">) =>
-  `swap with someone from Can’t make it?: they cook it in your place for ${group.weeklyPrice ? `${money(group.weeklyPrice, group.currency)} or ` : ""}a night you’ll owe them, and it still counts as your night`;
 /** Diners `uid` can book in `week`: their whole household as a cook (see needsCover), else as many as their cover takes in. */
 export const covered = (group: GroupState, uid: string, week: string) => {
   const m = memberOf(group, uid);
@@ -277,7 +272,7 @@ export function spotPrice(terms: SpotTerms): string {
 /** How a week's paid spots are shared, in the group's own numbers: never one cook's, always that week's cooks'. */
 export function spotSplit(group: Pick<GroupState, "weeklyPrice" | "currency" | "nights">): string {
   if (!group.weeklyPrice) return "Spots cost nothing in this group.";
-  return `Split among that week’s cooks, night by night: whoever cooks a night gets its share, ${money(perNight(group), group.currency)} a person. Nights nobody cooks cost nothing.`;
+  return `Split among that week’s cooks: ${money(perNight(group), group.currency)} a person for each night cooked.`;
 }
 /** When an ongoing spot starts, and that it carries on. */
 export const spotStart = (from: string, spotWord = "paid spot") => `Your ${spotWord} starts the week of ${longDate(from)}, then repeats every week until you pause it.`;
@@ -319,17 +314,10 @@ export function seatsFor(group: GroupState, meal: Dinner, uid: string): number {
   return meal.seats - (t.atTable - own);
 }
 export const dinnerOn = (group: GroupState, day: string) => group.dinners.find((d) => d.date === day);
-/**
- * A dinner waiting for a replacement cook, in words for `userId`: who gave it up, that nobody cooks it yet, that anyone in
- * the group can take it over, and that every booking stays for whoever does.
- */
+/** A dinner waiting for a replacement cook, in words for `userId`: who gave it up. */
 export function replacementWords(group: GroupState, meal: Dinner, userId: string): string {
   const from = meal.replacing?.from ?? "";
-  const plates = tally(group, meal).portions;
-  const mine = (meal.rsvps || {})[userId];
-  const who = from === userId ? "You gave it up, so you’re not cooking it." : `${cap(householdOf(group, from))} gave it up, so nobody’s cooking it yet.`;
-  return `${who} Anyone in the group can take it over${plates ? `, for the ${plural(plates, "plate")} already booked: every booking stays as it is` : "; nobody’s booked yet"}.`
-    + (mine && mine.mode !== "skip" ? " Your plate stays booked for whoever cooks it." : "");
+  return from === userId ? "You gave it up." : `${cap(householdOf(group, from))} gave it up.`;
 }
 
 /* ---------- browser bits ---------- */

@@ -1,14 +1,15 @@
 "use client";
 
 import { useId, useState } from "react";
-import type { Action, Dinner, GroupState, Member } from "../lib/types";
+import type { Action, Dinner, GroupState, JoinMode, JoinPlan, Member } from "../lib/types";
 import type { Act } from "../lib/use-chow";
 import { ChowError, canAddSpots, changeGroup, giveUpGap, needsCover } from "../lib/domain";
-import { PLAN_WEEKS, addDays, autoPlate, inPlanReach, ledger, monday, planDates, planWeeks, regularNight, sharedNights, spotWeek, weekCooks, weekdayOf, type NightStatus, type PlateStatus } from "../lib/calculations";
+import { PLAN_WEEKS, addDays, autoPlate, inPlanReach, joinMode, ledger, monday, planDates, planWeeks, regularNight, sharedNights, spotWeek, weekCooks, weekdayOf, type NightStatus, type PlateStatus } from "../lib/calculations";
 import { getCookLocation } from "../lib/cook-location";
 import { Icon, type IconName } from "./icons";
+import { PlusButton, PlusMark, spotLock } from "./plus";
 import { Seg, money, useToast } from "./ui";
-import { COVER_RULE, DAY_LONG, DAY_SHORT, cap, dayLabel, dayOfMonth, dayShort, dayVars, dinnerOn, failure, firstName, fmtDay, householdOf, joinAnd, todayIn, memberOf, plural, requestOf, weekPhrase } from "./kit";
+import { DAY_LONG, DAY_SHORT, cap, dayLabel, dayOfMonth, dayShort, dayVars, dinnerOn, failure, firstName, fmtDay, householdOf, joinAnd, todayIn, memberOf, requestOf, weekPhrase } from "./kit";
 
 // A usual week: the night a household cooks every week, and how it joins everyone else's dinners.
 // The server claims and books it (see planAhead); these screens set it up, explain it and preview every change.
@@ -85,7 +86,7 @@ export function giveUpPlan(group: GroupState, me: Member, meal: Dinner, action: 
 }
 /** "Your ongoing paid spot covers next week instead.", when giving up a night lets it, else "". */
 export function spotNote(group: GroupState, plan: GiveUpPlan, meal: Dinner): string {
-  return plan.spotted ? ` Your ongoing ${group.weeklyPrice ? "paid" : "free"} spot covers ${weekPhrase(monday(meal.date))} instead, as it does any week nothing else covers.` : "";
+  return plan.spotted ? ` Your ongoing ${group.weeklyPrice ? "paid" : "free"} spot covers ${weekPhrase(monday(meal.date))} instead.` : "";
 }
 export type GiveUpPlan = ReturnType<typeof giveUpPlan>;
 
@@ -121,12 +122,15 @@ export function giveUpWith(group: GroupState, plan: GiveUpPlan, keep: Keep, verb
 /**
  * Giving up a night that covers your own plates that week: owe a night to one of that week's cooks, or, where your way
  * of taking part allows it, take spots, to keep them, each shown as it would be saved, or let automatic ones go. Nothing
- * is picked for you: owing waits for the cook you choose. Without plates at stake, whatever stops it.
+ * is picked for you: owing waits for the cook you choose. Without plates at stake, whatever stops it. Where paid spots
+ * are off until the group's owner is on chow host, taking spots is off and says why, with the way to chow host beneath for
+ * the owner alone; the rest is theirs as ever.
  */
 export function KeepCover({ group, me, plan, value, onChange, disabled }: {
   group: GroupState; me: Member; plan: GiveUpPlan; value: Keep; onChange: (keep: Keep) => void; disabled?: boolean;
 }) {
   const id = useId();
+  const lock = spotLock(group, me.userId);
   const gap = plan.gap;
   if (!gap) return plan.plain.problem ? <p className="err" role="alert" style={{ gridColumn: "1 / -1" }}>{plan.plain.problem}</p> : null;
   const two = me.diners.length === 2, one = gap.dates.length === 1;
@@ -135,11 +139,11 @@ export function KeepCover({ group, me, plan, value, onChange, disabled }: {
   const word = price ? "paid spot" : "free spot";
   const options: { key: Keep; icon: IconName; label: string; detail: string; off: boolean }[] = [];
   if (plan.plain.next) {
+    // The plates that go with it; with none to name, the line under the heading says which rely on the night.
+    const detail = plan.lost.length ? `You’re taken off ${joinAnd(plan.lost.map(dayLabel))}.` : "";
     options.push(plan.spotted
-      ? { key: "go", icon: "ticket", label: `Keep ${it} on your ongoing ${word}`, off: false,
-        detail: `${plan.lost.length ? `You’re taken off ${joinAnd(plan.lost.map(dayLabel))}. ` : ""}It covers ${weekPhrase(gap.week)} instead, as any week nothing else covers${price ? ", shared among that week’s cooks" : ""}.` }
-      : { key: "go", icon: "x", label: `Let ${it} go`, off: false,
-        detail: `${plan.lost.length ? `You’re taken off ${joinAnd(plan.lost.map(dayLabel))}. ` : ""}Nothing to pay or owe.` });
+      ? { key: "go", icon: "ticket", label: `Keep ${it} on your ongoing ${word}`, off: false, detail }
+      : { key: "go", icon: "x", label: `Let ${it} go`, off: false, detail });
   }
   const { owe, spot } = plan;
   const owing = value.startsWith("owe:");
@@ -147,22 +151,21 @@ export function KeepCover({ group, me, plan, value, onChange, disabled }: {
     const k = typeof gap.owed === "number" ? gap.owed : 1;
     // Nobody to owe, or a night that can't fit, rules owing out; a cook who stopped cooking is said under the choice.
     const off = typeof gap.owed === "string" || !plan.cooks.length;
-    const to = owing && plan.to ? householdOf(group, plan.to) : "the cook you choose";
     options.push({
       key: `owe:${owing ? plan.to : ""}`, icon: "clock", off,
       label: k === 2 ? "Owe the cook two nights, one for each of you"
         : two ? (group.contributionRule === "household" ? "Owe the cook one night for both of you" : "Owe the cook a night for one of you") : "Owe a night to the cook",
-      detail: (off && owe.problem) || `No money now. You’ll owe ${to} ${k === 2 ? "two nights" : "a night"}. ${COVER_RULE.replace("The cook you owe", "They")}`,
+      detail: off ? owe.problem : "",
     });
   }
+  // Taking spots waits on the owner's chow host, only where it could otherwise be chosen: what stops it is still said.
+  const gated = !!lock && !!spot && !(!spot.next && !!spot.problem);
   if (spot) {
     const k = gap.spots, who = k === 2 ? "both of you" : "one of you";
     options.push({
-      key: "spot", icon: "ticket", off: !spot.next && !!spot.problem,
+      key: "spot", icon: "ticket", off: gated || (!spot.next && !!spot.problem),
       label: two ? `${k === 2 ? `${cap(word)}s` : `A ${word}`} for ${who}` : `Take a ${word}`,
-      detail: spot.problem || (price
-        ? `${money(price, group.currency)} a week per person, for every dinner ${weekPhrase(gap.week)}, shared night by night among whoever cooks.`
-        : "Spots are free in this group."),
+      detail: gated ? (lock === "owner" ? "Needs chow host." : "Off until the group’s owner is on chow host.") : spot.problem || (price ? `${money(price, group.currency)} a week per person.` : ""),
     });
   }
   // Who you'd owe: anyone cooking that week.
@@ -170,25 +173,24 @@ export function KeepCover({ group, me, plan, value, onChange, disabled }: {
   return (
     <div className="col" role="radiogroup" aria-labelledby={`${id}-h`} style={{ gap: 8, gridColumn: "1 / -1" }}>
       <span className="kicker" id={`${id}-h`}>{one ? "keep your plate" : "keep your plates"}</span>
-      <span className="tiny">
-        {`Your ${plan.plain.next ? "automatic " : ""}${one ? "plate" : "plates"} on ${joinAnd(gap.dates.map(dayLabel))} ${one ? "relies" : "rely"} on this night for cover. `}
-        {plan.plain.next ? `Let ${it} go, or keep ${it}:`
-          : `Keep ${it} by owing a night${spot ? ` or taking a ${word} ${weekPhrase(gap.week)}` : ""}:`}
-      </span>
+      {!plan.lost.length && <span className="tiny">{`Your ${one ? "plate" : "plates"} on ${joinAnd(gap.dates.map(dayLabel))} ${one ? "relies" : "rely"} on this night.`}</span>}
       <div className="opts">
         {options.map((o) => {
           const kind = o.key.startsWith("owe:") ? "owe" : o.key;
           const on = kind === "owe" ? value.startsWith("owe:") : value === o.key;
-          return (
+          const waits = kind === "spot" && gated;
+          const opt = (
             <label key={kind} className={"opt wide" + (on ? " on" : "") + (o.off ? " off" : "")}>
               <input type="radio" name={`keep-${id}`} checked={on} disabled={disabled || o.off} onChange={() => onChange(o.key)} />
               <span className="tile" aria-hidden="true" style={{ width: 38, height: 38 }}><Icon name={o.icon} size={18} /></span>
               <span className="col" style={{ minWidth: 0 }}>
                 <b>{o.label}</b>
-                <span className="tiny">{o.detail}</span>
+                {o.detail && <span className="tiny">{waits && <PlusMark tier="plusplus" />}{o.detail}</span>}
               </span>
             </label>
           );
+          // Waiting on chow host, the choice is stitched and open rather than ruled out, and for the group's owner keeps the way to it.
+          return waits ? <div key={kind} className="opt-gate">{opt}{lock === "owner" && <PlusButton action="checkout" tier="plusplus" />}</div> : opt;
         })}
       </div>
       {choosing && (
@@ -198,9 +200,6 @@ export function KeepCover({ group, me, plan, value, onChange, disabled }: {
             <option value="" disabled>Choose a cook…</option>
             {plan.cooks.map((c) => <option key={c} value={c}>{householdOf(group, c)}</option>)}
           </select>
-          <span className="tiny">{plan.to
-            ? `${cap(householdOf(group, plan.to))} can later ask you to cover one of their cooking nights.`
-            : `Anyone cooking ${weekPhrase(gap.week)}. Only the cook you choose can ask for the night back.`}</span>
           {plan.to && owe?.problem && <p className="err" role="alert">{owe.problem}</p>}
         </div>
       )}
@@ -209,6 +208,22 @@ export function KeepCover({ group, me, plan, value, onChange, disabled }: {
 }
 
 const how = (mode: Mode) => (mode === "table" ? "at the table" : "for pickup");
+/** How a usual week eats on the night of the week `date` falls on. */
+const eatOn = (j: JoinPlan, date: string) => joinMode(j, weekdayOf(date));
+/**
+ * How a household joins other dinners, in a line. One way every night reads as it always did ("Booked into other dinners
+ * at the table, both of you."); nights that differ are each named, of the group's dinner nights it doesn't cook itself
+ * ("At the table Mon and Tue, for pickup Thu, skipping Fri.").
+ */
+function joinLine(group: GroupState, me: Member, j: JoinPlan): string {
+  const nights = [...group.nights].sort((a, b) => a - b).filter((x) => x !== me.plan?.cook?.night);
+  const on = (mode: JoinMode) => nights.filter((x) => joinMode(j, x) === mode).map((x) => DAY_SHORT[x] ?? "");
+  const table = on("table"), pickup = on("pickup"), skip = on("skip");
+  if (!skip.length && !(table.length && pickup.length)) return `Booked into other dinners ${how(pickup.length ? "pickup" : table.length ? "table" : j.mode)}${whoOf(me, j.dinerIds)}.`;
+  const words = [table.length ? `at the table ${joinAnd(table)}` : "", pickup.length ? `for pickup ${joinAnd(pickup)}` : "", skip.length ? `skipping ${joinAnd(skip)}` : ""].filter(Boolean).join(", ");
+  const who = whoOf(me, j.dinerIds).slice(2);
+  return `${who ? `${cap(who)}: ${words}` : cap(words)}.`;
+}
 const byDate = (a: Dinner, b: Dinner) => a.date.localeCompare(b.date);
 /** The colours of the night you cook, as its dinner cards wear them. */
 const nightVars = (night: number, today: string) => dayVars(addDays(monday(today), night));
@@ -231,8 +246,8 @@ function nightReason(group: GroupState, status: NightStatus, date: string): stri
     default: return "";
   }
 }
-/** Why an automatic plate wasn't booked, in a few words. */
-export function plateWords(status: PlateStatus, mode: Mode, both: boolean): string {
+/** Why an automatic plate wasn't booked, in a few words. `mode`: how they eat that night of the week. */
+export function plateWords(status: PlateStatus, mode: JoinMode, both: boolean): string {
   if (status === "cover") return both ? "you’re not both covered that week" : "you’re not covered that week";
   if (status === "full") return "the table’s full";
   if (status === "mode") return mode === "table" ? "it’s pickup only" : "there’s no pickup";
@@ -290,10 +305,8 @@ function NightRow({ group, me, date, act, onCook }: { group: GroupState; me: Mem
     : status === "open" ? "Not claimed yet"
     : "Not claimed";
   const line = cooking ? (booked.length ? `${cap(joinAnd(booked))} booked.` : "Nobody booked yet.")
-    : status === "skipped" ? "Your usual night carries on the week after."
-    : status === "replacing" ? `${from === uid ? "You gave it up" : `${cap(householdOf(group, from ?? ""))} gave it up`}, so nobody’s cooking it: it needs a replacement cook, and anyone can take it over.`
-    : status === "taken" ? ""
-    : status === "open" ? "Claimed for you with the next change."
+    : status === "replacing" ? (from === uid ? "" : `${cap(householdOf(group, from ?? ""))} gave it up.`)
+    : status === "skipped" || status === "taken" || status === "open" ? ""
     : `${cap(nightReason(group, status, date))}.`;
   return (
     <li className={cooking ? "uw-night" : "uw-night off"}>
@@ -311,7 +324,7 @@ function NightRow({ group, me, date, act, onCook }: { group: GroupState; me: Mem
             {`Skip ${dayLabel(date)}? `}
             {booked.length ? `${cap(joinAnd(booked))} ${booked.length === 1 && !booked[0]?.includes(" and ") ? "is" : "are"} booked, so you’re off it straight away and it asks for a replacement cook: anyone in the group can take it over, and every booking stays. ` : ""}
             {cooking.menu ? "Its menu goes too. " : ""}
-            {lost.length ? `You’re also taken off ${joinAnd(lost.map(dayLabel))}, since cooking was your cover that week. ` : ""}
+            {lost.length && !plan?.gap ? `You’re also taken off ${joinAnd(lost.map(dayLabel))}, since cooking was your cover that week. ` : ""}
             {plan && choice?.key === "go" && !plan.gap ? `${spotNote(group, plan, cooking).trim()} ` : ""}
             Your usual night carries on the week after.
           </span>
@@ -356,12 +369,11 @@ export function UsualWeekCard({ group, userId, act, onPlan, onCook }: {
   if (!plan?.cook && !plan?.join) {
     return (
       <section className="card stitch" aria-labelledby="usual-h">
-        <div className="row" style={{ alignItems: "flex-start" }}>
+        <div className="row">
           <span className="tile uw-badge" aria-hidden="true"><Icon name="refresh" size={22} /></span>
           <div className="col grow" style={{ gap: 2 }}>
             <span className="kicker" id="usual-h">your usual week</span>
             <span className="h2">Same night, every week</span>
-            <span className="sub">Pick the night you cook and it’s claimed for you each week. Say how you join everyone else’s dinners, and you’re booked in whenever you’re covered. Until you save one, you plan each week yourself.</span>
           </div>
         </div>
         <button type="button" className="btn soft wide" onClick={onPlan}>Set up your usual week</button>
@@ -384,13 +396,11 @@ export function UsualWeekCard({ group, userId, act, onPlan, onCook }: {
         </div>
         <button type="button" className="btn soft mini" onClick={onPlan}>Change</button>
       </div>
-      <span className="sub">{j
-        ? `You’re booked into other dinners ${how(j.mode)}${whoOf(me, j.dinerIds)}${needsCover(me) ? ", whenever you’re covered" : ""}. Skip any one from the night itself.`
-        : "You book other dinners yourself."}</span>
+      {j && <span className="sub">{joinLine(group, me, j)}</span>}
       {c && off && (
         <p className="tiny warn">
-          {`${DAY_LONG[c.night]} isn’t one of the group’s dinner nights any more, so it isn’t claimed from now on.`}
-          {claimed.length ? ` ${joinAnd(claimed.map(dayLabel))} ${claimed.length === 1 ? "stays yours" : "stay yours"}, bookings and all: cook or give ${claimed.length === 1 ? "it" : "them"} up from the night.` : ""}
+          {`${DAY_LONG[c.night]} isn’t one of the group’s dinner nights any more.`}
+          {claimed.length ? ` ${joinAnd(claimed.map(dayLabel))} ${claimed.length === 1 ? "stays yours" : "stay yours"}.` : ""}
           {" Pick another."}
         </p>
       )}
@@ -401,7 +411,7 @@ export function UsualWeekCard({ group, userId, act, onPlan, onCook }: {
       )}
       {notBooked.length > 0 && j && (
         <p className="tiny warn">
-          {`Not booked automatically: ${joinAnd(notBooked.map(({ d, s }) => `${dayLabel(d.date)} (${plateWords(s, j.mode, j.dinerIds.length === 2)})`))}. Book from the night if you can.`}
+          {`Not booked automatically: ${joinAnd(notBooked.map(({ d, s }) => `${dayLabel(d.date)} (${plateWords(s, eatOn(j, d.date), j.dinerIds.length === 2)})`))}.`}
         </p>
       )}
     </section>
@@ -409,8 +419,9 @@ export function UsualWeekCard({ group, userId, act, onPlan, onCook }: {
 }
 
 /**
- * Your usual week on one dinner night. An open night says you'll be booked in when someone cooks, with "Not this one";
- * a dinner says you were booked or skipped automatically, or why you weren't. Nothing when you don't join automatically.
+ * Your usual week on one dinner night. An open night says you'll be booked in when someone cooks, the way you eat that
+ * night of the week, with "Not this one"; or that it's a night of the week you skip. A dinner says you were booked or
+ * skipped automatically, or why you weren't. Nothing when you don't join automatically.
  */
 export function AutoNote({ group, userId, day, act }: { group: GroupState; userId: string; day: string; act: Act }) {
   const notify = useToast();
@@ -421,10 +432,11 @@ export function AutoNote({ group, userId, day, act }: { group: GroupState; userI
   const today = todayIn(group);
   const meal = dinnerOn(group, day);
   if (!me || !j || day < today) return null;
-  // A cook is booked in whatever their week's cover (see needsCover).
-  const ifCovered = needsCover(me) ? ", if you’re covered" : "";
+  const mode = eatOn(j, day);
   if (!meal) {
     if (!inPlanReach(day, today) || requestOf(group, userId, day)) return null;
+    // A night of the week they skip has nothing to switch here: it's changed in their usual week.
+    if (mode === "skip") return <p className="tiny">{`You skip ${DAY_LONG[weekdayOf(day)]}s in your usual week.`}</p>;
     const off = !!me.plan?.skipDates?.includes(day);
     const toggle = async () => {
       if (busy) return;
@@ -441,28 +453,59 @@ export function AutoNote({ group, userId, day, act }: { group: GroupState; userI
     };
     return (
       <div className="autonote">
-        <span className="tiny">{off ? "You won’t be booked in here automatically." : `When someone cooks, you’re booked in ${how(j.mode)} automatically${ifCovered}.`}</span>
+        {/* A cook is booked in whatever their week's cover (see needsCover); anyone else only when covered. */}
+        <span className="tiny">{off ? "You won’t be booked in." : `You’ll be booked in ${how(mode)}${needsCover(me) ? ", if you’re covered" : ""}.`}</span>
         <button type="button" className="btn ghost mini" disabled={busy} onClick={() => void toggle()}>{busy ? "Saving…" : off ? "Join after all" : "Not this one"}</button>
         {err && <p className="err" role="alert">{err}</p>}
       </div>
     );
   }
   const s = autoPlate(group, userId, meal, today);
-  if (s === "replacing") return <p className="tiny">{`When someone takes it over, you’re booked in ${how(j.mode)} automatically${ifCovered}.`}</p>;
-  if (s === "joined") return <p className="tiny">Booked automatically from your usual week. Change it or skip it here, and your answer sticks.</p>;
-  if (s === "skipped") return <p className="tiny">Skipped, as your usual week says. Book a plate here if you can come after all.</p>;
-  if (missed(s)) return <p className="tiny warn">{`Not booked automatically: ${plateWords(s, j.mode, j.dinerIds.length === 2)}.`}</p>;
+  if (s === "joined") return <p className="tiny">Booked automatically from your usual week.</p>;
+  if (s === "skipped") return <p className="tiny">Skipped, as your usual week says.</p>;
+  if (missed(s)) return <p className="tiny warn">{`Not booked automatically: ${plateWords(s, mode, j.dinerIds.length === 2)}.`}</p>;
   return null;
 }
 
 /* ---------- setting it up ---------- */
 
 type Night = number | "none" | null;
+/** `eats`: how you'll eat on each night of the week, by its number (0 = Monday); a night with none isn't chosen yet. */
 type Draft = {
   night: Night; time: string; pickupTime: string; allowTable: boolean; allowPickup: boolean; seats: string;
-  joinOn: boolean; mode: Mode | null; pick: string[] | null;
+  joinOn: boolean; eats: Partial<Record<number, JoinMode>>; pick: string[] | null;
 };
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const EATS: { value: JoinMode; label: string }[] = [{ value: "table", label: "Eat together" }, { value: "pickup", label: "Pick up" }, { value: "skip", label: "Skip" }];
+
+/**
+ * The nights of the week a draft chooses how to eat on. `rows`: each of the group's dinner nights but the one it cooks,
+ * Monday first. `chosen`: the same, or with no such night (the group's only night is the one it cooks) that night
+ * standing in, for any dinner that turns up on another.
+ */
+function eatNights(group: GroupState, night: Night): { rows: number[]; chosen: number[] } {
+  const rows = [...group.nights].sort((a, b) => a - b).filter((x) => x !== night);
+  return { rows, chosen: rows.length ? rows : [typeof night === "number" ? night : 0] };
+}
+/**
+ * How a draft joins other dinners, as it's sent: `mode` is how most of its nights eat (as saved, when it's even), and
+ * `byDay` each night that eats another way. Null until every night has a choice, one of them to eat, and someone comes.
+ */
+function joinOf(group: GroupState, d: Draft, was: JoinPlan | undefined): JoinPlan | null {
+  const { rows, chosen } = eatNights(group, d.night);
+  const count = (mode: JoinMode) => chosen.filter((x) => d.eats[x] === mode).length;
+  const table = count("table"), pickup = count("pickup");
+  if (!d.pick?.length || chosen.some((x) => !d.eats[x]) || !(table + pickup)) return null;
+  const mode: Mode = table === pickup ? was?.mode ?? "table" : table > pickup ? "table" : "pickup";
+  const byDay: NonNullable<JoinPlan["byDay"]> = {};
+  for (const x of rows) if (d.eats[x] !== mode) byDay[x] = d.eats[x];
+  return { dinerIds: d.pick, mode, ...(Object.keys(byDay).length ? { byDay } : {}) };
+}
+/** Whether two ways of joining come to the same on `nights`: the same people, eating the same way each night. */
+function sameJoin(a: JoinPlan | null, b: JoinPlan | null, nights: number[]): boolean {
+  if (!a || !b) return a === b;
+  return JSON.stringify(a.dinerIds) === JSON.stringify(b.dinerIds) && nights.every((x) => joinMode(a, x) === joinMode(b, x));
+}
 
 function initial(group: GroupState, me: Member): Draft {
   const plan = me.plan, c = plan?.cook, j = plan?.join;
@@ -471,25 +514,30 @@ function initial(group: GroupState, me: Member): Draft {
   return {
     night: c ? (group.nights.includes(c.night) ? c.night : null) : plan ? "none" : null,
     time: c?.time ?? last?.time ?? "19:00",
-    pickupTime: c?.pickupTime ?? last?.pickupTime ?? "18:00",
+    pickupTime: c?.pickupTime ?? last?.pickupTime ?? "19:15",
     allowTable: c?.allowTable ?? last?.allowTable ?? true,
     allowPickup: c?.allowPickup ?? last?.allowPickup ?? true,
     seats: String(c?.seats ?? last?.seats ?? Math.min(100, Math.max(2, group.maxDiners))),
     // Joining automatically starts switched on, but how you eat and who comes are always your own choice.
     joinOn: plan ? !!j : true,
-    mode: j?.mode ?? null,
+    eats: j ? Object.fromEntries(Array.from({ length: 7 }, (_, x) => [x, joinMode(j, x)])) : {},
     pick: j?.dinerIds ?? (me.diners.length === 1 ? me.diners.map((d) => d.id) : null),
   };
 }
-function hintFor(d: Draft, n: number): string {
-  if (d.night === null) return "Pick the night you cook, or no usual night.";
+function hintFor(group: GroupState, d: Draft, n: number): string {
+  if (d.night === null) return "Pick the night you cook.";
   if (typeof d.night === "number") {
     const seats = Number(d.seats);
     if (!d.allowTable && !d.allowPickup) return "Turn on eating together, pickup, or both.";
     if (!TIME.test(d.time) || !TIME.test(d.pickupTime)) return "Set a dinner time and a pickup time.";
-    if (!Number.isInteger(seats) || seats < n || seats > 100) return `Seats must be a whole number from ${n} to 100, counting your own household.`;
+    if (!Number.isInteger(seats) || seats < n || seats > 100) return `Seats must be a whole number from ${n} to 100.`;
   }
-  if (d.joinOn && (!d.mode || !d.pick?.length)) return n === 2 ? "Choose how you’ll eat and who’s coming, or turn joining automatically off." : "Choose how you’ll eat, or turn joining automatically off.";
+  if (d.joinOn) {
+    const eats = eatNights(group, d.night).chosen.map((x) => d.eats[x]);
+    if (eats.some((e) => !e) || !d.pick?.length) return n === 2 ? "Choose how you’ll eat and who’s coming." : "Choose how you’ll eat.";
+    // Skipping every night joins nothing: that's the switch above.
+    if (eats.every((e) => e === "skip")) return "Pick a night to eat, or turn joining off.";
+  }
   return "";
 }
 
@@ -505,7 +553,8 @@ function Preview({ group, next, me }: { group: GroupState; next: GroupState; me:
   const kept = group.dinners.filter((d) => d.cookId === uid && d.planned && d.date > today && after.has(d.id) && !after.get(d.id)?.planned).map((d) => d.date).sort();
   const unclaimed = plan?.cook ? planDates(plan.cook.night, today).map((date) => ({ date, s: regularNight(next, uid, date) })).filter((x) => x.s !== "cooking" && x.s !== "open") : [];
   const reach = next.dinners.filter((d) => inPlanReach(d.date, today)).sort(byDate);
-  const joined = reach.filter((d) => d.rsvps[uid]?.auto && d.rsvps[uid]?.mode !== "skip").map((d) => d.date);
+  // Each way of eating has its own line, where nights differ.
+  const joined = (mode: Mode) => reach.filter((d) => d.rsvps[uid]?.auto && d.rsvps[uid]?.mode === mode).map((d) => d.date);
   const j = plan?.join;
   const notBooked = j ? reach.map((d) => ({ d, s: autoPlate(next, uid, d, today) })).filter(({ s }) => missed(s)) : [];
   const lost = platesLost(group, uid, next);
@@ -519,8 +568,10 @@ function Preview({ group, next, me }: { group: GroupState; next: GroupState; me:
   if (unclaimed.length) lines.push(`Not yours: ${joinAnd(unclaimed.map((x) => `${dayLabel(x.date)} (${nightReason(next, x.s, x.date)})`))}.`);
   if (gone.length) lines.push(`${dates(gone)} ${gone.length === 1 ? "is" : "are"} taken off: nobody had booked ${gone.length === 1 ? "it" : "them"} or seen a menu.`);
   if (kept.length) lines.push(`${dates(kept)} ${kept.length === 1 ? "stays as an ordinary dinner" : "stay as ordinary dinners"} you cook, since people are booked or you gave a menu. Give one up from the night if you need to.`);
-  if (j && joined.length) lines.push(`You’re booked into ${dates(joined)} ${how(j.mode)}${whoOf(me, j.dinerIds)}.`);
-  if (j && notBooked.length) lines.push(`Not booked: ${joinAnd(notBooked.map(({ d, s }) => `${dayLabel(d.date)} (${plateWords(s, j.mode, j.dinerIds.length === 2)})`))}.`);
+  for (const mode of ["table", "pickup"] as const) {
+    if (j && joined(mode).length) lines.push(`You’re booked into ${dates(joined(mode))} ${how(mode)}${whoOf(me, j.dinerIds)}.`);
+  }
+  if (j && notBooked.length) lines.push(`Not booked: ${joinAnd(notBooked.map(({ d, s }) => `${dayLabel(d.date)} (${plateWords(s, eatOn(j, d.date), j.dinerIds.length === 2)})`))}.`);
   if (lost.length) lines.push(`Plates let go: ${dates(lost)}.`);
   // Weeks your ongoing paid spot takes over once nothing else covers them, as it does every such week.
   const spotted = planWeeks(today).filter((w) => spotWeek(next, uid, w, today) === "spot" && spotWeek(group, uid, w, today) !== "spot");
@@ -536,7 +587,8 @@ function Preview({ group, next, me }: { group: GroupState; next: GroupState; me:
 
 /**
  * Set up, change or stop your usual week. The night you cook is claimed every week with your settings at your cook
- * location; joining automatically books you into other dinners whenever you're covered. Every save is previewed.
+ * location; joining automatically books you into other dinners whenever you're covered, each of the group's dinner
+ * nights the way you choose for it: together, picking up, or not that night. Every save is previewed.
  */
 export function PlanSheet({ group, userId, act, onClose, onAddLocation }: {
   group: GroupState; userId: string; act: Act; onClose: () => void; onAddLocation: () => void;
@@ -552,17 +604,26 @@ export function PlanSheet({ group, userId, act, onClose, onAddLocation }: {
   const two = n === 2;
   const plan = me.plan;
   const place = getCookLocation(group, userId);
+  const today = todayIn(group);
   const nights = [...group.nights].sort((a, b) => a - b);
   const taken = new Map(group.members.filter((m) => m.userId !== userId && m.plan?.cook).map((m) => [m.plan?.cook?.night ?? -1, householdOf(group, m.userId)]));
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => { setDraft({ ...draft, [key]: value }); setErr(""); };
+  // The first way of eating chosen goes for every night with none yet, so one tap sets the week; each night is then its own.
+  const setEat = (x: number, mode: JoinMode) => {
+    const eats = { ...draft.eats, [x]: mode };
+    if (mode !== "skip") for (const other of nights) eats[other] ??= mode;
+    set("eats", eats);
+  };
 
-  const hint = hintFor(draft, n);
+  const hint = hintFor(group, draft, n);
   const night = draft.night;
+  const { rows, chosen } = eatNights(group, night);
   const fields = hint ? null : {
     cook: typeof night === "number" ? { night, time: draft.time, pickupTime: draft.pickupTime, allowTable: draft.allowTable, allowPickup: draft.allowPickup, seats: Number(draft.seats) } : null,
-    join: draft.joinOn && draft.mode && draft.pick?.length ? { dinerIds: draft.pick, mode: draft.mode } : null,
+    join: draft.joinOn ? joinOf(group, draft, plan?.join) : null,
   };
-  const same = !!fields && JSON.stringify(fields) === JSON.stringify({ cook: plan?.cook ?? null, join: plan?.join ?? null });
+  // Nothing to save while it comes to what's kept: the same cooking night, the same people, the same way each night.
+  const same = !!fields && JSON.stringify(fields.cook) === JSON.stringify(plan?.cook ?? null) && sameJoin(fields.join, plan?.join ?? null, chosen);
   const tried = fields && !same ? tryChange(group, me, "plan.save", fields) : null;
   const stopping = !!fields && !fields.cook && !fields.join;
 
@@ -583,8 +644,6 @@ export function PlanSheet({ group, userId, act, onClose, onAddLocation }: {
 
   return (
     <div className="form" aria-busy={busy}>
-      <p className="sub">Set it once and it repeats. It plans from tomorrow, {PLAN_WEEKS} weeks ahead; today is always up to you.</p>
-
       <fieldset className="field">
         <legend className="kicker">the night you cook</legend>
         <div className="wrap">
@@ -597,14 +656,14 @@ export function PlanSheet({ group, userId, act, onClose, onAddLocation }: {
           })}
           <button type="button" className={night === "none" ? "chip on" : "chip"} aria-pressed={night === "none"} disabled={busy} onClick={() => set("night", "none")}>No usual night</button>
         </div>
-        {taken.size > 0 && <span className="tiny">{`${cap(joinAnd([...taken].map(([x, who]) => `${DAY_LONG[x]} is ${who}’s`)))}. You can still cook one of theirs the week they skip.`}</span>}
+        {taken.size > 0 && <span className="tiny">{`${cap(joinAnd([...taken].map(([x, who]) => `${DAY_LONG[x]} is ${who}’s`)))}.`}</span>}
       </fieldset>
 
       {typeof night === "number" && (
         <div className="well">
           <span className="kicker">every {DAY_LONG[night]}</span>
           {place
-            ? <p className="sub">At {place.name}, your cook location. Each week is claimed with no menu: add it from that night, and change anything for one week there too.</p>
+            ? <p className="sub">At {place.name}.</p>
             : <p className="err">Add your cook location first, so everyone knows where dinner is. <button type="button" className="linkbtn" onClick={onAddLocation}>Add it</button></p>}
           <div className="wrap" role="group" aria-label="How people get dinner">
             <button type="button" className={draft.allowTable ? "chip on" : "chip"} aria-pressed={draft.allowTable} disabled={busy}
@@ -625,27 +684,41 @@ export function PlanSheet({ group, userId, act, onClose, onAddLocation }: {
           <div className="field">
             <label className="kicker" htmlFor={`${id}-seats`}>seats at the table</label>
             <input id={`${id}-seats`} className="input tnum" type="number" inputMode="numeric" min={n} max={100} step={1} value={draft.seats} disabled={busy}
-              style={{ maxWidth: 120 }} aria-describedby={`${id}-seats-hint`} onChange={(e) => set("seats", e.target.value)} />
-            <span id={`${id}-seats-hint`} className="tiny">Count your own household too. Nobody is booked past this.</span>
+              style={{ maxWidth: 120 }} onChange={(e) => set("seats", e.target.value)} />
           </div>
         </div>
       )}
 
       <label className="switchrow">
-        <span className="col">
-          <b>Join other dinners automatically</b>
-          <span className="tiny">{needsCover(me)
-            ? "You’re booked in whenever your week is covered: by cooking, a paid spot or an owed night. It never pays or owes for you."
-            : "You take part as a cook, so you’re booked into every dinner, whether or not you cook that week. It never pays or owes for you."}</span>
-        </span>
+        <b>Join other dinners automatically</b>
         <input type="checkbox" role="switch" checked={draft.joinOn} disabled={busy} onChange={(e) => set("joinOn", e.target.checked)} />
       </label>
       {draft.joinOn && (
         <>
           <div className="field">
             <span className="kicker">how you’ll eat</span>
-            <Seg label="How you’ll eat at other dinners" value={draft.mode} disabled={busy}
-              options={[{ value: "table", label: "Eat together" }, { value: "pickup", label: "Pick up" }]} onChange={(m) => set("mode", m)} />
+            {rows.length ? (
+              // A compartment for each dinner night: how you'll eat there, and the night you cook as just that.
+              <ul className="uw-eats">
+                {nights.map((x) => {
+                  const eat = draft.eats[x];
+                  return x === night ? (
+                    <li key={x} className="uw-eat cook" style={nightVars(x, today)}>
+                      <span className="uw-day">{DAY_SHORT[x]}</span>
+                      <span className="uw-cook"><Icon name="bowl" size={16} stroke={2.3} />You cook</span>
+                    </li>
+                  ) : (
+                    <li key={x} className={"uw-eat" + (eat === "skip" ? " skip" : eat ? " on" : "")} style={nightVars(x, today)}>
+                      <span className="uw-day" aria-hidden="true">{DAY_SHORT[x]}</span>
+                      <Seg label={`How you’ll eat on ${DAY_LONG[x]}s`} value={eat ?? null} disabled={busy} options={EATS} onChange={(m) => setEat(x, m)} />
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <Seg label="How you’ll eat at other dinners" value={draft.eats[chosen[0] ?? 0] ?? null} disabled={busy}
+                options={EATS.filter((o) => o.value !== "skip")} onChange={(m) => setEat(chosen[0] ?? 0, m)} />
+            )}
           </div>
           {two && (
             <div className="field">
@@ -655,7 +728,6 @@ export function PlanSheet({ group, userId, act, onClose, onAddLocation }: {
                 onChange={(v) => set("pick", v === "both" ? me.diners.map((d) => d.id) : [v])} />
             </div>
           )}
-          <p className="tiny">{`${needsCover(me) ? "Not covered that week, a full table," : "A full table"} or a cook not offering your way of eating: you’re not booked, and that night says so. Skip any one dinner from the night itself; your own answers always stick.`}</p>
         </>
       )}
 
@@ -669,7 +741,6 @@ export function PlanSheet({ group, userId, act, onClose, onAddLocation }: {
         </button>
         <button type="button" className="btn ghost wide" onClick={onClose}>Cancel</button>
       </div>
-      {plan && <p className="tiny center">{`Changing or stopping keeps any dinner someone has booked or you gave a menu. Nothing is planned more than ${plural(PLAN_WEEKS, "week")} ahead.`}</p>}
     </div>
   );
 }

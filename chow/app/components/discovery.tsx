@@ -5,15 +5,19 @@ import HotspotMap from "./hotspot-map";
 import { searchAreas } from "../lib/client";
 import { nextWeek } from "../lib/calculations";
 import { joiningRoles, roleName, rolesNoun } from "../lib/joining";
+import { isCaHomeKitchen } from "../lib/home-kitchen";
 import { SAMPLE_GROUPS } from "../lib/sample-groups";
-import { KINDS, distanceTo, fitsKind, isSample, readPlace, savePlace, shortArea, type Kind, type Place } from "../lib/discover";
+import { KINDS, deviceStorage, distanceTo, fitsKind, isSample, readPlace, savePlace, shortArea, type Kind, type Place } from "../lib/discover";
 import type { Action, Bootstrap, FoodStyle, GroupListing, JoiningRole, SpotTerms } from "../lib/types";
 import type { Act } from "../lib/use-chow";
+import { HomeKitchenFacts } from "./home-kitchen-facts";
 import { Icon } from "./icons";
+import { SpotsOff, spotLock } from "./plus";
+import { ReportGroup } from "./report";
 import { Avatar, Household, Seg, Simmer, money, useToast } from "./ui";
 import {
   ELIGIBILITY_LABEL, FOOD_STYLE_LABEL, FOOD_STYLE_LIST, RULE_LABEL, cap, eligibilityText, failure, foodStyleLabel, foodStyleText,
-  COOK_IN, householdNames, joinAnd, todayIn, longDate, nightLongNames, nightNames, nightPayHelp, peopleFor, plural, ruleText, spotPrice, spotSplit,
+  COOK_IN, joinAnd, todayIn, longDate, nightLongNames, nightNames, peopleFor, plural, ruleText, spotPrice, spotSplit,
 } from "./kit";
 
 /* ---------- listing helpers ---------- */
@@ -130,7 +134,7 @@ export default function Discovery({ data, selectedId, onOpen, onBack, backLabel,
   const [roomOnly, setRoomOnly] = useState(false);
   const [area, setArea] = useState<string[] | null>(null);
   // The map opens where it was last taken on this device (a search or "Use my location"); London with nowhere known.
-  const [center, setCenter] = useState<Place | null>(() => readPlace(typeof localStorage === "undefined" ? undefined : localStorage));
+  const [center, setCenter] = useState<Place | null>(() => readPlace(deviceStorage()));
   const [focus, setFocus] = useState<{ id: string; at: number } | null>(null);
   const [q, setQ] = useState("");
   const [places, setPlaces] = useState<Place[]>([]);
@@ -216,7 +220,7 @@ export default function Discovery({ data, selectedId, onOpen, onBack, backLabel,
     setQ(p.label === "Near you" ? "" : p.label);
     setPlaces([]);
     setArea(null);
-    savePlace(typeof localStorage === "undefined" ? undefined : localStorage, p);
+    savePlace(deviceStorage(), p);
   }
   function openFromList(id: string) {
     setPick(id);
@@ -275,7 +279,7 @@ export default function Discovery({ data, selectedId, onOpen, onBack, backLabel,
               <li key={g.id}>
                 <button type="button" className="prow rowbtn" onClick={() => openFromList(g.id)}>
                   <Household people={peopleFor(g.eligibility)} color={g.color} size={36} />
-                  <span className="nm"><b>{g.name}</b><span className="tiny">{isSample(g.id) ? "Request pending · try approval" : "Request pending · the hosts will reply here"}</span></span>
+                  <span className="nm"><b>{g.name}</b><span className="tiny">Around {g.area}</span></span>
                   <Icon name="chevronR" size={18} stroke={2.4} />
                 </button>
               </li>
@@ -318,7 +322,7 @@ export default function Discovery({ data, selectedId, onOpen, onBack, backLabel,
         <p className="sr" aria-live="polite">{peek ? picked : ""}</p>
         <p className="tiny map-note">
           <Icon name="lock" size={13} stroke={2.4} />
-          {practiceOnMap ? "Each patch is a rough area; dashed ones are practice groups. Exact addresses stay with members." : "Each patch is a rough area. Exact addresses stay with members."}
+          {practiceOnMap ? "Rough areas only. Dashed patches are practice groups." : "Rough areas only."}
         </p>
       </section>
 
@@ -351,7 +355,6 @@ export default function Discovery({ data, selectedId, onOpen, onBack, backLabel,
         <section className="card empty" aria-live="polite">
           <Simmer size={64} />
           <span className="h2">{filtered ? "No groups match those filters" : area ? "No groups around here yet" : "No groups on the map yet"}</span>
-          <span className="sub">{filtered ? "Loosen the filters to see more tables." : "Start one; it takes two minutes."}</span>
           {filtered ? (
             <button type="button" className="btn soft mini" onClick={clearAll}>Show all groups</button>
           ) : (
@@ -394,7 +397,6 @@ export default function Discovery({ data, selectedId, onOpen, onBack, backLabel,
           <div className="col grow" style={{ gap: 2 }}>
             <span className="kicker" id="own-h">your own table</span>
             <span className="h2">Don’t see one near you?</span>
-            <span className="sub">Start a group with friends or neighbours. You choose whether it shows on the map or stays invite only.</span>
           </div>
         </div>
         <div className="btn-row">
@@ -419,7 +421,7 @@ export function SpotTermsFacts({ group, terms, start }: { group: Pick<GroupListi
       <li><Icon name="ticket" size={16} stroke={2.3} /><span><b>{spotPrice(terms)}.</b> {spotSplit(group)}</span></li>
       <li><Icon name="refresh" size={16} stroke={2.3} /><span>{start}</span></li>
       <li><Icon name="swap" size={16} stroke={2.3} /><span>Any week you cook or owe a night instead, it steps aside, so you’re never covered twice.</span></li>
-      {terms.cents > 0 && <li><Icon name="lock" size={16} stroke={2.3} /><span>You pay each cook yourself, however your group likes, and mark it in Money. chow never moves money.</span></li>}
+      {terms.cents > 0 && <li><Icon name="lock" size={16} stroke={2.3} /><span>You pay each cook yourself, however your group likes.</span></li>}
     </ul>
   );
 }
@@ -456,7 +458,10 @@ export function ListingDetail({ listing: g, data, invite, act, showMap = false, 
   // A paid spot's terms, exactly as shown: the whole household at the group's price now. Approval holds to them.
   const terms: SpotTerms | null = party ? { diners: party, cents: g.weeklyPrice, currency: g.currency } : null;
   const spotWord = g.weeklyPrice ? "paid spot" : "free spot";
-  const startWords = `It starts the week of ${longDate(nextWeek(todayIn(g)))} if you’re let in before then, or else the first full week after you’re let in. Then it repeats every week until you pause it in People.`;
+  // Where paid spots are off until the group's owner is on chow host: the price is still theirs to read, and asking for
+  // one waits on the owner. Nothing is theirs to buy; cooking is as open as ever.
+  const lock = spotLock(g);
+  const startWords = `It starts the week of ${longDate(nextWeek(todayIn(g)))} if you’re let in before then, or else the first full week after you’re let in. Then it repeats every week until you pause it.`;
 
   async function run(key: "request" | "withdraw" | "approve", action: Action, fields: Record<string, unknown>, done: () => void) {
     if (inFlight.current) return;
@@ -473,9 +478,13 @@ export function ListingDetail({ listing: g, data, invite, act, showMap = false, 
       setBusy("");
     }
   }
+  const asking = picked ? { groupId: g.id, message: message.trim(), joiningRole: picked, ...(picked === "paid" && terms ? { spot: terms } : {}), ...(invited ? { inviteCode: invite } : {}) } : null;
+  const gated = lock && picked === "paid";
   const request = () => {
-    if (!picked) { setErr("Choose how you’ll take part first."); return; }
-    void run("request", "group.request", { groupId: g.id, message: message.trim(), joiningRole: picked, ...(picked === "paid" && terms ? { spot: terms } : {}), ...(invited ? { inviteCode: invite } : {}) },
+    if (!asking) { setErr("Choose how you’ll take part first."); return; }
+    // The gate stands where the button was; the form can still be sent from the keyboard.
+    if (gated) return;
+    void run("request", "group.request", asking,
       () => { setMessage(""); notify(sample ? "Practice request saved. You can now preview approval." : `Request sent to ${g.name}. The hosts will take a look.`); });
   };
   const withdraw = () => run("withdraw", "request.withdraw", { groupId: g.id }, () => notify("Request withdrawn. You can ask again any time."));
@@ -485,6 +494,7 @@ export function ListingDetail({ listing: g, data, invite, act, showMap = false, 
   });
 
   const nights = nightLongNames(g.nights);
+  const withdrawing = <button type="button" className="btn soft mini" disabled={!!busy} onClick={() => void withdraw()}>{busy === "withdraw" ? "Withdrawing…" : "Withdraw request"}</button>;
   return (
     <div className="form listing">
       <div className="row listing-head">
@@ -494,43 +504,46 @@ export function ListingDetail({ listing: g, data, invite, act, showMap = false, 
           <span className="sub">{ELIGIBILITY_LABEL[g.eligibility]} · {foodStyleLabel(g.foodStyle)} · {g.weeklyPrice ? `${money(g.weeklyPrice, g.currency)} a week each` : "free spots"}</span>
         </div>
       </div>
-      {sample && <p className="tiny well" role="note">An example group, to try Chow on. Asking to join stays on this device: no real host, address or dinner is involved.</p>}
+      {sample && <p className="tiny well" role="note">An example group. Nothing here is real.</p>}
 
       {member ? (
         <div className="banner good" role="status">
           <Simmer size={40} />
-          <span><b>You’re in this group.</b> {sample ? "Explore your private practice space." : "The week, chat and addresses are all open to you."}</span>
+          <span><b>You’re in this group.</b></span>
           <div className="acts"><button type="button" className="btn primary mini" onClick={() => onOpenGroup(g.id)}>Open group</button></div>
         </div>
       ) : status === "pending" ? (
         <div className="banner wait" role="status">
           <Simmer size={40} />
           <span>
-            <b>Request pending.</b> {sample ? "This is a practice request. Preview approval to try joining; no real host is contacted." : "The hosts will review it soon. You’ll see the group here as soon as they approve."}
+            <b>Request pending.</b>
             {g.requestRole === "cook" ? " You asked to join as a cook."
               : g.requestRole === "paid" ? ` You asked for an ongoing ${spotWord}${g.requestSpot ? `: ${lower(spotPrice(g.requestSpot))}` : ""}.` : ""}
             {/* Approval holds to the terms asked for, so a price changed since needs asking again. */}
             {g.requestSpot && (g.requestSpot.cents !== g.weeklyPrice || g.requestSpot.currency !== g.currency) ? " The price has changed since you asked, so the hosts can’t let you in on it. Withdraw and ask again at the new price." : ""}
           </span>
-          <div className="acts">
-            {sample && <button type="button" className="btn primary mini" disabled={!!busy} onClick={() => void approve()}>{busy === "approve" ? "Joining…" : "Preview approval"}</button>}
-            <button type="button" className="btn soft mini" disabled={!!busy} onClick={() => void withdraw()}>{busy === "withdraw" ? "Withdrawing…" : "Withdraw request"}</button>
-          </div>
+          {/* Waiting on a paid spot while they're off (the owner's chow host ended since, or they asked before it was needed): the hosts can't let them in on it yet. */}
+          {lock && g.requestRole === "paid" && !!g.requestSpot?.cents ? <SpotsOff>{withdrawing}</SpotsOff> : (
+            <div className="acts">
+              {sample && <button type="button" className="btn primary mini" disabled={!!busy} onClick={() => void approve()}>{busy === "approve" ? "Joining…" : "Preview approval"}</button>}
+              {withdrawing}
+            </div>
+          )}
         </div>
       ) : status === "declined" ? (
         <div className="banner bad">
           <Simmer size={40} />
-          <span><b>Your last request was declined.</b> If things have changed, you can ask again.</span>
+          <span><b>Your last request was declined.</b></span>
         </div>
       ) : status === "withdrawn" ? (
         <div className="banner">
           <Simmer size={40} />
-          <span><b>You withdrew your request.</b> You can ask again any time.</span>
+          <span><b>You withdrew your request.</b></span>
         </div>
       ) : invited ? (
         <div className="banner info">
           <Simmer size={40} />
-          <span><b>You’ve been invited.</b> Send a request and a host will let you in.</span>
+          <span><b>You’ve been invited.</b></span>
         </div>
       ) : null}
 
@@ -541,16 +554,16 @@ export function ListingDetail({ listing: g, data, invite, act, showMap = false, 
         <li><Icon name="bowl" size={16} stroke={2.3} /><span>Dinner on {joinAnd(nights) || "nights to be set"}.</span></li>
         <li><Icon name="plate" size={16} stroke={2.3} /><span><b>{foodStyleLabel(g.foodStyle)}.</b> {foodStyleText(g.foodStyle)}</span></li>
         <li><Icon name="swap" size={16} stroke={2.3} /><span><b>{RULE_LABEL[g.contributionRule]}.</b> {roles.includes("paid") ? ruleText(g.contributionRule, party) : COOK_IN}</span></li>
-        {/* A paid spot is a way to take part; a cook is in for every dinner, and pays or owes someone to cook a night they can't make. */}
-        <li><Icon name="ticket" size={16} stroke={2.3} /><span>{`${g.weeklyPrice
-          ? (roles.includes("paid") ? `A paid spot is up to ${money(g.weeklyPrice, g.currency)} a week per person, each night’s share going to whoever cooks it. ` : "")
-          : "Spots are free. "}Cooking but can’t make your night? ${cap(nightPayHelp(g))}.`}</span></li>
-        <li><Icon name="people" size={16} stroke={2.3} /><span><b>{cap(rolesNoun(g))}{roles.length === 1 ? " right now" : " welcome"}.</b> {[
-          roles.includes("cook") ? "Cooks pick the nights they cook, and are in for every dinner without paying or owing." : "",
-          roles.includes("paid") ? `A ${spotWord} repeats every week until you pause it.` : "",
-        ].filter(Boolean).join(" ")}</span></li>
+        {/* A paid spot is a way to take part: its price is said only where the group takes them. */}
+        {(!g.weeklyPrice || roles.includes("paid")) && (
+          <li><Icon name="ticket" size={16} stroke={2.3} /><span>{g.weeklyPrice
+            ? `A paid spot is up to ${money(g.weeklyPrice, g.currency)} a week per person, each night’s share going to whoever cooks it.`
+            : "Spots are free."}</span></li>
+        )}
+        <li><Icon name="people" size={16} stroke={2.3} /><span><b>{cap(rolesNoun(g))}{roles.length === 1 ? " right now" : " welcome"}.</b></span></li>
         {!sample && <li><Icon name="home" size={16} stroke={2.3} /><span>{plural(g.householdCount, "household")} · {g.memberCount} of {g.maxDiners} places taken</span></li>}
-        <li><Icon name="lock" size={16} stroke={2.3} /><span>{sample ? "Try requesting and joining on this device. No real address or host is involved." : "Exact addresses, the menu and the chat open up once a host approves you."}</span></li>
+        {!sample && <li><Icon name="lock" size={16} stroke={2.3} /><span>Exact addresses, the menu and the chat open up once a host approves you.</span></li>}
+        <HomeKitchenFacts group={g} />
       </ul>
 
       {showMap && g.locations.length > 0 && (
@@ -558,15 +571,9 @@ export function ListingDetail({ listing: g, data, invite, act, showMap = false, 
       )}
 
       {member || status === "pending" ? null : !data.user ? (
-        <div className="col" style={{ gap: 10 }}>
-          <p className="sub">Sign in to ask for a place. It only takes a minute, and you’ll come straight back here.</p>
-          <button type="button" className="btn primary wide" onClick={onSignIn}>Sign in to request</button>
-        </div>
+        <button type="button" className="btn primary wide" onClick={onSignIn}>Sign in to request</button>
       ) : !data.profile ? (
-        <div className="col" style={{ gap: 10 }}>
-          <p className="sub">{sample ? "Tell us who’s eating first, so you can try joining as one person or two." : "Tell us who’s eating first, so the hosts know who they’re saying yes to."}</p>
-          <button type="button" className="btn primary wide" onClick={onProfile}>Set up your household</button>
-        </div>
+        <button type="button" className="btn primary wide" onClick={onProfile}>Set up your household</button>
       ) : why ? (
         <div className="col" style={{ gap: 10 }}>
           <p className="tiny" id={"why-" + g.id}>{why}</p>
@@ -582,7 +589,7 @@ export function ListingDetail({ listing: g, data, invite, act, showMap = false, 
               ))}
             </ul>
             <span className="tiny">
-              {sample ? "This practice request stays on your device. " : `The hosts see ${data.profile.diners.length === 2 ? `${householdNames(data.profile.diners)}’s names` : "your name"}, food notes and how you’ll take part. `}
+              {!sample && "The hosts see this. "}
               <button type="button" className="linkbtn" onClick={onProfile}>Edit</button>
             </span>
           </div>
@@ -596,13 +603,12 @@ export function ListingDetail({ listing: g, data, invite, act, showMap = false, 
                   <span className="col" style={{ minWidth: 0 }}>
                     <b>{roleName(g, r)}</b>
                     <span className="tiny">{r === "cook"
-                      ? "You pick the nights you cook, week by week or as a usual night, and you’re in for every dinner, whether or not you cook that week. Nothing to pay or owe to book."
+                      ? "You pick your nights, and you’re in for every dinner."
                       : `${terms ? spotPrice(terms) : cap(spotWord)}, instead of cooking.`}</span>
                   </span>
                 </label>
               ))}
             </div>
-            {roles.length === 1 && <span className="tiny">{`This group takes ${rolesNoun(g)} right now.`}</span>}
           </fieldset>
           {picked === "paid" && terms && (
             <div className="well">
@@ -617,13 +623,16 @@ export function ListingDetail({ listing: g, data, invite, act, showMap = false, 
               onChange={(e) => setMessage(e.target.value.slice(0, 500))} aria-describedby={"msg-count-" + g.id} />
             <span className="tiny" id={"msg-count-" + g.id}>{message.length}/500</span>
           </div>
-          {(status === "declined" || status === "withdrawn") && <p className="tiny">This sends a fresh request.</p>}
-          <button type="submit" className="btn primary wide" disabled={!!busy || !picked}>
-            {busy === "request" ? "Sending…" : !picked ? "Choose how you’ll take part" : picked === "paid" ? `Request to join with a ${spotWord}` : "Request to join as a cook"}
-          </button>
+          {gated && asking ? <SpotsOff wide /> : (
+            <button type="submit" className="btn primary wide" disabled={!!busy || !picked}>
+              {busy === "request" ? "Sending…" : !picked ? "Choose how you’ll take part" : picked === "paid" ? `Request to join with a ${spotWord}` : "Request to join as a cook"}
+            </button>
+          )}
         </form>
       )}
       {err && <p className="err" role="alert">{err}</p>}
+      {/* A paid group cooking in California: the way to tell chow of a food safety problem is here too (see HomeKitchenFacts). */}
+      {!sample && isCaHomeKitchen(g) && <ReportGroup key={`report:${g.id}`} groupId={g.id} {...(invited ? { invite } : {})} foodSafety />}
     </div>
   );
 }

@@ -5,18 +5,23 @@ import type { Action, GroupState, JoinRequest, JoiningRole, Member, SpotTerms } 
 import type { Act } from "../lib/use-chow";
 import { getCookLocation } from "../lib/cook-location";
 import { isDemoGroup } from "../lib/demo-groups";
-import { leaveBlockers } from "../lib/domain";
+import { leaveBlockers, ownDebtOnRemoval } from "../lib/domain";
 import { addDays, coverage, dinnerRequests, monday, nextWeek, planWeeks, sameTerms, spotTerms, spotTotal, spotWeek, weekStarted, type SpotStatus } from "../lib/calculations";
-import { canAddSpots, joiningRoles, roleName, roleNoun, rolesNoun, takesEvery, takesRole } from "../lib/joining";
+import { canAddSpots, joiningRoles, roleName, rolesNoun, takesEvery, takesRole } from "../lib/joining";
+import { isCaHomeKitchen } from "../lib/home-kitchen";
+import { OWNER_SPOT, PLUS_SPOT } from "../lib/plus-spots";
 import { Icon, type IconName } from "./icons";
 import { Avatar, Household, Seg, money, useToast } from "./ui";
 import { SpotTermsFacts } from "./discovery";
+import { HomeKitchenFacts } from "./home-kitchen-facts";
+import { PlusButton, PlusNote, SpotGate, plusEnds, spotLock, usePlus } from "./plus";
 import { MyRecipes, type RecipeMake } from "./saved-recipes";
 import { FeedCard } from "./calendar-feed";
+import { REPORT_THANKS, ReportFlag, ReportForm, ReportGroup, Reported } from "./report";
 import { UsualWeekCard, platesLost, tryChange } from "./usual-week";
 import {
-  COOK_IN, COVER_RULE, DAY_LONG, ELIGIBILITY_LABEL, RULE_LABEL, ago, cap, copyText, dayLabel, dinerCount, eligibilityText, failure, firstName, fits, foodStyleLabel, foodStyleText, inviteUrl, isHostIn,
-  joinAnd, todayIn, longDate, nightLongNames, nightPayHelp, owedRuleText, pendingOwed, plural, ruleText, shortDate, spotPrice, spotSplit, useOrigin,
+  COOK_IN, COVER_RULE, ELIGIBILITY_LABEL, RULE_LABEL, ago, cap, copyText, dayLabel, dinerCount, eligibilityText, failure, firstName, fits, foodStyleLabel, foodStyleText, inviteUrl, isHostIn,
+  joinAnd, todayIn, longDate, nightLongNames, owedRuleText, pendingOwed, plural, ruleText, shortDate, spotPrice, useOrigin,
 } from "./kit";
 
 type Props = {
@@ -66,6 +71,13 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirm, setConfirm] = useState<string | null>(null);
   const [copyNote, setCopyNote] = useState<{ link: string; text: string } | null>(null);
+  // Another household can be reported to whoever runs chow (see ReportForm): the one whose form is open, and the ones
+  // this screen has sent a report of, by account. A practice group lives on this device alone, so has nothing to report.
+  const [reporting, setReporting] = useState<string | null>(null);
+  const [reported, setReported] = useState<ReadonlySet<string>>(() => new Set());
+  const flags = !isDemoGroup(group.id);
+  // A paid group cooking in California: its info card says what the law asks, and a report can be about food safety.
+  const kitchen = isCaHomeKitchen(group);
   const linkRef = useRef<HTMLInputElement>(null);
   const origin = useOrigin();
 
@@ -84,6 +96,9 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
   // A cook is in for every dinner, so never takes a shared spot (see canAddSpots), and has someone cook a night it can't,
   // for pay or a night owed.
   const spotsOk = canAddSpots(me);
+  // Paid spots here are off until the group's owner is on chow host (see spotLock): the owner is shown the way to it, and
+  // a paid request waits with everyone else.
+  const lock = spotLock(group, userId);
 
   // One change at a time: every button that runs one is disabled while `busy`, and React redraws before the next tap.
   async function run(key: string, action: Action, fields: Record<string, unknown>, done?: () => void) {
@@ -104,12 +119,12 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
 
   async function copy() {
     if (await copyText(link)) {
-      setCopyNote({ link, text: "Link copied. Share it wherever you like." });
+      setCopyNote(null);
       notify("Invite link copied.");
     } else {
       linkRef.current?.focus();
       linkRef.current?.select();
-      setCopyNote({ link, text: "Couldn’t copy automatically. The link is selected, so copy it from there." });
+      setCopyNote({ link, text: "Couldn’t copy automatically. The link is selected." });
     }
   }
   async function share() {
@@ -135,9 +150,9 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
 
   function fitLine(r: Pick<JoinRequest, "diners">, demo = false): { ok: boolean; text: string } {
     const n = r.diners.length;
-    if (!group.accepting) return { ok: false, text: "You’re not taking requests right now. Turn requests back on in settings to approve." };
+    if (!group.accepting) return { ok: false, text: "You’re not taking requests right now." };
     if (!fits(group.eligibility, n)) return { ok: false, text: `This household doesn’t fit the ${ELIGIBILITY_LABEL[group.eligibility].toLowerCase()} rule.` };
-    if (n > left) return { ok: false, text: `Not enough room: ${plural(left, "place")} left and they’re ${n}. Make the group bigger in settings first.` };
+    if (n > left) return { ok: false, text: `Not enough room: ${plural(left, "place")} left and they’re ${n}.` };
     return { ok: true, text: `${demo ? "A real approval would bring" : "Approving brings"} you to ${diners + n} of ${group.maxDiners} places.` };
   }
   /**
@@ -145,19 +160,18 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
    * can't be approved now ("" when it can): a role the group no longer takes, or a price or household changed since.
    */
   function roleAsk(r: JoinRequest): { text: string; problem: string } {
-    const later = "They can withdraw and ask again, or you can decline.";
     if (!r.joiningRole) {
-      return { text: "Asked before choosing Cook or Paid spot. They join without either, and choose later themselves.",
-        problem: takesEvery(group) ? "" : `You take ${rolesNoun(group)} now, so this older request can’t be approved as it is. Take both in settings to approve. ${later}` };
+      return { text: "They choose once they’re in.",
+        problem: takesEvery(group) ? "" : `You take ${rolesNoun(group)} now, so this older request can’t be approved.` };
     }
-    const off = takesRole(group, r.joiningRole) ? "" : `You take ${rolesNoun(group)} now. Take ${roleNoun(group, r.joiningRole)} too in settings to approve, or decline.`;
-    if (r.joiningRole === "cook") return { text: "As a cook: they pick the nights they cook.", problem: off };
-    const t = r.spot, word = group.weeklyPrice ? "paid spot" : "free spot";
+    const off = takesRole(group, r.joiningRole) ? "" : `You take ${rolesNoun(group)} now, so this can’t be approved.`;
+    if (r.joiningRole === "cook") return { text: "", problem: off };
+    const t = r.spot;
     const now: SpotTerms = { diners: r.diners.length, cents: group.weeklyPrice, currency: group.currency };
-    const price = !t ? "" : !t.cents ? "free, " : `${money(t.cents, t.currency)} a week per person${t.diners === 2 ? `, ${money(spotTotal(t), t.currency)} for both` : ""}, split among each week’s cooks night by night, `;
+    const price = !t ? "" : !t.cents ? "free, " : `${money(t.cents, t.currency)} a week per person${t.diners === 2 ? `, ${money(spotTotal(t), t.currency)} for both` : ""}, `;
     return {
-      text: `With an ongoing ${word}: ${price}from the week of ${longDate(nextWeek(todayIn(group)))} if you approve now, then every week until they pause it.`,
-      problem: off || (!t || !sameTerms(t, now) ? `They asked at a price or for a household that has changed since. ${later}` : ""),
+      text: cap(`${price}from the week of ${longDate(nextWeek(todayIn(group)))}.`),
+      problem: off || (!t || !sameTerms(t, now) ? "The price or household has changed since, so they need to ask again." : ""),
     };
   }
 
@@ -167,10 +181,10 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
   const closeProblem = isOwner && me ? tryChange(group, me, "group.close", {}).problem : "";
   const faces = members.slice(0, FACES);
   // Your cook location comes first: it's where new dinners you cook start.
-  const place = !group.venues.length ? { title: "No cook locations yet", text: "Add yours so new dinners you cook start there." }
-    : !me ? { title: plural(group.venues.length, "cook location"), text: "" }
-    : mine ? { title: `You cook at ${mine.name}`, text: "New dinners you cook start there; dinners already planned keep their place." }
-    : { title: "Where do you cook?", text: "You haven’t chosen your cook location yet. Pick one below or add yours, and new dinners you cook will start there." };
+  const placeTitle = !group.venues.length ? "No cook locations yet"
+    : !me ? plural(group.venues.length, "cook location")
+    : mine ? `You cook at ${mine.name}`
+    : "Where do you cook?";
   return (
     <>
       <section className="card hero people" aria-labelledby="table-h">
@@ -195,6 +209,15 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
         )}
       </section>
 
+      {lock === "owner" && (
+        // The owner's alone to see: what is off, for everyone in the group, and the one way to switch it on.
+        <section className="card" aria-label="Paid spots are off">
+          <div className="plus-gate">
+            <PlusNote tier="plusplus">Paid spots are off in this group until you’re on chow host. Until then nobody can take, resume or add one.</PlusNote>
+            <PlusButton action="checkout" tier="plusplus" />
+          </div>
+        </section>
+      )}
       {isHost && (
         <section className="card" aria-labelledby="req-h">
           <div className="row" style={{ alignItems: "flex-start" }}>
@@ -202,9 +225,6 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
             <div className="col grow" style={{ gap: 2 }}>
               <span className="kicker" id="req-h">asking to join</span>
               <span className="h2">{pending.length ? `${plural(pending.length, "request")} waiting` : "No requests right now"}</span>
-              <span className="sub">{pending.length
-                ? "Say yes or no to each. They only see addresses, dinners and chat once you approve."
-                : "When someone asks to join, they’ll wait here for you."}</span>
             </div>
           </div>
           {pending.map((r) => {
@@ -212,6 +232,9 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
             const fit = fitLine(r);
             const wants = roleAsk(r);
             const n = r.diners.length;
+            // Letting a household in with a spot that costs starts it, which waits on the owner's chow host like any other.
+            const waits = !!lock && r.joiningRole === "paid" && !!r.spot?.cents && fit.ok && !wants.problem;
+            const approving = { userId: r.userId, seen: { at: r.at, joiningRole: r.joiningRole ?? null } };
             return (
               <article key={r.userId} className="req" aria-label={`Request from ${r.name}`}>
                 <div className="req-head">
@@ -225,15 +248,18 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
                   {r.diners.map((d, i) => <li key={d.id || i}><b>{d.name}</b><span className="tiny">{d.diet.trim() || "No food notes"}</span></li>)}
                 </ul>
                 {r.message.trim() ? <blockquote className="quote">{r.message}</blockquote> : <p className="tiny">No message.</p>}
-                <p className="tiny"><b>{r.joiningRole ? roleName(group, r.joiningRole) : "No role chosen"}.</b> {wants.text}</p>
+                <p className="tiny"><b>{r.joiningRole ? roleName(group, r.joiningRole) : "No role chosen"}.</b>{wants.text && ` ${wants.text}`}</p>
                 {wants.problem && <p className="tiny warn">{wants.problem}</p>}
                 <p className={fit.ok ? "tiny" : "tiny warn"}>{fit.text}</p>
+                {waits && <PlusNote tier="plusplus">{lock === "owner" ? PLUS_SPOT : OWNER_SPOT}</PlusNote>}
                 <div className="wrap">
                   {/* The request as shown here: if they've asked again since, the server says so instead of approving it. */}
-                  <button type="button" className="btn primary mini" disabled={!!busy || !fit.ok || !!wants.problem}
-                    onClick={() => void run(key, "request.approve", { userId: r.userId, seen: { at: r.at, joiningRole: r.joiningRole ?? null } }, () => notify(`${r.name} ${n === 2 ? "are" : "is"} in. Say hello in chat.`))}>
-                    {doing(key, "request.approve") ? "Approving…" : "Approve"}
-                  </button>
+                  {waits && lock === "owner" ? <PlusButton action="checkout" tier="plusplus" then={{ action: "request.approve", fields: { groupId: group.id, ...approving } }} /> : (
+                    <button type="button" className="btn primary mini" disabled={!!busy || !fit.ok || !!wants.problem || waits}
+                      onClick={() => void run(key, "request.approve", approving, () => notify(`${r.name} ${n === 2 ? "are" : "is"} in. Say hello in chat.`))}>
+                      {doing(key, "request.approve") ? "Approving…" : "Approve"}
+                    </button>
+                  )}
                   {ask(key + ":no", "Decline", `Decline ${r.name}’s request? They can ask again later.`, "Decline",
                     () => void run(key + ":no", "request.decline", { userId: r.userId }, () => notify("Request declined.")))}
                 </div>
@@ -263,6 +289,8 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
                   <div className="hrow-name">
                     <b>{m.name}</b>
                     {self && <span className="hrow-tag you">You</span>}
+                    {!self && flags && (reported.has(m.userId) ? <Reported className="tiny reported" />
+                      : <ReportFlag label={`Report ${m.name}`} open={reporting === m.userId} onClick={() => setReporting(reporting === m.userId ? null : m.userId)} />)}
                   </div>
                   {(ROLE[m.role] || m.joiningRole) && (
                     <div className="hrow-tags">
@@ -291,7 +319,7 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
                         `Make ${m.name} the owner of ${group.name}? You’d become a host, and could leave like anyone.`, "Hand over",
                         () => void run("transfer:" + m.userId, "group.transfer", { userId: m.userId }, () => notify(`${m.name} ${are} the owner now.`)), true)}
                       {canRemove && (
-                        <RemoveHousehold group={group} member={m} busy={!!busy} working={doing("remove:" + m.userId, "member.remove")}
+                        <RemoveHousehold group={group} member={m} userId={userId} busy={!!busy} working={doing("remove:" + m.userId, "member.remove")}
                           onRemove={(writeOff) => void run("remove:" + m.userId, "member.remove", { userId: m.userId, ...(writeOff ? { writeOff: true } : {}) },
                             () => notify(`${m.name} ${are} no longer in ${group.name}.`))} />
                       )}
@@ -299,13 +327,18 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
                   )}
                   {err(key)}{err("transfer:" + m.userId)}{err("remove:" + m.userId)}
                 </div>
+                {/* Under the whole row, so the form has the row's full width. */}
+                {flags && reporting === m.userId && (
+                  <ReportForm what={{ kind: "member", groupId: group.id, targetId: m.userId }} about={m.name} foodSafety={kitchen} onClose={() => setReporting(null)}
+                    onSent={() => { setReported((had) => new Set(had).add(m.userId)); setReporting(null); notify(REPORT_THANKS); }} />
+                )}
               </li>
             );
           })}
         </ul>
       </section>
 
-      {me && <TakePart key={group.id} group={group} me={me} act={act} onPlan={onPlan} onSpots={onSpots} />}
+      {me && <TakePart key={`take:${group.id}`} group={group} me={me} act={act} onSpots={onSpots} />}
 
       {/* Yours, beside how you take part: the night you cook every week, and the feed every dinner lands in. */}
       {me && onPlan && onCook && group.nights.length > 0 && <UsualWeekCard group={group} userId={userId} act={act} onPlan={onPlan} onCook={onCook} />}
@@ -321,7 +354,6 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
             <div className="col grow" style={{ gap: 2 }}>
               <span className="kicker" id="invite-h">invite people</span>
               <span className="h2">{group.listed ? "On the map, and by link" : "By link only"}</span>
-              <span className="sub">Anyone with the link can see a preview and ask to join. You approve every request before they see addresses, dinners or chat.</span>
             </div>
           </div>
           <label className="sr" htmlFor="invite-link">Invite link</label>
@@ -333,7 +365,7 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
               () => void run("invite", "group.invite", {}, () => notify("New invite link ready. The old one no longer works.")), true)}
           </div>
           {copyNote?.link === link && <p className="tiny" role="status">{copyNote.text}</p>}
-          {!group.accepting && <p className="tiny warn">Requests are off, so people with the link can look but not ask.</p>}
+          {!group.accepting && <p className="tiny warn">Requests are off, so people with the link can’t ask.</p>}
           {err("invite")}
         </section>
       )}
@@ -351,21 +383,23 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
           <Rule icon="people"><b>{ELIGIBILITY_LABEL[group.eligibility]}.</b> {eligibilityText(group.eligibility)}</Rule>
           <Rule icon="bowl">Dinner on {joinAnd(nights) || "nights to be set"}.</Rule>
           <Rule icon="plate"><b>{foodStyleLabel(group.foodStyle)}.</b> {group.foodStyle
-            ? `${foodStyleText(group.foodStyle)} Allergies stay in each diner’s food notes.`
-            : isHost ? "Pick what the group cooks in settings, so neighbours know." : "The hosts haven’t picked a food style yet. Your own food notes still reach the cooks."}</Rule>
-          <Rule icon="user"><b>{cap(rolesNoun(group))}{joiningRoles(group).length === 1 ? " for new households" : " welcome"}.</b> Everyone chooses as they ask to join, and can switch later. Cooks pick the nights they cook, and are in for every dinner; {group.weeklyPrice ? "a paid spot" : "a free spot"} repeats every week until it’s paused.</Rule>
+            ? foodStyleText(group.foodStyle)
+            : isHost ? "Pick one in settings." : "The hosts haven’t picked one yet."}</Rule>
+          <Rule icon="user"><b>{cap(rolesNoun(group))}{joiningRoles(group).length === 1 ? " for new households" : " welcome"}.</b></Rule>
           <Rule icon="swap"><b>{RULE_LABEL[group.contributionRule]}.</b> {spotsOk ? ruleText(group.contributionRule, me?.diners.length) : COOK_IN}</Rule>
           <Rule icon="ticket">{group.weeklyPrice
-            ? `A paid spot is ${money(group.weeklyPrice, group.currency)} a week per person. Each night’s share goes to whoever cooks it.${spotsOk ? ` Can’t make a night you cook? ${cap(nightPayHelp(group))}.` : ""}`
+            ? `A paid spot is ${money(group.weeklyPrice, group.currency)} a week per person. Each night’s share goes to whoever cooks it.`
             : "Spots are free."}</Rule>
           {spotsOk
-            ? <Rule icon="clock"><b>Can’t cook?</b> Take a paid spot, or owe a night to a cook you choose from that week’s cooks, or, for a night nobody has claimed yet, whoever cooks it. {COVER_RULE} {owedRuleText(group.contributionRule, me?.diners.length)}</Rule>
-            : <Rule icon="clock"><b>Can’t make a night you took?</b> {`From Can’t make it? on that night, have someone cook it in your place ${group.weeklyPrice ? `for ${money(group.weeklyPrice, group.currency)} or ` : ""}for a night you’ll owe them, and it still counts as yours; or give it up for a replacement cook.`} {COVER_RULE}</Rule>}
-          <Rule icon="refresh"><b>Usual weeks.</b> Anyone can pick the night they cook every week, and join other dinners automatically whenever their week is covered, as a cook’s always is. It never pays or owes for anyone.</Rule>
+            ? <Rule icon="clock"><b>Can’t cook?</b> {`Take a ${group.weeklyPrice ? "paid" : "free"} spot, or owe a cook a night.`} {COVER_RULE} {owedRuleText(group.contributionRule, me?.diners.length)}</Rule>
+            : <Rule icon="clock"><b>Can’t make a night you took?</b> {`Swap with someone for ${group.weeklyPrice ? `${money(group.weeklyPrice, group.currency)} or ` : ""}a night you’ll owe them, or release the night.`}</Rule>}
+          <Rule icon="refresh"><b>Usual weeks.</b> Pick the night you cook every week, and join other dinners automatically.</Rule>
           <Rule icon={group.listed ? "map" : "lock"}>{group.listed
             ? `Shown on the map around ${group.area}. Addresses stay with members.`
+            : group.mapHold ? "Taken off the map by chow. It still works by invite link."
             : "Invite only. Not shown on the map."}</Rule>
           <Rule icon="mail">{group.accepting ? "Taking requests to join." : "Not taking requests right now."}</Rule>
+          <HomeKitchenFacts group={group} rules host={isHost} />
         </ul>
         {isHost && <button type="button" className="btn soft mini more" onClick={onSettings}><Icon name="edit" size={15} stroke={2.3} /> Group settings</button>}
       </section>
@@ -375,8 +409,7 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
           <span className="tile pop" aria-hidden="true" style={{ width: 46, height: 46 }}><Icon name="home" size={22} /></span>
           <div className="col grow" style={{ gap: 2 }}>
             <span className="kicker" id="places-h">cook locations</span>
-            <span className="h2">{place.title}</span>
-            {place.text && <span className="sub">{place.text}</span>}
+            <span className="h2">{placeTitle}</span>
           </div>
         </div>
         {group.venues.length > 0 && (
@@ -414,16 +447,14 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
           </ul>
         )}
         <button type="button" className="btn soft mini more" onClick={onAddLocation}><Icon name="plus" size={14} stroke={2.4} /> Add a cook location</button>
-        <p className="tiny"><Icon name="lock" size={12} stroke={2.4} /> Members see full addresses. The map only shows a soft patch around each area.</p>
+        <p className="tiny"><Icon name="lock" size={12} stroke={2.4} /> Only members see full addresses.</p>
       </section>
 
       {isOwner && me && (
         <section className="col" style={{ gap: 10 }} aria-label="Close group">
           {ask("close", "Close this group", `Close ${group.name}? It leaves the map and everyone’s groups for good. Dinners that happened and what was settled stay as history.`, "Close the group",
             () => void run("close", "group.close", {}, () => { notify(`${group.name} has closed.`); onLeft(); }), true)}
-          <p className={closeProblem ? "tiny center warn" : "tiny center"}>
-            {closeProblem || "Once every dinner has happened and Money is settled. To leave without closing, make someone a host and hand the group over above."}
-          </p>
+          {closeProblem && <p className="tiny center warn">{closeProblem}</p>}
           {err("close")}
         </section>
       )}
@@ -431,14 +462,12 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
         <section className="col" style={{ gap: 10 }} aria-label="Leave group">
           {ask("leave", "Leave group", `Leave ${group.name}? You’d need a new invite or approval to come back.`, "Leave",
             () => void run("leave", "group.leave", {}, () => { notify(`You left ${group.name}.`); onLeft(); }), true)}
-          <p className={owing ? "tiny center warn" : "tiny center"}>
-            {owing
-              ? `You still owe ${plural(owing, "cooking night")}. Make ${owing === 1 ? "it" : "them"} up in Money before leaving.`
-              : "Hand over any nights you’re cooking, make up owed nights and settle up first."}
-          </p>
+          {owing > 0 && <p className="tiny center warn">{`Make up the ${plural(owing, "cooking night")} you owe before leaving.`}</p>}
           {err("leave")}
         </section>
       )}
+      {/* Last and quietest: something wrong with the group itself goes to whoever runs chow (see ReportGroup). */}
+      {flags && <ReportGroup key={`report:${group.id}`} groupId={group.id} foodSafety={kitchen} />}
     </>
   );
 }
@@ -494,15 +523,21 @@ type Panel = "" | "cook" | "paid" | "pause";
  * How you take part, and only ever yours: cooking, or an ongoing paid spot, started, paused or resumed here with its
  * terms shown first, from the next full week unless you choose this week too. Every change is previewed by the
  * server's own rules: the weeks your spot covers, and, pausing, the weeks it leaves and those it keeps, and why. Your
- * usual cooking night and joining automatically stay as they are, and nothing starts by itself.
+ * usual cooking night and joining automatically stay as they are, and nothing starts by itself. Where paid spots are
+ * off until the group's owner is on chow host, taking, resuming or carrying one on says so instead, and leads the owner
+ * to chow host (see SpotGate); pausing and switching to cooking never wait. A spot that paused because the owner's chow host
+ * ended says so, and the owner is told when theirs is about to.
  */
-function TakePart({ group, me, act, onPlan, onSpots }: { group: GroupState; me: Member; act: Props["act"]; onPlan?: () => void; onSpots?: (week: string) => void }) {
+function TakePart({ group, me, act, onSpots }: { group: GroupState; me: Member; act: Props["act"]; onSpots?: (week: string) => void }) {
   const notify = useToast();
   const [panel, setPanel] = useState<Panel>("");
   const [when, setWhen] = useState<"next" | "now">("next");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const uid = me.userId;
+  const lock = spotLock(group, uid);
+  // The day the owner's own chow host stops, when the spots started under it pause: theirs alone to be told.
+  const ends = plusEnds(usePlus());
   const today = todayIn(group);
   const role = me.joiningRole;
   const s = me.spot;
@@ -513,7 +548,6 @@ function TakePart({ group, me, act, onPlan, onSpots }: { group: GroupState; me: 
   const held = on && !!s && !!terms && !sameTerms(s, terms);
   const word = group.weeklyPrice ? "paid spot" : "free spot";
   const week = monday(today), next = nextWeek(today);
-  const cook = me.plan?.cook;
   // This week too only when it's a real choice: a dinner night still to come, and nothing covering you in it yet.
   const nowOk = group.nights.some((n) => addDays(week, n) >= today) && coverage(group, uid, week) === 0;
   const from = when === "now" && nowOk ? week : next;
@@ -536,12 +570,14 @@ function TakePart({ group, me, act, onPlan, onSpots }: { group: GroupState; me: 
   const covers = tried?.next && panel === "paid" ? planWeeks(today).filter((w) => spotWeek(tried.next!, uid, w, today) === "spot" && spotWeek(group, uid, w, today) !== "spot") : [];
   // Paused, the coming weeks still holding its spots, as agreed.
   const holding = s?.paused ? (s.weeks ?? []).filter((w) => w >= week && spotWeek(group, uid, w, today) === "spot") : [];
+  // Taking a paid spot waits on the owner's chow host, only where the choice could otherwise be saved: what stops it is still said.
+  const gated = lock && panel === "paid" && !!fields && !tried?.problem;
   const weekOf = (w: string) => `the week of ${shortDate(w)}`;
   const close = () => { setPanel(""); setWhen("next"); setErr(""); };
   const open = (p: Panel) => { setPanel(p); setWhen("next"); setErr(""); };
 
   async function save() {
-    if (busy || !fields || tried?.problem) return;
+    if (busy || !fields || tried?.problem || gated) return;
     setBusy(true);
     setErr("");
     try {
@@ -559,20 +595,18 @@ function TakePart({ group, me, act, onPlan, onSpots }: { group: GroupState; me: 
   }
 
   const title = role === "cook" ? "You cook" : on ? `Ongoing ${word}` : role === "paid" ? `${cap(word)}, paused` : "Not chosen yet";
-  const about = role === "cook" ? "You pick the nights you cook, week by week or as a usual night, and you’re in for every dinner without paying or owing. Can’t make a night you took? Swap with someone, or release the night, from that night."
-    : held && s && terms ? `${spotPrice(s)}, as you agreed. The group’s price is now ${terms.cents ? `${money(terms.cents, terms.currency)} a week per person` : "free"}, so it adds no more weeks until you carry on at the new price. Weeks it already covers stay as agreed.`
-    : on && s ? `${spotPrice(s)}. ${spotSplit(group)} Every week from ${weekOf(s.from)} until you pause it.`
-    : role === "paid" ? `It adds no spots while it’s paused. Resume it and it starts again from the next full week${group.weeklyPrice ? `, at ${money(group.weeklyPrice, group.currency)} a week per person` : ""}.`
-    : "You joined before people chose. Choose how you take part: nothing starts until you do, and your cooking, cover and payments stay as they are.";
-  const pauseNote = (
+  const about = held && s && terms ? `${spotPrice(s)}, as you agreed. The group’s price is now ${terms.cents ? `${money(terms.cents, terms.currency)} a week per person` : "free"}.`
+    : on && s ? `${spotPrice(s)}.` : "";
+  // Paused, a spot started under the owner's chow host that can't be resumed without it: its end is what paused it, or keeps it so.
+  const lapsed = !!lock && role === "paid" && !!s?.paused && !!s.plusplus && panel !== "paid";
+  // What pausing does to the coming weeks: nothing to say when none holds a spot yet.
+  const pauseNote = (freed.length > 0 || kept.length > 0 || lost.length > 0) && (
     <>
       {freed.length > 0 && <p className="tiny">{`Its spots go from ${joinAnd(freed.map(weekOf))}.`}</p>}
       {kept.length > 0 && (
-        <p className="tiny warn">{`Kept as agreed: ${joinAnd(kept.map((w) => `${weekOf(w)} (${keptWhy(group, uid, w, today)})`))}. What’s owed for ${kept.length === 1 ? "it" : "them"} stays in Money, marks and all.`}</p>
+        <p className="tiny warn">{`Kept as agreed: ${joinAnd(kept.map((w) => `${weekOf(w)} (${keptWhy(group, uid, w, today)})`))}.`}</p>
       )}
-      {!had.length && <p className="tiny">No coming week holds its spots yet.</p>}
       {lost.length > 0 && <p className="tiny warn">{`Your automatic plates on ${joinAnd(lost.map(dayLabel))} go with ${freed.length === 1 ? "it" : "them"}.`}</p>}
-      <p className="tiny">Anything you cook, owe or pay stays as it is.</p>
     </>
   );
 
@@ -583,7 +617,9 @@ function TakePart({ group, me, act, onPlan, onSpots }: { group: GroupState; me: 
         <div className="col grow" style={{ gap: 2 }}>
           <span className="kicker" id="part-h">how you take part</span>
           <span className="h2">{title}</span>
-          <span className="sub">{about}</span>
+          {about && <span className="sub">{about}</span>}
+          {lapsed && <PlusNote tier="plusplus">{lock === "owner" ? PLUS_SPOT : OWNER_SPOT}</PlusNote>}
+          {on && s?.plusplus && ends && group.ownerId === uid && <PlusNote tier="plusplus">{`Pauses when your chow host ends on ${ends}.`}</PlusNote>}
         </div>
       </div>
       {on && (
@@ -616,51 +652,42 @@ function TakePart({ group, me, act, onPlan, onSpots }: { group: GroupState; me: 
         </div>
       )}
       {panel === "" && role && !takesRole(group, role === "cook" ? "paid" : "cook") && (
-        <p className="tiny">{`This group takes ${rolesNoun(group)} right now, so you can’t switch for now.`}</p>
+        <p className="tiny">{`This group takes ${rolesNoun(group)} right now, so you can’t switch.`}</p>
       )}
       {panel === "paid" && terms && (
         <div className="well">
           <span className="kicker">{held ? "carry on at the new price" : resume ? `resume your ${word}` : `your ongoing ${word}`}</span>
-          <SpotTermsFacts group={group} terms={terms} start={held
-            ? `It carries on ${weekOf(from)} (${longDate(from)}), then repeats every week until you pause it. Weeks it already covers stay as agreed.`
-            : `It starts ${weekOf(from)} (${longDate(from)}), then repeats every week until you pause it.`} />
+          <SpotTermsFacts group={group} terms={terms} start={`${held ? "Carries on" : "Starts"} ${weekOf(from)}, then every week until you pause it.`} />
           <div className="field">
             <span className="kicker">starting</span>
             <Seg label="When it starts" value={from === week ? "now" : "next"} disabled={busy} onChange={setWhen}
               options={[{ value: "next", label: `Week of ${shortDate(next)}` },
                 { value: "now", label: "This week too", disabled: !nowOk, title: nowOk ? undefined : "Something covers you this week already, or its dinners are over." }]} />
-            <span className="tiny">{from === week
-              ? `This week’s ${terms.diners === 2 ? "spots are" : "spot is"} added now, for the whole week${started ? ", nights already past included" : ""}${terms.cents ? `: up to ${money(spotTotal(terms), terms.currency)}` : ""}. It can’t be dropped once a dinner has happened.`
-              : "This week’s cover stays as it is."}</span>
+            {from === week && (
+              <span className="tiny">{`Added for the whole week${started ? ", past nights included" : ""}${terms.cents ? `: up to ${money(spotTotal(terms), terms.currency)}` : ""}.`}</span>
+            )}
           </div>
-          {cook && (
-            <p className="tiny">
-              {`Your usual ${DAY_LONG[cook.night]} cooking stays: weeks you cook don’t get a spot. `}
-              {group.contributionRule === "individual" && me.diners.length === 2 && "Each night you cook covers one of you, so the other is covered from that week. "}
-              {onPlan && <button type="button" className="linkbtn" onClick={onPlan}>Change your usual week</button>}
-            </p>
-          )}
-          <p className="tiny">{me.plan?.join
-            ? "You join dinners automatically, so you’re booked in whenever your spot covers you."
-            : "Book the dinners you want each week, or turn on joining automatically in your usual week."}</p>
-          {covers.length > 0 && <p className="tiny">{`Spots for ${joinAnd(covers.map(weekOf))} straight away, then each week as it comes up.`}</p>}
+          {covers.length > 0 && <p className="tiny">{`Spots for ${joinAnd(covers.map(weekOf))} straight away.`}</p>}
         </div>
       )}
-      {panel === "cook" && (
+      {panel === "cook" && on && (
         <div className="well">
           <span className="kicker">take part as a cook</span>
-          <p className="sub">{`You’ll pick the nights you cook, and you’re in for every dinner without paying or owing. ${on ? `Your ${word} pauses:` : "Nothing else changes."}`}</p>
-          {on && pauseNote}
+          <p className="sub">{`Your ${word} pauses.`}</p>
+          {pauseNote}
         </div>
       )}
-      {panel === "pause" && (
+      {panel === "pause" && pauseNote && (
         <div className="well">
           <span className="kicker">{`pause your ${word}`}</span>
           {pauseNote}
-          <p className="tiny">Resume any time: it starts again from the next full week.</p>
         </div>
       )}
-      {panel !== "" && (
+      {gated && lock && fields ? (
+        <SpotGate lock={lock} then={{ action: resume ? "member.spot" : "member.joining", fields: { groupId: group.id, ...fields } }}>
+          <button type="button" className="btn soft mini" onClick={close}>Cancel</button>
+        </SpotGate>
+      ) : panel !== "" && (
         <div className="wrap">
           <button type="button" className="btn primary mini" disabled={busy || !fields || !!tried?.problem} onClick={() => void save()}>
             {busy ? "Saving…" : panel === "paid" ? (held ? "Carry on at the new price" : resume ? `Resume my ${word}` : `Take a ${word}`) : panel === "pause" ? `Pause my ${word}` : role ? "Switch to cooking" : "I’ll cook"}
@@ -676,9 +703,10 @@ function TakePart({ group, me, act, onPlan, onSpots }: { group: GroupState; me: 
 
 /**
  * A host's Remove button, and what it asks: with nothing holding the household, a plain confirmation; otherwise what
- * still holds them (see leaveBlockers), and what removing them anyway does, as the server will do it.
+ * still holds them (see leaveBlockers), and what removing them anyway does, as the server will do it. A host who owes
+ * them money not marked paid is never offered that: nobody writes off their own debt (see "member.remove").
  */
-function RemoveHousehold({ group, member, busy, working, onRemove }: { group: GroupState; member: Member; busy: boolean; working: boolean; onRemove: (writeOff: boolean) => void }) {
+function RemoveHousehold({ group, member, userId, busy, working, onRemove }: { group: GroupState; member: Member; userId: string; busy: boolean; working: boolean; onRemove: (writeOff: boolean) => void }) {
   const [open, setOpen] = useState(false);
   if (!open) return <button type="button" className="btn ghost mini" disabled={busy} onClick={() => setOpen(true)}>Remove</button>;
   const b = leaveBlockers(group, member.userId, todayIn(group));
@@ -687,7 +715,10 @@ function RemoveHousehold({ group, member, busy, working, onRemove }: { group: Gr
   if (b.cooking.length) held.push(`${they} still cook${member.diners.length === 2 ? "" : "s"} ${joinAnd(b.cooking.map((d) => dayLabel(d.date)))}.`);
   if (b.transfers.length) held.push(`${plural(b.transfers.length, "payment")} with them on ${b.transfers.length === 1 ? "it isn’t" : "them aren’t"} marked paid (${joinAnd(b.transfers.map((l) => money(l.cents, group.currency)))}).`);
   if (b.owed.length) held.push(`${they} owe${member.diners.length === 2 ? "" : "s"} ${plural(b.owed.length, "cooking night")}.`);
-  const question = held.length
+  const mine = held.length ? ownDebtOnRemoval(group, userId, member.userId) : [];
+  const question = mine.length
+    ? `You owe ${member.name} ${joinAnd(mine.map((l) => money(l.cents, group.currency)))} not marked paid. Pay it and have it marked received in Money first, or ask another host to remove them: nobody writes off their own debt.`
+    : held.length
     ? `${held.join(" ")} Remove them anyway, and their nights wait for a replacement cook with every booking kept, money with them on it is marked paid by you, and owed nights are written off.`
     : `Remove ${member.name} from ${group.name}? They’d need a new invite or approval to come back.`;
   return (
@@ -695,8 +726,8 @@ function RemoveHousehold({ group, member, busy, working, onRemove }: { group: Gr
       <Icon name="info" size={20} />
       <span>{question}</span>
       <div className="acts">
-        <button type="button" className="btn primary mini" disabled={busy} onClick={() => onRemove(held.length > 0)}>{working ? "Working…" : held.length ? "Remove and write off" : "Remove"}</button>
-        <button type="button" className="btn soft mini" disabled={working} onClick={() => setOpen(false)}>Cancel</button>
+        {!mine.length && <button type="button" className="btn primary mini" disabled={busy} onClick={() => onRemove(held.length > 0)}>{working ? "Working…" : held.length ? "Remove and write off" : "Remove"}</button>}
+        <button type="button" className="btn soft mini" disabled={working} onClick={() => setOpen(false)}>{mine.length ? "Close" : "Cancel"}</button>
       </div>
     </div>
   );
@@ -724,10 +755,10 @@ function DemoRequest({ request, fit }: { request: DemoAsk; fit: { ok: boolean; t
   const live = stage === "open" || stage === "confirm";
   const question = `Decline ${request.name}’s demo request? Nothing is sent.`;
   const note: { tone: string; icon: IconName; text: string } = stage === "approved"
-    ? { tone: "banner good", icon: "check", text: "Demo approved, and no one was added. A real approval adds the household to your group." }
+    ? { tone: "banner good", icon: "check", text: "Demo approved: no one was added." }
     : stage === "declined"
-      ? { tone: "banner", icon: "x", text: "Demo declined, and nothing was sent. With a real request, they could ask again later." }
-      : { tone: "banner info", icon: "info", text: "This private preview is only for you, and approving it won’t add anyone to the group." };
+      ? { tone: "banner", icon: "x", text: "Demo declined: nothing was sent." }
+      : { tone: "banner info", icon: "info", text: "Only you see this, and approving it adds no one." };
 
   return (
     <div ref={box}>

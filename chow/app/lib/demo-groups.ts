@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { FOOD_STYLES, JOINING_ROLES, changeGroup, currentGroup, memberCount, need, pendingTurns, publicGroup } from "./domain.ts";
+import { FOOD_STYLES, JOINING_ROLES, changeGroup, currentGroup, memberCount, need, pendingTurns, publicGroup, today } from "./domain.ts";
 import { mascotId } from "./mascots.ts";
+import { RATING_MAX, RATING_MIN, ratingProblem, shownRating } from "./ratings.ts";
 import { recipeSchema } from "./recipe.ts";
 import { SAMPLE_GROUPS } from "./sample-groups.ts";
 import type { Action, Bootstrap, GroupListing, GroupState, Profile } from "./types";
@@ -19,7 +20,8 @@ const profile = z.object({ name: str, color: z.enum(["yolk", "salmon", "matcha",
 // A usual week, as the server keeps it. Optional, so practice spaces saved before usual weeks still load.
 const plan = z.object({
   cook: z.object({ night: num, time: str, pickupTime: str, allowTable: z.boolean(), allowPickup: z.boolean(), seats: num }).optional(),
-  join: z.object({ dinerIds: strings.max(2), mode: z.enum(["table", "pickup"]) }).optional(),
+  // `byDay`: optional, so practice spaces saved before nights could differ still load, eating the one way every night.
+  join: z.object({ dinerIds: strings.max(2), mode: z.enum(["table", "pickup"]), byDay: z.record(z.enum(["0", "1", "2", "3", "4", "5", "6"]), z.enum(["table", "pickup", "skip"])).optional() }).optional(),
   skipWeeks: strings.max(10).optional(), skipDates: strings.max(40).optional(),
 });
 // Optional wherever it's kept, so practice spaces saved before joining roles still load, and stay unchosen.
@@ -35,7 +37,8 @@ const savedGroup = z.object({
   venues: z.array(z.object({ id: str, name: str, address: str, area: str, lat: num, lng: num, by: str })),
   // `hidden`: To do rows put away, by key (see Member.hidden). Optional, so practice spaces saved before still load.
   members: z.array(profile.extend({ userId: str, role: z.enum(["owner", "host", "member"]), joinedAt: num, cookVenueId: str.nullable().optional(), plan: plan.optional(), joiningRole: joining, spot: spot.optional(), hidden: strings.max(100).optional() })),
-  requests: z.array(z.object({ userId: str, name: str, diners: z.array(diner), message: str, status: z.enum(["pending", "declined", "withdrawn", "accepted"]), at: num, joiningRole: joining, spot: terms.optional() })),
+  // `answeredAt`: optional, so requests answered in spaces saved before it was kept still load.
+  requests: z.array(z.object({ userId: str, name: str, diners: z.array(diner), message: str, status: z.enum(["pending", "declined", "withdrawn", "accepted"]), at: num, answeredAt: num.optional(), joiningRole: joining, spot: terms.optional() })),
   dinners: z.array(z.object({
     id: str, date: str, menu: str, ingredients: str, allergens: str, note: str,
     cookId: str, venueId: str, time: str, pickupTime: str, allowTable: z.boolean(), allowPickup: z.boolean(),
@@ -61,6 +64,8 @@ const savedGroup = z.object({
   joiningRoles: z.array(z.enum(JOINING_ROLES)).min(1).max(2).optional(),
   // Optional: practice spaces saved before zones existed still load, as London's.
   timeZone: str.optional(),
+  // Optional: the day usual weeks were last rolled to (see GroupState.rolledOn). Spaces saved before it was kept still load.
+  rolledOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   owedTurns: z.array(z.object({
     id: str, userId: str, week: str, status: z.enum(["pending", "fulfilled"]), createdAt: num,
     mealId: str.optional(), mealDate: str.optional(), fulfilledAt: num.optional(),
@@ -98,8 +103,13 @@ const savedGroup = z.object({
   archivedPays: z.array(z.object({
     key: str, week: str, from: str, to: str, cents: z.number().int().min(0), kind: z.enum(["week", "dinner"]), mealId: str.optional(), date: str.optional(), at: num,
   })).max(2000).optional(),
+  // And what this household made of dinners that have happened, by dinner (see GroupState.ratings): only ever its own
+  // score, as nobody else is in a practice group to give one, so never an average. Spaces saved before scores have none.
+  ratings: z.record(str, z.object({ count: z.literal(1), average: z.null(), mine: z.number().int().min(RATING_MIN).max(RATING_MAX) })).optional(),
 });
 const saved = z.object({ version: z.literal(1), actor: str, groups: z.array(savedGroup).max(SAMPLE_GROUPS.length) });
+/** A dinner's score as the rating control sends it (see "meal.rate"). */
+const scored = z.object({ mealId: str.max(100), score: z.number().int().min(RATING_MIN).max(RATING_MAX) });
 
 function baseGroup(listing: GroupListing): GroupState {
   const host: Profile = {
@@ -184,6 +194,14 @@ export function changeDemoGroups(groups: GroupState[], actor: string, profile: P
   const g = currentGroup(groups.find(g => g.id === listing.id) || baseGroup(listing));
   // Nobody real to nudge in a practice group: nothing changes.
   if (action === "meal.remind") return groups;
+  if (action === "meal.rate") {
+    // A dinner's score, by the same rule as in a real group (see ratingProblem), kept on this device with the rest of
+    // the space and sent nowhere. Its household's is the only score there can be, so no average ever shows.
+    const { mealId, score } = scored.parse(fields);
+    const problem = ratingProblem(g, mealId, actor, today(g));
+    need(!problem, problem);
+    return [...groups.filter(x => x.id !== listing.id), { ...g, ratings: { ...g.ratings, [mealId]: shownRating(1, score, score) } }];
+  }
   if (action === "group.leave") {
     need(g.members.some(m => m.userId === actor), "Join this group first.");
     // Same rule as real groups: owed nights are never dropped silently.

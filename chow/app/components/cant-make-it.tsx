@@ -41,7 +41,7 @@ export function CantMakeIt({ group, meal, userId, act, onClose }: { group: Group
   const plan = way === "release" ? giveUpPlan(group, me, meal, "meal.remove", { mealId: meal.id }, keep) : null;
   const choice = plan ? giveUpWith(group, plan, keep, "release it") : null;
   const notes = [
-    choice?.lost.length ? `You’re also taken off ${joinAnd(choice.lost.map(dayLabel))}, since cooking was your cover that week.` : "",
+    choice?.lost.length && !plan?.gap ? `You’re also taken off ${joinAnd(choice.lost.map(dayLabel))}.` : "",
     plan && choice?.key === "go" && !plan.gap ? spotNote(group, plan, meal).trim() : "",
     offered ? "Your offer for someone to cook it goes too." : "",
   ].filter(Boolean).join(" ");
@@ -54,7 +54,7 @@ export function CantMakeIt({ group, meal, userId, act, onClose }: { group: Group
         <div className="row" style={{ alignItems: "flex-start" }}>
           <Simmer size={48} />
           <p className="sub">{meal.date < today ? "That night has passed." : meal.cookId !== userId ? `You’re not cooking ${day} any more.`
-            : `You agreed to cook this in ${householdOf(group, held?.byUserId ?? "")}’s place, ${why}, so it stays yours until it has happened. You can still edit it.`}</p>
+            : `You agreed to cook this in ${householdOf(group, held?.byUserId ?? "")}’s place, ${why}, so it stays yours.`}</p>
         </div>
         <button type="button" className="btn ghost wide" onClick={onClose}>Close</button>
       </div>
@@ -64,12 +64,9 @@ export function CantMakeIt({ group, meal, userId, act, onClose }: { group: Group
   const ways: { way: Exclude<Way, "">; icon: IconName; label: string; detail: string; off: boolean }[] = [
     ...(offered ? [] : [{
       way: "swap" as const, icon: "swap" as const, off: !!stop, label: "Swap with someone",
-      detail: stop || `Someone cooks it in your place${group.weeklyPrice ? `: you owe them a night, or pay them ${price}` : ", and you owe them a night"}. It stays your night, and everyone booked keeps their place.`,
+      detail: stop || `They cook it${group.weeklyPrice ? `: you owe them a night, or pay them ${price}` : ", and you owe them a night"}.`,
     }]),
-    {
-      way: "release", icon: "x", off: false, label: "Release the night",
-      detail: `You’re off it straight away${meal.planned ? ", and your usual night is skipped this week only" : ""}. It waits for a replacement cook: anyone in the group can take it over as their own, and everyone booked keeps their place.`,
-    },
+    { way: "release", icon: "x", off: false, label: "Release the night", detail: "You’re off it, and anyone can take it over." },
   ];
   const pick = (w: Way) => { setWay(w); setKeep(""); setErr(""); };
 
@@ -137,9 +134,6 @@ export function CantMakeIt({ group, meal, userId, act, onClose }: { group: Group
               <Seg label="What you give in return" value={owe === null ? null : owe ? "owe" : "pay"} disabled={!!busy}
                 options={[{ value: "owe", label: "Owe them a night" }, { value: "pay", label: `Pay them ${price}` }]}
                 onChange={(v) => { setOwe(v === "owe"); setErr(""); }} />
-              <span className="tiny">{owe === null ? "No money, or the group’s price: your choice."
-                : owe ? "No money now. Later, they can ask you to cover one of their cooking nights; you can accept or decline."
-                : `You pay them ${price} yourself, however your group likes, and mark it in Money.`}</span>
             </div>
           )}
           {owe !== null && <NightPayAsk key={String(owe)} group={group} userId={userId} act={act} meal={meal} owe={owe} onClose={onClose} />}

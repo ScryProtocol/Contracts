@@ -3,9 +3,10 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { DinnerRecipe } from "../lib/types";
 import { planRecipe, saveRecipeToLibrary } from "../lib/client";
-import { PLAN_LIMITS } from "../lib/recipe";
+import { PLAN_LIMITS, RECENT_PLANS_LIMIT } from "../lib/recipe";
 import { Icon } from "./icons";
 import { failure, plural } from "./kit";
+import { PlusGate, usePlanLock } from "./plus";
 
 const MINUTES = [20, 30, 45, 60, 90];
 
@@ -41,7 +42,7 @@ export function SaveRecipeButton({ recipe }: { recipe: DinnerRecipe }) {
         onClick={() => void save()}>
         {phase === "busy" ? "Saving…" : saved ? "Saved to My recipes" : "Save recipe"}
       </button>
-      <span className="tiny" role="status">{saved ? "Saved. Find it under My recipes, in People or in any dinner." : ""}</span>
+      <span className="tiny" role="status">{saved ? "Saved." : ""}</span>
       {phase === "error" && <p className="err" role="alert">{error}</p>}
     </div>
   );
@@ -89,7 +90,7 @@ export function RecipeCard({ recipe }: { recipe: DinnerRecipe }) {
           <ul className="tags">{recipe.allergens.map((a, k) => <li key={k} className="chip static sm allergen">{a}</li>)}</ul>
         </div>
       ) : <p className="tiny">No allergens named. Check the ingredients yourself.</p>}
-      {n ? (
+      {n && (
         <div className="recipe-part" role="group" aria-label="Estimated nutrition per serving">
           <span className="kicker">estimated per serving</span>
           <dl className="recipe-stats nutri tnum">
@@ -97,7 +98,7 @@ export function RecipeCard({ recipe }: { recipe: DinnerRecipe }) {
           </dl>
           <span className="tiny">Estimated by Claude, not a verified nutrition lookup. Check the ingredients and allergens before you cook.</span>
         </div>
-      ) : <p className="tiny">No nutrition estimate: this recipe was written by hand.</p>}
+      )}
     </div>
   );
 }
@@ -121,7 +122,9 @@ type Props = {
 
 /**
  * Plan a recipe from a short brief. From a dinner's form, nothing reaches the dinner until the cook applies it, and
- * saving keeps it. From My recipes, it's planned without any group, and kept once it's saved there.
+ * saving keeps it. From My recipes, it's planned without any group, and kept once it's saved there. Where planning
+ * needs chow+ and the account has none (see usePlanLock), the brief gives way to one line and the way to chow+ (see
+ * PlusGate), and nothing is asked of the planner; the server refuses all the same (402), which says so here too.
  */
 export function RecipePlanner({ groupId, portions, current, onApply, onSave, onClose }: Props) {
   const uid = useId();
@@ -132,7 +135,12 @@ export function RecipePlanner({ groupId, portions, current, onApply, onSave, onC
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [unavailable, setUnavailable] = useState(false);
+  // Planning waits on chow+: as the app last loaded it, or as the server has just said (a subscription that ended since).
+  const locked = usePlanLock();
+  const [refused, setRefused] = useState(false);
+  const gated = locked || refused;
   const [result, setResult] = useState<DinnerRecipe | null>(null);
+  const seenNames = useRef<string[]>([]);
   const savingNow = useRef(false);
   const headingRef = useRef<HTMLSpanElement>(null);
 
@@ -143,14 +151,22 @@ export function RecipePlanner({ groupId, portions, current, onApply, onSave, onC
   const countOk = Number.isInteger(count) && count >= 1 && count <= PLAN_LIMITS.portions;
 
   async function plan() {
-    if (busy || saving || unavailable) return;
+    if (busy || saving || unavailable || gated) return;
     if (brief.trim().length < 3) { setError("Say what you’d like to cook, in a few words."); return; }
     if (!countOk) { setError(`Portions must be a whole number from 1 to ${PLAN_LIMITS.portions}.`); return; }
     setBusy(true);
     setError("");
     try {
-      setResult(await planRecipe({ groupId, brief: brief.trim(), portions: count, minutes }));
+      const avoid = seenNames.current.length ? seenNames.current.slice(0, RECENT_PLANS_LIMIT) : undefined;
+      const planned = await planRecipe({ groupId, brief: brief.trim(), portions: count, minutes, ...(avoid ? { avoid } : {}) });
+      const key = planned.name.trim().toLowerCase();
+      if (key && !seenNames.current.some(n => n.toLowerCase() === key)) {
+        seenNames.current = [planned.name.trim(), ...seenNames.current].slice(0, RECENT_PLANS_LIMIT);
+      }
+      setResult(planned);
     } catch (e) {
+      // 402 means planning needs chow+ and this account has none: the gate says so, in the server's own words.
+      if ((e as { status?: number }).status === 402) { setRefused(true); return; }
       // 503 means planning isn't set up on this site: say so, and leave it to be written by hand.
       if ((e as { status?: number }).status === 503) setUnavailable(true);
       setError(failure(e, "That recipe couldn’t be planned. Please try again."));
@@ -181,38 +197,41 @@ export function RecipePlanner({ groupId, portions, current, onApply, onSave, onC
         <span className="kicker" ref={headingRef} tabIndex={-1}>plan with ai</span>
         <button type="button" className="btn ghost mini" disabled={saving} onClick={onClose}>Close</button>
       </div>
-      <p className="tiny">{groupId
-        ? "Your brief, portions, time limit, the group’s food style and food notes go to Anthropic’s Claude to write this. Names, email addresses, links and phone numbers are removed from the notes. Group addresses and chat are never sent."
-        : "Only your brief, portions and time limit go to Anthropic’s Claude to write this, never anything about your groups or household. Put any food needs in the brief."}</p>
-      {unavailable && groupId && <p className="tiny">You can still write the dinner yourself.</p>}
+      {gated && !result ? <PlusGate tier="plus" /> : (
+        <>
+          <p className="tiny">{groupId
+            ? "Your brief goes to Anthropic’s Claude as you write it, with the portions, the time limit, and the group’s food style, food notes, recent menus and recent AI plans. Names, email addresses, links and phone numbers are taken out of those notes, menus and plans first. Addresses and chat are never sent."
+            : "Only your brief, portions, time limit and your recent AI plan and saved recipe names go to Anthropic’s Claude to write this, never anything about your groups or household. Put any food needs in the brief."}</p>
 
-      <div className="field">
-        <label className="kicker" htmlFor={`${uid}-brief`}>what sort of dinner?</label>
-        <textarea id={`${uid}-brief`} className="input" rows={2} maxLength={500} value={brief} disabled={unavailable}
-          placeholder="Something warm and filling for a cold night, with lentils or beans" onChange={(e) => { setBrief(e.target.value); setError(""); }} />
-      </div>
-      <div className="two">
-        <div className="field">
-          <label className="kicker" htmlFor={`${uid}-serves`}>portions</label>
-          <input id={`${uid}-serves`} className="input tnum" type="number" inputMode="numeric" min={1} max={PLAN_LIMITS.portions} step={1} value={serves} disabled={unavailable}
-            onChange={(e) => { setServes(e.target.value); setError(""); }} />
-        </div>
-        <div className="field">
-          <span className="kicker" id={`${uid}-time`}>time limit</span>
-          <div className="wrap" role="group" aria-labelledby={`${uid}-time`}>
-            {MINUTES.map((m) => (
-              <button key={m} type="button" className={minutes === m ? "chip on" : "chip"} aria-pressed={minutes === m} disabled={unavailable}
-                onClick={() => setMinutes(m)}>{m} min</button>
-            ))}
+          <div className="field">
+            <label className="kicker" htmlFor={`${uid}-brief`}>what sort of dinner?</label>
+            <textarea id={`${uid}-brief`} className="input" rows={2} maxLength={500} value={brief} disabled={unavailable}
+              placeholder="Something warm and filling for a cold night, with lentils or beans" onChange={(e) => { setBrief(e.target.value); setError(""); }} />
           </div>
-        </div>
-      </div>
+          <div className="two">
+            <div className="field">
+              <label className="kicker" htmlFor={`${uid}-serves`}>portions</label>
+              <input id={`${uid}-serves`} className="input tnum" type="number" inputMode="numeric" min={1} max={PLAN_LIMITS.portions} step={1} value={serves} disabled={unavailable}
+                onChange={(e) => { setServes(e.target.value); setError(""); }} />
+            </div>
+            <div className="field">
+              <span className="kicker" id={`${uid}-time`}>time limit</span>
+              <div className="wrap" role="group" aria-labelledby={`${uid}-time`}>
+                {MINUTES.map((m) => (
+                  <button key={m} type="button" className={minutes === m ? "chip on" : "chip"} aria-pressed={minutes === m} disabled={unavailable}
+                    onClick={() => setMinutes(m)}>{m} min</button>
+                ))}
+              </div>
+            </div>
+          </div>
 
-      {error && <p className="err" role="alert">{error}</p>}
-      {!result && (
-        <button type="button" className="btn primary mini" disabled={busy || unavailable} aria-busy={busy} onClick={() => void plan()}>
-          {busy ? "Planning…" : "Plan recipe"}
-        </button>
+          {error && <p className="err" role="alert">{error}</p>}
+          {!result && (
+            <button type="button" className="btn primary mini" disabled={busy || unavailable} aria-busy={busy} onClick={() => void plan()}>
+              {busy ? "Planning…" : "Plan recipe"}
+            </button>
+          )}
+        </>
       )}
 
       {result && (
@@ -233,13 +252,12 @@ export function RecipePlanner({ groupId, portions, current, onApply, onSave, onC
                 <SaveRecipeButton key={JSON.stringify(result)} recipe={result} />
               </>
             )}
-            <button type="button" className="btn soft mini" disabled={busy || saving} aria-busy={busy} onClick={() => void plan()}>
-              {busy ? "Planning…" : "Regenerate"}
-            </button>
+            {!gated && (
+              <button type="button" className="btn soft mini" disabled={busy || saving} aria-busy={busy} onClick={() => void plan()}>
+                {busy ? "Planning…" : "Regenerate"}
+              </button>
+            )}
           </div>
-          <span className="tiny">{onSave
-            ? "Saving keeps it in My recipes, where you can change it and use it in any dinner you cook."
-            : "Using it fills in the menu, ingredients and allergens. Save the dinner to keep the recipe on it, or save the recipe to My recipes to use in any dinner."}</span>
         </div>
       )}
     </section>

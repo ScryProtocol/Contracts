@@ -11,10 +11,10 @@ import { Simmer, money, useToast } from "./ui";
 import { cap, copyText, dayLabel, dayName, failure, firstName, householdNames, householdOf, inviteUrl, todayIn, nameOf, useOrigin, weekPhrase } from "./kit";
 
 // One "To do" list at the top of the Week tab: requests to approve, nights to cover or cook for someone, owed nights
-// to mark made up, money to confirm or pay, menus to add, dinners to answer, a new group's first steps, and your usual
-// week to set up. Each row goes straight to where it's done (see lib/todo.ts for what's listed, and in what order), or
-// is put away with its ✕: hidden for this household in this group, on every device, with one tap to undo a slip. What
-// it asks for is still done where it always was.
+// to mark made up, money to confirm or pay, menus to add, dinners to answer, dinners just eaten to score, a new group's
+// first steps, and your usual week to set up. Each row goes straight to where it's done (see lib/todo.ts for what's
+// listed, and in what order), or is put away with its ✕: hidden for this household in this group, on every device,
+// with one tap to undo a slip. What it asks for is still done where it always was.
 
 type Props = {
   group: GroupState; userId: string; act: Act;
@@ -76,18 +76,19 @@ export function ToDo({ group, userId, act, onMeal, onCook, onPeople, onMoney, on
     }
   }
 
-  function wordsFor(t: Todo): { icon: IconName; hot?: boolean; title: string; hint: string; go: (() => void) | null } | null {
+  // A row's hint is only what its title can't say: who, when, how much. A row with nothing to add has none.
+  function wordsFor(t: Todo): { icon: IconName; hot?: boolean; title: string; hint?: string; go: (() => void) | null } | null {
     switch (t.kind) {
       case "approve":
         // A request left waiting is a person left waiting: from two days on, the row says how long.
         return { icon: "userPlus", hot: true, title: `Approve ${firstName(t.name)}`, go: onPeople ?? null,
-          hint: `${householdNames(t.diners)} asked to join${t.role ? ` ${roleAs(group, t.role)}` : ""}${t.waited >= 2 ? `, ${t.waited} days ago` : ""}. Say yes or no in People.` };
+          hint: `${householdNames(t.diners)} asked to join${t.role ? ` ${roleAs(group, t.role)}` : ""}${t.waited >= 2 ? `, ${t.waited} days ago` : ""}.` };
       case "requests":
-        return { icon: "people", title: `${t.count} more asked to join`, hint: "Have a look in People.", go: onPeople ?? null };
+        return { icon: "people", title: `${t.count} more asked to join`, go: onPeople ?? null };
       case "cover": {
         const d = meal(t.mealId);
         return d ? { icon: "swap", hot: true, title: `Cover ${who(t.byUserId)}’s ${dayLabel(t.date)} cooking night?`, go: () => onMeal(d),
-          hint: "For the night you owe them. See what it means, then accept or decline." } : null;
+          hint: "For the night you owe them." } : null;
       }
       case "offer": {
         const d = meal(t.mealId);
@@ -96,41 +97,45 @@ export function ToDo({ group, userId, act, onMeal, onCook, onPeople, onMoney, on
         return { icon: t.owe ? "clock" : "coin", hot: t.asked, go: () => onMeal(d),
           title: t.asked ? `Cook ${by}’s ${dayLabel(t.date)} night?` : `Cook ${by}’s ${dayLabel(t.date)} night${t.owe ? "" : ` for ${price}`}?`,
           hint: t.owe
-            ? (t.asked ? "They asked you. They’d owe you a night: see what it means, then accept or decline." : "Offered to anyone. They’d owe you a night: see what it means and take it if you can.")
-            : (t.asked ? `They asked you, for ${price}. See what it means, then accept or decline.` : `Offered to anyone, for ${price}. See what it means and take it if you can.`) };
+            ? (t.asked ? "They asked you. They’d owe you a night." : "Offered to anyone. They’d owe you a night.")
+            : (t.asked ? `They asked you, for ${price}.` : `Offered to anyone, for ${price}.`) };
       }
       case "madeUp":
         return t.mine
           ? { icon: "check", title: "Mark your owed night made up", go: onMoney ?? null,
-            hint: `${t.toUserId && t.date ? `You covered ${who(t.toUserId)}’s ${dayLabel(t.date)} cooking night` : "It’s been repaid"}. Mark it made up in Money.` }
+            hint: t.toUserId && t.date ? `You covered ${who(t.toUserId)}’s ${dayLabel(t.date)} cooking night.` : undefined }
           : { icon: "check", title: `Mark ${who(t.userId)}’s owed night made up`, go: onMoney ?? null,
-            hint: `They covered your ${t.date ? `${dayLabel(t.date)} ` : ""}cooking night for it. Mark it made up in Money.` };
+            hint: `They covered your ${t.date ? `${dayLabel(t.date)} ` : ""}cooking night for it.` };
       case "confirm": {
         const from = firstName(nameOf(group, t.line.from));
         return { icon: "coin", hot: true, title: `Mark ${from}’s ${money(t.line.cents, group.currency)} as paid`, go: onMoney ?? null,
-          hint: `${cap(who(t.line.from))} ${who(t.line.from).includes(" and ") ? "say they’ve" : "says they’ve"} sent it, for ${weekPhrase(t.line.week)}. Confirm it in Money.` };
+          hint: `${cap(who(t.line.from))} ${who(t.line.from).includes(" and ") ? "say they’ve" : "says they’ve"} sent it, for ${weekPhrase(t.line.week)}.` };
       }
       case "pay":
         return { icon: "coin", title: `Pay ${firstName(nameOf(group, t.line.to))} ${money(t.line.cents, group.currency)}`, go: onMoney ?? null,
-          hint: `For ${weekPhrase(t.line.week)}. Pay them however your group likes, then mark it sent in Money.` };
+          hint: `For ${weekPhrase(t.line.week)}.` };
       case "menu":
         return { icon: "menu", title: `Add ${when(t.date)}’s menu`, go: () => onCook(t.date),
-          hint: `${t.planned ? "Your usual night, claimed for you. " : ""}Tell everyone what’s cooking.` };
+          hint: t.planned ? "Your usual night, claimed for you." : undefined };
       case "answer": {
         const d = meal(t.mealId);
         return d ? { icon: "bowl", title: `Answer for ${when(t.date)}`, go: () => onMeal(d),
-          hint: `${t.menu || "Menu coming soon"} · ${cap(who(t.cookId))} cooking. Table, pickup or skip?` } : null;
+          hint: `${t.menu || "Menu coming soon"} · ${cap(who(t.cookId))} cooking` } : null;
+      }
+      case "rate": {
+        const d = meal(t.mealId);
+        return d ? { icon: "star", title: `How was ${t.date === addDays(today, -1) ? "last night" : dayName(t.date)}’s dinner?`, go: () => onMeal(d),
+          hint: `${t.menu || "Dinner"} · ${cap(who(t.cookId))} cooked` } : null;
       }
       case "invite":
-        return { icon: "mail", title: "Invite people", hint: "Copy your link and send it. You approve everyone who asks.",
+        return { icon: "mail", title: "Invite people",
           go: link ? () => void copyText(link).then((ok) => notify(ok ? "Invite link copied. Paste it to your friends." : "Couldn’t copy here. The link is in People.")) : onPeople ?? null };
       case "claim":
-        return { icon: "bowl", title: "Claim the first night", hint: `Pick ${dayName(t.date)} and post what you’re making.`, go: () => onCook(t.date) };
+        return { icon: "bowl", title: "Claim the first night", hint: `${cap(when(t.date))} is open.`, go: () => onCook(t.date) };
       case "notes":
-        return { icon: "edit", title: "Add your food notes", hint: "Allergies or anything you don’t eat, for whoever cooks.", go: onProfile ?? null };
+        return { icon: "edit", title: "Add your food notes", go: onProfile ?? null };
       case "usual":
-        return { icon: "refresh", title: "Set up your usual week", go: onPlan ?? onPeople ?? null,
-          hint: "The night you cook every week, claimed for you, and how you join everyone else’s dinners. Set it once." };
+        return { icon: "refresh", title: "Set up your usual week", go: onPlan ?? onPeople ?? null };
     }
   }
 
@@ -149,7 +154,7 @@ export function ToDo({ group, userId, act, onMeal, onCook, onPeople, onMoney, on
             <li key={r.key}>
               <button type="button" className="todo-row" disabled={!r.go} onClick={() => r.go?.()}>
                 <span className={r.hot ? "todo-ic hot" : "todo-ic"} aria-hidden="true"><Icon name={r.icon} size={18} stroke={2.3} /></span>
-                <span className="col"><b>{r.title}</b><span className="tiny">{r.hint}</span></span>
+                <span className="col"><b>{r.title}</b>{r.hint && <span className="tiny">{r.hint}</span>}</span>
                 <Icon name="chevronR" size={18} stroke={2.4} />
               </button>
               <button type="button" className="todo-x" aria-label={`Hide “${r.title}”`} title="Hide" disabled={busy === r.key} onClick={() => void hide(r.key, r.title)}>

@@ -25,7 +25,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
               <section className="hello">
                 <Mascot size={104} />
                 <h1 className="h1">Something went wrong</h1>
-                <p className="sub" role="alert">This screen hit a snag. Your groups and everything saved are safe; reloading brings them back.</p>
+                <p className="sub" role="alert">Your groups and everything saved are safe.</p>
                 <button type="button" className="btn soft" onClick={() => window.location.reload()}>Reload</button>
               </section>
             </main>

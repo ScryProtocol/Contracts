@@ -5,7 +5,6 @@ import type { Bootstrap, GroupState, Dinner, Venue } from "../lib/types";
 import type { Act } from "../lib/use-chow";
 import { monday } from "../lib/calculations";
 import { getCookLocation } from "../lib/cook-location";
-import { canAddSpots } from "../lib/joining";
 import { Sheet, Simmer, useToast } from "./ui";
 import { Icon } from "./icons";
 import ProfileForm from "./profile-form";
@@ -23,13 +22,16 @@ import EmailAuth from "./email-auth";
 import { withBase } from "../lib/base-path";
 import { AccountCare } from "./account-care";
 import { CoverSheet, GroupsSheet, InviteCodeSheet, MenuSheet, ModePicker } from "./group-sheets";
+import { TIER_NAME } from "../lib/plus-tiers";
+import { PlusCare } from "./plus";
+import { PushSwitch } from "./push";
 import { RecipeLibrary, type RecipeMake } from "./saved-recipes";
 import { dayName, failure, householdNames, isHostIn, todayIn, memberOf, shortDate } from "./kit";
 
 export type SheetState =
   | { kind: "discovery" | "groups" | "create" | "invite-code" }
   /** `reset`: the token from a password-reset link, to open on choosing a new password. */
-  | { kind: "auth"; reset?: string }
+  | { kind: "auth"; reset?: string; start?: "signup" }
   | { kind: "recipes"; id?: string; make?: RecipeMake }
   | { kind: "profile"; next?: SheetState }
   /** "on-map": a new group's own last step, whether neighbours find it on the map (see ListOnMap). */
@@ -105,7 +107,7 @@ function ListOnMap({ group, userId, act, done }: { group: GroupState; userId: st
   }
   return (
     <div className="form">
-      <p className="sub">Neighbours would see the name, your few words, the dinner nights, who it’s for, what it cooks, the spot price and a soft patch around {group.area}. Addresses, menus and chat stay with members, and you approve every request.</p>
+      <p className="sub">Neighbours would see the name, your few words, the dinner nights, who it’s for, what it cooks, the spot price and a soft patch around {group.area}.</p>
       {shown.locations.length > 0 && (
         <HotspotMap still height={150} selectedId={group.id} label={`Rough area of ${group.name}, as people outside the group would see it`}
           groups={[{ id: group.id, name: group.name, color: group.color, locations: shown.locations }]} />
@@ -114,7 +116,6 @@ function ListOnMap({ group, userId, act, done }: { group: GroupState; userId: st
         <button type="button" className="btn primary wide" disabled={busy} onClick={() => void list()}>{busy ? "Saving…" : "Show it on the map"}</button>
         <button type="button" className="btn ghost wide" disabled={busy} onClick={() => { notify("Invite only. Share your link from People to bring people in."); done(); }}>Keep it invite only</button>
       </div>
-      <p className="tiny">You can change this any time in the group’s settings.</p>
       {err && <p className="err" role="alert">{err}</p>}
     </div>
   );
@@ -152,19 +153,14 @@ function AddLocation({ groupId, mine, act, close }: { groupId: string; mine?: Ve
 
   return (
     <form className="form" onSubmit={submit} noValidate>
-      <p className="sub">Where you cook, or where the group eats or picks up. Members see the address; the map only shows the rough area.</p>
       <LocationFields value={value} onChange={setValue} disabled={pending} />
       <label className={makeDefault ? "opt wide on" : "opt wide"}>
-        <input type="checkbox" checked={makeDefault} disabled={pending || !mine} aria-describedby={hintId}
+        <input type="checkbox" checked={makeDefault} disabled={pending || !mine} aria-describedby={mine ? undefined : hintId}
           onChange={(e) => setUseIt(e.target.checked)} />
         <span className="tile" aria-hidden="true" style={{ width: 38, height: 38 }}><Icon name={makeDefault ? "check" : "home"} size={18} /></span>
         <span className="col" style={{ minWidth: 0 }}>
           <b>Use as my cook location</b>
-          <span id={hintId} className="tiny">{!mine
-            ? "It’s your first one, so new dinners you cook start here."
-            : makeDefault
-              ? "New dinners you cook start here. Dinners already planned keep their place."
-              : `Your cook location stays ${mine.name}.`}</span>
+          {!mine && <span id={hintId} className="tiny">It’s your first one.</span>}
         </span>
       </label>
       {error && <p className="err" role="alert">{error}</p>}
@@ -190,13 +186,13 @@ export default function AppSheets({ sheet, data, invite, act, onSheet, onSelectG
   const signOut = onSignOut ?? (() => {});
 
   function content(): View {
-    if (s.kind === "auth") return view("Your chow account", <EmailAuth invite={invite} legacyName={legacyName} reset={s.reset} onDone={onSignedIn} />);
+    if (s.kind === "auth") return view("Your chow account", <EmailAuth invite={invite} legacyName={legacyName} reset={s.reset} onDone={onSignedIn} firebase={data.auth.firebase} move={!!data.auth.move} start={s.start} />);
     if (s.kind === "invite-code") return view("Have an invite?", <InviteCodeSheet onClose={close} />);
     if (s.kind === "listing") {
       const listing = allListings(data).find((g) => g.id === s.listingId);
       if (!listing) {
         return view("No longer available", (
-          <Note text="This group isn’t on the map any more. It may have closed, or gone invite only.">
+          <Note text="This group isn’t on the map any more.">
             <button type="button" className="btn primary wide" onClick={close}>Close</button>
           </Note>
         ));
@@ -205,21 +201,21 @@ export default function AppSheets({ sheet, data, invite, act, onSheet, onSelectG
       return view(listing.name, (
         <ListingDetail listing={listing} data={data} invite={invite} act={act} showMap={s.from !== "discover"}
           onOpenGroup={onSelectGroup}
-          onSignIn={() => { onSignInFor?.(listing.id); onSheet({ kind: "auth" }); }}
+          onSignIn={() => { onSignInFor?.(listing.id); onSheet({ kind: "auth", start: "signup" }); }}
           onProfile={() => onSheet({ kind: "profile", next: back })} />
       ));
     }
     if (!userId) {
       return view("Sign in to continue", (
-        <Note text="Sign in to set up your household, start a group or cook for one.">
+        <div className="form">
           <button type="button" className="btn primary wide" onClick={() => onSheet({ kind: "auth" })}>Sign in or create an account</button>
           <button type="button" className="btn ghost wide" onClick={close}>Not now</button>
-        </Note>
+        </div>
       ));
     }
     // My recipes belongs to the account, not a group, so it opens from the People tab, on one recipe, on making a new
     // one or on the whole list, as well as from a dinner's form.
-    if (s.kind === "recipes") return view("My recipes", <RecipeLibrary start={s.id} make={s.make} />, "Recipes you’ve saved, to use in any dinner you cook.");
+    if (s.kind === "recipes") return view("My recipes", <RecipeLibrary start={s.id} make={s.make} />);
     if (s.kind === "discovery" || s.kind === "groups") return view("Your groups", (
       <GroupsSheet data={data} currentId={currentGroupId} onSelect={onSelectGroup}
         onDiscover={() => { close(); onDiscover?.(); }}
@@ -241,18 +237,23 @@ export default function AppSheets({ sheet, data, invite, act, onSheet, onSelectG
             }} onCancel={() => onSheet(s.next ?? null)} />
           <section className="well" aria-label="This device">
             <ModePicker />
+            <PushSwitch pushKey={data.push?.key} />
             {onSignOut && (
               <button type="button" className="btn ghost mini" disabled={signingOut} onClick={signOut}>
                 <Icon name="logout" size={15} stroke={2.3} /> {signingOut ? "Signing out…" : "Sign out"}
               </button>
             )}
           </section>
-          {data.profile && <AccountCare ownsGroups={data.groups.some((g) => g.ownerId === userId)} notify={data.user?.notify ?? "all"} onDeleted={() => window.location.assign(withBase("/"))} />}
+          {data.profile && data.plus && <PlusCare plus={data.plus} />}
+          {data.profile && data.user && (
+            <AccountCare ownsGroups={data.groups.some((g) => g.ownerId === userId)} email={data.user.email} plus={data.plus?.active && data.plus.tier ? TIER_NAME[data.plus.tier] : ""}
+              firebase={data.user.signIn === "firebase" ? data.auth.firebase : undefined} onDeleted={() => window.location.assign(withBase("/"))} />
+          )}
         </>
       ));
     }
     if (!data.profile) return view("Who’s eating?", (
-      <Note text="Groups need to know who’s eating. Set up your household first, then try again.">
+      <Note text="Groups need to know who’s eating.">
         <button type="button" className="btn primary wide" onClick={() => onSheet({ kind: "profile" })}>Set up your household</button>
         <button type="button" className="btn ghost wide" onClick={close}>Not now</button>
       </Note>
@@ -276,23 +277,22 @@ export default function AppSheets({ sheet, data, invite, act, onSheet, onSelectG
     if (!group || (mealId && !meal)) return gone;
 
     if (s.kind === "settings") return view("Group settings", (
-      <GroupForm group={group} partySize={partySize} onCancel={close} save={async (fields) => {
+      <GroupForm group={group} owner={group.ownerId === userId} partySize={partySize} onCancel={close} save={async (fields) => {
         await act("group.update", { ...fields, groupId: group.id });
         notify("Group settings saved.");
         close();
       }} />
-    ), "Changes apply from now on, this week included. Anything already agreed stays as agreed.");
+    ));
     if (s.kind === "on-map") return view("Show it on the map?", (
       <ListOnMap group={group} userId={userId} act={act} done={close} />
-    ), `${group.name} is ready. Neighbours could find it on the map, or only by your invite link.`);
+    ), `${group.name} is ready.`);
     if (s.kind === "location") return view("Add a cook location", <AddLocation groupId={group.id} mine={getCookLocation(group, userId)} act={act} close={close} />);
     if (s.kind === "plan") return view("Your usual week", (
       <PlanSheet key={group.id} group={group} userId={userId} act={act} onClose={close} onAddLocation={() => onSheet({ kind: "location", groupId: group.id })} />
-    ), "The night you cook, and how you join everyone else’s dinners. Change or stop it any time.");
+    ));
     if (s.kind === "spots") return view(`Can’t cook? · week of ${shortDate(s.week)}`, (
       <CoverSheet group={group} userId={userId} week={s.week} act={act} onClose={close} />
-    ), !canAddSpots(memberOf(group, userId)) ? "As a cook, you’re in for every dinner without paying or owing."
-      : `${group.weeklyPrice ? "Owe a cook a night or take a paid spot" : "Owe a cook a night or take a free spot"}: one choice for the week. You can switch until that week’s first dinner has passed.`);
+    ));
     if (s.kind === "menu") return view("The week’s menu", <MenuSheet group={group} userId={userId} week={s.week} onClose={close} />);
     if (s.kind === "ask") return view(`Dinner on ${dayName(s.date)}, ${shortDate(s.date)}`, (
       <DayRequest key={s.date} group={group} userId={userId} date={s.date} act={act} onClose={close} />
@@ -309,20 +309,20 @@ export default function AppSheets({ sheet, data, invite, act, onSheet, onSelectG
             notify(`You’re cooking ${dayName(existing.date)} now, for everyone booked.`);
             close();
           }} />
-        ), "Everyone booked keeps their place. Choose where you’ll cook it and what you’re making.");
+        ));
       }
       const mayEdit = !!existing && (existing.cookId === userId || isHostIn(group, userId));
       if (existing && !mayEdit) {
         const who = householdNames(memberOf(group, existing.cookId)?.diners ?? []) || "Someone";
         return view(`${dayName(s.date)} is taken`, (
-          <Note text={`${who} just claimed ${dayName(s.date)}. Pick another night from the week.`}>
+          <Note text={`${who} just claimed ${dayName(s.date)}.`}>
             <button type="button" className="btn primary wide" onClick={() => onSheet({ kind: "meal", groupId: group.id, mealId: existing.id })}>See their dinner</button>
             <button type="button" className="btn ghost wide" onClick={close}>Close</button>
           </Note>
         ));
       }
       if (!existing && s.date < todayIn(group)) return view("That night has passed", (
-        <Note text="Past nights can’t be claimed. Pick one that’s still coming up.">
+        <Note text="Past nights can’t be claimed.">
           <button type="button" className="btn primary wide" onClick={close}>Close</button>
         </Note>
       ));
@@ -336,7 +336,7 @@ export default function AppSheets({ sheet, data, invite, act, onSheet, onSelectG
     }
     if (s.kind === "cant" && meal) return view(`Can’t make ${dayName(meal.date)}?`, (
       <CantMakeIt group={group} meal={meal} userId={userId} act={act} onClose={close} />
-    ), "Swap with someone, or release the night. Nothing changes until you choose.");
+    ));
     return meal ? view(`${dayName(meal.date)}’s dinner`, (
       <MealDetail group={group} meal={meal} userId={userId} act={act} onClose={close} focus={s.kind === "meal" ? s.focus : undefined}
         onEdit={() => onSheet({ kind: "cook", groupId: group.id, date: meal.date, mealId: meal.id })}

@@ -1,6 +1,7 @@
 // Disposable accounts and loopback storage only. Run against the built local Worker.
 import assert from "node:assert/strict";
 import { call } from "./local-http.mjs";
+import { endPlus, givePlus } from "./plus-http.mjs";
 import { cookCredit, coverage, ledger } from "../app/lib/domain.ts";
 
 const tag = crypto.randomUUID(), cookies = {}, ids = {};
@@ -23,6 +24,8 @@ for (const who of ["sam", "alex", "bo", "outsider"]) {
   ids[who] = (await ok(who)).user.id;
   await ok(who, "profile.save", { name: who, color: "soda", diners: [{ name: who, diet: "" }] });
 }
+// A group with a price on its spots runs on its owner's chow host on the test server (tests/plus-http.mjs).
+await givePlus(cookies.sam);
 const { groupId } = await ok("sam", "group.create", {
   name: "Local paid cover API", description: "Disposable QA", area: "Camden", color: "yolk",
   eligibility: "mixed", contributionRule: "household", listed: true, accepting: true,
@@ -113,4 +116,5 @@ const listing = anon.data.listings.find(l => l.id === groupId);
 assert.ok(listing);
 assert.ok(!JSON.stringify(listing).includes(mealId));
 assert.ok(!JSON.stringify(listing).includes("nightPays"));
+await endPlus();
 console.log("Cook-role and handover HTTP/D1 checks passed: join without cover, no automatic debt/charge, targeted privacy, decline, open race, payer-only credit, retained booking/location, confirmed frozen payment, cancel, explicit owed handover, legacy rejection and public privacy.");

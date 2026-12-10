@@ -2,20 +2,28 @@
 
 import { useId, useState, type CSSProperties, type FormEvent } from "react";
 import LocationFields, { type LocationDraft } from "./location-fields";
+import { withBase } from "../lib/base-path";
 import { dinnerRequests } from "../lib/calculations";
+import { goPlus, stashPlusThen } from "../lib/client";
+import { CATERING_PROBLEM, HK_LIMITS, HK_LIMITS_LONG, HK_PATH, HK_STATEMENT, LA_COUNTY, cateringWord, inCalifornia, kitchenProblem, postedKitchen } from "../lib/home-kitchen";
 import { JOINING_ROLES, joiningRoles } from "../lib/joining";
+import { PLUS_SPOT } from "../lib/plus-spots";
+import { HOST_MEMBERS, TIER_NAME } from "../lib/plus-tiers";
 import { DEFAULT_ZONE, deviceZone, zoneChoices, zoneLabel } from "../lib/zones";
 import type { Color, ContributionRule, Eligibility, FoodStyle, GroupState, JoiningRole } from "../lib/types";
 import { Icon } from "./icons";
+import { PlusNote, useOwnerLock } from "./plus";
 import { Household, money } from "./ui";
 import {
-  COLORS, COLOR_NAME, DAY_LONG, DAY_SHORT, FOOD_STYLE_LABEL, FOOD_STYLE_LIST, cap, dayLabel, dinerCount, failure, fits, foodStyleText, isFoodStyle, joinAnd, todayIn,
-  nightLongNames, plural, weekday,
+  COLORS, COLOR_NAME, DAY_LONG, DAY_SHORT, FOOD_STYLE_LABEL, FOOD_STYLE_LIST, cap, dayLabel, dinerCount, failure, fits, isFoodStyle, joinAnd, todayIn,
+  nightLongNames, weekday,
 } from "./kit";
 
 type Currency = GroupState["currency"];
 type Props = {
   group?: GroupState;
+  /** Whether the group being changed is this account's own. A new one always is. */
+  owner?: boolean;
   partySize: number;
   save: (fields: Record<string, unknown>) => Promise<void>;
   onCancel: () => void;
@@ -30,15 +38,21 @@ type Draft = {
   foodStyle: FoodStyle | null;
   /** Who can ask to join, or switch to, as what. Older groups take both. */
   roles: JoiningRole[];
+  /** A California home kitchen's permit, as its host posts it: asked for only of a paid group cooking there (see KitchenDraft). */
+  kitchen: KitchenDraft;
 };
+/** What a host fills in of their home kitchen (see HomeKitchen in lib/types), and `consent`, the box beside it. */
+type KitchenDraft = { permit: string; agency: string; business: string; address: string; consent: boolean };
+/** The draft as the server takes it and as it's compared with what's saved: the parts filled in, trimmed, and the box. */
+const kitchenFields = (k: KitchenDraft) => ({ ...postedKitchen({ permit: k.permit.trim(), agency: k.agency.trim(), business: k.business.trim(), address: k.address.trim() }), consent: k.consent });
 
 const CURRENCIES: { value: Currency; symbol: string }[] = [
   { value: "GBP", symbol: "£" }, { value: "USD", symbol: "$" }, { value: "EUR", symbol: "€" },
 ];
-const KINDS: { value: Eligibility; label: string; people: 1 | 2 | 3; text: string }[] = [
-  { value: "singles", label: "Singles", people: 1, text: "Singles only. Everyone joins on their own and books one plate." },
-  { value: "couples", label: "Couples", people: 2, text: "Couples only. Every household is two people, and one account books for both." },
-  { value: "mixed", label: "Everyone", people: 3, text: "Singles and couples together. Couples book for two, or just one of them." },
+const KINDS: { value: Eligibility; label: string; people: 1 | 2 | 3 }[] = [
+  { value: "singles", label: "Singles", people: 1 },
+  { value: "couples", label: "Couples", people: 2 },
+  { value: "mixed", label: "Everyone", people: 3 },
 ];
 
 /**
@@ -58,7 +72,7 @@ function termsNotes(group: GroupState, price: number, nights: number[], committe
     notes.push(`${repriced ? "Dinner" : "From now on, this week included, dinner"} is on ${joinAnd(nightLongNames(nights))}.${added.length ? ` ${joinAnd(nightLongNames(added))} ${added.length === 1 ? "opens" : "open"} up for someone to cook.` : ""}`);
   }
   if (!committed) return notes;
-  notes.push("Everything already agreed stays as it was: paid spots already taken keep their price and nights, payments to cooks keep their amount, offers to cook a night included, and nothing owed or marked in Money changes.");
+  notes.push("Everything already agreed stays as it was.");
   // Ongoing spots never charge a price nobody agreed to: they wait for their households (see spotWeek).
   const going = repriced ? group.members.filter((m) => m.spot && !m.spot.paused && m.spot.cents !== price) : [];
   if (going.length) notes.push(`${cap(joinAnd(going.map((m) => `${m.name}’s`)))} ongoing ${going.length === 1 ? "spot keeps its" : "spots keep their"} agreed price for the weeks already covered, then ${going.length === 1 ? "waits" : "wait"} for them to carry on at the new one.`);
@@ -73,8 +87,9 @@ function termsNotes(group: GroupState, price: number, nights: number[], committe
   return notes;
 }
 
-export default function GroupForm({ group, partySize, save, onCancel }: Props) {
+export default function GroupForm({ group, owner = !group, partySize, save, onCancel }: Props) {
   const uid = useId();
+  const ownerLock = useOwnerLock();
   const [draft, setDraft] = useState<Draft>(() => ({
     name: group?.name ?? "",
     description: group?.description ?? "",
@@ -91,6 +106,10 @@ export default function GroupForm({ group, partySize, save, onCancel }: Props) {
     timeZone: group ? group.timeZone ?? DEFAULT_ZONE : deviceZone(),
     foodStyle: group && isFoodStyle(group.foodStyle) ? group.foodStyle : null,
     roles: joiningRoles(group ?? {}),
+    kitchen: {
+      permit: group?.homeKitchen?.permit ?? "", agency: group?.homeKitchen?.agency ?? "", business: group?.homeKitchen?.business ?? "",
+      address: group?.homeKitchen?.address ?? "", consent: !!group?.homeKitchen?.consentAt,
+    },
   }));
   const [location, setLocation] = useState<LocationDraft>(() => ({ name: "My kitchen", address: "", area: "", lat: NaN, lng: NaN }));
   const [saving, setSaving] = useState(false);
@@ -114,6 +133,15 @@ export default function GroupForm({ group, partySize, save, onCancel }: Props) {
   // What a new price or new nights would do, once both read as something that could be saved.
   const priceOk = draft.price.trim() !== "" && Number.isFinite(Number(draft.price.replace(",", "."))) && priceCents >= 0;
   const notes = group ? termsNotes(group, priceOk ? priceCents : group.weeklyPrice, nightsCount ? draft.nights : group.nights, locked) : [];
+  // A home kitchen in California's eyes (see isCaHomeKitchen), as the form stands: spots that cost, and a cook location
+  // there, the first place being a new group's only one. Only then is a permit asked about, or "catering" refused.
+  const inCa = group ? group.venues.some((v) => inCalifornia(v.lat, v.lng)) : inCalifornia(location.lat, location.lng);
+  const kitchenHere = inCa && priceCents > 0;
+  // A price on the spots of a group of their own waits on chow host (see pricesSpots in lib/plus-spots.ts): one set where
+  // there was none, or another one, outside California's home kitchens. Saving goes by way of Checkout then, and what
+  // was being saved is kept for the way back (see submit). A host who isn't the owner is told by the server instead.
+  const waits = ownerLock && owner && priceOk && priceCents > 0 && !kitchenHere && (!group || priceCents !== group.weeklyPrice || draft.currency !== group.currency);
+  const setKitchen = (patch: Partial<KitchenDraft>) => { setDraft((d) => ({ ...d, kitchen: { ...d.kitchen, ...patch } })); setError(""); };
 
   const kindOff = (k: Eligibility): string => {
     if (group) return group.members.every((m) => fits(k, m.diners.length)) ? "" : "Some households here wouldn’t fit.";
@@ -122,7 +150,10 @@ export default function GroupForm({ group, partySize, save, onCancel }: Props) {
   };
 
   function toggleRole(role: JoiningRole) {
-    setDraft((d) => ({ ...d, roles: JOINING_ROLES.filter((r) => (r === role ? !d.roles.includes(r) : d.roles.includes(r))) }));
+    setDraft((d) => {
+      const roles = JOINING_ROLES.filter((r) => (r === role ? !d.roles.includes(r) : d.roles.includes(r)));
+      return { ...d, roles, ...(role === "paid" && !roles.includes("paid") ? { price: "0" } : {}) };
+    });
     setError("");
   }
   function toggleNight(day: number) {
@@ -141,6 +172,8 @@ export default function GroupForm({ group, partySize, save, onCancel }: Props) {
       !group && !(Number.isFinite(location.lat) && Number.isFinite(location.lng) && location.area.trim()) ? "Search for your neighbourhood and pick a match, so the group has a place." :
       !group && (!location.name.trim() || !location.address.trim()) ? "Add the name and full address of the first place. Only members see the address." :
       group && !draft.area.trim() ? "Add an area name, like a neighbourhood." :
+      kitchenHere && (cateringWord(draft.name) || cateringWord(draft.description) || cateringWord(draft.kitchen.business)) ? CATERING_PROBLEM :
+      kitchenHere && kitchenProblem(kitchenFields(draft.kitchen), draft.kitchen.consent) ? kitchenProblem(kitchenFields(draft.kitchen), draft.kitchen.consent) :
       !Number.isFinite(weeklyPrice) || weeklyPrice < 0 ? "Enter a paid spot price of 0 or more." :
       weeklyPrice > 100000 ? "That spot price is a bit high. Keep it under 1,000." :
       !Number.isInteger(maxDiners) || maxDiners < minDiners || maxDiners > 100 ? `Group size must be a whole number from ${minDiners} to 100.` :
@@ -169,11 +202,17 @@ export default function GroupForm({ group, partySize, save, onCancel }: Props) {
     if (draft.foodStyle) fields.foodStyle = draft.foodStyle;
     // Who's let in as what, compared as it's taken now: an older group taking both stays as saved until it changes.
     if (!group || JSON.stringify(draft.roles) !== JSON.stringify(joiningRoles(group))) fields.joiningRoles = draft.roles;
+    // A home kitchen's permit goes only from a paid group cooking in California, and a new group's only once there's
+    // something of it to post; anywhere else whatever was saved is left alone.
+    const kitchen = kitchenFields(draft.kitchen);
+    if (kitchenHere && (group || Object.keys(kitchen).length > 1 || kitchen.consent)) fields.homeKitchen = kitchen;
     let payload = fields;
     if (group) {
       // Send only what changed, so untouched rules never trip the "fixed after commitments" check. An older group with no
-      // zone saved is London's (see zoneOf), so the zone goes only when it's been changed from that.
-      const before: Record<string, unknown> = { ...(group as unknown as Record<string, unknown>), timeZone: group.timeZone ?? DEFAULT_ZONE };
+      // zone saved is London's (see zoneOf), so the zone goes only when it's been changed from that. Its home kitchen is
+      // compared as the form sends it.
+      const saved = kitchenFields({ permit: "", agency: "", business: "", address: "", ...group.homeKitchen, consent: !!group.homeKitchen?.consentAt });
+      const before: Record<string, unknown> = { ...(group as unknown as Record<string, unknown>), timeZone: group.timeZone ?? DEFAULT_ZONE, homeKitchen: saved };
       payload = Object.fromEntries(Object.entries(fields).filter(([k, v]) => JSON.stringify(before[k]) !== JSON.stringify(v)));
       if (!Object.keys(payload).length) { onCancel(); return; }
     } else {
@@ -181,6 +220,17 @@ export default function GroupForm({ group, partySize, save, onCancel }: Props) {
     }
     setSaving(true);
     setError("");
+    if (waits) {
+      // Off to Stripe's Checkout for chow host, with this save kept for the way back: paying finishes it (see app/chow-client.tsx).
+      stashPlusThen({ action: group ? "group.update" : "group.create", fields: group ? { ...payload, groupId: group.id } : payload });
+      try {
+        await goPlus("checkout", "plusplus"); // the browser leaves; the form stays busy until it has
+      } catch (err) {
+        setError(failure(err, "Couldn’t open Stripe’s checkout. Please try again."));
+        setSaving(false);
+      }
+      return;
+    }
     try {
       await save(payload); // the parent closes the form on success
     } catch (err) {
@@ -190,16 +240,8 @@ export default function GroupForm({ group, partySize, save, onCancel }: Props) {
     }
   }
 
-  const kind = KINDS.find((k) => k.value === draft.eligibility);
-  const example = draft.eligibility === "singles"
-    ? "With singles only, both work the same way: one night of cooking covers one person."
-    : draft.contributionRule === "household"
-      ? "Example: Mia and Jo cook on Tuesday. That covers both of them for every dinner that week."
-      : "Example: Mia and Jo cook on Tuesday. That covers one of them, so they cook Thursday too, or cover the other with a paid spot or an owed night.";
-
   return (
     <form className="form" onSubmit={submit} aria-busy={saving} noValidate>
-      {!group && <p className="sub">You can change most of this later. Whether neighbours find it on the map, or only by your invite link, is the next step.</p>}
       <div className="field">
         <label className="kicker" htmlFor={`${uid}-name`}>group name</label>
         <input id={`${uid}-name`} className="input" maxLength={70} value={draft.name} placeholder="Elm Street dinners" onChange={(e) => set("name", e.target.value)} required />
@@ -213,8 +255,7 @@ export default function GroupForm({ group, partySize, save, onCancel }: Props) {
       {group ? (
         <div className="field">
           <label className="kicker" htmlFor={`${uid}-area`}>area name</label>
-          <input id={`${uid}-area`} className="input" maxLength={120} value={draft.area} onChange={(e) => set("area", e.target.value)} required aria-describedby={`${uid}-area-hint`} />
-          <span className="tiny" id={`${uid}-area-hint`}>Shown on the map and on invites. Keep it general, like a neighbourhood. Places are in People.</span>
+          <input id={`${uid}-area`} className="input" maxLength={120} value={draft.area} onChange={(e) => set("area", e.target.value)} required />
         </div>
       ) : (
         <fieldset className="well">
@@ -231,15 +272,13 @@ export default function GroupForm({ group, partySize, save, onCancel }: Props) {
               disabled={saving} onClick={() => toggleNight(i)}>{day}</button>
           ))}
         </div>
-        <span className="tiny">Every week these nights open up for someone to cook.</span>
       </fieldset>
 
       <div className="field">
         <label className="kicker" htmlFor={`${uid}-zone`}>time zone</label>
-        <select id={`${uid}-zone`} className="input" value={draft.timeZone} disabled={saving} onChange={(e) => set("timeZone", e.target.value)} aria-describedby={`${uid}-zone-hint`}>
+        <select id={`${uid}-zone`} className="input" value={draft.timeZone} disabled={saving} onChange={(e) => set("timeZone", e.target.value)}>
           {zoneChoices(draft.timeZone, group?.timeZone).map((z) => <option key={z} value={z}>{zoneLabel(z)}</option>)}
         </select>
-        <span className="tiny" id={`${uid}-zone-hint`}>Nights open and close, and tonight is tonight, by this clock.</span>
       </div>
 
       <fieldset className="field">
@@ -257,9 +296,8 @@ export default function GroupForm({ group, partySize, save, onCancel }: Props) {
             );
           })}
         </div>
-        <span className="tiny">{kind?.text}</span>
         {KINDS.some((k) => kindOff(k.value)) && (
-          <span className="tiny">{group ? "Types that would leave out a current household are off." : `${partySize === 2 ? "Your household is two of you" : "Your household is just you"}, so a type that would leave you out is off.`}</span>
+          <span className="tiny">{group ? "Types that would leave out a household here are off." : "Types that would leave you out are off."}</span>
         )}
       </fieldset>
 
@@ -271,14 +309,9 @@ export default function GroupForm({ group, partySize, save, onCancel }: Props) {
               <input type="radio" name={`${uid}-food`} checked={draft.foodStyle === style} disabled={saving}
                 onChange={() => set("foodStyle", style)} />
               <b>{FOOD_STYLE_LABEL[style]}</b>
-              <span className="tiny">{foodStyleText(style)}</span>
             </label>
           ))}
         </div>
-        <span className="tiny">
-          {group && !draft.foodStyle ? "Not set yet. Pick one so neighbours know what’s cooked. " : ""}
-          This is the group’s cooking style. Allergies and other needs stay in each diner’s own food notes.
-        </span>
       </fieldset>
 
       <fieldset className="field">
@@ -288,37 +321,76 @@ export default function GroupForm({ group, partySize, save, onCancel }: Props) {
             <input type="radio" name={`${uid}-rule`} checked={draft.contributionRule === "household"} disabled={locked || saving} onChange={() => set("contributionRule", "household")} />
             <Icon name="home" size={22} />
             <b>Per household</b>
-            <span className="tiny">Cook one night and your whole household eats all week.</span>
+            <span className="tiny">One night’s cooking covers the whole household.</span>
           </label>
           <label className={"opt" + (draft.contributionRule === "individual" ? " on" : "") + (locked ? " off" : "")}>
             <input type="radio" name={`${uid}-rule`} checked={draft.contributionRule === "individual"} disabled={locked || saving} onChange={() => set("contributionRule", "individual")} />
             <Icon name="user" size={22} />
             <b>Per diner</b>
-            <span className="tiny">Each night you cook covers one person for the week.</span>
+            <span className="tiny">One night’s cooking covers one person.</span>
           </label>
         </div>
-        <p className="well tiny example">{example}</p>
       </fieldset>
 
-      <div className="field">
-        <span className="kicker" id={`${uid}-price-lab`}>paid spot, per person per week</span>
-        <div className="two">
-          <div className="money">
-            <span aria-hidden="true">{symbol}</span>
-            <input className="input" type="number" inputMode="decimal" min={0} max={1000} step={0.5} value={draft.price} disabled={saving}
-              aria-labelledby={`${uid}-price-lab`} onChange={(e) => set("price", e.target.value)} />
+      {draft.roles.includes("paid") && (
+        <div className="field">
+          <span className="kicker" id={`${uid}-price-lab`}>paid spot, per person per week</span>
+          <div className="two">
+            <div className="money">
+              <span aria-hidden="true">{symbol}</span>
+              <input className="input" type="number" inputMode="decimal" min={0} max={1000} step={0.5} value={draft.price} disabled={saving}
+                aria-labelledby={`${uid}-price-lab`} onChange={(e) => set("price", e.target.value)} />
+            </div>
+            <label className="sr" htmlFor={`${uid}-cur`}>Currency</label>
+            <select id={`${uid}-cur`} className="input" value={draft.currency} disabled={locked} onChange={(e) => set("currency", e.target.value as Currency)}>
+              {CURRENCIES.map((c) => <option key={c.value} value={c.value}>{`${c.value} (${c.symbol})`}</option>)}
+            </select>
           </div>
-          <label className="sr" htmlFor={`${uid}-cur`}>Currency</label>
-          <select id={`${uid}-cur`} className="input" value={draft.currency} disabled={locked} onChange={(e) => set("currency", e.target.value as Currency)}>
-            {CURRENCIES.map((c) => <option key={c.value} value={c.value}>{`${c.value} (${c.symbol})`}</option>)}
-          </select>
+          {priceCents > 0 && nightsCount > 0 && <span className="tiny">{`${money(Math.round(priceCents / nightsCount), draft.currency)} a night, to whoever cooks it.`}</span>}
         </div>
-        <span className="tiny">
-          {priceCents > 0 && nightsCount > 0
-            ? `A paid spot covers one person for ${money(priceCents, draft.currency)} a week, and each night’s share, ${money(Math.round(priceCents / nightsCount), draft.currency)}, goes to whoever cooks it. Cooks are in for every dinner without one. Can’t make a night they cook? They pay someone ${money(priceCents, draft.currency)} or owe them a night to cook it in their place, and it still counts as their night.`
-            : priceCents > 0 ? "Pick dinner nights to see the price per night." : "Spots are free: anyone not cooking still eats. Can’t make a night they cook? They owe someone a night to cook it in their place."}
-        </span>
-      </div>
+      )}
+
+      {/* Only a paid group cooking in California is asked this (see app/lib/home-kitchen.ts): every part is optional. */}
+      {kitchenHere && (
+        <fieldset className="well">
+          <legend className="kicker">california home kitchen (optional)</legend>
+          <span className="tiny">{`Shown to everyone as “${HK_STATEMENT}”, with your permit. ${HK_LIMITS.year} permit limits: ${HK_LIMITS_LONG}. `}
+            <a href={withBase(HK_PATH)} target="_blank" rel="noreferrer">What chow posts</a>
+          </span>
+          <div className="field">
+            <label className="kicker" htmlFor={`${uid}-permit`}>permit #</label>
+            <input id={`${uid}-permit`} className="input" maxLength={40} value={draft.kitchen.permit} disabled={saving} autoComplete="off"
+              onChange={(e) => setKitchen({ permit: e.target.value })} />
+          </div>
+          <div className="field">
+            <label className="kicker" htmlFor={`${uid}-agency`}>issuing agency</label>
+            <input id={`${uid}-agency`} className="input" maxLength={120} value={draft.kitchen.agency} disabled={saving} autoComplete="off"
+              placeholder="The county or city health agency on your permit" onChange={(e) => setKitchen({ agency: e.target.value })} />
+            <div className="wrap">
+              <button type="button" className={draft.kitchen.agency === LA_COUNTY.agency ? "chip sm on" : "chip sm"} aria-pressed={draft.kitchen.agency === LA_COUNTY.agency}
+                disabled={saving} title={LA_COUNTY.agency} onClick={() => setKitchen({ agency: LA_COUNTY.agency })}>{LA_COUNTY.label}</button>
+            </div>
+          </div>
+          <div className="field">
+            <label className="kicker" htmlFor={`${uid}-business`}>business name (optional)</label>
+            <input id={`${uid}-business`} className="input" maxLength={70} value={draft.kitchen.business} disabled={saving} autoComplete="off"
+              onChange={(e) => setKitchen({ business: e.target.value })} />
+          </div>
+          <div className="field">
+            <label className="kicker" htmlFor={`${uid}-public-address`}>public address (optional)</label>
+            <input id={`${uid}-public-address`} className="input" maxLength={200} value={draft.kitchen.address} disabled={saving} autoComplete="off"
+              aria-describedby={`${uid}-public-address-hint`} onChange={(e) => setKitchen({ address: e.target.value })} />
+            <span className="tiny" id={`${uid}-public-address-hint`}>Everyone sees this one, unlike your cook locations.</span>
+          </div>
+          <label className="switchrow">
+            <span className="col">
+              <b>Share with health agencies</b>
+              <span className="tiny">chow may give this kitchen’s name and permit number to health agencies when California law asks it to (§114367.6).</span>
+            </span>
+            <input type="checkbox" checked={draft.kitchen.consent} disabled={saving} onChange={(e) => setKitchen({ consent: e.target.checked })} />
+          </label>
+        </fieldset>
+      )}
 
       <fieldset className="field">
         <legend className="kicker">who can join</legend>
@@ -328,13 +400,9 @@ export default function GroupForm({ group, partySize, save, onCancel }: Props) {
               <input type="checkbox" checked={draft.roles.includes(r)} disabled={saving} onChange={() => toggleRole(r)} />
               <Icon name={r === "cook" ? "bowl" : "ticket"} size={22} />
               <b>{r === "cook" ? "Cooks" : priceCents > 0 ? "Paid spots" : "Free spots"}</b>
-              <span className="tiny">{r === "cook"
-                ? "They pick the nights they cook, and are in for every dinner without paying or owing."
-                : priceCents > 0 ? `An ongoing paid spot instead of cooking, ${money(priceCents, draft.currency)} a week per person, every week until they pause it.` : "An ongoing free spot instead of cooking, every week until they pause it."}</span>
             </label>
           ))}
         </div>
-        <span className="tiny">People choose one as they ask to join, and can switch later to one you take. Changing this never moves anyone already in; requests waiting are checked again when you approve them.</span>
       </fieldset>
 
       <div className="field">
@@ -346,7 +414,7 @@ export default function GroupForm({ group, partySize, save, onCancel }: Props) {
               onChange={(e) => set("maxDiners", e.target.value)} aria-describedby={`${uid}-size-hint`} />
             <button type="button" className="iconbtn sm" aria-label="Bigger group" disabled={capacity >= 100} onClick={() => bump(1)}><Icon name="plus" size={16} stroke={2.6} /></button>
           </div>
-          <span className="tiny" id={`${uid}-size-hint`}>diners in total. A couple counts as two.{group ? ` ${plural(dinerCount(group), "place")} taken now.` : ""}</span>
+          <span className="tiny" id={`${uid}-size-hint`}>diners in total{group ? ` · ${dinerCount(group)} taken` : ""}</span>
         </div>
       </div>
 
@@ -359,28 +427,22 @@ export default function GroupForm({ group, partySize, save, onCancel }: Props) {
               <input type="radio" name={`${uid}-vis`} checked={!draft.listed} onChange={() => set("listed", false)} />
               <Icon name="lock" size={22} />
               <b>Invite only</b>
-              <span className="tiny">Only people with your link can see it and ask.</span>
             </label>
-            <label className={"opt" + (draft.listed ? " on" : "")}>
-              <input type="radio" name={`${uid}-vis`} checked={draft.listed} onChange={() => set("listed", true)} />
+            {/* Taken off the map by whoever runs chow (see GroupState.mapHold): not theirs to put back, and said so. */}
+            <label className={"opt" + (draft.listed ? " on" : "") + (group.mapHold ? " off" : "")}>
+              <input type="radio" name={`${uid}-vis`} checked={draft.listed} disabled={!!group.mapHold} onChange={() => set("listed", true)} />
               <Icon name="map" size={22} />
               <b>On the map</b>
-              <span className="tiny">Neighbours can find it and ask to join.</span>
             </label>
           </div>
-          <span className="tiny">
-            {draft.listed
-              ? "People nearby see the name, description, nights and a soft patch around your area. Addresses, menus and chat stay with members, and you approve every request."
-              : "It stays off the map. You approve everyone who asks with your link."}
-          </span>
+          {group.mapHold
+            ? <span className="tiny">chow has taken this group off the map, so it can’t go back on for now.</span>
+            : draft.listed && <span className="tiny">Addresses, menus and chat stay with members.</span>}
         </fieldset>
       )}
 
       <label className="switchrow">
-        <span className="col">
-          <b>Taking requests to join</b>
-          <span className="tiny">When this is off, nobody can ask, even with your link.</span>
-        </span>
+        <b>Taking requests to join</b>
         <input type="checkbox" role="switch" checked={draft.accepting} onChange={(e) => set("accepting", e.target.checked)} />
       </label>
 
@@ -394,7 +456,6 @@ export default function GroupForm({ group, partySize, save, onCancel }: Props) {
             </label>
           ))}
         </div>
-        <span className="tiny">Tints the group on the map and in lists.</span>
       </fieldset>
 
       {notes.length > 0 && (
@@ -404,11 +465,14 @@ export default function GroupForm({ group, partySize, save, onCancel }: Props) {
         </div>
       )}
       {locked && (
-        <p className="tiny well">How cooking counts and the currency are fixed once dinners are planned, paid spots are taken or going on, nights are owed or a cook is paid for a week, as every week’s cover and amounts depend on them. Start a new group for different ones. The price and dinner nights can still change: from this week, with everything already agreed kept as it is.</p>
+        <p className="tiny well">How cooking counts and the currency are fixed once the group is under way.</p>
       )}
       {error && <p className="err" role="alert">{error}</p>}
+      {waits && <PlusNote tier="plusplus">{`${PLUS_SPOT} ${HOST_MEMBERS} Free spots need nothing.`}</PlusNote>}
       <div className="col" style={{ gap: 10 }}>
-        <button className="btn primary wide" type="submit" disabled={saving}>{saving ? "Saving…" : group ? "Save settings" : "Create group"}</button>
+        <button className="btn primary wide" type="submit" disabled={saving}>
+          {waits ? (saving ? "Off to Stripe…" : `Get ${TIER_NAME.plusplus} and ${group ? "save" : "create group"}`) : saving ? "Saving…" : group ? "Save settings" : "Create group"}
+        </button>
         <button className="btn ghost wide" type="button" onClick={onCancel}>Cancel</button>
       </div>
     </form>

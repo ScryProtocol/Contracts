@@ -91,14 +91,12 @@ export function NightPayAsk({ group, userId, act, meal, owe = false, onClose, on
     <div className="col" style={{ gap: 10, gridColumn: "1 / -1" }}>
       <div className="field">
         <label className="kicker" htmlFor={`${id}-who`}>who can take it</label>
-        <select id={`${id}-who`} className="input" value={who} disabled={busy} aria-describedby={`${id}-who-hint`}
+        <select id={`${id}-who`} className="input" value={who} disabled={busy}
           onChange={(e) => { setWho(e.target.value); setErr(""); }}>
           <option value="" disabled>Choose…</option>
           <option value="anyone">Anyone in the group</option>
           {others.map((m) => <option key={m.userId} value={m.userId}>{`Ask ${householdOf(group, m.userId)}`}</option>)}
         </select>
-        <span id={`${id}-who-hint`} className="tiny">{!who ? "Offer it to everyone, or ask someone you choose."
-          : to ? `Only ${name} can accept or decline.` : "Anyone else in the group can accept. Whoever accepts first cooks it."}</span>
       </div>
       <ul className="facts">
         {facts.map((f) => <li key={f}><Icon name="check" size={14} stroke={2.6} /><span>{f}</span></li>)}
@@ -160,8 +158,8 @@ export function NightPayCard({ group, pay, userId, act }: { group: GroupState; p
 
   if (pay.status === "declined") {
     return <p className="tiny" style={{ gridColumn: "1 / -1", width: "100%" }}>{isBy
-      ? `${cap(to)} declined cooking your ${day} night. You still cook it: from Can’t make it?, ask someone else, offer it to anyone, or release the night.`
-      : `You declined cooking ${whose(by)} ${day} night. ${cap(by)} still ${many(by) ? "cook" : "cooks"} it.`}</p>;
+      ? `${cap(to)} declined cooking your ${day} night.`
+      : `You declined cooking ${whose(by)} ${day} night.`}</p>;
   }
   if (pay.status === "pending" && isBy) {
     return (

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { RECIPE_JSON_SCHEMA, breaksStyle, editedAllergens, groupNeeds, ingredientsText, plannedPortions, planBody, planInput, planRecipe, readPlan, readRecipeDraft, recipeDraft, recipeMatches, recipeSchema, requestPlan, withCurrentProfiles, PLAN_URL } from "../app/lib/recipe.ts";
+import { RECENT_PLANS_LIMIT, RECIPE_JSON_SCHEMA, RECIPE_LIMITS, aiPlanned, anonymizePlanNames, breaksStyle, editedAllergens, groupNames, groupNeeds, ingredientsText, plannedPortions, planBody, planInput, planRecipe, readPlan, readRecipeDraft, recentMenus, recentSavedNames, recipeDraft, recipeMatches, recipeSchema, requestPlan, withCurrentProfiles, PLAN_URL } from "../app/lib/recipe.ts";
+import { ALLERGENS } from "../app/lib/words.ts";
 
 const recipe = (patch = {}) => ({
   name: "Red lentil dal",
@@ -80,7 +81,7 @@ test("the model is told every limit the stored recipe is checked against", () =>
   const { system } = planBody({ brief: "pasta", portions: 4, minutes: 30, needs: [] });
   for (const phrase of ["from 1 to 100", "at most 150 characters", "from 0 to 480", "from 0 to 960", "from 1 to 20 items",
     "at most 24 characters", "Never repeat the ingredient name", "at most 60 characters", "from 1 to 12 plain sentences",
-    "at most 400 characters", "up to 12 names", "at most 30 characters", "0 to 3000", "0 to 10000"]) {
+    "at most 400 characters", "up to 14 names", "at most 30 characters", "0 to 3000", "0 to 10000"]) {
     assert.ok(system.includes(phrase), `missing: ${phrase}`);
   }
 });
@@ -91,6 +92,71 @@ test("a diet note loses names, emails, links and phone numbers, and keeps its qu
   };
   const { needs } = groupNeeds(group);
   assert.deepEqual(needs, ["someone, mail [email removed] or call [phone removed] ([phone removed]). Recipe site: [link removed]. Use 200 g nuts, 1000 ml stock, 2 eggs."]);
+});
+
+/** A household called `name`, its diners called the same unless `diners` names them, the first of them with `diet` as their note. */
+const household = (name, diet = "", diners = [name]) => ({ name, diners: diners.map((d, i) => ({ id: `${name}-${i}`, name: d, diet: i ? "" : diet })) });
+/** What the provider is given of Kim's note, in a group with `others` in it too. */
+const sent = (diet, ...others) => groupNeeds({ members: [household("Kim", diet), ...others] }).needs[0];
+
+test("a name with an accent goes however it was typed: composed or as a mark of its own, in capitals, or with no accent at all", () => {
+  const people = [household("Zoë"), household("José"), household("Émile")];
+  assert.equal(sent("Zoë can’t have nuts. José, too; Émile’s fine.", ...people), "someone can’t have nuts. someone, too; someone’s fine.");
+  // The accent typed as a mark of its own (NFD) is the same name, and so is the name in capitals.
+  assert.equal(sent("Zoë is coeliac; JOSÉ and ÉMILE aren’t", ...people), "someone is coeliac; someone and someone aren’t");
+  // A name saved with its mark apart is found where the note has it composed.
+  assert.equal(sent("Zoë is coeliac", household("Zoë")), "someone is coeliac");
+  // As people often type them: with no accents.
+  assert.equal(sent("Jose and Zoe eat fish, Emile doesn’t", ...people), "someone and someone eat fish, someone doesn’t");
+  // Right up against punctuation, where \b never saw the end of an accented letter.
+  assert.equal(sent("(José) “Zoë” Émile: all vegetarian!", ...people), "(someone) “someone” someone: all vegetarian!");
+  const body = JSON.stringify(planBody({ brief: "pasta", portions: 2, minutes: 30, needs: [sent("José, Zoë and Émile hate coriander", ...people)] }));
+  for (const name of ["Zoë", "José", "Émile", "Zoe", "Jose", "Emile"]) assert.ok(!body.includes(name), `${name} was sent`);
+});
+
+test("a short name goes where it stands by itself, and never out of the middle of another word", () => {
+  const jo = household("Jo");
+  assert.equal(sent("Jo loves Jollof rice (ask Jo), jojoba and banjo music. JO!", jo), "someone loves Jollof rice (ask someone), jojoba and banjo music. someone!");
+  assert.equal(sent("Jo’s allergic to soy. Jo-Jo isn’t", jo), "someone’s allergic to soy. someone-someone isn’t");
+  // A letter, a digit or a joined mark either side makes it another word; anything else doesn't.
+  assert.equal(sent("jo2, 2jo, jö and Björn stay; jo_ and “jo” go", jo, household("Bj")), "jo2, 2jo, jö and Björn stay; someone_ and “someone” go");
+  // Words that only begin like someone's name are left whole.
+  assert.equal(sent("Olivier salad is fine, olives are not", household("Oli"), household("Olive")), "Olivier salad is fine, olives are not");
+  // Characters a pattern would read as its own are just part of the name.
+  assert.equal(sent("C++ (the cat) and A.J. eat anything, [Sam] too", household("C++"), household("A.J."), household("[Sam]")), "someone (the cat) and someone eat anything, someone too");
+});
+
+test("each word of a longer name goes by itself too, but never a joining word or one a food need turns on", () => {
+  const lovelaces = household("The Lovelace family", "Ada can’t have peanuts. Ask Mrs Lovelace (ADA’s mum) about the family recipe.", ["Ada Lovelace"]);
+  assert.equal(groupNeeds({ members: [lovelaces] }).needs[0], "someone can’t have peanuts. Ask Mrs someone (someone’s mum) about the family recipe.");
+  // The whole name goes as one, not as a someone for each of its words.
+  assert.equal(sent("Ada Lovelace is allergic to peanuts, and so is Ada", lovelaces), "someone is allergic to peanuts, and so is someone");
+  assert.deepEqual(groupNames({ members: [household("Cy & Di", "", ["Cy", "Di"]), household("Mia and Jo", "", ["Mia", "Jo"]), household("J. Smith")] }),
+    ["Cy & Di", "Cy", "Di", "Mia and Jo", "Mia", "Jo", "J. Smith", "Smith"]);
+  // "and", "the", "or" and "no" are nobody's name here, so a need still reads as one.
+  assert.equal(sent("no nuts and no sesame for the two of us, or the kids", household("Mia and Jo", "", ["Mia", "Jo"]), household("The Or household")),
+    "no nuts and no sesame for the two of us, or the kids");
+  // Ann Fish is in the group, and "no fish" still says no, and still says fish; so does everyone else's note.
+  const fish = household("Ann Fish", "Ann eats no fish or shellfish. Not the fishcakes either!");
+  assert.equal(groupNeeds({ members: [fish] }).needs[0], "someone eats no fish or shellfish. Not the fishcakes either!");
+  const others = [household("Meg Lamb"), household("No Min-ji"), household("Hazel Brazil")];
+  assert.equal(sent("Allergic to fish, eggs and milk", fish, ...others), "Allergic to fish, eggs and milk");
+  assert.equal(sent("No lamb, no brazil nuts. Meg, Min-ji and Hazel know", ...others), "No lamb, no brazil nuts. someone, someone and someone know");
+  // Only the word itself is left in: a name that merely has one in it goes like any other.
+  assert.equal(sent("Lamb-Smith and Fisher both eat lamb and fish", household("Meg Lamb-Smith"), household("Al Fisher")), "someone and someone both eat lamb and fish");
+  // An accent left off never turns a name into one of those words, and a number is nobody's name.
+  assert.equal(sent("no eggs, the sauce apart; Nö and Thé too. 12 eggs is plenty", household("Nö Thé"), household("Flat 12")), "no eggs, the sauce apart; someone and someone too. 12 eggs is plenty");
+  // A name that is such a word and nothing else still goes, as it always has.
+  assert.equal(sent("Honey can’t have gluten", household("Honey")), "someone can’t have gluten");
+});
+
+test("dish names a planner says it was just shown lose the group's names, as its menus do", () => {
+  const group = { members: [household("Zoë & José", "", ["Zoë", "José"]), household("Jo")] };
+  assert.deepEqual(anonymizePlanNames(["Zoë’s Jollof rice", "JOSE'S dal", "Jo and José’s jojoba cake", "zoë’s jollof rice"], group),
+    ["someone’s Jollof rice", "someone'S dal", "someone and someone’s jojoba cake"]);
+  const prompt = planBody({ brief: "something new", portions: 4, minutes: 45, needs: [], avoid: anonymizePlanNames(["Zoë’s Jollof rice"], group) }).messages[0].content;
+  assert.match(prompt, /- someone’s Jollof rice/);
+  assert.ok(!prompt.includes("Zoë"));
 });
 
 test("planned portions are the plates booked, with the cook's household counted once, or the group's diners for a new dinner", () => {
@@ -202,9 +268,11 @@ test("generation uses each member's current diet notes by stable IDs, not the ol
   assert.equal(group.members[0].diners[0].diet, "no peanuts");
   const { style, needs } = groupNeeds(current);
   assert.deepEqual([style, needs], ["meat", ["now allergic to sesame", "no shellfish", "vegetarian"]]);
-  const body = JSON.stringify(planBody({ brief: "stir fry", portions: 3, minutes: 30, style, needs }));
-  assert.match(body, /sesame/);
-  assert.ok(!body.includes("peanuts"));
+  const plan = planBody({ brief: "stir fry", portions: 3, minutes: 30, style, needs }), body = JSON.stringify(plan);
+  // What the cook's request says of the group (the system prompt names every allergen, whoever is in it).
+  const prompt = plan.messages[0].content;
+  assert.match(prompt, /- now allergic to sesame/);
+  assert.ok(!prompt.includes("peanuts"));
   assert.ok(!body.includes("no eggs"));
   for (const name of ["Ada", "Lovelace", "Ben", "Eve"]) assert.doesNotMatch(body, new RegExp(`\\b${name}\\b`), `${name} was sent`);
 });
@@ -334,8 +402,33 @@ test("a draft that breaks a bound says what to fix", () => {
   assert.match(error({ steps: [" "] }), /at least one step/);
   assert.match(error({ steps: Array.from({ length: 13 }, () => "Stir.") }), /12 steps/);
   assert.match(error({ steps: ["x".repeat(401)] }), /400 characters/);
-  assert.match(error({ allergens: Array.from({ length: 13 }, (_, k) => `allergen ${k}`).join(", ") }), /12 allergens/);
+  assert.match(error({ allergens: Array.from({ length: 15 }, (_, k) => `allergen ${k}`).join(", ") }), /14 allergens/);
   assert.match(error({ allergens: "x".repeat(31) }), /30 characters/);
+});
+
+test("a recipe names up to 14 allergens, one for each of the UK's 14, and the planner is told which words to use", () => {
+  const fourteen = ALLERGENS.map(a => a.toLowerCase());
+  assert.deepEqual(fourteen, ["gluten", "dairy", "eggs", "tree nuts", "peanuts", "soy", "fish", "crustaceans", "molluscs", "sesame", "celery", "mustard", "lupin", "sulphites"]);
+  assert.equal(RECIPE_LIMITS.allergens, fourteen.length);
+  assert.ok(fourteen.every(a => a.length <= RECIPE_LIMITS.allergen));
+  assert.ok(recipeSchema.safeParse(recipe({ allergens: fourteen })).success);
+  assert.ok(!recipeSchema.safeParse(recipe({ allergens: [...fourteen, "kiwi"] })).success);
+  // A plan that names all of them is read, and its editor takes them back as one line.
+  assert.equal(readPlan(reply(recipe({ allergens: fourteen })), want).ok, true);
+  assert.deepEqual(readRecipeDraft({ ...recipeDraft(recipe()), allergens: fourteen.join(", ") }, recipe().nutrition).recipe.allergens, fourteen);
+  const { system } = planBody({ brief: "pasta", portions: 4, minutes: 30, needs: [] });
+  assert.ok(system.includes(`in these words: ${fourteen.join(", ")}.`), "the planner names allergens as the dinner form's chips do");
+});
+
+test("a recipe is AI-planned exactly when it carries Claude's nutrition estimate, changed by hand since or not", () => {
+  assert.equal(aiPlanned(recipe()), true);
+  assert.equal(aiPlanned(written()), false);
+  assert.equal(aiPlanned(undefined), false);
+  assert.equal(aiPlanned(null), false);
+  assert.equal(aiPlanned(readPlan(reply(recipe()), want).recipe), true, "every plan Claude sends is");
+  const changed = readRecipeDraft({ ...recipeDraft(recipe()), name: "Dal, my way", allergens: "celery, mustard" }, recipe().nutrition);
+  assert.equal(aiPlanned(changed.recipe), true, "its editor keeps the estimate, so it still says where it came from");
+  assert.equal(aiPlanned(readRecipeDraft(recipeDraft(written())).recipe), false, "one written by hand never is");
 });
 
 test("a dinner's allergens follow its recipe's change, and keep what the cook changed by hand", () => {
@@ -347,4 +440,59 @@ test("a dinner's allergens follow its recipe's change, and keep what the cook ch
   assert.equal(editedAllergens("", ["celery"], ["celery", "milk"]), "milk");
   // Already listed in any case: not added twice.
   assert.equal(editedAllergens("Milk", [], ["milk"]), "Milk");
+});
+
+test("recentMenus returns up to 10 newest unique dinner names, anonymized and skipping un-cooked or blank nights", () => {
+  const members = [{ name: "Ada", diners: [{ id: "a", name: "Ada", diet: "" }] }];
+  const dinners = [
+    { date: "2026-12-01", menu: "Ada's Lasagne" },
+    { date: "2026-12-02", menu: "  " },
+    { date: "2026-12-03", menu: "Abandoned stew", replacing: "ada" },
+    { date: "2026-12-04", menu: "Curry", recipe: { name: "Chickpea Curry" } },
+    { date: "2026-12-05", menu: "chickpea curry" },
+    ...Array.from({ length: 12 }, (_, i) => ({ date: `2026-11-${String(i + 1).padStart(2, "0")}`, menu: `Dish ${i + 1}` })),
+  ];
+  const got = recentMenus({ members, dinners });
+  assert.equal(got.length, RECENT_PLANS_LIMIT);
+  assert.deepEqual(got.slice(0, 3), ["chickpea curry", "someone's Lasagne", "Dish 12"]);
+  assert.ok(!got.some(n => /Abandoned/i.test(n)));
+  assert.ok(!got.some(n => /\bAda\b/i.test(n)));
+  // Duplicate case-insensitive "Chickpea Curry" collapsed to the newest entry only.
+  assert.equal(got.filter(n => n.toLowerCase() === "chickpea curry").length, 1);
+});
+
+test("recentSavedNames extracts up to 10 unique names and ignores unreadable rows", () => {
+  const rows = [
+    { data: "not json" },
+    { data: JSON.stringify({ name: "Miso Salmon" }) },
+    { data: JSON.stringify({ name: "miso salmon" }) },
+    ...Array.from({ length: 12 }, (_, i) => ({ data: JSON.stringify({ name: `Saved ${i + 1}` }) })),
+  ];
+  const got = recentSavedNames(rows);
+  assert.equal(got.length, RECENT_PLANS_LIMIT);
+  assert.equal(got[0], "Miso Salmon");
+  assert.equal(got[1], "Saved 1");
+});
+
+test("planBody shows recent plans and session avoids to Claude so it doesn't repeat them unless asked", () => {
+  const body = planBody({
+    brief: "something cosy",
+    portions: 4,
+    minutes: 45,
+    needs: [],
+    recent: ["Red lentil dal", "Miso salmon"],
+    avoid: ["miso salmon", "Mushroom risotto"],
+  });
+  const prompt = body.messages[0].content;
+  assert.match(prompt, /Recent plans \(most recent first\)\. Plan something different from these unless the cook's brief specifically asks for one of them:/);
+  assert.match(prompt, /- Red lentil dal/);
+  assert.match(prompt, /- Miso salmon/);
+  assert.match(prompt, /- Mushroom risotto/);
+  assert.equal((prompt.match(/miso salmon/gi) ?? []).length, 1);
+
+  const plain = planBody({ brief: "something cosy", portions: 4, minutes: 45, needs: [] });
+  assert.ok(!plain.messages[0].content.includes("Recent plans"));
+
+  assert.ok(planInput.safeParse({ brief: "pasta", portions: 4, minutes: 30, avoid: ["Pesto pasta"] }).success);
+  assert.ok(!planInput.safeParse({ brief: "pasta", portions: 4, minutes: 30, avoid: Array.from({ length: 11 }, (_, i) => `Dish ${i}`) }).success);
 });

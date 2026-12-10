@@ -43,6 +43,83 @@
       "when": 1794164753231,
       "tag": "0005_notices",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1794168432394,
+      "tag": "0006_verified",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1795805716797,
+      "tag": "0007_firebase",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1796568319590,
+      "tag": "0008_push",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1796593455260,
+      "tag": "0009_listing",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1796596749630,
+      "tag": "0010_ratings",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1796602977364,
+      "tag": "0011_ai_plans",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1796606315812,
+      "tag": "0012_plus",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1796658664854,
+      "tag": "0013_reports",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1796929946343,
+      "tag": "0014_home_kitchen",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1796935055939,
+      "tag": "0015_plus_tiers",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1796936775525,
+      "tag": "0016_listing_owner",
+      "breakpoints": true
     }
   ]
 }

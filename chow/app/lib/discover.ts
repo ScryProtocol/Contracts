@@ -46,6 +46,13 @@ export function shortArea(label: string): string {
 
 type Storage = Pick<globalThis.Storage, "getItem" | "setItem" | "removeItem">;
 const PLACE_KEY = "chow.place";
+/**
+ * This device's storage, or undefined where there's none to use: on the server, and where the browser refuses it,
+ * as some do with site data blocked or in a private window, by throwing as soon as `localStorage` is so much as read.
+ */
+export function deviceStorage(): Storage | undefined {
+  try { return typeof localStorage === "undefined" ? undefined : localStorage; } catch { return undefined; }
+}
 /** The place the map was last taken to on this device, if any: the map opens there next time (London otherwise). */
 export function readPlace(storage: Storage | undefined): Place | null {
   try {

@@ -191,7 +191,7 @@ export function RecipeLibrary({ onUse, onClose, start, make }: Props) {
       setList((l) => l?.filter((r) => r.id !== saved.id) ?? l);
       setOpen(null);
       setConfirming(false);
-      setNote(`Removed ${saved.recipe.name}. Dinners that already use it keep their recipe.`);
+      setNote(`Removed ${saved.recipe.name}.`);
       moveFocus.current = true;
     } catch (e) {
       setRemoveError(failure(e, "That recipe couldn’t be removed. Please try again."));
@@ -210,7 +210,7 @@ export function RecipeLibrary({ onUse, onClose, start, make }: Props) {
         const summary = { id: saved.id, name: next.name, servings: next.servings, prepMinutes: next.prepMinutes, cookMinutes: next.cookMinutes, savedAt };
         setList((l) => l && [summary, ...l.filter((r) => r.id !== saved.id)]);
         setOpen({ ...saved, savedAt, recipe: next });
-        setNote(`Saved your changes to ${next.name}. Dinners that already use it keep their own copy.`);
+        setNote(`Saved your changes to ${next.name}.`);
       } catch (e) {
         // Gone already, say from another device: it leaves the list too, and the editor says so.
         if ((e as { status?: number }).status === 404) setList((l) => l?.filter((r) => r.id !== saved.id) ?? l);
@@ -272,7 +272,7 @@ export function RecipeLibrary({ onUse, onClose, start, make }: Props) {
         {editing ? (
           <RecipeEditor recipe={r} saveLabel="Save changes" onSave={(next) => saveEdit(open, next)}
             onCancel={() => { setEditing(false); moveFocus.current = true; }}
-            lead="Saving changes this recipe in My recipes. Dinners that already use it keep their own copy." />
+            lead="Dinners that already use it keep their own copy." />
         ) : (
           <>
             {onUse && (
@@ -280,7 +280,7 @@ export function RecipeLibrary({ onUse, onClose, start, make }: Props) {
                 <div className="wrap">
                   <button type="button" className="btn primary mini" disabled={removing} onClick={() => onUse(r)}>Use this recipe</button>
                 </div>
-                <p className="tiny">It serves {r.servings}, and it’s used as saved, not scaled. Check the portions and food needs for this dinner before you cook.</p>
+                <p className="tiny">It serves {r.servings}, and it’s used as saved, not scaled.</p>
               </div>
             )}
             <RecipeCard recipe={r} />
@@ -322,8 +322,7 @@ export function RecipeLibrary({ onUse, onClose, start, make }: Props) {
           </button>
         </div>
         {making === "write" ? (
-          <RecipeEditor saveLabel="Save to My recipes" onSave={create} onCancel={stopMaking}
-            lead="Saving keeps it in My recipes, to use in any dinner you cook." />
+          <RecipeEditor saveLabel="Save to My recipes" onSave={create} onCancel={stopMaking} />
         ) : (
           // No dinner to count plates from, so four portions to start.
           <RecipePlanner portions={4} onSave={create} onClose={stopMaking} />
@@ -373,7 +372,6 @@ export function RecipeLibrary({ onUse, onClose, start, make }: Props) {
         <div className="shelf-empty big" role="status">
           <Simmer size={60} />
           <b>No saved recipes yet</b>
-          <span className="tiny">{onUse ? "Plan a recipe in a dinner, then choose Save recipe to keep it here." : "Write one, plan one with AI, or save one from a dinner you cook."}</span>
         </div>
       ) : (
         <>
@@ -398,10 +396,6 @@ export function RecipeLibrary({ onUse, onClose, start, make }: Props) {
               ))}
             </ul>
           )}
-          <p className="tiny">
-            <Icon name="info" size={13} stroke={2.4} />{" "}
-            {onUse ? "Open a recipe to read it, use it in this dinner, change it or remove it." : "Open a recipe to read it, change it or remove it. To use one, open a dinner and choose Saved recipes."}
-          </p>
         </>
       )}
     </div>
@@ -444,7 +438,6 @@ export function MyRecipes({ onOpen, onNew }: { onOpen: (id?: string) => void; on
         <div className="col grow" style={{ gap: 2 }}>
           <span className="kicker" id="recipes-h">my recipes</span>
           <span className="h2">{!list ? "Your saved recipes" : list.length ? `${plural(list.length, "recipe")} saved` : "Nothing saved yet"}</span>
-          <span className="sub">Recipes you’ve written, planned with AI or saved from a dinner. Use any of them in a dinner you cook.</span>
         </div>
       </div>
       {!list ? (
@@ -456,12 +449,7 @@ export function MyRecipes({ onOpen, onNew }: { onOpen: (id?: string) => void; on
             </div>
           </div>
         ) : <ShelfLoading />
-      ) : !list.length ? (
-        <div className="shelf-empty">
-          <Simmer size={44} />
-          <p className="tiny">Write one, plan one with AI, or save one from a dinner you cook.</p>
-        </div>
-      ) : (
+      ) : !!list.length && (
         <>
           <ul className="shelf">
             {shown.map((r) => (
@@ -474,7 +462,6 @@ export function MyRecipes({ onOpen, onNew }: { onOpen: (id?: string) => void; on
         </>
       )}
       {(list || !error) && <MakeRow full={full} onMake={onNew} />}
-      {!!list?.length && <p className="tiny">To use one, open a dinner you cook and choose Saved recipes.</p>}
     </section>
   );
 }

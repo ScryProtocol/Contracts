@@ -8,13 +8,17 @@ import { Icon, type IconName } from "./components/icons";
 import { defaultWeek, failure, greet, householdNames, isHostIn, todayIn } from "./components/kit";
 import { Landing, Welcome } from "./components/landing";
 import PeopleView from "./components/people-view";
+import { PlusProvider } from "./components/plus";
+import { TIER_NAME } from "./lib/plus-tiers";
+import { PushOffer } from "./components/push";
 import { ChatComposer, ChatView, MoneyView } from "./components/social-views";
 import { Avatar, Mascot, ToastProvider, accentVars, worldVars } from "./components/ui";
 import WeekView from "./components/week-view";
 import { moneyDue } from "./lib/money";
-import { useChow } from "./lib/use-chow";
-import { authRequest } from "./lib/auth-client";
-import { markChatSeen } from "./lib/client";
+import { useChow, type Act } from "./lib/use-chow";
+import { signOut as signOutEverywhere } from "./lib/auth-client";
+import { forgetPush, iosHomeScreen, keepPushing, pushAsked } from "./lib/push-client";
+import { markChatSeen, syncPlus, takePlusReturn, takePlusThen } from "./lib/client";
 import { withBase } from "./lib/base-path";
 import { isDemoGroup } from "./lib/demo-groups";
 import type { Bootstrap, Color, GroupState } from "./lib/types";
@@ -79,6 +83,12 @@ export default function ChowClient() {
   const toastTimer = useRef<number | undefined>(undefined);
   const invitePrompted = useRef(false);
   const knownGroups = useRef<Set<string> | null>(null);
+  /** A link into the app to open once the next load lands: a group's shared page, or a tapped notification (see openLink). */
+  const pendingLink = useRef<string | null>(null);
+  // Notifications on this device are offered once, after a first answer (see PushOffer). Back from being sent to an
+  // iPhone's home screen for them (or opened there before ever being asked: its storage is its own), the offer waits.
+  const [offering, setOffering] = useState(() => fromDevice(() => pushAsked() === "install" || (pushAsked() === "" && iosHomeScreen()), false));
+  const offerPush = useCallback(() => { if (pushAsked() !== "done") setOffering(true); }, []);
 
   const notify = useCallback((text: string) => {
     window.clearTimeout(toastTimer.current);
@@ -86,6 +96,32 @@ export default function ChowClient() {
     toastTimer.current = window.setTimeout(() => setToast(null), 4200);
   }, []);
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
+
+  const setTab = useCallback((t: Tab) => {
+    setTabState(t);
+    try { localStorage.setItem(TAB_KEY, t); } catch { /* storage unavailable */ }
+  }, []);
+
+  /**
+   * Opens what a link into the app names, `?g=<group>&meal=<dinner>#<tab>`, against `loaded`: one of their groups on
+   * that tab, with that dinner's sheet when it's one of the group's; a group on the map, its sheet. False when the
+   * group is neither. Where they are otherwise stays as it was: an open sheet is replaced only by the dinner's.
+   */
+  const openLink = useCallback((href: string, loaded: Bootstrap): boolean => {
+    let url: URL;
+    try { url = new URL(href, window.location.href); } catch { return false; }
+    const g = url.searchParams.get("g"), meal = url.searchParams.get("meal"), hash = url.hash.slice(1);
+    const mine = g ? loaded.groups.find((x) => x.id === g) : undefined;
+    if (mine) {
+      setWantedGroup(mine.id);
+      setDiscovering(false);
+      if (isTab(hash)) setTab(hash);
+      if (meal && mine.dinners.some((d) => d.id === meal)) setSheet({ kind: "meal", groupId: mine.id, mealId: meal });
+      return true;
+    }
+    if (g && loaded.listings.some((l) => l.id === g)) { setPicked(g); setSheet({ kind: "listing", listingId: g, from: "elsewhere" }); return true; }
+    return false;
+  }, [setTab]);
 
   // Acting once on what a load says, as it lands (see useChow).
   const onLoad = useCallback((loaded: Bootstrap, inviteCode: string) => {
@@ -99,13 +135,17 @@ export default function ChowClient() {
       else { setPicked(g.id); setSheet({ kind: "listing", listingId: g.id, from: "invite" }); }
     }
     // A group's shared page (app/g/[id]) comes into the app with ?g=<id>: that group's sheet once, or the group itself
-    // for one of its members.
+    // for one of its members. A notification tapped with the app closed opens it the same way, with the dinner and tab.
     const shared = new URLSearchParams(window.location.search).get("g");
     if (shared && !inviteCode && !invitePrompted.current && !(loaded.user && !loaded.profile)) {
       invitePrompted.current = true;
-      if (loaded.groups.some((g) => g.id === shared)) { setWantedGroup(shared); setDiscovering(false); }
-      else if (loaded.listings.some((l) => l.id === shared)) { setPicked(shared); setSheet({ kind: "listing", listingId: shared, from: "elsewhere" }); }
-      else notify("That group isn’t on the map any more. Ask its host for an invite link.");
+      pendingLink.current = window.location.href;
+    }
+    // A notification tapped with the app open lands here too, after the load it asked for (see the worker's message below).
+    if (pendingLink.current && !(loaded.user && !loaded.profile)) {
+      const href = pendingLink.current;
+      pendingLink.current = null;
+      if (!openLink(href, loaded)) notify("That group isn’t on the map any more. Ask its host for an invite link.");
     }
     // After signing in from a group's sheet, come straight back to that group; after signing in to start one, start it.
     if (loaded.user && loaded.profile) {
@@ -125,8 +165,14 @@ export default function ChowClient() {
         setSheet((s) => s ?? { kind: "create" });
       }
     }
-  }, [notify]);
-  const { data, invite, loading, error, warning, refresh, act } = useChow(onLoad);
+  }, [notify, openLink]);
+  const { data, invite, loading, error, warning, refresh, act: save } = useChow(onLoad);
+  // Every change goes through here: a booking answer that saves for a real group is the moment notifications are offered.
+  const act = useCallback<Act>(async (action, fields) => {
+    const done = await save(action, fields);
+    if (action === "rsvp.set" && typeof fields.groupId === "string" && !isDemoGroup(fields.groupId)) offerPush();
+    return done;
+  }, [save, offerPush]);
 
   const user = data?.user ?? null;
   const profile = data?.profile ?? null;
@@ -136,10 +182,24 @@ export default function ChowClient() {
   const shown: GroupState | null = user && profile && group && !discovering ? group : null;
   const week = group ? (weekPick && weekPick.groupId === group.id ? weekPick.week : defaultWeek(group)) : "";
 
-  const setTab = useCallback((t: Tab) => {
-    setTabState(t);
-    try { localStorage.setItem(TAB_KEY, t); } catch { /* storage unavailable */ }
-  }, []);
+  // A tapped notification, with the app already open: the service worker brings this window forward and says where
+  // to go. Nothing reloads: the next load lands, then the link opens on what it brings.
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const hear = (event: MessageEvent) => {
+      const said = event.data as { type?: unknown; url?: unknown } | null;
+      if (said?.type !== "chow:open" || typeof said.url !== "string") return;
+      pendingLink.current = said.url;
+      void refresh().catch(() => {});
+    };
+    navigator.serviceWorker.addEventListener("message", hear);
+    return () => navigator.serviceWorker.removeEventListener("message", hear);
+  }, [refresh]);
+
+  // A device that wants notifications keeps getting them (see keepPushing): quietly, as loads land, and after a try
+  // that failed, again as the app comes back into view, into focus or online.
+  const pushKey = user ? data?.push?.key : undefined, pushHere = !!data?.push?.here;
+  useEffect(() => (pushKey ? keepPushing(pushKey, pushHere) : undefined), [pushKey, pushHere]);
 
   useEffect(() => {
     loadMode();
@@ -154,6 +214,36 @@ export default function ChowClient() {
         .catch(() => setAuthError("Couldn’t load your previous account. Please try moving it again."));
     }
   }, []);
+
+  // Back from Stripe's pages, for chow+ and chow host (see goPlus): Stripe is asked how the account stands now, as its own
+  // word to chow may not have landed yet, and the load after shows it. Thanks are said once, naming the one that is on.
+  // Nothing is said on coming back from the portal or from a checkout left unpaid.
+  // Paying finishes the tap: what a group's owner was doing when they left for Checkout because it needed chow host (see
+  // PlusGate and the group form) is saved for them, once and only with chow host on, and a group made that way opens.
+  // Refused (the price changed meanwhile, say), the server's words are said instead. However else they come back, it
+  // is dropped.
+  useEffect(() => {
+    const back = takePlusReturn();
+    if (!back) return;
+    const then = takePlusThen();
+    void syncPlus()
+      .then(async (now) => {
+        if (back !== "done" || !now.plus?.active || !now.plus.tier) return false;
+        const name = TIER_NAME[now.plus.tier];
+        if (!then || now.plus.tier !== "plusplus") { notify(`You’re on ${name}. Thank you!`); return false; }
+        try {
+          const done = await act(then.action, then.fields);
+          notify(then.action === "group.create" ? `You’re on ${name}. Group started!` : `You’re on ${name}. Saved.`);
+          if (then.action === "group.create" && done.groupId) { setWantedGroup(done.groupId); setDiscovering(false); setTab("week"); setSheet({ kind: "on-map", groupId: done.groupId }); }
+        } catch (e) {
+          notify(failure(e, `You’re on ${name}. That last change didn’t save, so please make it again.`));
+        }
+        // Saved or refused, that change loaded the app afresh itself (see useChow).
+        return true;
+      }, () => false)
+      .then((loaded) => (loaded ? undefined : refresh()))
+      .catch(() => {});
+  }, [notify, refresh, act, setTab]);
 
   useEffect(() => {
     if (!groupId) return;
@@ -177,7 +267,9 @@ export default function ChowClient() {
     } else {
       notify(isDemoGroup(fresh.id) ? "Practice group joined. Find it in Your groups." : `Good news: ${fresh.name} said yes. Find it in Your groups.`);
     }
-  }, [data, notify]);
+    // In a real group now: the other moment notifications are offered.
+    if (!isDemoGroup(fresh.id)) offerPush();
+  }, [data, notify, offerPush]);
 
   // Chat: the newest message seen in this group, so the dock can show a dot for newer ones (see seenStore).
   const lastAny = group ? group.chat.reduce((m, x) => Math.max(m, x.at), 0) : 0;
@@ -205,7 +297,7 @@ export default function ChowClient() {
   const startGroup = () => {
     if (!user) {
       try { sessionStorage.setItem(THEN_KEY, "create"); } catch { /* storage unavailable */ }
-      setSheet({ kind: "auth" });
+      setSheet({ kind: "auth", start: "signup" });
     } else if (!profile) setSheet({ kind: "profile", next: { kind: "create" } });
     else setSheet({ kind: "create" });
   };
@@ -216,7 +308,8 @@ export default function ChowClient() {
     if (signingOut) return;
     setSigningOut(true);
     setAuthError("");
-    try { await authRequest("logout"); window.location.assign(withBase("/")); }
+    // This device's notifications go first, while it's still signed in to say which (chow drops them with the session anyway).
+    try { await forgetPush(); await signOutEverywhere(data?.auth.firebase); window.location.assign(withBase("/")); }
     catch (e) { setAuthError(failure(e, "Couldn’t sign out. Try again.")); setSigningOut(false); }
   };
   const signedInAs = user ? (
@@ -304,7 +397,7 @@ export default function ChowClient() {
             </button>
           </div>
         </div>
-        {isDemoGroup(g.id) && <p className="tiny well" role="note">Private practice space · saved on this device. No real meals, messages or payments.</p>}
+        {isDemoGroup(g.id) && <p className="tiny well" role="note">Practice space. Nothing here is real.</p>}
         {tab === "week" ? (
           <WeekView group={g} userId={uid} week={week} onWeek={onWeek} act={act} onMeal={onMeal} onCook={openCook} onSpots={onSpots}
             onCant={(meal) => setSheet({ kind: "cant", groupId: g.id, mealId: meal.id })}
@@ -340,49 +433,54 @@ export default function ChowClient() {
   return (
     <div id="chow-root" style={{ height: "100dvh" }}>
       <ToastProvider value={notify}>
-        <div className="stage">
-          <div className="phone" style={phoneStyle}>
-            <main key={viewKey} className={"scr rise" + (shown ? (tab === "chat" ? " chatting" : "") : " noTab")}>
-              {data && warning && (
-                <div className="banner bad" role="status">
-                  <Icon name="refresh" size={20} />
-                  <span>{warning}</span>
-                  <div className="acts"><button type="button" className="btn soft mini" onClick={retry}>Refresh</button></div>
-                </div>
+        <PlusProvider value={data?.plus}>
+          <div className="stage">
+            <div className="phone" style={phoneStyle}>
+              <main key={viewKey} className={"scr rise" + (shown ? (tab === "chat" ? " chatting" : "") : " noTab")}>
+                {data && warning && (
+                  <div className="banner bad" role="status">
+                    <Icon name="refresh" size={20} />
+                    <span>{warning}</span>
+                    <div className="acts"><button type="button" className="btn soft mini" onClick={retry}>Refresh</button></div>
+                  </div>
+                )}
+                {shown && offering && !isDemoGroup(shown.id) && (
+                  <PushOffer pushKey={data?.push?.key} onCalendar={() => setTab("people")} onClose={() => setOffering(false)} />
+                )}
+                {body}
+                {authError && <p className="err" role="alert">{authError}</p>}
+              </main>
+              {shown && (
+                <>
+                  <div className="dockfade" aria-hidden="true" />
+                  <nav className="dock" aria-label="Group sections">
+                    {TABS.map((t) => {
+                      const dot = (t.id === "chat" && unread) || (t.id === "money" && owes) || (t.id === "people" && asks);
+                      const extra = t.id === "chat" && unread ? ", new messages" : t.id === "people" && asks ? ", requests to review" : t.id === "money" && owes ? ", something to settle" : "";
+                      return (
+                        <button key={t.id} type="button" className={tab === t.id ? "on" : undefined} aria-current={tab === t.id ? "page" : undefined}
+                          aria-label={extra ? t.label + extra : undefined} onClick={() => setTab(t.id)}>
+                          <Icon name={t.icon} size={21} />
+                          <span>{t.label}</span>
+                          {dot ? <i className="badge" aria-hidden="true" /> : null}
+                        </button>
+                      );
+                    })}
+                  </nav>
+                </>
               )}
-              {body}
-              {authError && <p className="err" role="alert">{authError}</p>}
-            </main>
-            {shown && (
-              <>
-                <div className="dockfade" aria-hidden="true" />
-                <nav className="dock" aria-label="Group sections">
-                  {TABS.map((t) => {
-                    const dot = (t.id === "chat" && unread) || (t.id === "money" && owes) || (t.id === "people" && asks);
-                    const extra = t.id === "chat" && unread ? ", new messages" : t.id === "people" && asks ? ", requests to review" : t.id === "money" && owes ? ", something to settle" : "";
-                    return (
-                      <button key={t.id} type="button" className={tab === t.id ? "on" : undefined} aria-current={tab === t.id ? "page" : undefined}
-                        aria-label={extra ? t.label + extra : undefined} onClick={() => setTab(t.id)}>
-                        <Icon name={t.icon} size={21} />
-                        <span>{t.label}</span>
-                        {dot ? <i className="badge" aria-hidden="true" /> : null}
-                      </button>
-                    );
-                  })}
-                </nav>
-              </>
-            )}
-            {shown && tab === "chat" && <ChatComposer key={shown.id} group={shown} act={act} />}
-            {data && (
-              <AppSheets sheet={sheet} data={data} invite={invite} act={act} onSheet={setSheet} onSelectGroup={selectGroup}
-                legacyName={legacyName} onSignedIn={signedIn} currentGroupId={shown?.id ?? null}
-                onDiscover={() => setDiscovering(true)} onSignOut={() => void signOut()} signingOut={signingOut}
-                onSignInFor={(id) => { try { sessionStorage.setItem(REOPEN_KEY, id); } catch { /* storage unavailable */ } }} />
-            )}
-            <div key={toast?.id ?? 0} className={"toast" + (shown ? (tab === "chat" ? " high" : "") : " low")} aria-hidden="true">{toast?.text ?? ""}</div>
-            <div className="sr" role="status" aria-live="polite">{toast?.text ?? ""}</div>
+              {shown && tab === "chat" && <ChatComposer key={shown.id} group={shown} act={act} />}
+              {data && (
+                <AppSheets sheet={sheet} data={data} invite={invite} act={act} onSheet={setSheet} onSelectGroup={selectGroup}
+                  legacyName={legacyName} onSignedIn={signedIn} currentGroupId={shown?.id ?? null}
+                  onDiscover={() => setDiscovering(true)} onSignOut={() => void signOut()} signingOut={signingOut}
+                  onSignInFor={(id) => { try { sessionStorage.setItem(REOPEN_KEY, id); } catch { /* storage unavailable */ } }} />
+              )}
+              <div key={toast?.id ?? 0} className={"toast" + (shown ? (tab === "chat" ? " high" : "") : " low")} aria-hidden="true">{toast?.text ?? ""}</div>
+              <div className="sr" role="status" aria-live="polite">{toast?.text ?? ""}</div>
+            </div>
           </div>
-        </div>
+        </PlusProvider>
       </ToastProvider>
     </div>
   );
