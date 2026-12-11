@@ -91,7 +91,7 @@ export type RSVP = { dinerIds: string[]; mode: "table" | "pickup" | "skip"; auto
 /** Estimated nutrition for one serving. Estimates from the planner, never a verified database lookup. */
 export type RecipeNutrition = { kcal: number; proteinG: number; carbsG: number; fatG: number; fiberG: number; sodiumMg: number };
 /**
- * A recipe planned with Claude for a dinner, or written by hand in My recipes, scaled to its `servings`, and perhaps
+ * A recipe planned with Claude for a dinner, or written by hand in the recipe book, scaled to its `servings`, and perhaps
  * changed by hand since (see readRecipeDraft). `ingredients` read as "quantity item". Its name and ingredients text are
  * the dinner's menu and ingredients as applied (see recipeMatches), so it's dropped once either changes without it.
  * `nutrition` is Claude's estimate, so a recipe written by hand has none.
@@ -100,9 +100,18 @@ export type DinnerRecipe = {
   name: string; servings: number; prepMinutes: number; cookMinutes: number;
   ingredients: { quantity: string; item: string }[]; steps: string[]; allergens: string[]; nutrition?: RecipeNutrition;
 };
-/** A recipe in the signed-in account's own "My recipes" collection. Never tied to a dinner: changing or removing it leaves dinners alone. */
-export type SavedRecipeSummary = { id: string; name: string; servings: number; prepMinutes: number; cookMinutes: number; savedAt: number };
-export type SavedRecipe = { id: string; savedAt: number; recipe: DinnerRecipe };
+/**
+ * A recipe's place in its owner's recipe book (see lib/recipe-book.ts): `starred`, a favourite; `chapter`, the chapter
+ * it's filed under ("" for none); `note`, the cook's own note on it. Kept beside the recipe, never in it: a dinner
+ * that uses the recipe carries none of this.
+ */
+export type RecipeMark = { starred: boolean; chapter: string; note: string };
+/**
+ * A recipe in the signed-in account's own recipe book. Never tied to a dinner: changing or removing it leaves dinners
+ * alone. The summary is what the book's contents list: `items`, its ingredients' names, so a search finds it by what's in it.
+ */
+export type SavedRecipeSummary = { id: string; name: string; servings: number; prepMinutes: number; cookMinutes: number; savedAt: number; starred: boolean; chapter: string; items: string[] };
+export type SavedRecipe = RecipeMark & { id: string; savedAt: number; recipe: DinnerRecipe };
 /**
  * `recipe`: optional, so dinners saved before recipes existed stay as they are. Only its cook's recipe, never kept on a
  * takeover or once its menu or ingredients change (see domain.ts).

@@ -13,7 +13,7 @@ import { stripeStandIn } from "./stripe-stub.mjs";
 // POST /api/recipe itself (app/api/recipe/route.ts), run as it is against the real schema, with the provider stood in
 // for at fetch: what leaves for Anthropic when a member plans a dinner for their group. Nobody's name goes, with an
 // accent or without, from a food note, a recent menu, a recent plan or the dish names the planner says it was just
-// shown; the brief goes as written; and a plan for My recipes carries nothing of any group. And who may plan at all:
+// shown; the brief goes as written; and a plan for the recipe book carries nothing of any group. And who may plan at all:
 // everyone, as ever, on a deployment that offers no chow+; where it does (see app/lib/plus.ts), the account planning
 // needs chow+ of its own, or chow host, and without it is refused before a turn is taken or anything leaves.
 //
@@ -124,7 +124,7 @@ test("a group's plan leaves with its food notes, menus, plans and the names just
   for (const secret of [G, "u-zoe", "u-ada", "u-jo", "d-zoe", "code"]) assert.ok(!JSON.stringify(body).includes(secret), `${secret} was sent`);
 });
 
-test("a plan for My recipes carries nothing of any group, and what it was just shown goes as given", async t => {
+test("a plan for the recipe book carries nothing of any group, and what it was just shown goes as given", async t => {
   const { asked } = setUp(t);
   const res = await post("u-jo", { brief: "A quick soup", portions: 4, minutes: 45, avoid: ["Zoë’s Jollof rice", "write to me@example.com"] });
   assert.equal(res.status, 200);
@@ -148,14 +148,14 @@ test("nothing leaves for anyone outside the group, signed out, or from another s
   assert.deepEqual(asked, []);
 });
 
-// A plan for a dinner of the group, and one for My recipes: for as many as the stand-in's recipe serves, so it is taken as planned.
+// A plan for a dinner of the group, and one for the recipe book: for as many as the stand-in's recipe serves, so it is taken as planned.
 const DINNER = { groupId: G, brief: "A quick soup", portions: planned.servings, minutes: 30 }, MINE = { brief: "A quick soup", portions: planned.servings, minutes: 30 };
 const NEEDS = { error: "Plan with AI needs chow+." };
 
 test("where chow+ is offered a plan needs it: without, 402 in the words the screens share, and a refusal costs nothing", async t => {
   const { asked, stripe, on, count } = setUp(t, { plus: true });
   assert.equal(PLUS_PLAN, NEEDS.error);
-  // For a dinner of their group and for My recipes alike: it is planning that needs it, wherever the plan is for.
+  // For a dinner of their group and for the recipe book alike: it is planning that needs it, wherever the plan is for.
   for (const plan of [DINNER, MINE]) {
     const res = await post("u-jo", plan);
     assert.deepEqual([res.status, res.data], [402, NEEDS], JSON.stringify(plan));
@@ -212,7 +212,7 @@ test("every other refusal comes first, so chow+ is only ever asked of someone wh
   assert.equal((await post("u-jo", DINNER, { "Content-Type": "text/plain" })).status, 415);
   assert.equal((await post("u-jo", { ...DINNER, brief: "" })).status, 422);
   assert.equal((await post("u-jo", { ...DINNER, groupId: "00000000-0000-4000-8000-0000000000cc" })).status, 404);
-  // Someone in no group at all still has My recipes, and needs chow+ for a plan there like anyone.
+  // Someone in no group at all still has a recipe book, and needs chow+ for a plan there like anyone.
   assert.deepEqual((await post("u-out", MINE)).data, NEEDS);
   // Where no recipes are planned there is nothing to need it for: said as that, to those with chow+ and without.
   delete env.ANTHROPIC_API_KEY;

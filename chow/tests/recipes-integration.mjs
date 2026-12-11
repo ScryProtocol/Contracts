@@ -46,7 +46,42 @@ const put = await api("PUT", a, changed, saved.data.id);
 assert.equal(put.status, 200, JSON.stringify(put.data));
 assert.deepEqual((await api("GET", a, undefined, saved.data.id)).data.recipe, changed);
 assert.equal((await api("PUT", a, recipe(), saved.data.id)).status, 200);
-// Written by hand in My recipes: no nutrition estimate, and it reads back as written. Removed after, for the cap below.
+// A recipe's place in the book: its star, its chapter and its owner's note, marked by its owner alone and kept beside
+// the recipe. The recipe itself, and when it was saved, don't change; the contents list the star and chapter, and the
+// ingredients' names to search by; the whole book reads every recipe in full, for printing. Unmarked again after.
+const patch = (cookie, body, id, extra) => api("PATCH", cookie, body, id, extra);
+assert.equal((await patch("", { starred: true }, saved.data.id)).status, 401);
+assert.equal((await patch(b, { starred: true }, saved.data.id)).status, 404);
+assert.equal((await patch(a, { starred: true }, "invalid-id")).status, 404);
+for (const bad of [{}, { starred: "yes" }, { chapter: "x".repeat(31) }, { note: "x".repeat(501) }, { starred: true, recipe: recipe() }, { name: "Renamed" }]) {
+  assert.equal((await patch(a, bad, saved.data.id)).status, 422, JSON.stringify(bad));
+}
+assert.equal((await patch(a, "{", saved.data.id)).status, 400);
+assert.equal((await api("PATCH", a, undefined, saved.data.id)).status, 415);
+const savedAt = (await api("GET", a, undefined, saved.data.id)).data.savedAt;
+const marked = await patch(a, { starred: true, chapter: "  Big   pots ", note: "Double the garlic." }, saved.data.id);
+assert.equal(marked.status, 200, JSON.stringify(marked.data));
+assert.deepEqual(marked.data, { starred: true, chapter: "Big pots", note: "Double the garlic." });
+assert.equal(marked.headers.get("Cache-Control"), "private, no-store");
+assert.deepEqual((await patch(a, { note: "Less salt." }, saved.data.id)).data, { starred: true, chapter: "Big pots", note: "Less salt." });
+const read = (await api("GET", a, undefined, saved.data.id)).data;
+assert.deepEqual([read.starred, read.chapter, read.note, read.savedAt], [true, "Big pots", "Less salt.", savedAt]);
+assert.deepEqual(read.recipe, recipe());
+const [listedOne] = (await api("GET", a)).data.recipes;
+assert.deepEqual([listedOne.starred, listedOne.chapter, listedOne.items], [true, "Big pots", ["red lentils"]]);
+assert.ok(!Object.hasOwn(listedOne, "note") && !Object.hasOwn(listedOne, "recipe"), "The contents list no note and no method");
+const whole = await fetch(appUrl("/api/recipes?all=1"), { headers: { Connection: "close", Cookie: a } });
+assert.equal(whole.status, 200);
+assert.deepEqual((await whole.json()).recipes, [{ id: saved.data.id, savedAt, starred: true, chapter: "Big pots", note: "Less salt.", recipe: recipe() }]);
+assert.equal((await fetch(appUrl("/api/recipes?all=1"), { headers: { Connection: "close" } })).status, 401);
+assert.deepEqual((await (await fetch(appUrl("/api/recipes?all=1"), { headers: { Connection: "close", Cookie: b } })).json()).recipes, [], "Another account's whole book is its own");
+// Changing the recipe keeps its place in the book; saving it again finds it, marks and all.
+assert.equal((await api("PUT", a, changed, saved.data.id)).status, 200);
+assert.deepEqual((await api("GET", a, undefined, saved.data.id)).data.chapter, "Big pots");
+assert.equal((await api("PUT", a, recipe(), saved.data.id)).status, 200);
+assert.equal((await api("POST", a, recipe())).data.id, saved.data.id);
+assert.deepEqual((await patch(a, { starred: false, chapter: "", note: "" }, saved.data.id)).data, { starred: false, chapter: "", note: "" });
+// Written by hand in the recipe book: no nutrition estimate, and it reads back as written. Removed after, for the cap below.
 const handWritten = recipe("Hand-written supper");
 delete handWritten.nutrition;
 const written = await api("POST", a, handWritten);
@@ -74,5 +109,6 @@ assert.equal((await api("GET", a, undefined, saved.data.id)).status, 404);
 assert.equal((await api("GET", a)).data.recipes.length, 99);
 assert.equal((await api("GET", b)).data.recipes.length, 1);
 // Foreign origin last: local Wrangler may reconnect after this deliberately rejected request.
+assert.equal((await patch(a, { starred: true }, saved.data.id, { Origin: "https://other.example" })).status, 403);
 assert.equal((await api("POST", a, recipe(), undefined, { Origin: "https://other.example" })).status, 403);
-console.log("Recipe library integration passed: auth, owner isolation, strict input/body validation, persistence, deduplication, changes in place, recipes written by hand, atomic 100-recipe cap, independent collections and removal.");
+console.log("Recipe book integration passed: auth, owner isolation, strict input/body validation, persistence, deduplication, changes in place, stars, chapters and notes, the whole book in full, recipes written by hand, atomic 100-recipe cap, independent collections and removal.");

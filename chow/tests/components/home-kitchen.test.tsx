@@ -48,7 +48,7 @@ const FIVE = ["Spam or a scam", "Harassment or hate", "Unsafe or illegal", "Food
 const settle = () => act(async () => { await Promise.resolve(); });
 
 beforeEach(() => {
-  // My recipes, which the People tab loads for itself; and a report, taken.
+  // The recipe book, which the People tab loads for itself; and a report, taken.
   vi.stubGlobal("fetch", vi.fn(async (url: string) => (String(url) === "/api/reports" ? Response.json({ ok: true }) : Response.json({ recipes: [] }))));
 });
 afterEach(() => { vi.unstubAllGlobals(); });

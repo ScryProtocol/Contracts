@@ -603,7 +603,24 @@ div.night-head { cursor: default; }
 .rules b { color: var(--text); }
 .rule-dot { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--w-soft); color: var(--text-70); }
 
-/* my recipes: each recipe on a candy tile of its own colour, the same in People, in the list and once it's open */
+/* the recipe book in People: the book itself, closed. A cover in the household's colour with a darker spine, a
+   stitched edge, their character in a round window and their names on its label; pages show at the side and a ribbon
+   keeps the place. It lifts a little under a pointer, as a book does when you go to pick it up. */
+.bookcard { gap: 14px; }
+.book-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 18px; }
+.book-open { display: block; padding: 0 0 10px; border: 0; border-radius: 14px; background: none; cursor: pointer; transition: transform .25s var(--ease); }
+.book-open:active { transform: translateY(1px); }
+@media (hover: hover) { .book-open:hover { transform: translateY(-2px) rotate(-1.5deg); } }
+.book { position: relative; isolation: isolate; display: block; width: 104px; height: 134px; }
+.book-pages { position: absolute; top: 4px; right: 0; bottom: 3px; width: 13px; border-radius: 0 7px 7px 0; background: repeating-linear-gradient(90deg, #FFFFFF 0 2px, #D9DEE3 2px 3px); box-shadow: 0 2px 0 var(--lip); }
+.book-face { position: absolute; inset: 0 6px 0 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; align-items: center; gap: 7px; padding: 13px 10px 12px 20px; border-radius: 7px 14px 14px 7px; background: var(--bk); color: var(--on-fill); box-shadow: inset 10px 0 0 var(--bk-edge), 0 2px 0 var(--bk-edge), 0 14px 22px -16px var(--shadow); }
+.book-face::before { content: ""; position: absolute; inset: 5px 5px 5px 15px; border: 1.5px dashed var(--stitch-on); border-radius: 4px 9px 9px 4px; pointer-events: none; }
+.book-window { position: relative; overflow: hidden; width: 52px; height: 52px; border: 1.5px solid var(--o-line); border-radius: 50%; background: rgba(255, 255, 255, 0.88); }
+.book-window > img { position: absolute; top: -9%; left: -8%; width: 116%; height: 116%; max-width: none; pointer-events: none; user-select: none; }
+.book-title { position: relative; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; width: 100%; padding: 5px 4px; border-radius: 7px; background: rgba(255, 255, 255, 0.88); font-family: var(--font-display); font-size: 10.5px; font-weight: 700; line-height: 1.25; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
+.book-ribbon { position: absolute; z-index: -1; right: 24px; bottom: -10px; width: 12px; height: 26px; background: var(--rb); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%); }
+
+/* the book's contents: each recipe on a candy tile of its own colour, the same in People, in the contents and on its page */
 .shelf { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .shelf-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 10px 12px 10px 10px; border: 0; border-radius: 18px; background: color-mix(in srgb, var(--w-soft) 65%, var(--surface)); color: var(--text); font: inherit; text-align: start; cursor: pointer; transition: background .18s var(--ease), transform .18s var(--ease); }
 .shelf-row b { font-family: var(--font-display); font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
@@ -613,6 +630,15 @@ div.night-head { cursor: default; }
 .shelf-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
 .shelf-meta > span { display: inline-flex; align-items: center; gap: 4px; }
 .shelf-meta svg { flex: none; }
+.shelf-end { display: inline-flex; align-items: center; gap: 6px; color: var(--text-55); }
+.shelf-star { display: inline-flex; color: var(--yolk-edge); }
+.shelf-star svg { fill: var(--yolk); }
+/* narrowing and ordering the contents; a chapter's name over a stitched rule, with how many it holds */
+.book-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.sortpick { flex: none; appearance: none; padding: 8px 32px 8px 14px; border: 0; border-radius: 999px; background-color: var(--ctl-fill); background-image: linear-gradient(45deg, transparent 50%, var(--text-55) 50%), linear-gradient(135deg, var(--text-55) 50%, transparent 50%); background-position: calc(100% - 17px) 52%, calc(100% - 12px) 52%; background-size: 5px 5px; background-repeat: no-repeat; color: var(--text-70); font-size: 13px; font-weight: 700; line-height: 1.25; cursor: pointer; }
+.chapter { display: grid; gap: 8px; }
+.chapter + .chapter { margin-top: 8px; }
+.chapter-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0; padding: 0 4px 6px; border-bottom: 1.5px dashed var(--line); font-family: var(--font-display); font-size: 15px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
 .tile.shelf-tile { width: 44px; height: 44px; border-radius: 14px; background: var(--t); color: var(--on-fill); box-shadow: inset 0 -3px 0 var(--te); }
 .shelf-empty { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: color-mix(in srgb, var(--w-soft) 65%, var(--surface)); }
 /* nothing saved yet: an empty, stitched place on the shelf with Simmer waiting by it */
@@ -626,13 +652,25 @@ div.night-head { cursor: default; }
 .skel-bar + .skel-bar { width: 38%; height: 9px; }
 .recipe-head.skel .skel-bar { background: color-mix(in srgb, var(--surface) 70%, transparent); }
 
-/* an open recipe: a back pill, a stitched header in the recipe's colour, and a quiet foot for removing it */
+/* a recipe's page: a back pill, a stitched header in the recipe's colour with its star, and a quiet foot for removing it */
 .btn.back { gap: 4px; padding-left: 10px; }
-.recipe-head { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; padding: 16px; border-radius: 22px; background: color-mix(in srgb, var(--ts, var(--accent-soft)) 85%, var(--surface)); }
+.recipe-head { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 16px; border-radius: 22px; background: color-mix(in srgb, var(--ts, var(--accent-soft)) 85%, var(--surface)); }
 .recipe-head::before { content: ""; position: absolute; inset: 5px; border: 1.5px dashed var(--stitch); border-radius: 17px; pointer-events: none; }
 .recipe-head .tile.shelf-tile { width: 56px; height: 56px; border-radius: 18px; box-shadow: inset 0 -4px 0 var(--te); }
 .recipe-head .hero-title { font-size: 18px; }
 .recipe-foot { display: grid; gap: 8px; padding-top: 14px; border-top: 1.5px dashed var(--line); }
+/* its star: hollow until it's a favourite, then filled on the recipe's own colour */
+.iconbtn.star { position: relative; background: var(--surface); color: var(--text-55); box-shadow: none; }
+.iconbtn.star[aria-pressed="true"] { background: var(--t, var(--accent)); color: var(--on-fill); box-shadow: inset 0 -3px 0 var(--te, var(--accent-edge)); }
+.iconbtn.star[aria-pressed="true"] svg { fill: currentColor; }
+/* turning the page: where this one sits among those showing, between the two arrows */
+.pager { display: inline-flex; align-items: center; gap: 2px; }
+.pager .tiny { min-width: 5.5ch; text-align: center; }
+/* how many to cook it for: the dinner form's own stepper, and the ways back to what was written */
+.scaler { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+/* its place in the book: the chapter it's filed under and the cook's own note */
+.well.place { gap: 14px; }
+.place textarea.input { min-height: 0; background: var(--surface); }
 
 /* a recipe, wherever it's read: tiles tinted on white and white on pastel wells, in its own colour or else the accent */
 .recipe { --rc-fill: color-mix(in srgb, var(--w-soft, var(--app)) 65%, var(--surface)); display: grid; gap: 18px; }
@@ -650,6 +688,16 @@ div.night-head { cursor: default; }
 .recipe-ingr li { position: relative; padding: 8px 0 8px 20px; overflow-wrap: anywhere; }
 .recipe-ingr li + li { border-top: 1px solid var(--line); }
 .recipe-ingr li::before { content: ""; position: absolute; top: 14px; left: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--t, var(--accent)); box-shadow: inset 0 0 0 1.5px var(--te, var(--accent-edge)); }
+/* in the book the ingredients tick off as they're gathered: a round box in the recipe's colour, and a line through what's out on the counter */
+.recipe-ingr.ticks li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 10px; padding: 0; }
+.recipe-ingr.ticks li::before { content: none; }
+.recipe-ingr.ticks input { appearance: none; display: grid; place-items: center; width: 22px; height: 22px; margin: 8px 0 0; border: 1.5px solid var(--te, var(--accent-edge)); border-radius: 50%; background: var(--surface); cursor: pointer; }
+.recipe-ingr.ticks input::before { content: ""; width: 10px; height: 5px; margin-top: -2px; border: solid var(--on-fill); border-width: 0 0 2.5px 2.5px; opacity: 0; transform: rotate(-45deg); }
+.recipe-ingr.ticks input:checked { background: var(--t, var(--accent)); }
+.recipe-ingr.ticks input:checked::before { opacity: 1; }
+.recipe-ingr.ticks label { display: block; padding: 8px 0; cursor: pointer; }
+.recipe-ingr.ticks li.got label { color: var(--text-55); text-decoration: line-through; text-decoration-color: var(--text-40); }
+.as-written { font-weight: 500; white-space: nowrap; }
 .recipe-steps { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.5; }
 .recipe-steps li { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: start; gap: 12px; overflow-wrap: anywhere; }
 .recipe-steps li > span:last-child { padding-top: 3px; }
@@ -672,11 +720,94 @@ div.night-head { cursor: default; }
 .redit-step .recipe-n { margin-top: 9px; }
 .redit-step textarea.input { min-height: 0; }
 .redit-acts { grid-column: 2; display: flex; justify-content: flex-end; gap: 6px; }
+
+/* at the stove (components/cook-mode.tsx): the sheet takes the whole screen, one step fills a stitched card in large
+   type, beads on a thread say how far along the cook is, and timers sit under the step until they're put away */
+.sheet:has(.cook) { display: flex; flex-direction: column; height: 100%; max-height: 100%; border-radius: 0; }
+.sheet:has(.cook) > .form { flex: 1 0 auto; grid-template-rows: auto minmax(0, 1fr); }
+.cook { flex: 1 0 auto; display: flex; flex-direction: column; gap: 16px; }
+/* what the cook reads is at the top; what they press is at the bottom, within a thumb's reach, and stays there while the ingredients scroll */
+.cook-ingr { margin-top: auto; }
+.cook-name { font-family: var(--font-display); font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
+.cook-beads { position: relative; display: flex; align-items: center; justify-content: space-between; min-height: 18px; margin: 0; padding: 0 2px; list-style: none; }
+.cook-beads::before { content: ""; position: absolute; top: 50%; right: 8px; left: 8px; border-top: 1.5px dashed var(--te, var(--accent-edge)); }
+.cook-beads li { position: relative; width: 12px; height: 12px; border-radius: 50%; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--te, var(--accent-edge)); }
+.cook-beads li.done { background: var(--te, var(--accent-edge)); }
+.cook-beads li.now { width: 18px; height: 18px; background: var(--t, var(--accent)); box-shadow: inset 0 -2.5px 0 var(--te, var(--accent-edge)), 0 0 0 3px var(--surface); }
+.cook-step { position: relative; display: grid; align-content: start; gap: 12px; min-height: 240px; padding: 22px 20px 20px; border-radius: 24px; background: color-mix(in srgb, var(--ts, var(--accent-soft)) 85%, var(--surface)); }
+.cook-step::before { content: ""; position: absolute; inset: 6px; border: 1.5px dashed var(--stitch); border-radius: 18px; pointer-events: none; }
+.cook-step > * { position: relative; }
+.cook-count { justify-self: start; color: var(--text-55); font-size: 12px; font-weight: 700; letter-spacing: .6px; }
+.cook-count:focus { outline: none; }
+.cook-text { font-family: var(--font-display); font-size: 22px; font-weight: 500; line-height: 1.45; overflow-wrap: anywhere; }
+.cook-step .btn.soft { background: var(--surface); }
+.cook-ingr { padding: 2px 14px; border-radius: 18px; background: color-mix(in srgb, var(--w-soft) 70%, var(--surface)); }
+.cook-ingr > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; font-weight: 700; list-style: none; cursor: pointer; }
+.cook-ingr > summary::-webkit-details-marker { display: none; }
+.cook-ingr .chip.static { background: var(--surface); }
+.cook-ingr[open] { padding-bottom: 8px; }
+/* stuck, it reaches the sheet's very edge (the sheet's own bottom padding is taken back), so nothing scrolls by beneath it */
+.cook-nav { position: sticky; z-index: 1; bottom: calc(-32px - env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: 10px; margin: -8px 0 -6px; padding: 12px 0 calc(18px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(180deg, transparent, var(--surface) 12px); }
+.cook-nav .btn { padding: 16px 12px; }
+.timers { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.timer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 18px; background: var(--soda-soft); }
+.timer b { font-family: var(--font-display); font-size: 18px; line-height: 1.2; }
+.timer .iconbtn { background: var(--surface); box-shadow: none; }
+.timer.done { background: var(--salmon); color: var(--on-fill); }
+.timer.done .tiny { color: var(--on-fill); }
+
 @media (prefers-reduced-motion: no-preference) {
   .lib-view { animation: lib-in .28s var(--ease); }
+  /* a page turned to comes in from the side it was turned from */
+  .lib-view.turn-next { animation: turn-next .34s var(--ease); }
+  .lib-view.turn-prev { animation: turn-prev .34s var(--ease); }
+  .cook-step { animation: lib-in .28s var(--ease); }
+  .timer.done { animation: ring .9s ease-in-out 4; }
   .shelf-skel, .recipe-head.skel { animation: skel 1s ease-in-out infinite alternate; }
   @keyframes lib-in { from { opacity: 0; transform: translateY(6px); } }
+  @keyframes turn-next { from { opacity: 0; transform: translateX(30px) rotate(.7deg); } }
+  @keyframes turn-prev { from { opacity: 0; transform: translateX(-30px) rotate(-.7deg); } }
+  @keyframes ring { 50% { transform: scale(1.03); } }
   @keyframes skel { to { opacity: .45; } }
+}
+
+/* on paper (components/recipe-print.tsx): a recipe, or the whole book with a cover and contents. Drawn outside the
+   app and hidden on screen; while it's there the printer gets it and nothing of the app. Ink on white whatever the
+   theme, each recipe from the top of a page, ingredients beside the method. */
+.print-root { display: none; }
+@media print {
+  @page { margin: 18mm 16mm; }
+  html:has(.print-root), html:has(.print-root) body { height: auto !important; min-height: 0 !important; overflow: visible !important; background: #FFFFFF !important; }
+  body:has(> .print-root) > :not(.print-root) { display: none !important; }
+  .print-root { display: block; color: #2E2420; font-family: var(--font-body); font-size: 12pt; font-weight: 500; line-height: 1.5; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  /* :where, so each part's own spacing below is never outweighed by this reset */
+  .print-root :where(h1, h2, h3, p, ul, ol) { margin: 0; padding: 0; }
+  .print-root :where(h1, h2, h3) { font-family: var(--font-display); font-weight: 700; line-height: 1.2; text-wrap: balance; }
+  /* the cover: the household's colour, lightened for paper, with the book's stitched edge */
+  .pb-cover { position: relative; display: grid; justify-items: center; align-content: center; gap: 5mm; min-height: 240mm; padding: 16mm; border-radius: 8mm; background: color-mix(in srgb, var(--bk, #F2D58E) 45%, #FFFFFF); text-align: center; break-after: page; }
+  .pb-cover::before { content: ""; position: absolute; inset: 5mm; border: 1.5px dashed rgba(69, 54, 47, 0.3); border-radius: 5mm; }
+  .pb-cover img { width: 50mm; height: 50mm; padding: 4mm; border-radius: 50%; background: #FFFFFF; }
+  .pb-cover h1 { max-width: 130mm; font-size: 34pt; font-weight: 900; }
+  .pb-contents { break-after: page; }
+  .pb-contents h2 { margin-bottom: 6mm; font-size: 22pt; }
+  .pb-contents h3 { margin: 6mm 0 2mm; font-size: 13pt; }
+  .pb-contents ul { list-style: none; }
+  .pb-contents li { display: flex; align-items: baseline; justify-content: space-between; gap: 8mm; padding: 1.6mm 0; border-bottom: 1px dotted #B9ACA4; break-inside: avoid; }
+  .pb-contents li span:last-child { flex: none; color: #6B5B52; font-size: 9.5pt; }
+  .pb-recipe { break-before: page; }
+  .print-root > .pb-recipe:first-child { break-before: auto; }
+  .pb-chapter { margin-bottom: 1.5mm; color: #6B5B52; font-size: 9.5pt; font-weight: 700; letter-spacing: .6px; }
+  .pb-recipe h2 { font-size: 24pt; }
+  .pb-facts { margin-top: 2mm; padding-bottom: 5mm; border-bottom: 1.5px dashed #B9ACA4; color: #4E4039; }
+  .pb-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: 10mm; margin: 6mm 0; }
+  .pb-cols h3 { margin-bottom: 2.5mm; font-size: 12.5pt; }
+  .pb-cols ul { list-style: none; }
+  .pb-cols ul li { padding: 1.4mm 0; border-bottom: 1px solid #E4DCD6; break-inside: avoid; }
+  .pb-cols ol { display: grid; gap: 3mm; padding-left: 6mm; }
+  .pb-cols ol li { padding-left: 1.5mm; break-inside: avoid; }
+  .pb-cols ol li::marker { font-family: var(--font-display); font-weight: 700; }
+  .pb-small { margin-top: 3mm; color: #4E4039; font-size: 10pt; }
+  .pb-note { margin-top: 4mm; padding: 3mm 4mm; border: 1.5px dashed #B9ACA4; border-radius: 3mm; break-inside: avoid; }
 }
 
 /* chat */

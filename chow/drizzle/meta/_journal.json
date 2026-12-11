@@ -120,6 +120,13 @@
       "when": 1796936775525,
       "tag": "0016_listing_owner",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1796966532990,
+      "tag": "0017_book",
+      "breakpoints": true
     }
   ]
 }

@@ -66,6 +66,21 @@ export default defineConfig(async ({ command }) => {
         : {}),
     },
     plugins: [
+      {
+        name: "chow-dev-proxy-slash",
+        configureServer(server) {
+          const prefix = "/@id/__x00__virtual:vite-rsc/client-in-server-package-proxy/";
+          server.middlewares.use((req, _res, next) => {
+            if (req.url?.startsWith(prefix)) {
+              const rest = req.url.slice(prefix.length);
+              if (rest && !rest.startsWith("/") && !/^%2f/i.test(rest)) {
+                req.url = `${prefix}/${rest}`;
+              }
+            }
+            next();
+          });
+        },
+      },
       vinext(),
       sites({ mockAuth: !managedLinux }),
       connectorPreview(),

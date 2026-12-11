@@ -26,6 +26,7 @@ import { TIER_NAME } from "../lib/plus-tiers";
 import { PlusCare } from "./plus";
 import { PushSwitch } from "./push";
 import { RecipeLibrary, type RecipeMake } from "./saved-recipes";
+import { bookTitle } from "../lib/recipe-book";
 import { dayName, failure, householdNames, isHostIn, todayIn, memberOf, shortDate } from "./kit";
 
 export type SheetState =
@@ -213,9 +214,12 @@ export default function AppSheets({ sheet, data, invite, act, onSheet, onSelectG
         </div>
       ));
     }
-    // My recipes belongs to the account, not a group, so it opens from the People tab, on one recipe, on making a new
-    // one or on the whole list, as well as from a dinner's form.
-    if (s.kind === "recipes") return view("My recipes", <RecipeLibrary start={s.id} make={s.make} />);
+    // The recipe book belongs to the account, not a group, so it opens from the People tab, on one recipe, on making a
+    // new one or on its contents, as well as from a dinner's form. It's titled for its household, as its cover is.
+    if (s.kind === "recipes") {
+      const owner = { names: householdNames(data.profile?.diners ?? []), color: data.profile?.color, mascot: data.profile?.mascot };
+      return view(bookTitle(owner.names), <RecipeLibrary start={s.id} make={s.make} owner={owner} />);
+    }
     if (s.kind === "discovery" || s.kind === "groups") return view("Your groups", (
       <GroupsSheet data={data} currentId={currentGroupId} onSelect={onSelectGroup}
         onDiscover={() => { close(); onDiscover?.(); }}

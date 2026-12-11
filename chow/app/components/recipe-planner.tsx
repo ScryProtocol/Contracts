@@ -11,8 +11,8 @@ import { PlusGate, usePlanLock } from "./plus";
 const MINUTES = [20, 30, 45, 60, 90];
 
 /**
- * Keeps a recipe in My recipes, with no dinner involved. Saving one that's already there says so and adds nothing, and
- * a press while one is in flight does nothing. The button stays in place once saved, so focus isn't lost.
+ * Keeps a recipe in the recipe book, with no dinner involved. Saving one that's already there says so and adds nothing,
+ * and a press while one is in flight does nothing. The button stays in place once saved, so focus isn't lost.
  */
 export function SaveRecipeButton({ recipe }: { recipe: DinnerRecipe }) {
   const [phase, setPhase] = useState<"idle" | "busy" | "saved" | "error">("idle");
@@ -40,7 +40,7 @@ export function SaveRecipeButton({ recipe }: { recipe: DinnerRecipe }) {
     <div className="col" style={{ gap: 6 }}>
       <button type="button" className={saved ? "btn ghost mini" : "btn soft mini"} aria-disabled={saved || phase === "busy"} aria-busy={phase === "busy"}
         onClick={() => void save()}>
-        {phase === "busy" ? "Saving…" : saved ? "Saved to My recipes" : "Save recipe"}
+        {phase === "busy" ? "Saving…" : saved ? "Saved to your recipe book" : "Save to recipe book"}
       </button>
       <span className="tiny" role="status">{saved ? "Saved." : ""}</span>
       {phase === "error" && <p className="err" role="alert">{error}</p>}
@@ -48,12 +48,25 @@ export function SaveRecipeButton({ recipe }: { recipe: DinnerRecipe }) {
   );
 }
 
+type CardProps = {
+  recipe: DinnerRecipe;
+  /**
+   * Given in the recipe book, where each ingredient is ticked off as it's gathered: the ones ticked (by index) and what
+   * a tap does. Left out, the ingredients are a plain list.
+   */
+  ticked?: ReadonlySet<number>;
+  onTick?: (index: number) => void;
+  /** Ingredients (by index) whose amount stayed as written when the rest were scaled (see lib/recipe-scale): said beside each. */
+  asWritten?: readonly number[];
+};
+
 /**
  * A recipe as the group reads it: what it takes at a glance, scaled ingredients, the method step by step, and, when
- * Claude planned it, clearly estimated nutrition per serving. Drawn in the recipe's own colour where it has one (My
- * recipes), else the accent.
+ * Claude planned it, clearly estimated nutrition per serving. Drawn in the recipe's own colour where it has one (the
+ * recipe book), else the accent.
  */
-export function RecipeCard({ recipe }: { recipe: DinnerRecipe }) {
+export function RecipeCard({ recipe, ticked, onTick, asWritten }: CardProps) {
+  const uid = useId();
   const n = recipe.nutrition;
   const nutrition: [string, number, string][] = n ? [
     ["Energy", n.kcal, "kcal"], ["Protein", n.proteinG, "g"], ["Carbs", n.carbsG, "g"],
@@ -71,8 +84,16 @@ export function RecipeCard({ recipe }: { recipe: DinnerRecipe }) {
           <span className="kicker">ingredients</span>
           <span className="chip static sm tnum">{plural(recipe.ingredients.length, "item")}</span>
         </div>
-        <ul className="recipe-ingr">
-          {recipe.ingredients.map((i, k) => <li key={k}>{i.quantity && <><b className="tnum">{i.quantity}</b> </>}{i.item}</li>)}
+        <ul className={onTick ? "recipe-ingr ticks" : "recipe-ingr"}>
+          {recipe.ingredients.map((i, k) => {
+            const line = <>{i.quantity && <><b className="tnum">{i.quantity}</b> </>}{i.item}{asWritten?.includes(k) && <span className="tiny as-written"> amount as written</span>}</>;
+            return onTick ? (
+              <li key={k} className={ticked?.has(k) ? "got" : undefined}>
+                <input id={`${uid}-i-${k}`} type="checkbox" checked={!!ticked?.has(k)} onChange={() => onTick(k)} />
+                <label htmlFor={`${uid}-i-${k}`}>{line}</label>
+              </li>
+            ) : <li key={k}>{line}</li>;
+          })}
         </ul>
       </div>
       <div className="recipe-part">
@@ -104,7 +125,7 @@ export function RecipeCard({ recipe }: { recipe: DinnerRecipe }) {
 }
 
 type Props = {
-  /** The dinner's group: Claude plans around its food style and food notes. Left out in My recipes, where none are sent. */
+  /** The dinner's group: Claude plans around its food style and food notes. Left out in the recipe book, where none are sent. */
   groupId?: string;
   /** The plates booked for the dinner, or the group's diners for a new one: a starting point for portions. */
   portions: number;
@@ -113,7 +134,7 @@ type Props = {
   /** Given from a dinner's form: puts the recipe shown on the dinner. */
   onApply?: (recipe: DinnerRecipe) => void;
   /**
-   * Given from My recipes instead, where saving is the only way to keep a plan. The planner waits for a promise it
+   * Given from the recipe book instead, where saving is the only way to keep a plan. The planner waits for a promise it
    * returns, and a failure stays here with the plan.
    */
   onSave?: (recipe: DinnerRecipe) => Promise<void>;
@@ -122,7 +143,7 @@ type Props = {
 
 /**
  * Plan a recipe from a short brief. From a dinner's form, nothing reaches the dinner until the cook applies it, and
- * saving keeps it. From My recipes, it's planned without any group, and kept once it's saved there. Where planning
+ * saving keeps it. From the recipe book, it's planned without any group, and kept once it's saved there. Where planning
  * needs chow+ and the account has none (see usePlanLock), the brief gives way to one line and the way to chow+ (see
  * PlusGate), and nothing is asked of the planner; the server refuses all the same (402), which says so here too.
  */
@@ -175,7 +196,7 @@ export function RecipePlanner({ groupId, portions, current, onApply, onSave, onC
     }
   }
 
-  // From My recipes: keeps the plan there. A failure, such as a full collection, stays here with the plan.
+  // From the recipe book: keeps the plan there. A failure, such as a full book, stays here with the plan.
   async function save(recipe: DinnerRecipe) {
     if (!onSave || savingNow.current) return;
     savingNow.current = true;
@@ -241,7 +262,7 @@ export function RecipePlanner({ groupId, portions, current, onApply, onSave, onC
           <div className="wrap">
             {onSave ? (
               <button type="button" className="btn primary mini" disabled={busy} aria-disabled={saving} aria-busy={saving} onClick={() => void save(result)}>
-                {saving ? "Saving…" : "Save to My recipes"}
+                {saving ? "Saving…" : "Save to recipe book"}
               </button>
             ) : (
               <>

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { endPlus, givePlusBy } from "../plus-http.mjs";
+import { signUp as signUpWith } from "./sign-up";
 
 // The one flow everything else hangs off, in a real browser: a host signs up, sets up a household, has a group, claims
 // tonight and says what's for dinner; a second person arrives by the invite link, signs up, asks to join as a cook, is
@@ -20,19 +21,7 @@ test.beforeEach(({ context }) => {
 test.afterEach(() => { expect(blocked, "the page's own policy refused something").toEqual([]); });
 test.afterAll(() => endPlus());
 
-/** Signs up a brand-new account in the open sign-in sheet and sets up a one-person household called `name`. */
-async function signUp(page: Page, email: string, name: string) {
-  // Someone who came to start a group or by an invite lands on "Create account" already; anyone else picks it.
-  const create = page.getByRole("group", { name: "Account" }).getByRole("button", { name: "Create account" });
-  if ((await create.getAttribute("aria-pressed")) !== "true") await create.click();
-  await page.getByLabel("email").fill(email);
-  await page.getByLabel("password", { exact: true }).fill(password);
-  await page.locator("form button[type=submit]").click();
-  await page.getByRole("button", { name: "I’ve saved it, continue" }).click();
-  await expect(page.getByRole("heading", { name: "Who’s eating at your table?" })).toBeVisible();
-  await page.getByLabel("Your name").fill(name);
-  await page.getByRole("button", { name: "That’s me" }).click();
-}
+const signUp = (page: Page, email: string, name: string) => signUpWith(page, email, name, password);
 /** The app's API as the signed-in page, with the same cookies and the site's own origin. */
 async function api(page: Page, action: string, fields: Record<string, unknown> = {}) {
   const res = await page.request.post("api/chow", { data: { action, ...fields }, headers: { Origin: origin() } });

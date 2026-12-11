@@ -45,6 +45,8 @@ const PATHS = {
   info: <><circle cx="12" cy="12" r="8" /><path d="M12 11v5M12 8h.01" /></>,
   bell: <><path d="M6.4 16.6V11a5.6 5.6 0 0 1 11.2 0v5.6l1.6 1.6H4.8Z" /><path d="M10 20.4a2.2 2.2 0 0 0 4 0" /></>,
   flag: <><path d="M6.4 20.4V4.8" /><path d="M6.4 5.6c3.8-2.2 6.8 2 11.4-.2v8c-4.6 2.2-7.6-2-11.4.2" /></>,
+  book: <><path d="M12 6.8C10.4 5.6 8.4 5 5.8 5a1 1 0 0 0-1 1v10.8a1 1 0 0 0 1 1c2.6 0 4.6.6 6.2 1.8 1.6-1.2 3.6-1.8 6.2-1.8a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1c-2.6 0-4.6.6-6.2 1.8Z" /><path d="M12 6.8v12.8" /></>,
+  print: <><path d="M7.4 9V4.8h9.2V9" /><rect x="4" y="9" width="16" height="8.2" rx="2.6" /><path d="M7.4 14.2h9.2v5.2H7.4Z" /></>,
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof PATHS;

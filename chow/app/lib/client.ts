@@ -1,4 +1,4 @@
-import type { Action, Bootstrap, DinnerRecipe, Message, PlusTier, PlusView, SavedRecipe, SavedRecipeSummary } from "./types";
+import type { Action, Bootstrap, DinnerRecipe, Message, PlusTier, PlusView, RecipeMark, SavedRecipe, SavedRecipeSummary } from "./types";
 import type { ReportKind, ReportReason } from "./words";
 import { withBase } from "./base-path";
 export async function loadChow(invite?: string): Promise<Bootstrap> {
@@ -51,7 +51,7 @@ export async function searchAreas(query: string): Promise<{ label: string; lat: 
 }
 /**
  * A recipe planned with Claude: only the brief, portions and time go up. For a dinner's form, with its group, whose food
- * needs the server adds itself. For My recipes, with no group, so none are.
+ * needs the server adds itself. For the recipe book, with no group, so none are.
  */
 export async function planRecipe(input: { groupId?: string; brief: string; portions: number; minutes: number; avoid?: string[] }): Promise<DinnerRecipe> {
   const res = await fetch(withBase("/api/recipe"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
@@ -59,7 +59,7 @@ export async function planRecipe(input: { groupId?: string; brief: string; porti
   if (!res.ok || !data.recipe) throw Object.assign(new Error(data.error || "Recipe planning isn’t available right now."), { status: res.status });
   return data.recipe;
 }
-/* ---------- My recipes: the signed-in account's own collection, never tied to a dinner ---------- */
+/* ---------- the recipe book: the signed-in account's own collection, never tied to a dinner ---------- */
 // Lists of saved recipes on screen. Saving, changing or removing one anywhere tells each of them to catch up.
 const recipeLists = new Set<() => void>();
 export function watchSavedRecipes(reload: () => void): () => void {
@@ -86,6 +86,12 @@ export const updateSavedRecipe = (id: string, recipe: DinnerRecipe) => libraryCa
   method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(recipe),
 }).finally(recipesChanged);
 export const removeSavedRecipe = (id: string) => libraryCall<{ ok: true }>(withBase("/api/recipes") + `?id=${encodeURIComponent(id)}`, { method: "DELETE" }).finally(recipesChanged);
+/** Marks a recipe's place in the book: its star, its chapter ("" for none) or the cook's note. What isn't sent stays. Answers as it's now marked. */
+export const markSavedRecipe = (id: string, mark: Partial<RecipeMark>) => libraryCall<RecipeMark>(withBase("/api/recipes") + `?id=${encodeURIComponent(id)}`, {
+  method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(mark),
+}).finally(recipesChanged);
+/** Every recipe in the book in full, newest first: for printing the whole book. */
+export const loadWholeBook = () => libraryCall<{ recipes: SavedRecipe[] }>(withBase("/api/recipes") + "?all=1");
 
 /* ---------- chow+ and chow host: chow's own subscriptions, paid for and managed on Stripe's pages (see app/api/plus) ---------- */
 async function plusCall<T>(action: "checkout" | "portal" | "sync", tier?: PlusTier): Promise<T> {

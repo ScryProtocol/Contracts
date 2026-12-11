@@ -20,7 +20,7 @@ import { FeedCard } from "./calendar-feed";
 import { REPORT_THANKS, ReportFlag, ReportForm, ReportGroup, Reported } from "./report";
 import { UsualWeekCard, platesLost, tryChange } from "./usual-week";
 import {
-  COOK_IN, COVER_RULE, ELIGIBILITY_LABEL, RULE_LABEL, ago, cap, copyText, dayLabel, dinerCount, eligibilityText, failure, firstName, fits, foodStyleLabel, foodStyleText, inviteUrl, isHostIn,
+  COOK_IN, COVER_RULE, ELIGIBILITY_LABEL, RULE_LABEL, ago, cap, copyText, dayLabel, dinerCount, eligibilityText, failure, firstName, fits, foodStyleLabel, foodStyleText, householdNames, inviteUrl, isHostIn,
   joinAnd, todayIn, longDate, nightLongNames, owedRuleText, pendingOwed, plural, ruleText, shortDate, spotPrice, useOrigin,
 } from "./kit";
 
@@ -30,9 +30,9 @@ type Props = {
   act: Act;
   onSettings: () => void;
   onProfile: () => void;
-  /** Opens your own saved recipes, which belong to your account rather than this group: on one of them, or the whole list. */
+  /** Opens your own recipe book, which belongs to your account rather than this group: on one of its recipes, or its contents. */
   onRecipes: (id?: string) => void;
-  /** Opens your saved recipes on making a new one, written by hand or planned with AI. */
+  /** Opens your recipe book on making a new recipe, written by hand or planned with AI. */
   onNewRecipe: (how: RecipeMake) => void;
   onAddLocation: () => void;
   onLeft: () => void;
@@ -345,7 +345,7 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
 
       {calendar && <FeedCard path={calendar} />}
 
-      <MyRecipes onOpen={onRecipes} onNew={onNewRecipe} />
+      <MyRecipes owner={me && { names: householdNames(me.diners), color: me.color, mascot: me.mascot }} onOpen={onRecipes} onNew={onNewRecipe} />
 
       {isHost && (
         <section className="card stitch" aria-labelledby="invite-h">

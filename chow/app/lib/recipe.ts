@@ -57,7 +57,7 @@ const plannedSchema = recipeSchema.extend({ nutrition: nutritionSchema });
 
 /**
  * The request from a planner. Strict: nothing else is sent to the provider. `groupId`: the dinner's group, whose food
- * needs the server adds. My recipes leaves it out, so its plans go from the brief, portions and time alone.
+ * needs the server adds. The recipe book leaves it out, so its plans go from the brief, portions and time alone.
  */
 export const planInput = z.object({
   groupId: z.string().uuid().optional(),

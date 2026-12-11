@@ -62,7 +62,7 @@ beforeEach(() => {
   vi.mocked(goPlus).mockReset();
   vi.mocked(goPlus).mockResolvedValue();
   sessionStorage.clear();
-  // My recipes, which the People tab loads for itself.
+  // The recipe book, which the People tab loads for itself.
   vi.stubGlobal("fetch", vi.fn(async () => Response.json({ recipes: [] })));
 });
 afterEach(() => { vi.unstubAllGlobals(); });

@@ -30,7 +30,7 @@ type Draft = {
   menu: string; ingredients: string; allergens: string; note: string; venueId: string;
   time: string; pickupTime: string; allowTable: boolean; allowPickup: boolean; seats: string;
   /**
-   * Applied from Plan with AI or Saved recipes, or the dinner's saved one. Changed only in its editor, which keeps the
+   * Applied from Plan with AI or the recipe book, or the dinner's saved one. Changed only in its editor, which keeps the
    * menu and ingredients matching it.
    */
   recipe: DinnerRecipe | null;
@@ -79,7 +79,7 @@ export function MealForm({ group, date, meal, save, onCancel, userId, act }: Pro
   const [placeErr, setPlaceErr] = useState("");
   const [placeHome, setPlaceHome] = useState(false);
   const [planning, setPlanning] = useState(false);
-  // Saved recipes open in place of the planner, so the draft above stays mounted and as typed while browsing.
+  // The recipe book opens in place of the planner, so the draft above stays mounted and as typed while browsing.
   const [browsing, setBrowsing] = useState(false);
   // The recipe being changed, as it was when its editor opened. The editor holds the changes until they're used.
   const [editing, setEditing] = useState<DinnerRecipe | null>(null);
@@ -109,7 +109,7 @@ export function MealForm({ group, date, meal, save, onCancel, userId, act }: Pro
     setDetails(true);
     setError("");
   };
-  // Closing the library, or using one of its recipes, puts focus back on the Saved recipes button it came from.
+  // Closing the book, or using one of its recipes, puts focus back on the Recipe book button it came from.
   const closeLibrary = () => { backToSaved.current = true; setBrowsing(false); };
   const useSaved = (r: DinnerRecipe) => { applyRecipe(r); closeLibrary(); };
   useEffect(() => {
@@ -289,7 +289,7 @@ export function MealForm({ group, date, meal, save, onCancel, userId, act }: Pro
             <RecipePlanner groupId={group.id} portions={planPortions} current={draft.recipe ?? undefined}
               onApply={applyRecipe} onClose={() => setPlanning(false)} />
           ) : browsing && userId ? (
-            <RecipeLibrary onUse={useSaved} onClose={closeLibrary} />
+            <RecipeLibrary onUse={useSaved} onClose={closeLibrary} portions={planPortions} />
           ) : editing ? (
             <RecipeEditor recipe={editing} saveLabel="Use changes" onSave={(r) => applyEdited(editing, r)} onCancel={closeEditor} />
           ) : (
@@ -300,7 +300,7 @@ export function MealForm({ group, date, meal, save, onCancel, userId, act }: Pro
                 </button>
               )}
               {!!userId && (
-                <button ref={savedButton} type="button" className="btn ghost mini more" onClick={() => setBrowsing(true)}>Saved recipes</button>
+                <button ref={savedButton} type="button" className="btn ghost mini more" onClick={() => setBrowsing(true)}><Icon name="book" size={15} stroke={2.3} /> Recipe book</button>
               )}
             </div>
           )}

@@ -1,40 +1,77 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
-import type { Color, DinnerRecipe, SavedRecipe, SavedRecipeSummary } from "../lib/types";
-import { getSavedRecipe, listSavedRecipes, removeSavedRecipe, saveRecipeToLibrary, updateSavedRecipe, watchSavedRecipes } from "../lib/client";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import type { Color, DinnerRecipe, MascotId, RecipeMark, SavedRecipe, SavedRecipeSummary } from "../lib/types";
+import { getSavedRecipe, listSavedRecipes, loadWholeBook, removeSavedRecipe, saveRecipeToLibrary, updateSavedRecipe, watchSavedRecipes } from "../lib/client";
+import { MASCOTS, mascotId } from "../lib/mascots";
+import { BOOK_SORTS, QUICK_MINUTES, WHOLE_BOOK, bookPages, bookSections, bookTitle, chaptersOf, frontOfBook, totalMinutes, type BookSort, type BookView } from "../lib/recipe-book";
 import { SAVED_RECIPE_LIMIT, canonicalRecipe } from "../lib/saved-recipes";
+import { withBase } from "../lib/base-path";
 import { Icon } from "./icons";
 import { RecipeEditor } from "./recipe-editor";
-import { RecipeCard, RecipePlanner } from "./recipe-planner";
+import { RecipePage, type PagePlace } from "./recipe-page";
+import { RecipePlanner } from "./recipe-planner";
+import { PrintSheet, type PrintJob } from "./recipe-print";
 import { Simmer } from "./ui";
 import { failure, plural } from "./kit";
 
-/** How a new recipe is made in My recipes: written by hand, or planned with AI from a short brief. */
+/** How a new recipe is made in the recipe book: written by hand, or planned with AI from a short brief. */
 export type RecipeMake = "write" | "plan";
+/** Whose book it is: their household's names for its title, and their colour and character for its cover. */
+export type BookOwner = { names: string; color?: Color; mascot?: MascotId };
 
 type Props = {
-  /** Given from a dinner's form: applies the recipe exactly as saved. Left out from the profile, where recipes are read, made, changed or removed. */
+  /** Given from a dinner's form: puts the recipe on the dinner. Left out from the profile, where recipes are read, cooked, made, changed or removed. */
   onUse?: (recipe: DinnerRecipe) => void;
   /** Given when shown inside a dinner's form, which stays open underneath with its draft. */
   onClose?: () => void;
-  /** A recipe to open on, as picked in People. Back to My recipes is then the whole list. */
+  /** A recipe to open on, as picked in People. Back to the contents is then the whole book. */
   start?: string;
-  /** Opens on making a new recipe, as picked in People. Back to My recipes is then the whole list. */
+  /** Opens on making a new recipe, as picked in People. Back to the contents is then the whole book. */
   make?: RecipeMake;
+  /** Whose book it is, for the cover it prints with. */
+  owner?: BookOwner;
+  /** In a dinner's form: the plates to cook for, which a recipe's page offers to scale to. */
+  portions?: number;
 };
 
 const shortDay = (at: number) => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
 const TINTS: Color[] = ["yolk", "salmon", "matcha", "sakura", "soda", "ube"];
-// A recipe keeps its colour however the list around it changes: in People, in the list, and once it's open.
+// A recipe keeps its colour however the book around it changes: in People, in the contents, and on its own page.
 function tintOf(id: string): CSSProperties {
   const c = TINTS[[...id].reduce((n, ch) => n + ch.charCodeAt(0), 0) % TINTS.length];
   return { "--t": `var(--${c})`, "--ts": `var(--${c}-soft)`, "--te": `var(--${c}-edge)` } as CSSProperties;
 }
 
-/** One saved recipe on its candy tile. The icons space its facts out on screen; the hidden commas do for screen readers. */
-function ShelfRow({ recipe: r, busy = false, onOpen }: { recipe: SavedRecipeSummary; busy?: boolean; onOpen: () => void }) {
+// The ribbon that marks a book's place: a candy colour that is never the cover's own.
+const RIBBON: Record<Color, Color> = { yolk: "salmon", salmon: "soda", matcha: "sakura", sakura: "matcha", ube: "yolk", soda: "salmon" };
+
+/**
+ * The book itself, closed: a cover in its household's colour with their character in its window and their names on
+ * its label, a stitched edge, pages showing at the side and a ribbon keeping the place. Decorative: whatever opens the
+ * book says what it is in words.
+ */
+export function BookCover({ owner }: { owner?: BookOwner }) {
+  const color = owner?.color ?? "yolk";
+  const vars = { "--bk": `var(--${color})`, "--bk-edge": `var(--${color}-edge)`, "--rb": `var(--${RIBBON[color]}-edge)` } as CSSProperties;
+  return (
+    <span className="book" aria-hidden="true" style={vars}>
+      <span className="book-pages" />
+      <span className="book-face">
+        <span className="book-window"><img src={withBase(MASCOTS[mascotId(owner?.mascot)].src)} alt="" draggable={false} decoding="async" /></span>
+        <span className="book-title">{bookTitle(owner?.names ?? "")}</span>
+      </span>
+      <span className="book-ribbon" />
+    </span>
+  );
+}
+
+/**
+ * One recipe in the contents, on its candy tile, with its star where it has one. The icons space its facts out on
+ * screen; the hidden commas do for screen readers. `brief`, on the book's card in People, leaves out when it was saved.
+ */
+function ShelfRow({ recipe: r, busy = false, brief = false, onOpen }: { recipe: SavedRecipeSummary; busy?: boolean; brief?: boolean; onOpen: () => void }) {
   return (
     <button type="button" className="shelf-row" aria-busy={busy} onClick={onOpen}>
       <span className="tile shelf-tile" aria-hidden="true" style={tintOf(r.id)}><Icon name="bowl" size={20} /></span>
@@ -42,16 +79,20 @@ function ShelfRow({ recipe: r, busy = false, onOpen }: { recipe: SavedRecipeSumm
         <b>{r.name}</b>
         <span className="shelf-meta tiny tnum">
           <span><Icon name="people" size={13} stroke={2.4} />Serves {r.servings}<span className="sr">,</span></span>
-          <span><Icon name="clock" size={13} stroke={2.4} />{r.prepMinutes + r.cookMinutes} min<span className="sr">,</span></span>
-          <span>saved {shortDay(r.savedAt)}</span>
+          <span><Icon name="clock" size={13} stroke={2.4} />{totalMinutes(r)} min{(!brief || r.starred) && <span className="sr">,</span>}</span>
+          {!brief && <span>saved {shortDay(r.savedAt)}{r.starred && <span className="sr">,</span>}</span>}
+          {r.starred && <span className="sr">starred</span>}
         </span>
       </span>
-      {busy ? <span className="dots" aria-hidden="true" /> : <Icon name="chevronR" size={18} stroke={2.4} />}
+      <span className="shelf-end" aria-hidden="true">
+        {r.starred && <span className="shelf-star"><Icon name="star" size={15} stroke={2.4} /></span>}
+        {busy ? <span className="dots" /> : <Icon name="chevronR" size={18} stroke={2.4} />}
+      </span>
     </button>
   );
 }
 
-/** Rows the shape of the shelf while it loads, so nothing jumps when the recipes arrive. */
+/** Rows the shape of the contents while they load, so nothing jumps when the recipes arrive. */
 function ShelfLoading() {
   return (
     <>
@@ -68,9 +109,9 @@ function ShelfLoading() {
   );
 }
 
-/** Making a new recipe, by hand or with AI. A full collection says so instead, since a new one couldn't be saved. */
+/** Making a new recipe, by hand or with AI. A full book says so instead, since a new one couldn't be saved. */
 function MakeRow({ full, onMake }: { full: boolean; onMake: (how: RecipeMake) => void }) {
-  if (full) return <p className="tiny">Your saved recipes are full. Remove one to make another.</p>;
+  if (full) return <p className="tiny">Your recipe book is full. Remove a recipe to make another.</p>;
   return (
     <div className="wrap">
       <button type="button" className="btn soft mini" onClick={() => onMake("write")}><Icon name="edit" size={15} stroke={2.3} /> Write a recipe</button>
@@ -79,28 +120,37 @@ function MakeRow({ full, onMake }: { full: boolean; onMake: (how: RecipeMake) =>
   );
 }
 
+const summaryOf = (id: string, savedAt: number, r: DinnerRecipe, mark: Pick<RecipeMark, "starred" | "chapter">): SavedRecipeSummary => ({
+  id, name: r.name, servings: r.servings, prepMinutes: r.prepMinutes, cookMinutes: r.cookMinutes, savedAt,
+  starred: mark.starred, chapter: mark.chapter, items: r.ingredients.map((i) => i.item),
+});
+
 /**
- * "My recipes": the account's saved recipes. Find one by name, read it, change it, use it in a dinner, or remove it,
- * and outside a dinner's form, make a new one: written by hand, or planned with AI. Changing or removing one never
+ * The recipe book: the account's saved recipes, read as a book. Its contents list every recipe chapter by chapter;
+ * a search reads names and ingredients, and Starred and "30 min or less" narrow it. A recipe opens on a page of its
+ * own (see RecipePage), and the pages turn in the order the contents show. Outside a dinner's form a new recipe is
+ * made here too, written by hand or planned with AI, and the whole book prints. Changing or removing a recipe never
  * changes a dinner that already uses it. Only Plan with AI calls the planner, so browsing costs nothing.
  */
-export function RecipeLibrary({ onUse, onClose, start, make }: Props) {
+export function RecipeLibrary({ onUse, onClose, start, make, owner, portions }: Props) {
   const uid = useId();
   const [list, setList] = useState<SavedRecipeSummary[] | null>(null);
   const [loadError, setLoadError] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const [query, setQuery] = useState("");
+  const [view, setView] = useState<BookView>(WHOLE_BOOK);
   const [open, setOpen] = useState<SavedRecipe | null>(null);
   const [opening, setOpening] = useState(start ?? "");
+  // Which way the open page was turned to, so it eases in from that side. None when it was opened from the contents.
+  const [turned, setTurned] = useState<"next" | "prev" | undefined>(undefined);
   const [openError, setOpenError] = useState("");
-  const [confirming, setConfirming] = useState(false);
-  const [removing, setRemoving] = useState(false);
-  const [removeError, setRemoveError] = useState("");
   const [editing, setEditing] = useState(false);
-  // A new recipe being written or planned, in place of the list.
+  // A new recipe being written or planned, in place of the contents.
   const [making, setMaking] = useState<RecipeMake | null>(make ?? null);
   const [saving, setSaving] = useState(false);
   const [note, setNote] = useState("");
+  const [print, setPrint] = useState<PrintJob | null>(null);
+  const [printing, setPrinting] = useState(false);
+  const [printError, setPrintError] = useState("");
   // One request at a time: a second tap while one is in flight does nothing.
   const pending = useRef(false);
   const headingRef = useRef<HTMLSpanElement>(null);
@@ -136,23 +186,26 @@ export function RecipeLibrary({ onUse, onClose, start, make }: Props) {
     headingRef.current?.focus();
   }, [open, editing, making]);
 
-  const q = query.trim().toLowerCase();
-  const shown = list ? list.filter((r) => r.name.toLowerCase().includes(q)) : [];
+  const sections = useMemo(() => bookSections(list ?? [], view), [list, view]);
+  const pages = useMemo(() => bookPages(sections), [sections]);
+  const chapters = useMemo(() => chaptersOf(list ?? []), [list]);
   const startOpening = !!start && opening === start;
   const full = !!list && list.length >= SAVED_RECIPE_LIMIT;
+  const narrowed = view.starred || view.quick || view.sort !== "newest";
+  const set = (fields: Partial<BookView>) => setView((v) => ({ ...v, ...fields }));
 
   // Reads one recipe in full. State only changes in its callbacks, so opening on one from an effect is safe.
-  const read = useCallback((id: string) => getSavedRecipe(id)
+  const read = useCallback((id: string, way?: "next" | "prev") => getSavedRecipe(id)
     .then((saved) => {
-      setConfirming(false);
-      setRemoveError("");
+      setTurned(way);
+      setEditing(false);
       setOpen(saved);
       moveFocus.current = true;
     }, (e: unknown) => {
       if ((e as { status?: number }).status === 404) {
-        // Gone already, say from another device: it leaves the list too.
+        // Gone already, say from another device: it leaves the contents too.
         setList((l) => l?.filter((r) => r.id !== id) ?? l);
-        setOpenError("That recipe isn’t in My recipes any more.");
+        setOpenError("That recipe isn’t in your recipe book any more.");
       } else {
         setOpenError(failure(e, "That recipe couldn’t be opened. Please try again."));
       }
@@ -162,13 +215,13 @@ export function RecipeLibrary({ onUse, onClose, start, make }: Props) {
       setOpening("");
     }), []);
 
-  function openRecipe(id: string) {
+  function openRecipe(id: string, way?: "next" | "prev") {
     if (pending.current) return;
     pending.current = true;
     setOpening(id);
     setOpenError("");
     setNote("");
-    void read(id);
+    void read(id, way);
   }
 
   // Opened on one recipe, picked in People: read it straight away.
@@ -178,11 +231,10 @@ export function RecipeLibrary({ onUse, onClose, start, make }: Props) {
     void read(start);
   }, [start, read]);
 
+  // Removes the open recipe. A failure is thrown for its page to say; one already gone is as good as removed.
   async function remove(saved: SavedRecipe) {
     if (pending.current) return;
     pending.current = true;
-    setRemoving(true);
-    setRemoveError("");
     try {
       await removeSavedRecipe(saved.id).catch((e: unknown) => {
         // Already gone, say from another device: the same as removing it here.
@@ -190,14 +242,10 @@ export function RecipeLibrary({ onUse, onClose, start, make }: Props) {
       });
       setList((l) => l?.filter((r) => r.id !== saved.id) ?? l);
       setOpen(null);
-      setConfirming(false);
       setNote(`Removed ${saved.recipe.name}.`);
       moveFocus.current = true;
-    } catch (e) {
-      setRemoveError(failure(e, "That recipe couldn’t be removed. Please try again."));
     } finally {
       pending.current = false;
-      setRemoving(false);
     }
   }
 
@@ -207,12 +255,11 @@ export function RecipeLibrary({ onUse, onClose, start, make }: Props) {
       setSaving(true);
       try {
         const { savedAt } = await updateSavedRecipe(saved.id, next);
-        const summary = { id: saved.id, name: next.name, servings: next.servings, prepMinutes: next.prepMinutes, cookMinutes: next.cookMinutes, savedAt };
-        setList((l) => l && [summary, ...l.filter((r) => r.id !== saved.id)]);
+        setList((l) => l && [summaryOf(saved.id, savedAt, next, saved), ...l.filter((r) => r.id !== saved.id)]);
         setOpen({ ...saved, savedAt, recipe: next });
         setNote(`Saved your changes to ${next.name}.`);
       } catch (e) {
-        // Gone already, say from another device: it leaves the list too, and the editor says so.
+        // Gone already, say from another device: it leaves the contents too, and the editor says so.
         if ((e as { status?: number }).status === 404) setList((l) => l?.filter((r) => r.id !== saved.id) ?? l);
         throw e;
       } finally {
@@ -223,6 +270,12 @@ export function RecipeLibrary({ onUse, onClose, start, make }: Props) {
     moveFocus.current = true;
   }
 
+  // The recipe's star, chapter or note was saved from its page: the page and the contents both show it.
+  function marked(saved: SavedRecipe, mark: RecipeMark) {
+    setOpen({ ...saved, ...mark });
+    setList((l) => l?.map((r) => (r.id === saved.id ? { ...r, starred: mark.starred, chapter: mark.chapter } : r)) ?? l);
+  }
+
   // The editor or planner that opens takes focus itself, at its heading.
   function startMaking(how: RecipeMake) {
     setOpenError("");
@@ -231,85 +284,70 @@ export function RecipeLibrary({ onUse, onClose, start, make }: Props) {
   }
   const stopMaking = () => { setMaking(null); moveFocus.current = true; };
 
-  // Keeps a recipe written or planned here, then opens it. One already in My recipes opens as saved, with nothing added.
+  // Keeps a recipe written or planned here, then opens it. One already in the book opens as saved, with nothing added.
   async function create(next: DinnerRecipe) {
     setSaving(true);
     try {
       const { id, savedAt, duplicate } = await saveRecipeToLibrary(next);
-      const summary = { id, name: next.name, servings: next.servings, prepMinutes: next.prepMinutes, cookMinutes: next.cookMinutes, savedAt };
-      if (!duplicate) setList((l) => l && [summary, ...l]);
-      setConfirming(false);
-      setRemoveError("");
-      setOpen({ id, savedAt, recipe: next });
+      if (duplicate) {
+        // As it's kept, with its star, chapter and note.
+        setOpen(await getSavedRecipe(id));
+      } else {
+        const blank = { starred: false, chapter: "", note: "" };
+        setList((l) => l && [summaryOf(id, savedAt, next, blank), ...l]);
+        setOpen({ id, savedAt, ...blank, recipe: next });
+      }
+      setTurned(undefined);
       setMaking(null);
-      setNote(duplicate ? `${next.name} was already in My recipes, so nothing was added.` : `Saved ${next.name} to My recipes.`);
+      setNote(duplicate ? `${next.name} was already in your recipe book, so nothing was added.` : `Saved ${next.name} to your recipe book.`);
       moveFocus.current = true;
     } finally {
       setSaving(false);
     }
   }
 
-  // Each view is keyed, so switching between the list and a recipe eases the new one in.
-  if (open) {
-    const r = open.recipe;
+  // Every recipe in full, then the print dialog: the whole book with its cover and contents (see PrintSheet).
+  async function printBook() {
+    if (printing) return;
+    setPrinting(true);
+    setPrintError("");
+    try {
+      const { recipes } = await loadWholeBook();
+      setPrint({ kind: "book", title: bookTitle(owner?.names ?? ""), owner, recipes });
+    } catch (e) {
+      setPrintError(failure(e, "The book couldn’t be got ready to print. Please try again."));
+    } finally {
+      setPrinting(false);
+    }
+  }
+
+  // Each view is keyed, so switching between the contents and a recipe eases the new one in.
+  if (open && editing) {
     return (
-      <div key="open" className="col lib-view" style={{ gap: 14, ...tintOf(open.id) }}>
+      <div key="edit" className="col lib-view" style={{ gap: 14, ...tintOf(open.id) }}>
         <div className="spread">
-          <button type="button" className="btn ghost mini back" aria-label="Back to My recipes" disabled={removing || saving}
-            onClick={() => { setOpen(null); setEditing(false); setRemoveError(""); moveFocus.current = true; }}>
-            <Icon name="chevronL" size={15} stroke={2.4} /> My recipes
+          <button type="button" className="btn ghost mini back" aria-label="Back to the recipe" disabled={saving}
+            onClick={() => { setEditing(false); moveFocus.current = true; }}>
+            <Icon name="chevronL" size={15} stroke={2.4} /> Recipe
           </button>
-          {onClose && <button type="button" className="btn ghost mini" disabled={removing || saving} onClick={onClose}>Close</button>}
+          {onClose && <button type="button" className="btn ghost mini" disabled={saving} onClick={onClose}>Close</button>}
         </div>
-        <div className="recipe-head">
-          <span className="tile shelf-tile" aria-hidden="true"><Icon name="bowl" size={28} /></span>
-          <span className="col" style={{ gap: 2, minWidth: 0 }}>
-            <span className="kicker">saved {shortDay(open.savedAt)}</span>
-            <span className="hero-title" ref={headingRef} tabIndex={-1}>{r.name}</span>
-          </span>
-        </div>
-        {note && <div className="banner good" role="status"><Icon name="check" size={20} /><span>{note}</span></div>}
-        {editing ? (
-          <RecipeEditor recipe={r} saveLabel="Save changes" onSave={(next) => saveEdit(open, next)}
-            onCancel={() => { setEditing(false); moveFocus.current = true; }}
-            lead="Dinners that already use it keep their own copy." />
-        ) : (
-          <>
-            {onUse && (
-              <div className="col" style={{ gap: 6 }}>
-                <div className="wrap">
-                  <button type="button" className="btn primary mini" disabled={removing} onClick={() => onUse(r)}>Use this recipe</button>
-                </div>
-                <p className="tiny">It serves {r.servings}, and it’s used as saved, not scaled.</p>
-              </div>
-            )}
-            <RecipeCard recipe={r} />
-            <div className="recipe-foot">
-              {confirming ? (
-                <div className="banner wait" role="group" aria-label="Confirm removing this recipe">
-                  <Icon name="x" size={22} />
-                  <span><b>Remove {r.name}?</b> Dinners that already use it keep their recipe.</span>
-                  <div className="acts">
-                    <button type="button" className="btn primary mini" disabled={removing} aria-busy={removing} onClick={() => void remove(open)}>
-                      {removing ? "Removing…" : "Remove"}
-                    </button>
-                    <button type="button" className="btn soft mini" disabled={removing} onClick={() => setConfirming(false)}>Not now</button>
-                  </div>
-                </div>
-              ) : (
-                <div className="wrap">
-                  <button type="button" className="btn soft mini" disabled={removing}
-                    onClick={() => { setEditing(true); setRemoveError(""); setNote(""); }}>
-                    <Icon name="edit" size={15} stroke={2.3} /> Edit recipe
-                  </button>
-                  <button type="button" className="btn soft mini" disabled={removing} onClick={() => setConfirming(true)}>Remove from My recipes</button>
-                </div>
-              )}
-              {removeError && <p className="err" role="alert">{removeError}</p>}
-            </div>
-          </>
-        )}
+        <RecipeEditor recipe={open.recipe} saveLabel="Save changes" onSave={(next) => saveEdit(open, next)}
+          onCancel={() => { setEditing(false); moveFocus.current = true; }}
+          lead="Dinners that already use it keep their own copy." />
       </div>
+    );
+  }
+
+  if (open) {
+    const at = pages.findIndex((r) => r.id === open.id);
+    const place: PagePlace | undefined = at < 0 ? undefined : { at: at + 1, of: pages.length, prev: pages[at - 1]?.id, next: pages[at + 1]?.id };
+    return (
+      <RecipePage key={open.id} saved={open} tint={tintOf(open.id)} chapters={chapters} place={place} turning={opening || undefined} from={turned}
+        onTurn={openRecipe} status={note} onUse={onUse} portions={portions} onClose={onClose} titleRef={headingRef}
+        onBack={() => { setOpen(null); setNote(""); moveFocus.current = true; }}
+        onEdit={() => { setEditing(true); setNote(""); }}
+        onRemove={() => remove(open)} onMarked={(mark) => marked(open, mark)} />
     );
   }
 
@@ -317,12 +355,12 @@ export function RecipeLibrary({ onUse, onClose, start, make }: Props) {
     return (
       <div key="new" className="col lib-view" style={{ gap: 14 }}>
         <div className="spread">
-          <button type="button" className="btn ghost mini back" aria-label="Back to My recipes" disabled={saving} onClick={stopMaking}>
-            <Icon name="chevronL" size={15} stroke={2.4} /> My recipes
+          <button type="button" className="btn ghost mini back" aria-label="Back to the contents" disabled={saving} onClick={stopMaking}>
+            <Icon name="chevronL" size={15} stroke={2.4} /> Contents
           </button>
         </div>
         {making === "write" ? (
-          <RecipeEditor saveLabel="Save to My recipes" onSave={create} onCancel={stopMaking} />
+          <RecipeEditor saveLabel="Save to recipe book" onSave={create} onCancel={stopMaking} />
         ) : (
           // No dinner to count plates from, so four portions to start.
           <RecipePlanner portions={4} onSave={create} onClose={stopMaking} />
@@ -331,16 +369,21 @@ export function RecipeLibrary({ onUse, onClose, start, make }: Props) {
     );
   }
 
+  const query = view.query.trim();
+  const nothing = query ? `No recipes match “${query}”${view.starred || view.quick ? " here" : ""}.`
+    : view.starred && view.quick ? `Nothing starred takes ${QUICK_MINUTES} minutes or less.`
+    : view.starred ? "Nothing starred yet. Open a recipe and tap its star."
+    : `Nothing here takes ${QUICK_MINUTES} minutes or less.`;
   return (
     <div key="list" className="col lib-view" style={{ gap: 12 }}>
       <div className="spread">
-        <span className="kicker" ref={headingRef} tabIndex={-1}>{onClose ? "saved recipes" : "recipes you’ve saved"}</span>
+        <span className="kicker" ref={headingRef} tabIndex={-1}>{onClose ? "your recipe book" : "contents"}</span>
         <span className="row" style={{ gap: 8 }}>
           {!startOpening && !loadError && list && list.length > 0 && (
             <span className="chip static sm tnum" role="status">
-              {shown.length === list.length
-                ? <>{list.length} of {SAVED_RECIPE_LIMIT}<span className="sr"> saved</span></>
-                : `${shown.length} of ${list.length} match`}
+              {pages.length === list.length
+                ? <>{list.length} of {SAVED_RECIPE_LIMIT}<span className="sr"> recipes</span></>
+                : `${pages.length} of ${list.length} showing`}
             </span>
           )}
           {onClose && <button type="button" className="btn ghost mini" onClick={onClose}>Close</button>}
@@ -371,47 +414,82 @@ export function RecipeLibrary({ onUse, onClose, start, make }: Props) {
       ) : list.length === 0 ? (
         <div className="shelf-empty big" role="status">
           <Simmer size={60} />
-          <b>No saved recipes yet</b>
+          <b>No recipes in your book yet</b>
+          <span className="sub">{onUse ? "Save one from a dinner, or write one from People." : "Write one, plan one with AI, or save one from a dinner."}</span>
         </div>
       ) : (
         <>
           <div className="findbar small">
             <Icon name="search" size={16} stroke={2.3} />
-            <label className="sr" htmlFor={`${uid}-find`}>Search by name</label>
+            <label className="sr" htmlFor={`${uid}-find`}>Search by name or ingredient</label>
             {/* Enter here must not submit a dinner form this list may sit in. */}
-            <input ref={searchRef} id={`${uid}-find`} type="search" className="input" value={query} maxLength={150} placeholder="Search by name" autoComplete="off"
-              onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} />
-            {query && (
-              <button type="button" className="iconbtn sm" aria-label="Clear search" onClick={() => { setQuery(""); searchRef.current?.focus(); }}>
+            <input ref={searchRef} id={`${uid}-find`} type="search" className="input" value={view.query} maxLength={150} placeholder="Search by name or ingredient" autoComplete="off"
+              onChange={(e) => set({ query: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} />
+            {view.query && (
+              <button type="button" className="iconbtn sm" aria-label="Clear search" onClick={() => { set({ query: "" }); searchRef.current?.focus(); }}>
                 <Icon name="x" size={16} stroke={2.4} />
               </button>
             )}
           </div>
-          {shown.length === 0 ? (
-            <p className="sub">No saved recipes match “{query.trim()}”.</p>
-          ) : (
-            <ul className="shelf">
-              {shown.map((r) => (
-                <li key={r.id}><ShelfRow recipe={r} busy={opening === r.id} onOpen={() => openRecipe(r.id)} /></li>
-              ))}
-            </ul>
+          {/* A handful of recipes needs no sorting out. Once narrowed, the ways back stay however few are left. */}
+          {(list.length > 3 || narrowed) && (
+            <div className="book-tools">
+              <div className="wrap" role="group" aria-label="Show only">
+                <button type="button" className={view.starred ? "chip on" : "chip"} aria-pressed={view.starred} onClick={() => set({ starred: !view.starred })}>
+                  <Icon name="star" size={14} stroke={2.4} /> Starred
+                </button>
+                <button type="button" className={view.quick ? "chip on" : "chip"} aria-pressed={view.quick} onClick={() => set({ quick: !view.quick })}>
+                  <Icon name="clock" size={14} stroke={2.4} /> {QUICK_MINUTES} min or less
+                </button>
+              </div>
+              <label className="sr" htmlFor={`${uid}-sort`}>Order</label>
+              <select id={`${uid}-sort`} className="sortpick" value={view.sort} onChange={(e) => set({ sort: e.target.value as BookSort })}>
+                {BOOK_SORTS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            </div>
+          )}
+          {pages.length === 0 ? (
+            <p className="sub" role="status">{nothing}</p>
+          ) : sections.map((s) => (
+            <section key={s.chapter || "\u0000"} className="chapter" aria-label={s.chapter || (chapters.length ? "No chapter" : "Recipes")}>
+              {chapters.length > 0 && (
+                <h3 className="chapter-h"><span>{s.chapter || "No chapter"}</span><span className="tiny tnum" aria-hidden="true">{s.recipes.length}</span></h3>
+              )}
+              <ul className="shelf">
+                {s.recipes.map((r) => (
+                  <li key={r.id}><ShelfRow recipe={r} busy={opening === r.id} onOpen={() => openRecipe(r.id)} /></li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          {!onUse && (
+            <div className="col" style={{ gap: 6 }}>
+              <div className="wrap">
+                <button type="button" className="btn ghost mini" disabled={printing} aria-busy={printing} onClick={() => void printBook()}>
+                  <Icon name="print" size={15} stroke={2.3} /> {printing ? "Getting it ready…" : "Print the book"}
+                </button>
+              </div>
+              {printError && <p className="err" role="alert">{printError}</p>}
+            </div>
           )}
         </>
       )}
+      {print && <PrintSheet job={print} onDone={() => setPrint(null)} />}
     </div>
   );
 }
 
-/* ---------- My recipes in People: the newest few, the rest one tap away ---------- */
+/* ---------- the book in People: its cover, the front of it, and the ways to add to it ---------- */
 
-const SHELF = 3;
+const FRONT = 3;
 
 /**
- * My recipes, as a card in People: the newest few open in full in the My recipes sheet, which holds the rest, and new
- * ones are written or planned there. The card only lists, so nothing here calls the planner, and it catches up whenever
- * a recipe is saved or removed anywhere.
+ * The recipe book, as a card in People: its cover, how much is in it, and the front of the book (starred recipes, then
+ * the newest), each opening on its own page. The cover and Open the book open the contents, and new recipes are
+ * written or planned from here. The card only lists, so nothing here calls the planner, and it catches up whenever a
+ * recipe is saved, marked or removed anywhere.
  */
-export function MyRecipes({ onOpen, onNew }: { onOpen: (id?: string) => void; onNew: (how: RecipeMake) => void }) {
+export function MyRecipes({ owner, onOpen, onNew }: { owner?: BookOwner; onOpen: (id?: string) => void; onNew: (how: RecipeMake) => void }) {
   const [list, setList] = useState<SavedRecipeSummary[] | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -429,15 +507,24 @@ export function MyRecipes({ onOpen, onNew }: { onOpen: (id?: string) => void; on
     return () => { live = false; stop(); };
   }, [attempt]);
 
-  const shown = list ? list.slice(0, SHELF) : [];
+  const front = list ? frontOfBook(list, FRONT) : [];
   const full = !!list && list.length >= SAVED_RECIPE_LIMIT;
+  const stars = list ? list.filter((r) => r.starred).length : 0;
+  const chapters = list ? chaptersOf(list).length : 0;
+  const inside = [stars ? `${stars} starred` : "", chapters ? plural(chapters, "chapter") : ""].filter(Boolean).join(", ");
   return (
-    <section className="card" aria-labelledby="recipes-h">
-      <div className="row" style={{ alignItems: "flex-start" }}>
-        <span className="tile pop" aria-hidden="true" style={{ width: 46, height: 46 }}><Icon name="menu" size={22} /></span>
-        <div className="col grow" style={{ gap: 2 }}>
-          <span className="kicker" id="recipes-h">my recipes</span>
-          <span className="h2">{!list ? "Your saved recipes" : list.length ? `${plural(list.length, "recipe")} saved` : "Nothing saved yet"}</span>
+    <section className="card bookcard" aria-labelledby="recipes-h">
+      <div className="book-row">
+        <button type="button" className="book-open" aria-label="Open your recipe book" onClick={() => onOpen()}>
+          <BookCover owner={owner} />
+        </button>
+        <div className="col grow" style={{ gap: 4, alignItems: "flex-start" }}>
+          <span className="kicker" id="recipes-h">recipe book</span>
+          <span className="h2">{!list ? "Your recipes" : list.length ? plural(list.length, "recipe") : "Nothing in it yet"}</span>
+          {list && (
+            <span className="sub">{list.length ? inside || "Star the ones you cook most." : "Keep what you cook: write it, plan it with AI, or save it from a dinner."}</span>
+          )}
+          {!!list?.length && <button type="button" className="btn primary mini" style={{ marginTop: 6 }} onClick={() => onOpen()}><Icon name="book" size={15} stroke={2.3} /> Open the book</button>}
         </div>
       </div>
       {!list ? (
@@ -450,16 +537,11 @@ export function MyRecipes({ onOpen, onNew }: { onOpen: (id?: string) => void; on
           </div>
         ) : <ShelfLoading />
       ) : !!list.length && (
-        <>
-          <ul className="shelf">
-            {shown.map((r) => (
-              <li key={r.id}><ShelfRow recipe={r} onOpen={() => onOpen(r.id)} /></li>
-            ))}
-          </ul>
-          {list.length > shown.length && (
-            <button type="button" className="btn soft mini more" onClick={() => onOpen()}>See all {plural(list.length, "recipe")}</button>
-          )}
-        </>
+        <ul className="shelf">
+          {front.map((r) => (
+            <li key={r.id}><ShelfRow recipe={r} brief onOpen={() => onOpen(r.id)} /></li>
+          ))}
+        </ul>
       )}
       {(list || !error) && <MakeRow full={full} onMake={onNew} />}
     </section>

@@ -5,8 +5,9 @@ import { createGroup, changeGroup } from "../app/lib/domain.ts";
 import { ingredientsText } from "../app/lib/recipe.ts";
 import {
   RecipeLibraryError, SAVED_RECIPE_LIMIT, canonicalRecipe, checkJson, checkSameOrigin, fingerprintOf, getRecipe, isRecipeId,
-  listRecipes, readJsonBody, removeRecipe, saveRecipe, updateRecipe,
+  listRecipes, markRecipe, readJsonBody, removeRecipe, saveRecipe, updateRecipe, wholeBook,
 } from "../app/lib/saved-recipes.ts";
+import { migrated } from "./d1-sqlite.mjs";
 
 // The table as db/schema.ts describes it. The migration drizzle-kit generates is the real one.
 const DDL = `
@@ -15,7 +16,10 @@ const DDL = `
     owner_id TEXT NOT NULL,
     fingerprint TEXT NOT NULL,
     data TEXT NOT NULL,
-    saved_at INTEGER NOT NULL
+    saved_at INTEGER NOT NULL,
+    starred INTEGER NOT NULL DEFAULT 0,
+    chapter TEXT NOT NULL DEFAULT '',
+    note TEXT NOT NULL DEFAULT ''
   );
   CREATE INDEX saved_recipe_owner_time ON saved_recipes (owner_id, saved_at);
   CREATE UNIQUE INDEX saved_recipe_owner_fingerprint ON saved_recipes (owner_id, fingerprint);
@@ -74,8 +78,12 @@ test("the list holds summaries only, newest first", async () => {
   await saveRecipe(db, "ada", recipe({ name: "Pasta" }), 2000);
   const list = await listRecipes(db, "ada");
   assert.deepEqual(list.map(r => r.name), ["Pasta", "Soup"]);
-  assert.deepEqual(Object.keys(list[0]).sort(), ["cookMinutes", "id", "name", "prepMinutes", "savedAt", "servings"]);
+  // What it takes at a glance, where it sits in the book, and its ingredients' names to search by: never the method.
+  assert.deepEqual(Object.keys(list[0]).sort(), ["chapter", "cookMinutes", "id", "items", "name", "prepMinutes", "savedAt", "servings", "starred"]);
   assert.equal(list[0].savedAt, 2000);
+  assert.deepEqual(list[0].items, ["red lentils", "salt, to taste"]);
+  // A recipe just saved has no star, no chapter and no note.
+  assert.deepEqual([list[0].starred, list[0].chapter], [false, ""]);
 });
 
 test("only a valid recipe is saved: bad bounds, unknown fields and a client-sent owner are refused", async () => {
@@ -197,9 +205,113 @@ test("only the owner changes a recipe, only into a valid one, and never into a c
   }
   await assert.rejects(updateRecipe(db, "ada", soup.id, recipe({ name: "Pasta" })),
     err => err instanceof RecipeLibraryError && err.status === 409 && err.code === "duplicate");
-  assert.deepEqual(await getRecipe(db, "ada", soup.id), { id: soup.id, savedAt: 1000, recipe: recipe({ name: "Soup" }) });
+  assert.deepEqual(await getRecipe(db, "ada", soup.id), { id: soup.id, savedAt: 1000, starred: false, chapter: "", note: "", recipe: recipe({ name: "Soup" }) });
   // Saved with no change, it just reads as saved again.
   assert.deepEqual(await updateRecipe(db, "ada", soup.id, recipe({ name: "Soup" }), 3000), { id: soup.id, savedAt: 3000 });
+});
+
+/* ---------- a recipe's place in the book: its star, its chapter and the cook's own note ---------- */
+
+const isBadMark = (err) => err instanceof RecipeLibraryError && err.status === 422 && err.code === "invalid";
+
+test("an owner stars a recipe, files it under a chapter and keeps a note on it, each without touching the others", async () => {
+  const { db } = fresh();
+  const soup = await saveRecipe(db, "ada", recipe({ name: "Soup" }), 1000);
+  assert.deepEqual(await markRecipe(db, "ada", soup.id, { starred: true }), { starred: true, chapter: "", note: "" });
+  assert.deepEqual(await markRecipe(db, "ada", soup.id, { chapter: "Big pots" }), { starred: true, chapter: "Big pots", note: "" });
+  assert.deepEqual(await markRecipe(db, "ada", soup.id, { note: "Double the garlic." }), { starred: true, chapter: "Big pots", note: "Double the garlic." });
+  // All three at once, and each taken off again: the star, the chapter with "", the note with "".
+  assert.deepEqual(await markRecipe(db, "ada", soup.id, { starred: false, chapter: "", note: "" }), { starred: false, chapter: "", note: "" });
+  assert.deepEqual(await markRecipe(db, "ada", soup.id, { starred: true, chapter: "Weeknights", note: "Good cold." }), { starred: true, chapter: "Weeknights", note: "Good cold." });
+  // The book reads it back as marked, in the list and in full.
+  assert.deepEqual((await listRecipes(db, "ada")).map(r => [r.name, r.starred, r.chapter]), [["Soup", true, "Weeknights"]]);
+  const read = await getRecipe(db, "ada", soup.id);
+  assert.deepEqual([read.starred, read.chapter, read.note], [true, "Weeknights", "Good cold."]);
+  assert.ok(!Object.hasOwn((await listRecipes(db, "ada"))[0], "note"), "the note is read with the recipe, never listed");
+});
+
+test("marking a recipe changes neither the recipe nor when it was saved, so it keeps its place and still catches repeats", async () => {
+  const { db } = fresh();
+  const soup = await saveRecipe(db, "ada", recipe({ name: "Soup" }), 1000);
+  await saveRecipe(db, "ada", recipe({ name: "Pasta" }), 2000);
+  await markRecipe(db, "ada", soup.id, { starred: true, chapter: "Big pots", note: "A note." });
+  const read = await getRecipe(db, "ada", soup.id);
+  assert.deepEqual(read.recipe, recipe({ name: "Soup" }));
+  assert.equal(read.savedAt, 1000);
+  assert.deepEqual((await listRecipes(db, "ada")).map(r => r.name), ["Pasta", "Soup"]);
+  assert.deepEqual(await saveRecipe(db, "ada", recipe({ name: "Soup" }), 9000), { id: soup.id, savedAt: 1000, duplicate: true });
+  // Nothing of its place in the book is in the recipe's own text.
+  assert.ok(!/Big pots|A note|starred/.test(canonicalRecipe(read.recipe)));
+});
+
+test("a recipe keeps its star, chapter and note when the recipe itself is changed", async () => {
+  const { db } = fresh();
+  const soup = await saveRecipe(db, "ada", recipe({ name: "Soup" }), 1000);
+  await markRecipe(db, "ada", soup.id, { starred: true, chapter: "Big pots", note: "More stock." });
+  await updateRecipe(db, "ada", soup.id, recipe({ name: "Leek soup" }), 2000);
+  const read = await getRecipe(db, "ada", soup.id);
+  assert.deepEqual([read.recipe.name, read.starred, read.chapter, read.note], ["Leek soup", true, "Big pots", "More stock."]);
+});
+
+test("only the owner marks a recipe: another account's mark reads as an unknown recipe's, and changes nothing", async () => {
+  const { db } = fresh();
+  const soup = await saveRecipe(db, "ada", recipe({ name: "Soup" }));
+  assert.equal(await markRecipe(db, "jo", soup.id, { starred: true, note: "Mine now." }), null);
+  assert.equal(await markRecipe(db, "ada", crypto.randomUUID(), { starred: true }), null);
+  const read = await getRecipe(db, "ada", soup.id);
+  assert.deepEqual([read.starred, read.chapter, read.note], [false, "", ""]);
+});
+
+test("a mark is a star, a chapter or a note within their limits, and nothing else", async () => {
+  const { db } = fresh();
+  const soup = await saveRecipe(db, "ada", recipe({ name: "Soup" }));
+  const bad = [
+    {}, null, "starred", [], { starred: "yes" }, { starred: 1 }, { chapter: 7 }, { note: null },
+    { chapter: "x".repeat(31) }, { note: "x".repeat(501) },
+    // Never the recipe, its owner or when it was saved.
+    { starred: true, recipe: recipe() }, { starred: true, ownerId: "jo" }, { note: "ok", savedAt: 1 }, { name: "Renamed" },
+  ];
+  for (const input of bad) await assert.rejects(markRecipe(db, "ada", soup.id, input), isBadMark, JSON.stringify(input));
+  const read = await getRecipe(db, "ada", soup.id);
+  assert.deepEqual([read.starred, read.chapter, read.note], [false, "", ""]);
+  // At their limits they're kept, and a chapter's name is kept tidy: trimmed, with single spaces.
+  assert.deepEqual(await markRecipe(db, "ada", soup.id, { chapter: "x".repeat(30), note: "y".repeat(500) }), { starred: false, chapter: "x".repeat(30), note: "y".repeat(500) });
+  assert.equal((await markRecipe(db, "ada", soup.id, { chapter: "  Big    pots  " })).chapter, "Big pots");
+  assert.equal((await markRecipe(db, "ada", soup.id, { note: "  Less salt.  " })).note, "Less salt.");
+});
+
+test("the whole book reads every recipe in full with its place in the book, newest first, and only its owner's", async () => {
+  const { sqlite, db } = fresh();
+  const soup = await saveRecipe(db, "ada", recipe({ name: "Soup" }), 1000);
+  const pasta = await saveRecipe(db, "ada", recipe({ name: "Pasta" }), 2000);
+  await saveRecipe(db, "jo", recipe({ name: "Jo’s stew" }), 3000);
+  await markRecipe(db, "ada", soup.id, { starred: true, chapter: "Big pots", note: "More stock." });
+  sqlite.prepare("INSERT INTO saved_recipes (id, owner_id, fingerprint, data, saved_at) VALUES (?, ?, ?, ?, ?)")
+    .run("00000000-0000-4000-8000-000000000002", "ada", "unused", "not json", 5000);
+  assert.deepEqual(await wholeBook(db, "ada"), [
+    { id: pasta.id, savedAt: 2000, starred: false, chapter: "", note: "", recipe: recipe({ name: "Pasta" }) },
+    { id: soup.id, savedAt: 1000, starred: true, chapter: "Big pots", note: "More stock.", recipe: recipe({ name: "Soup" }) },
+  ]);
+  assert.deepEqual(await wholeBook(db, "nobody"), []);
+});
+
+test("the real migrations give the table the book reads, and a row saved the old way reads as unmarked", async () => {
+  const { sqlite, db } = migrated();
+  const columns = Object.fromEntries(sqlite.prepare("PRAGMA table_info(saved_recipes)").all().map(c => [c.name, c]));
+  for (const [name, fallback] of [["starred", "0"], ["chapter", "''"], ["note", "''"]]) {
+    assert.equal(columns[name]?.notnull, 1, name);
+    assert.equal(columns[name]?.dflt_value, fallback, name);
+  }
+  // As a build from before 0017 saves one: the five columns it knows, on a database already migrated past it.
+  sqlite.exec("PRAGMA foreign_keys=OFF");
+  const id = "00000000-0000-4000-8000-000000000003";
+  sqlite.prepare("INSERT INTO saved_recipes (id, owner_id, fingerprint, data, saved_at) VALUES (?, ?, ?, ?, ?)")
+    .run(id, "ada", await fingerprintOf(canonicalRecipe(recipe())), canonicalRecipe(recipe()), 1000);
+  assert.deepEqual(await getRecipe(db, "ada", id), { id, savedAt: 1000, starred: false, chapter: "", note: "", recipe: recipe() });
+  assert.deepEqual(await markRecipe(db, "ada", id, { starred: true }), { starred: true, chapter: "", note: "" });
+  // And this build's own save, on the migrated table.
+  assert.equal((await saveRecipe(db, "ada", recipe({ name: "Another" }), 2000)).duplicate, false);
+  assert.deepEqual((await listRecipes(db, "ada")).map(r => [r.name, r.starred]), [["Another", false], ["Red lentil dal", true]]);
 });
 
 test("a stored row that no longer reads as a recipe is never shown, and can't be read by id", async () => {

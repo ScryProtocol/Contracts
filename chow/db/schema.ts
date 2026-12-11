@@ -144,9 +144,14 @@ export const chowAuthLimits = sqliteTable("chow_auth_limits", {
 }, table => [index("chow_auth_limit_expiry").on(table.until)]);
 
 /**
- * A signed-in account's personal "My recipes" collection. `owner_id` is always the account from the session, never a
- * client's word. `data` is the validated recipe as canonical JSON; `fingerprint` is its SHA-256, so one account saves
- * the same recipe once. At most 100 rows per owner (see app/lib/saved-recipes.ts).
+ * A signed-in account's own recipe book. `owner_id` is always the account from the session, never a client's word.
+ * `data` is the validated recipe as canonical JSON; `fingerprint` is its SHA-256, so one account saves the same recipe
+ * once. At most 100 rows per owner (see app/lib/saved-recipes.ts).
+ *
+ * `starred`, `chapter` and `note` are the recipe's place in the book (see app/lib/recipe-book.ts): a star, the chapter
+ * it's filed under ("" for none) and the cook's own note. They sit beside the recipe, never in `data`, so they don't
+ * change its fingerprint and never travel to a dinner that uses it. Each has a default, so a build from before 0017
+ * still saves a recipe without naming them.
  */
 export const savedRecipes = sqliteTable("saved_recipes", {
   id: text("id").primaryKey(),
@@ -154,6 +159,9 @@ export const savedRecipes = sqliteTable("saved_recipes", {
   fingerprint: text("fingerprint").notNull(),
   data: text("data").notNull(),
   savedAt: integer("saved_at").notNull(),
+  starred: integer("starred").notNull().default(0),
+  chapter: text("chapter").notNull().default(""),
+  note: text("note").notNull().default(""),
 }, table => [
   index("saved_recipe_owner_time").on(table.ownerId, table.savedAt),
   uniqueIndex("saved_recipe_owner_fingerprint").on(table.ownerId, table.fingerprint),

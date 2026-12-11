@@ -33,7 +33,7 @@ export async function POST(request: Request) {
     const v = planInput.parse(input);
 
     // A dinner's plan: only members, and only the food style and food needs of the group they're in are sent to the
-    // provider. One for My recipes has no group, so nothing is read or sent but its brief, portions and time limit.
+    // provider. One for the recipe book has no group, so nothing is read or sent but its brief, portions and time limit.
     const group = v.groupId ? await memberGroup(v.groupId, user.userId) : null;
     const apiKey = env.ANTHROPIC_API_KEY;
     if (!apiKey) return json({ error: `Recipe planning isn’t turned on for this site yet. You can still write ${group ? "the dinner" : "a recipe"} yourself.` }, 503);

@@ -63,6 +63,15 @@ What it does:
 - A dinner lists allergens from the 14 UK food law names (chips in the dinner
   form, and anything else as text), and one whose recipe was planned with AI says
   so beside them.
+- Every account has a recipe book (People): the recipes it saves from dinners,
+  writes by hand or plans with AI, up to 100. The contents read chapter by
+  chapter, and a search reads names and ingredients; a recipe's page turns to the
+  next, scales every amount to the plates asked for (in a dinner's form, to that
+  dinner's), ticks ingredients off, and opens a step at a time at the stove,
+  with a timer for each time a step names and the screen kept on. A star, a
+  chapter and the cook's own note sit beside a recipe, never in it. One recipe
+  or the whole book prints (or saves as a PDF) with a cover and contents. See
+  [The recipe book](#the-recipe-book).
 
 ## Sign-in
 
@@ -326,6 +335,32 @@ gives the key, and `--url https://<the site> --key <it>` uses it.
 
 When an account is deleted, its name and the words it added come off the reports it made, which stay to be dealt
 with; reports about it stay until they are dealt with. An account's own copy of its data lists the reports it made.
+
+## The recipe book
+
+An account's saved recipes (`saved_recipes`, at most 100 a head), read as a book. `GET /api/recipes` lists them as
+the contents do (what each takes, its star and chapter, its ingredients' names for the search), `?id=` reads one in
+full and `?all=1` every one in full, which is what printing the book asks for. `POST` saves a recipe (the same one
+twice is one row), `PUT ?id=` changes it, `DELETE ?id=` removes it, and `PATCH ?id=` marks its place in the book with
+any of `{ starred, chapter, note }`: a chapter's name is up to 30 characters ("" for none) and a note up to 500.
+Every route works on the signed-in account's own rows, and the writes are same-origin only.
+
+- **A recipe's place in the book is kept beside it, never in it** (`starred`, `chapter`, `note`: columns of their
+  own, `drizzle/0017_book.sql`). Marking one changes neither the recipe's text and fingerprint nor when it was saved,
+  and a dinner that uses the recipe carries none of it. Chapters are only names on recipes: one exists while a recipe
+  is filed under it. A download of your data holds each recipe with its star, chapter and note.
+- **Scaling is on the page, not in the book** (`app/lib/recipe-scale.ts`). Asking for other plates multiplies the
+  amount each ingredient leads with and writes it as a cook measures: grams and millilitres to round numbers, spoons
+  and counts to kitchen fractions, a range at both ends, "2 x 400 g" by its count. An amount in words ("a pinch")
+  stays as written and the page says so; the method, the times and the estimate per serving never change. From a
+  dinner's form, Use this recipe puts the recipe on the dinner for as many as the page shows.
+- **Cook it** (`app/components/cook-mode.tsx`) is the recipe a step at a time. Timers come from the step's own words
+  ("simmer for 20 minutes"; a range offers its lower end), count against the clock so a sleeping phone doesn't lose
+  them, and ring with a sound and a buzz where the device has one. The screen is kept on with the Screen Wake Lock
+  API where the browser has it. Nothing of this is saved: closing the recipe ends its timers.
+- **Printing** (`app/components/recipe-print.tsx`) draws the recipe, or the whole book with a cover and a contents
+  page, outside the app and only for the printer, then opens the browser's own print dialog: saving the book as a PDF
+  is that dialog's "Save as PDF". Printing any other screen is as it was.
 
 ## Working on it
 

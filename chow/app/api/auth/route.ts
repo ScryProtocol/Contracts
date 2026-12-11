@@ -63,8 +63,10 @@ async function exportAccount(request: Request) {
       const g = JSON.parse(r.data) as GroupState;
       return g.requests.filter(x => x.userId === user.userId).map(x => ({ groupId: g.id, group: g.name, ...x }));
     }).sort((a, b) => a.at - b.at);
-    const recipes = (await db().prepare("SELECT id, data, saved_at FROM saved_recipes WHERE owner_id=? ORDER BY saved_at").bind(user.userId).all<{ id: string; data: string; saved_at: number }>()).results
-      .map(r => ({ id: r.id, savedAt: r.saved_at, recipe: JSON.parse(r.data) }));
+    // The recipe book: each recipe with its place in it (its star, chapter and their own note on it).
+    const recipes = (await db().prepare("SELECT id, data, saved_at, starred, chapter, note FROM saved_recipes WHERE owner_id=? ORDER BY saved_at").bind(user.userId)
+      .all<{ id: string; data: string; saved_at: number; starred: number; chapter: string; note: string }>()).results
+      .map(r => ({ id: r.id, savedAt: r.saved_at, starred: !!r.starred, chapter: r.chapter, note: r.note, recipe: JSON.parse(r.data) }));
     // Everything they've said in any group's chat, with the group's name (see db/schema.ts, messages).
     const messages = (await db().prepare("SELECT m.id, m.group_id, json_extract(g.data, '$.name') AS group_name, m.text, m.at FROM messages m LEFT JOIN groups g ON g.id=m.group_id WHERE m.account_id=? ORDER BY m.at").bind(user.userId)
       .all<{ id: string; group_id: string; group_name: string | null; text: string; at: number }>()).results

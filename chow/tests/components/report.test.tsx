@@ -26,7 +26,7 @@ function answering(reports: (body: Record<string, unknown>) => Response = () => 
       sent.push(body);
       return reports(body);
     }
-    // My recipes, which the People tab loads for itself.
+    // The recipe book, which the People tab loads for itself.
     return Response.json({ recipes: [] });
   });
   vi.stubGlobal("fetch", fetcher);

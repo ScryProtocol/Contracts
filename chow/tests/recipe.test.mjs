@@ -286,7 +286,7 @@ test("planner input is strict and bounded", () => {
   assert.ok(!planInput.safeParse({ ...ok, brief: "x".repeat(501) }).success);
   assert.ok(!planInput.safeParse({ ...ok, userId: "someone-else" }).success);
   assert.ok(!planInput.safeParse({ ...ok, groupId: "not-a-group" }).success);
-  // My recipes plans with no group at all.
+  // The recipe book plans with no group at all.
   assert.ok(planInput.safeParse({ brief: "soup", portions: 4, minutes: 30 }).success);
 });
 

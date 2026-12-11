@@ -23,7 +23,7 @@ test("recordAiPlan remembers the last 10 AI plans per group, prunes older ones, 
   assert.deepEqual(await recentAiPlans(db, { accountId: "u-ada", groupId: "g-2" }), ["Other group dish"]);
 });
 
-test("personal My recipes AI plans stay per account, prune at 10, and never leak into group plans", async () => {
+test("personal recipe book AI plans stay per account, prune at 10, and never leak into group plans", async () => {
   const { db, sqlite } = migrated();
   for (let i = 1; i <= 11; i++) {
     await recordAiPlan(db, { accountId: "u-ada", name: `Solo ${i}`, at: 1000 + i });
