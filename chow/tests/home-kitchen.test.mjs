@@ -185,30 +185,30 @@ test("a host posts the permit with its agency and their consent; it's kept with 
   assert.deepEqual(publicGroup(run(freed, "ada", "group.update", { weeklyPrice: 4000 })).homeKitchen, publicGroup(posted).homeKitchen);
 });
 
-test("spots in a California home kitchen never wait on its owner's chow host, and none pauses for want of it", t => {
+test("spots in a California home kitchen wait on its owner's chow host just like any other paid group", t => {
   at(t, "2030-01-01");
   const terms = { diners: 1, cents: 4000, currency: "USD" };
   const ask = (g) => run(g, "bo", "group.request", { joiningRole: "paid", spot: terms });
   const london = group({}, LONDON), ca = group();
-  assert.deepEqual([plusFree(ca), plusFree(london), plusFree(group({ weeklyPrice: 0 })), plusFree(publicGroup(ca)), plusFree(publicGroup(london))], [true, false, false, true, false]);
-  // Which groups run paid spots that take chow host: the ones whose spots cost, anywhere but here. A listing says the same.
+  assert.deepEqual([plusFree(ca), plusFree(london), plusFree(group({ weeklyPrice: 0 })), plusFree(publicGroup(ca)), plusFree(publicGroup(london))], [false, false, false, false, false]);
+  // Which groups run paid spots that take chow host: every group whose spots cost. A listing says the same.
   assert.deepEqual([runsPaid(ca), runsPaid(london), runsPaid(group({ weeklyPrice: 0 })), runsPaid(group({ weeklyPrice: 0 }, LONDON)), runsPaid(publicGroup(ca)), runsPaid(publicGroup(london))],
-    [false, true, false, false, false, true]);
-  // Asking to join with a paid spot, and being let in with one: a spot taken in London, which waits on Ada's chow host; nobody's in Los Angeles.
+    [true, true, false, false, true, true]);
+  // Asking to join with a paid spot, and being let in with one: both London and Los Angeles wait on Ada's chow host.
   assert.deepEqual(spotTaker(london, ask(london), "bo"), { who: "bo", ongoing: false });
-  assert.equal(spotTaker(ca, ask(ca), "bo"), null);
+  assert.deepEqual(spotTaker(ca, ask(ca), "bo"), { who: "bo", ongoing: false });
   const inLondon = run(ask(london), "ada", "request.approve", { userId: "bo" }, bo), inCa = run(ask(ca), "ada", "request.approve", { userId: "bo" }, bo);
   assert.deepEqual(spotTaker(ask(london), inLondon, "ada"), { who: "bo", ongoing: true });
-  assert.equal(spotTaker(ask(ca), inCa, "ada"), null);
+  assert.deepEqual(spotTaker(ask(ca), inCa, "ada"), { who: "bo", ongoing: true });
   // Paused and resumed, and a week's spots added by hand.
   const paused = run(inCa, "bo", "member.spot", { spot: null });
-  assert.equal(spotTaker(paused, run(paused, "bo", "member.spot", { spot: terms, from: "2030-01-07" }), "bo"), null);
-  // Its price is its hosts' to set and change with no chow host: free to paid, and one price to another. In London each waits.
+  assert.deepEqual(spotTaker(paused, run(paused, "bo", "member.spot", { spot: terms, from: "2030-01-07" }), "bo"), { who: "bo", ongoing: true });
+  // Setting or changing a price waits on chow host in both Los Angeles and London.
   const reprice = (g, weeklyPrice) => pricesSpots(g, run(g, "ada", "group.update", { weeklyPrice }));
-  assert.deepEqual([reprice(ca, 5000), reprice(group({ weeklyPrice: 0 }), 4000), reprice(london, 5000), reprice(group({ weeklyPrice: 0 }, LONDON), 4000)], [false, false, true, true]);
-  // A spot marked while chow host was needed (before the group cooked in California) pauses for nobody there.
+  assert.deepEqual([reprice(ca, 5000), reprice(group({ weeklyPrice: 0 }), 4000), reprice(london, 5000), reprice(group({ weeklyPrice: 0 }, LONDON), 4000)], [true, true, true, true]);
+  // A spot marked while chow host was needed pauses in both London and California.
   const marked = (g) => ({ ...g, members: g.members.map(m => (m.userId === "bo" ? { ...m, spot: { ...m.spot, plusplus: true } } : m)) });
-  assert.deepEqual([plusHolders(marked(inLondon)), plusHolders(marked(inCa))], [["bo"], []]);
+  assert.deepEqual([plusHolders(marked(inLondon)), plusHolders(marked(inCa))], [["bo"], ["bo"]]);
   // And the mark of the chow Plus there was before pauses for nobody anywhere.
   const old = (g) => ({ ...g, members: g.members.map(m => (m.userId === "bo" ? { ...m, spot: { ...m.spot, plus: true } } : m)) });
   assert.deepEqual([plusHolders(old(inLondon)), plusHolders(old(inCa))], [[], []]);

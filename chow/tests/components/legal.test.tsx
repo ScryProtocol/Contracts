@@ -149,7 +149,7 @@ describe("the ways to them", () => {
     render(<Landing data={{ user: null, auth: {}, profile: null, listings: [], groups: [], inviteGroup: null }} onFind={vi.fn()} onSignIn={vi.fn()} onCreate={vi.fn()} onOpenListing={vi.fn()} onInviteCode={vi.fn()} />);
     expect(link("Terms").getAttribute("href")).toBe("/terms");
     expect(link("Privacy").getAttribute("href")).toBe("/privacy");
-    expect(link("California home kitchens").getAttribute("href")).toBe("/california-home-kitchens");
+    expect(screen.queryByRole("link", { name: "California home kitchens" })).toBeNull();
   });
 
   test("making an account says what it agrees to, beside the button, and signing in says nothing", () => {

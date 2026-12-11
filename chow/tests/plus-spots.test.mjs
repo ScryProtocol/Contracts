@@ -279,13 +279,13 @@ test("the mark chow Plus left, when a household held one for itself, means nothi
   assert.deepEqual(["plus" in member(g, "bo").spot, "plusplus" in member(g, "bo").spot], [false, false]);
 });
 
-test("a group runs paid spots when they cost and it isn't a home kitchen in California: whole, or as a listing", () => {
+test("a group runs paid spots when they cost, including a home kitchen in California: whole, or as a listing", () => {
   const CA = { name: "Ada's", address: "42 Private Road", area: "Echo Park", lat: 34.0522, lng: -118.2437 };
   const london = base(), free = base({ weeklyPrice: 0 }), ca = base({ venue: CA, currency: "USD" }), caFree = base({ venue: CA, weeklyPrice: 0 });
-  assert.deepEqual([london, free, ca, caFree].map(runsPaid), [true, false, false, false]);
-  assert.deepEqual([london, free, ca, caFree].map(plusFree), [false, false, true, false], "free spots are nobody's to exempt: there is nothing to run");
+  assert.deepEqual([london, free, ca, caFree].map(runsPaid), [true, false, true, false]);
+  assert.deepEqual([london, free, ca, caFree].map(plusFree), [false, false, false, false]);
   // A listing says the same, by the server's word (its places are rounded for the map).
-  assert.deepEqual([london, free, ca, caFree].map(g => runsPaid(publicGroup(g))), [true, false, false, false]);
+  assert.deepEqual([london, free, ca, caFree].map(g => runsPaid(publicGroup(g))), [true, false, true, false]);
 });
 
 test("pricing the spots waits on the owner's chow host: a price set, or changed, or a new currency; never making them free, or any other setting", t => {
@@ -314,8 +314,8 @@ test("pricing the spots waits on the owner's chow host: a price set, or changed,
   assert.deepEqual([pricesSpots(priced, asked), pricesSpots(asked, joined), pricesSpots(joined, run(joined, "bo", bo, "member.spot", { spot: null }))], [false, false, false]);
   jump(t, "2030-01-08");
   assert.equal(pricesSpots(joined, currentGroup(joined)), false);
-  // A home kitchen in California prices its spots as it likes: no chow host is ever asked of it.
+  // A home kitchen in California prices its spots under the same chow host rule as any other paid group.
   const ca = base({ venue: { name: "Ada's", address: "42 Private Road", area: "Echo Park", lat: 34.0522, lng: -118.2437 }, currency: "USD" });
-  assert.equal(set(ca, { weeklyPrice: 4000 }), false);
-  assert.equal(set(base({ venue: ca.venues[0], weeklyPrice: 0, currency: "USD" }), { weeklyPrice: 4000 }), false, "nor to start costing there");
+  assert.equal(set(ca, { weeklyPrice: 4000 }), true);
+  assert.equal(set(base({ venue: ca.venues[0], weeklyPrice: 0, currency: "USD" }), { weeklyPrice: 4000 }), true);
 });

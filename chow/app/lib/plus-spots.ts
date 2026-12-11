@@ -1,6 +1,5 @@
 import { sameTerms } from "./calculations.ts";
 import { currentGroup } from "./domain.ts";
-import { isCaHomeKitchen } from "./home-kitchen.ts";
 import type { GroupState, OngoingSpot } from "./types";
 
 /**
@@ -18,9 +17,6 @@ import type { GroupState, OngoingSpot } from "./types";
  * route asks before it saves a change (see app/api/chow), and the screens say the same first (see components/plus).
  * The rules themselves (./domain.ts) know nothing of it, so previews and practice groups run as they always did.
  *
- * Never in a paid group cooking in California (see plusFree): chow says beside every one of those that cooks and
- * diners pay chow nothing (see ./home-kitchen.ts), so no spot there waits on chow host, and none pauses for want of it.
- *
  * Pure: no database, so it runs in the browser and under node:test.
  */
 
@@ -30,12 +26,11 @@ export const PLUS_SPOT = "Paid spots need chow host.";
 export const OWNER_SPOT = "Paid spots are off here until the group’s owner is on chow host.";
 
 /**
- * Whether spots in `g` never need chow host, though they cost: a home kitchen in California (see isCaHomeKitchen),
- * where what chow charges is posted as nothing. A whole group or a listing, as the server and the screens each ask.
+ * Kept for callers/tests: no group with paid spots is exempt from `chow host`, including California home kitchens.
  */
-export const plusFree = (g: Parameters<typeof isCaHomeKitchen>[0]): boolean => isCaHomeKitchen(g);
-/** Whether `g` runs paid spots that take its owner's chow host: its spots cost, and it isn't exempt (see plusFree). A whole group or a listing. */
-export const runsPaid = (g: Parameters<typeof isCaHomeKitchen>[0]): boolean => g.weeklyPrice > 0 && !plusFree(g);
+export const plusFree = (g: Pick<GroupState, "weeklyPrice">): boolean => { void g; return false; };
+/** Whether `g` runs paid spots that take its owner's chow host: its spots cost. A whole group or a listing. */
+export const runsPaid = (g: Pick<GroupState, "weeklyPrice">): boolean => g.weeklyPrice > 0;
 /**
  * Whether the change taking `stored` to `after` prices the group's spots, which waits on its owner's chow host: they cost
  * once it is made, at a price or in a currency other than before. So does making a free group a paid one, and

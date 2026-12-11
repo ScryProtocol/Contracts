@@ -82,8 +82,8 @@ export function Landing({ data, onFind, onSignIn, onCreate, onOpenListing, onInv
         </section>
       )}
       <HowItWorks />
-      {/* One press from the front door: chow's terms and privacy policy (app/terms, app/privacy), and what California asks a site listing home kitchens to post (app/california-home-kitchens). */}
-      <p className="tiny center"><LegalLinks california /></p>
+      {/* One press from the front door: chow's terms and privacy policy (app/terms, app/privacy). */}
+      <p className="tiny center"><LegalLinks /></p>
     </>
   );
 }
