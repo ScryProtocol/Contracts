@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { DinnerRecipe } from "../lib/types";
 import { clockText, stepTimers, type StepTimer } from "../lib/recipe-book";
 import { Icon } from "./icons";
@@ -150,6 +150,8 @@ type Props = {
   ticked: ReadonlySet<number>;
   onTick: (index: number) => void;
   timers: CookTimers;
+  /** Said under the recipe's name, whatever the step: on a dinner, the plates booked and the food notes of whoever's eating. */
+  note?: ReactNode;
   /** Back to the recipe's page. */
   onDone: () => void;
 };
@@ -157,9 +159,10 @@ type Props = {
 /**
  * A recipe at the stove: one step at a time in large type, a thread of beads for where the cook has got to, a timer
  * for every time a step names, the ingredients a tap away to tick off, and the screen kept on. Left and right arrows
- * turn the steps, as Back and Next do. Nothing here is saved: it reads the recipe and keeps the cook's place.
+ * turn the steps, as Back and Next do. Nothing here is saved: it reads the recipe and keeps the cook's place. Cooked
+ * from a dinner, it says who it's for at the top (`note`).
  */
-export function CookMode({ recipe, step, onStep, ticked, onTick, timers, onDone }: Props) {
+export function CookMode({ recipe, step, onStep, ticked, onTick, timers, note, onDone }: Props) {
   const uid = useId();
   const count = recipe.steps.length;
   const at = Math.min(Math.max(step, 0), count - 1);
@@ -181,7 +184,7 @@ export function CookMode({ recipe, step, onStep, ticked, onTick, timers, onDone 
   };
 
   return (
-    <section className="cook" aria-label={`Cooking ${recipe.name}`} onKeyDown={onKey}>
+    <section className="stove" aria-label={`Cooking ${recipe.name}`} onKeyDown={onKey}>
       <div className="spread">
         <span className="col" style={{ gap: 1, minWidth: 0 }}>
           <span className="kicker">cooking for {recipe.servings}</span>
@@ -189,6 +192,7 @@ export function CookMode({ recipe, step, onStep, ticked, onTick, timers, onDone 
         </span>
         <button type="button" className="btn ghost mini" onClick={onDone}>Back to recipe</button>
       </div>
+      {note}
 
       <ol className="cook-beads" aria-hidden="true">
         {recipe.steps.map((_, k) => <li key={k} className={k < at ? "done" : k === at ? "now" : undefined} />)}

@@ -154,7 +154,9 @@ g = await groupFor("sam");
 const extra = Array.from({ length: 7 }, (_, i) => plus(week, i)).find(d => d > today && weekday(d) !== night && weekday(d) !== raceNight && !on(g, d));
 await ok("sam", "meal.save", { groupId, date: extra, menu: "Sam's soup", ingredients: "", allergens: "", note: "", time: "19:00", pickupTime: "18:30", allowTable: true, allowPickup: true, seats: 4 });
 await ok("couple", "week.cover", { groupId, week, spots: 2, owed: 0 });
-const share = Math.round(2500 * 2 / 7);
+// Penny-exact split: 2 * 2500 across 7 nights leaves 1429 cents for 2 dinners; the leftover penny goes to the week's first cook.
+const firstInWeek = (await groupFor("sam")).dinners.filter(d => monday(d.date) === week).sort((a, b) => a.date.localeCompare(b.date))[0];
+const share = Math.floor(2500 * 2 / 7) + (firstInWeek?.cookId === ids.sam ? 1 : 0);
 await ok("couple", "payment.sent", { groupId, week, toUserId: ids.sam, cents: share, value: true });
 await ok("sam", "plan.skipWeek", { groupId, week, skip: false });
 assert.ok(!on(await groupFor("sam"), samDates[1]), "Claiming it would change the marked transfer");

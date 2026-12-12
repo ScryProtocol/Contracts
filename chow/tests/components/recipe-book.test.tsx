@@ -1,14 +1,20 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { MyRecipes, RecipeLibrary } from "../../app/components/saved-recipes";
+import type { CookbookRecipe } from "../../app/lib/cookbook";
 import type { DinnerRecipe, SavedRecipe } from "../../app/lib/types";
 import { renderIn } from "./fixtures";
+
+// The chow cookbook is stood in for by four recipes of its shape: what the real one holds is tests/cookbook.test.mjs's.
+vi.mock("../../app/lib/cookbook", async (original) => ({ ...await original<typeof import("../../app/lib/cookbook")>(), loadCookbook: vi.fn(async () => COOKBOOK) }));
 
 // The recipe book on screen (app/components/saved-recipes.tsx and recipe-page.tsx): its card in People, its contents
 // chapter by chapter, and a recipe's own page, where the cook scales it, ticks off ingredients, stars it, files it under
 // a chapter, keeps a note on it, and prints or shares it. The server is stood in for by the few routes of /api/recipes
 // (app/api/recipes/route.ts), kept in memory and answering as the real ones do; what they refuse is in
-// tests/saved-recipes.test.mjs. Cooking a recipe step by step is in cook-mode.test.tsx.
+// tests/saved-recipes.test.mjs. Cooking a recipe step by step is in cook-mode.test.tsx. What a recipe's words are read
+// for (its food style, the allergens its ingredients point to) is tests/recipe-read.test.mjs's: here it's what the
+// book does with that, in its filters, on a recipe's page, in the editor, and in the cookbook that comes with chow.
 
 const recipe = (name: string, patch: Partial<DinnerRecipe> = {}): DinnerRecipe => ({
   name, servings: 4, prepMinutes: 10, cookMinutes: 25,
@@ -39,7 +45,7 @@ function server(rows: SavedRecipe[] = BOOK()) {
   let refusal: { method: string; status: number; error: string } | null = null;
   const summary = (s: SavedRecipe) => ({
     id: s.id, name: s.recipe.name, servings: s.recipe.servings, prepMinutes: s.recipe.prepMinutes, cookMinutes: s.recipe.cookMinutes, savedAt: s.savedAt,
-    starred: s.starred, chapter: s.chapter, items: s.recipe.ingredients.map((i) => i.item),
+    starred: s.starred, chapter: s.chapter, items: s.recipe.ingredients.map((i) => i.item), allergens: s.recipe.allergens,
   });
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input), "http://chow.test");
@@ -85,6 +91,8 @@ const chapterOf = (name: string) => within(screen.getByRole("region", { name }))
 async function contents(props: Partial<Parameters<typeof RecipeLibrary>[0]> = {}) {
   const view = renderIn(<RecipeLibrary owner={{ names: "Ada" }} {...props} />);
   await screen.findByRole("button", { name: /Red lentil dal/ });
+  const filters = screen.queryByRole("button", { name: "Filters" });
+  if (filters) fireEvent.click(filters);
   return view;
 }
 /** A recipe's own page, opened from the contents. */
@@ -97,7 +105,16 @@ async function page(name: RegExp, props: Partial<Parameters<typeof RecipeLibrary
 const amounts = () => [...document.querySelectorAll(".recipe-ingr li")].map((li) => li.querySelector("label")?.textContent ?? li.textContent);
 const serves = () => screen.getByLabelText("cook it for") as HTMLInputElement;
 
-beforeEach(() => { window.print = vi.fn(); });
+const shelf = (cuisine: CookbookRecipe["cuisine"], style: CookbookRecipe["style"], r: DinnerRecipe): CookbookRecipe =>
+  ({ id: `chow:${r.name.toLowerCase().replace(/[^a-z]+/g, "-")}`, cuisine, style, recipe: r });
+const COOKBOOK: CookbookRecipe[] = [
+  shelf("Indian", "vegan", recipe("Tarka dal", { prepMinutes: 5, cookMinutes: 25, ingredients: [{ quantity: "250 g", item: "red lentils" }, { quantity: "1 tsp", item: "black mustard seeds" }], allergens: ["mustard"] })),
+  shelf("Indian", "meat", recipe("Butter chicken", { prepMinutes: 15, cookMinutes: 30, ingredients: [{ quantity: "600 g", item: "chicken thighs" }, { quantity: "40 g", item: "butter" }], allergens: ["dairy"] })),
+  shelf("Italian", "vegetarian", recipe("Cacio e pepe", { prepMinutes: 5, cookMinutes: 12, ingredients: [{ quantity: "400 g", item: "spaghetti" }, { quantity: "150 g", item: "pecorino, finely grated" }], allergens: ["gluten", "dairy"] })),
+  shelf("Thai", "pescatarian", recipe("Prawn pad thai", { prepMinutes: 15, cookMinutes: 10, ingredients: [{ quantity: "250 g", item: "rice noodles" }, { quantity: "300 g", item: "raw king prawns" }, { quantity: "50 g", item: "roasted peanuts" }], allergens: ["peanuts", "crustaceans"] })),
+];
+
+beforeEach(() => { window.print = vi.fn(); localStorage.clear(); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe("the book’s card in People", () => {
@@ -217,7 +234,8 @@ describe("a recipe’s page", () => {
     const { sent } = server();
     await page(/Chicken pie/);
     const title = screen.getByText("Chicken pie", { selector: ".hero-title" });
-    expect(document.activeElement).toBe(title);
+    // Focus follows the page onto the screen, a moment after it's drawn.
+    await waitFor(() => expect(document.activeElement).toBe(title));
     const pager = within(screen.getByRole("group", { name: "Turn the page" }));
     expect(pager.getByText("2 of 5")).toBeTruthy();
 
@@ -569,5 +587,507 @@ describe("the book in a dinner’s form", () => {
     server([]);
     renderIn(<RecipeLibrary onUse={() => {}} onClose={() => {}} />);
     expect(await screen.findByText("Save one from a dinner, or write one from People.")).toBeTruthy();
+  });
+});
+
+describe("a food style and things to leave out", () => {
+  test("every recipe says the style its words suit, and a style narrows the contents to what suits it", async () => {
+    server();
+    await contents();
+    // The dal, the noodles and the stew have nothing from an animal; the pasta has crème fraîche; the pie has chicken, and says nothing.
+    expect(button(/Red lentil dal/).textContent).toContain("Vegan");
+    expect(button(/Lemon pasta/).textContent).toContain("Vegetarian");
+    expect(button(/Chicken pie/).querySelector(".style-tag")).toBeNull();
+
+    fireEvent.click(button("Vegan"));
+    expect(button("Vegan").getAttribute("aria-pressed")).toBe("true");
+    expect(listed()).toEqual(["Red lentil dal", "Sesame noodles", "Bean stew"]);
+    // A vegan dish suits a vegetarian too. One style at a time: choosing another lets go of the first.
+    fireEvent.click(button("Vegetarian"));
+    expect(button("Vegan").getAttribute("aria-pressed")).toBe("false");
+    expect(listed()).toEqual(["Red lentil dal", "Sesame noodles", "Bean stew", "Lemon pasta"]);
+    expect(screen.getByRole("status").textContent).toBe("4 of 5 showing");
+    fireEvent.click(button("Vegetarian"));
+    expect(listed()).toHaveLength(5);
+
+    fireEvent.click(button("Vegan"));
+    fireEvent.click(button("Starred"));
+    fireEvent.change(screen.getByLabelText("Order"), { target: { value: "name" } });
+    expect(listed()).toEqual(["Red lentil dal", "Sesame noodles"]);
+  });
+
+  test("Free from leaves out what a recipe names and what its ingredients point to, says how many, and is kept on the device", async () => {
+    server();
+    const first = await contents();
+    // In Filters: the 14, one press each, and a way to say anything else.
+    const rail = within(screen.getByRole("group", { name: "Leave out recipes with" }));
+    expect(rail.getAllByRole("button").map((b) => b.textContent!.trim())).toEqual(
+      ["Gluten", "Dairy", "Eggs", "Tree nuts", "Peanuts", "Soy", "Fish", "Crustaceans", "Molluscs", "Sesame", "Celery", "Mustard", "Lupin", "Sulphites", "Something else"]);
+    // What it goes by is said once something is left out, and not before.
+    expect(screen.queryByText(/check the labels/)).toBeNull();
+
+    // Sesame: nobody named it on the noodles, and tahini is sesame all the same. Mustard: the dal names it.
+    fireEvent.click(rail.getByRole("button", { name: "Sesame" }));
+    expect(listed()).toEqual(["Red lentil dal", "Chicken pie", "Bean stew", "Lemon pasta"]);
+    expect(screen.getByText("Leaving out anything with sesame: 1 recipe hidden.")).toBeTruthy();
+    expect(screen.getByText(/check the labels/)).toBeTruthy();
+    fireEvent.click(rail.getByRole("button", { name: "Mustard" }));
+    expect(listed()).toEqual(["Chicken pie", "Bean stew", "Lemon pasta"]);
+    expect(screen.getByText("Leaving out anything with sesame or mustard: 2 recipes hidden.")).toBeTruthy();
+    expect(rail.getAllByRole("button", { pressed: true }).map((b) => b.textContent)).toEqual(["Sesame", "Mustard"]);
+    expect(JSON.parse(localStorage.getItem("chow.book.avoid")!)).toEqual(["Sesame", "Mustard"]);
+
+    // The book opened again on this device still leaves them out, and says so before anything is pressed.
+    first.unmount();
+    renderIn(<RecipeLibrary owner={{ names: "Ada" }} />);
+    await screen.findByRole("button", { name: /Chicken pie/ });
+    expect(listed()).toEqual(["Chicken pie", "Bean stew", "Lemon pasta"]);
+    expect(screen.getByText(/Leaving out anything with sesame or mustard/)).toBeTruthy();
+    fireEvent.click(button("Clear saved exclusions"));
+    expect(listed()).toHaveLength(5);
+    expect(localStorage.getItem("chow.book.avoid")).toBeNull();
+  });
+
+  test("anything else can be left out by typing it, and a word that names one of the 14 is that one", async () => {
+    server();
+    await contents();
+    const panel = within(screen.getByRole("group", { name: "Leave out recipes with" }));
+    expect(screen.queryByLabelText("Anything else to leave out")).toBeNull();
+    fireEvent.click(panel.getByRole("button", { name: "Something else" }));
+    const more = screen.getByLabelText("Anything else to leave out") as HTMLInputElement;
+    expect(button("Leave out").disabled).toBe(true);
+
+    fireEvent.change(more, { target: { value: "Lentil" } });
+    fireEvent.keyDown(more, { key: "Enter" });
+    expect(more.value).toBe("");
+    expect(listed()).toEqual(["Chicken pie", "Sesame noodles", "Bean stew", "Lemon pasta"]);
+    fireEvent.change(more, { target: { value: "milk" } });
+    fireEvent.click(button("Leave out"));
+    // "milk" is Dairy, and the pasta's crème fraîche is dairy though the recipe names none.
+    expect(panel.getByRole("button", { name: "Dairy" }).getAttribute("aria-pressed")).toBe("true");
+    expect(listed()).toEqual(["Chicken pie", "Sesame noodles", "Bean stew"]);
+    expect(screen.getByText("Leaving out anything with dairy or lentil: 2 recipes hidden.")).toBeTruthy();
+    // A typed word is taken off by its own chip.
+    fireEvent.click(panel.getByRole("button", { name: "lentil" }));
+    expect(listed()).toEqual(["Red lentil dal", "Chicken pie", "Sesame noodles", "Bean stew"]);
+  });
+
+  test("a search can say it in words: “no dairy”, “sesame-free”, “vegan”", async () => {
+    server();
+    await contents();
+    const search = screen.getByLabelText("Search by name or ingredient");
+    fireEvent.change(search, { target: { value: "no dairy" } });
+    expect(listed()).toEqual(["Red lentil dal", "Chicken pie", "Sesame noodles", "Bean stew"]);
+    expect(screen.getByText("Leaving out anything with dairy: 1 recipe hidden.")).toBeTruthy();
+    // Nothing was pressed, so there's nothing to take back but the words.
+    expect(screen.queryByRole("button", { name: "Clear saved exclusions" })).toBeNull();
+    fireEvent.change(search, { target: { value: "sesame-free vegan" } });
+    expect(listed()).toEqual(["Red lentil dal", "Bean stew"]);
+    fireEvent.change(search, { target: { value: "vegan pie" } });
+    expect(screen.getByText("No recipes match “vegan pie”.")).toBeTruthy();
+  });
+
+  test("with nothing left, it says what was asked for", async () => {
+    server();
+    await contents();
+    fireEvent.click(button("Vegan"));
+    for (const a of ["Sesame", "Mustard"]) fireEvent.click(within(screen.getByRole("group", { name: "Leave out recipes with" })).getByRole("button", { name: a }));
+    fireEvent.click(button("30 min or less"));
+    expect(listed()).toEqual(["Bean stew"]);
+    fireEvent.click(button("Starred"));
+    expect(screen.getByText("Nothing starred here is vegan and free from sesame or mustard and takes 30 minutes or less.")).toBeTruthy();
+  });
+
+  test("a recipe’s page says its style, what its ingredients point to that it doesn’t name, and warns of what’s being left out", async () => {
+    server();
+    localStorage.setItem("chow.book.avoid", JSON.stringify(["Dairy", "Sesame"]));
+    // Opened from People, where nothing is left out: the page says so itself.
+    renderIn(<RecipeLibrary owner={{ names: "Ada" }} start={id(1)} />);
+    expect(await screen.findByText("Lemon pasta", { selector: ".hero-title" })).toBeTruthy();
+    expect(document.querySelector(".recipe-head .style-tag")!.textContent).toBe("Vegetarian");
+    expect(screen.getByText("17 min in all")).toBeTruthy();
+    // With the ingredient that says so, so it's plain what to swap or check.
+    expect(screen.getByText(/which you’re leaving out/).textContent).toBe("This has dairy (crème fraîche), which you’re leaving out.");
+    const spotted = document.querySelector(".spotted")!;
+    expect(spotted.textContent).toBe("Its ingredients also point to dairy (crème fraîche). Check the labels before you cook.");
+  });
+
+  test("what’s left out is said with what says so: the ingredients, or nothing for an allergen the recipe only names", async () => {
+    server();
+    localStorage.setItem("chow.book.avoid", JSON.stringify(["Mustard", "lentil"]));
+    renderIn(<RecipeLibrary owner={{ names: "Ada" }} start={id(5)} />);
+    expect(await screen.findByText("Red lentil dal", { selector: ".hero-title" })).toBeTruthy();
+    expect(screen.getByText(/which you’re leaving out/).textContent).toBe("This has mustard and lentil (red lentils), which you’re leaving out.");
+  });
+
+  test("each recipe’s row names the allergens it holds, named or pointed to, before it’s opened", async () => {
+    server();
+    const book = await contents();
+    expect(button(/Red lentil dal/).textContent).toContain("Has mustard");
+    // Nobody named dairy on the pasta or sesame on the noodles: the crème fraîche and the tahini did.
+    expect(button(/Lemon pasta/).textContent).toContain("Has dairy");
+    expect(button(/Sesame noodles/).textContent).toContain("Has sesame");
+    expect(button(/Bean stew/).textContent).not.toContain("Has");
+    book.unmount();
+    // The card in People is the front of the book, and leaves that to the contents.
+    renderIn(<MyRecipes owner={{ names: "Ada" }} onOpen={() => {}} onNew={() => {}} />);
+    expect((await screen.findByRole("button", { name: /Red lentil dal/ })).textContent).not.toContain("Has");
+  });
+
+  test("a search can say an allergy the way it’s said: “lactose intolerant”, “sesame allergy”, “no mustard or dairy”", async () => {
+    server();
+    await contents();
+    const search = screen.getByLabelText("Search by name or ingredient");
+    fireEvent.change(search, { target: { value: "lactose intolerant" } });
+    expect(listed()).toEqual(["Red lentil dal", "Chicken pie", "Sesame noodles", "Bean stew"]);
+    fireEvent.change(search, { target: { value: "sesame allergy" } });
+    expect(screen.getByText("Leaving out anything with sesame: 1 recipe hidden.")).toBeTruthy();
+    fireEvent.change(search, { target: { value: "stew no mustard or dairy" } });
+    expect(listed()).toEqual(["Bean stew"]);
+    expect(screen.getByText("Leaving out anything with dairy or mustard: 2 recipes hidden.")).toBeTruthy();
+  });
+
+  test("a word searched for that names an allergen can be taken the other way, and left out instead", async () => {
+    server();
+    await contents();
+    const search = screen.getByLabelText("Search by name or ingredient") as HTMLInputElement;
+    expect(screen.queryByRole("group", { name: "Or leave it out" })).toBeNull();
+    // Looking for sesame finds what has it, which may be the opposite of what was meant.
+    fireEvent.change(search, { target: { value: "noodles Sesame" } });
+    expect(listed()).toEqual(["Sesame noodles"]);
+    fireEvent.click(within(screen.getByRole("group", { name: "Or leave it out" })).getByRole("button", { name: "Leave out sesame instead" }));
+    expect(search.value).toBe("noodles");
+    expect(screen.getByText("No recipes match “noodles” here.")).toBeTruthy();
+    expect(within(screen.getByRole("group", { name: "Leave out recipes with" })).getByRole("button", { name: "Sesame" }).getAttribute("aria-pressed")).toBe("true");
+    expect(JSON.parse(localStorage.getItem("chow.book.avoid")!)).toEqual(["Sesame"]);
+    expect(screen.queryByRole("group", { name: "Or leave it out" })).toBeNull();
+    // "Nuts" is both kinds, as it is everywhere here.
+    fireEvent.change(search, { target: { value: "nuts" } });
+    expect(button("Leave out tree nuts or peanuts instead")).toBeTruthy();
+  });
+
+  test("a recipe that names all its ingredients point to has nothing more to say", async () => {
+    server();
+    await page(/Red lentil dal/);
+    expect(document.querySelector(".spotted")).toBeNull();
+    expect(screen.queryByText(/which you’re leaving out/)).toBeNull();
+    expect(document.querySelector(".recipe-head .style-tag")!.textContent).toBe("Vegan");
+  });
+
+  test("the editor names the 14 as chips, and offers to name what the ingredients point to", async () => {
+    const { sent } = server();
+    await page(/Lemon pasta/);
+    fireEvent.click(button("Edit recipe"));
+    const field = screen.getByLabelText("allergens") as HTMLInputElement;
+    expect(field.value).toBe("");
+    expect(screen.getByText("Your ingredients point to dairy (crème fraîche).")).toBeTruthy();
+    fireEvent.click(button("Name it"));
+    expect(field.value).toBe("dairy");
+    expect(screen.queryByText(/Your ingredients point to/)).toBeNull();
+    const chips = within(screen.getByRole("group", { name: "The 14 allergens" }));
+    expect(chips.getByRole("button", { name: "Dairy" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(chips.getByRole("button", { name: "Gluten" }));
+    expect(field.value).toBe("dairy, gluten");
+    fireEvent.click(chips.getByRole("button", { name: "Dairy" }));
+    expect(field.value).toBe("gluten");
+    // Typing a new ingredient is read as it's typed.
+    fireEvent.change(screen.getByLabelText("Ingredient 1", { exact: true }), { target: { value: "soy sauce" } });
+    expect(screen.getByText("Your ingredients point to soy (soy sauce).")).toBeTruthy();
+    fireEvent.click(button("Name it"));
+    fireEvent.click(button("Save changes"));
+    await screen.findByText("Saved your changes to Lemon pasta.");
+    expect((sent("PUT")[0]!.body as DinnerRecipe).allergens).toEqual(["gluten", "soy"]);
+  });
+});
+
+describe("a kind of dish and a chapter", () => {
+  const kindRail = () => within(screen.getByRole("group", { name: "Kind of dish" }));
+  const kindsOffered = () => kindRail().getAllByRole("button").map((b) => b.textContent!.trim());
+
+  test("the contents offer the kinds of dish the book has, read from each name, with how many of each", async () => {
+    server();
+    await contents();
+    // A dal is a curry, and nobody had to say so. Each number is how many pressing it would show.
+    expect(kindsOffered()).toEqual(["Curries1", "Pasta1", "Noodles1", "Stews1", "Bakes & roasts1"]);
+    // The number is for the eye: the button is named for its kind alone.
+    fireEvent.click(kindRail().getByRole("button", { name: "Curries" }));
+    expect(listed()).toEqual(["Red lentil dal"]);
+    expect(kindRail().getByRole("button", { name: "Curries" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("status").textContent).toBe("1 of 5 showing");
+    // One kind at a time, and pressed again it's let go of.
+    fireEvent.click(kindRail().getByRole("button", { name: "Stews" }));
+    expect(listed()).toEqual(["Bean stew"]);
+    fireEvent.click(kindRail().getByRole("button", { name: "Stews" }));
+    expect(listed()).toHaveLength(5);
+  });
+
+  test("the cook’s own desserts are a kind of their own, last in the rail, and a search for dessert finds them", async () => {
+    const crumble = recipe("Apple crumble", { prepMinutes: 15, cookMinutes: 40, ingredients: [{ quantity: "800 g", item: "Bramley apples" }, { quantity: "100 g", item: "butter" }, { quantity: "150 g", item: "plain flour" }], allergens: ["gluten", "dairy"] });
+    server([{ id: id(6), savedAt: 6000, starred: false, chapter: "", note: "", recipe: crumble }, ...BOOK()]);
+    await contents();
+    // The chicken pie is still a bake: a crumble named for its apples is a dessert, and nobody had to file it as one.
+    expect(kindsOffered()).toEqual(["Curries1", "Pasta1", "Noodles1", "Stews1", "Bakes & roasts1", "Desserts1"]);
+    fireEvent.click(kindRail().getByRole("button", { name: "Desserts" }));
+    expect(listed()).toEqual(["Apple crumble"]);
+    expect(screen.getByRole("status").textContent).toBe("1 of 6 showing");
+    fireEvent.click(kindRail().getByRole("button", { name: "Desserts" }));
+    fireEvent.change(screen.getByLabelText("Search by name or ingredient"), { target: { value: "dessert" } });
+    expect(listed()).toEqual(["Apple crumble"]);
+    // What's left out is left out of dessert too.
+    fireEvent.change(screen.getByLabelText("Search by name or ingredient"), { target: { value: "dessert no dairy" } });
+    expect(listed()).toEqual([]);
+  });
+
+  test("what’s offered goes by everything else asked for, and a kind with nothing left stays to be let go of", async () => {
+    server();
+    await contents();
+    fireEvent.click(button("Vegan"));
+    expect(kindsOffered()).toEqual(["Curries1", "Noodles1", "Stews1"]);
+    fireEvent.click(button("Vegan"));
+    fireEvent.click(kindRail().getByRole("button", { name: "Bakes & roasts" }));
+    expect(listed()).toEqual(["Chicken pie"]);
+    fireEvent.click(button("Vegan"));
+    expect(screen.getByText("No bakes & roasts are vegan.")).toBeTruthy();
+    expect(kindRail().getByRole("button", { name: "Bakes & roasts" }).getAttribute("aria-pressed")).toBe("true");
+    // One way back from everything pressed. What's left out on this device isn't one of them.
+    fireEvent.click(within(screen.getByRole("group", { name: "Leave out recipes with" })).getByRole("button", { name: "Lupin" }));
+    fireEvent.click(button("Clear the filters"));
+    expect(listed()).toHaveLength(5);
+    expect(button("Vegan").getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByText(/Leaving out anything with lupin/)).toBeTruthy();
+  });
+
+  test("a search finds a kind of dish by its plain name, whatever the recipe is called", async () => {
+    server();
+    await contents();
+    const search = screen.getByLabelText("Search by name or ingredient");
+    fireEvent.change(search, { target: { value: "curry" } });
+    expect(listed()).toEqual(["Red lentil dal"]);
+    fireEvent.change(search, { target: { value: "curry coconut" } });
+    expect(listed()).toEqual(["Red lentil dal"]);
+    fireEvent.change(search, { target: { value: "curry chicken" } });
+    expect(screen.getByText("No recipes match “curry chicken”.")).toBeTruthy();
+  });
+
+  test("the contents narrow to one chapter, each with how many it would show", async () => {
+    server();
+    await contents();
+    const chapter = screen.getByLabelText("Chapter") as unknown as HTMLSelectElement;
+    expect([...chapter.options].map((o) => o.textContent)).toEqual(["All chapters", "Big pots (2)", "Weeknights (1)"]);
+    fireEvent.change(chapter, { target: { value: "Big pots" } });
+    expect(screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"))).toEqual(["Big pots"]);
+    expect(listed()).toEqual(["Red lentil dal", "Chicken pie"]);
+    // The numbers go by what else is asked for, and a chapter with nothing to show can't be chosen.
+    fireEvent.click(button("Starred"));
+    expect([...chapter.options].map((o) => [o.textContent, o.disabled])).toEqual([["All chapters", false], ["Big pots (1)", false], ["Weeknights (1)", false]]);
+    fireEvent.click(button("30 min or less"));
+    expect(screen.getByText("No starred recipes in Big pots take 30 minutes or less.")).toBeTruthy();
+    expect([...chapter.options].map((o) => [o.textContent, o.disabled])).toEqual([["All chapters", false], ["Big pots (0)", false], ["Weeknights (1)", false]]);
+    fireEvent.change(chapter, { target: { value: "" } });
+    expect(listed()).toEqual(["Sesame noodles"]);
+    expect([...chapter.options].find((o) => o.value === "Big pots")!.disabled).toBe(true);
+  });
+
+  test("a book with no chapters has none to choose", async () => {
+    server(BOOK().map((r) => ({ ...r, chapter: "" })));
+    await contents();
+    expect(screen.queryByLabelText("Chapter")).toBeNull();
+    expect(screen.getByLabelText("Order")).toBeTruthy();
+  });
+});
+
+describe("the chow cookbook", () => {
+  /** The cookbook's contents, opened from the book's own. */
+  async function cookbook(props: Partial<Parameters<typeof RecipeLibrary>[0]> = {}) {
+    const view = await contents(props);
+    fireEvent.click(within(screen.getByRole("group", { name: "Which book" })).getByRole("button", { name: "Cookbook" }));
+    await screen.findByRole("button", { name: /Tarka dal/ });
+    return view;
+  }
+
+  test("sits beside the cook’s own book: its recipes by cuisine, A to Z, with what each suits and no star to give", async () => {
+    server();
+    await cookbook();
+    expect(screen.getByText("the chow cookbook")).toBeTruthy();
+    expect(screen.getByText("4 recipes to start from")).toBeTruthy();
+    expect(screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"))).toEqual(["Indian", "Italian", "Thai"]);
+    expect(listed()).toEqual(["Butter chicken", "Tarka dal", "Cacio e pepe", "Prawn pad thai"]);
+    expect(screen.getByRole("status").textContent).toBe("4 recipes");
+    expect(button(/Tarka dal/).textContent).toContain("Vegan");
+    expect(button(/Prawn pad thai/).textContent).toContain("Pescatarian");
+    // Nothing of a book's own here: no star to narrow by, nothing newest, no recipe to write and no book to print.
+    expect(screen.queryByRole("button", { name: "Starred" })).toBeNull();
+    expect([...(screen.getByLabelText("Order") as unknown as HTMLSelectElement).options].map((o) => o.textContent)).toEqual(["A to Z", "Quickest"]);
+    for (const name of ["Write a recipe", "Plan with AI", "Print the book"]) expect(screen.queryByRole("button", { name })).toBeNull();
+
+    // And back to the cook's own.
+    fireEvent.click(within(screen.getByRole("group", { name: "Which book" })).getByRole("button", { name: "Your book" }));
+    expect(listed()).toEqual(["Red lentil dal", "Chicken pie", "Sesame noodles", "Bean stew", "Lemon pasta"]);
+    expect(button("Write a recipe")).toBeTruthy();
+  });
+
+  test("is searched and narrowed as a book is, by cuisine too, and what’s left out here is left out there", async () => {
+    server();
+    await cookbook();
+    const search = screen.getByLabelText("Search by name or ingredient");
+    fireEvent.change(search, { target: { value: "indian" } });
+    expect(listed()).toEqual(["Butter chicken", "Tarka dal"]);
+    fireEvent.change(search, { target: { value: "" } });
+    fireEvent.click(button("Vegetarian"));
+    expect(listed()).toEqual(["Tarka dal", "Cacio e pepe"]);
+    fireEvent.click(button("Vegetarian"));
+    fireEvent.click(within(screen.getByRole("group", { name: "Leave out recipes with" })).getByRole("button", { name: "Dairy" }));
+    expect(listed()).toEqual(["Tarka dal", "Prawn pad thai"]);
+    expect(screen.getByRole("status").textContent).toBe("2 of 4 showing");
+    fireEvent.click(button("30 min or less"));
+    fireEvent.change(screen.getByLabelText("Order"), { target: { value: "quickest" } });
+    expect(listed()).toEqual(["Tarka dal", "Prawn pad thai"]);
+    // The cook's own book leaves dairy out too: the pasta's crème fraîche, and nothing else there.
+    fireEvent.click(within(screen.getByRole("group", { name: "Which book" })).getByRole("button", { name: "Your book" }));
+    expect(listed()).toEqual(["Sesame noodles", "Bean stew"]);
+  });
+
+  test("narrows to one cuisine or one kind of dish, and what’s chosen there is let be in the cook’s own book", async () => {
+    server();
+    await cookbook();
+    const cuisine = screen.getByLabelText("Cuisine") as unknown as HTMLSelectElement;
+    expect([...cuisine.options].map((o) => o.textContent)).toEqual(["All cuisines", "Indian (2)", "Italian (1)", "Thai (1)"]);
+    const kinds = within(screen.getByRole("group", { name: "Kind of dish" }));
+    // Cacio e pepe says nothing of what it is: its spaghetti does.
+    expect(kinds.getAllByRole("button").map((b) => b.textContent!.trim())).toEqual(["Curries2", "Pasta1", "Noodles1"]);
+    fireEvent.change(cuisine, { target: { value: "Indian" } });
+    expect(listed()).toEqual(["Butter chicken", "Tarka dal"]);
+    expect(screen.getByRole("status").textContent).toBe("2 of 4 showing");
+    fireEvent.click(button("Vegan"));
+    expect(listed()).toEqual(["Tarka dal"]);
+    expect([...cuisine.options].map((o) => [o.textContent, o.disabled])).toEqual([["All cuisines", false], ["Indian (1)", false], ["Italian (0)", true], ["Thai (0)", true]]);
+    // The cook's own book has no Indian chapter: every vegan recipe of theirs shows.
+    fireEvent.click(within(screen.getByRole("group", { name: "Which book" })).getByRole("button", { name: "Your book" }));
+    expect(listed()).toEqual(["Red lentil dal", "Sesame noodles", "Bean stew"]);
+    expect((screen.getByLabelText("Chapter") as unknown as HTMLSelectElement).value).toBe("");
+    // And back in the cookbook it's Indian still.
+    fireEvent.click(within(screen.getByRole("group", { name: "Which book" })).getByRole("button", { name: "Cookbook" }));
+    expect(listed()).toEqual(["Tarka dal"]);
+  });
+
+  test("Surprise me opens any one of the recipes showing", async () => {
+    server();
+    await cookbook();
+    const chance = vi.spyOn(Math, "random").mockReturnValue(0.99);
+    fireEvent.click(button("Surprise me"));
+    expect(await screen.findByText("Prawn pad thai", { selector: ".hero-title" })).toBeTruthy();
+    fireEvent.click(button("Back to the contents"));
+    // Only ever from what's showing: with the vegetarian dishes alone, the first of the two.
+    fireEvent.click(button("Vegetarian"));
+    chance.mockReturnValue(0);
+    fireEvent.click(button("Surprise me"));
+    expect(await screen.findByText("Tarka dal", { selector: ".hero-title" })).toBeTruthy();
+    fireEvent.click(button("Back to the contents"));
+    fireEvent.change(screen.getByLabelText("Search by name or ingredient"), { target: { value: "no such dish" } });
+    expect(button("Surprise me").disabled).toBe(true);
+    chance.mockRestore();
+  });
+
+  test("a recipe’s page is for cooking from and for adding to the cook’s book: nothing to star, file, change or remove", async () => {
+    const { sent, rows } = server();
+    await cookbook();
+    fireEvent.click(button(/Tarka dal/));
+    expect(await screen.findByText("Tarka dal", { selector: ".hero-title" })).toBeTruthy();
+    expect(screen.getByText("chow cookbook, Indian")).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByText("Tarka dal", { selector: ".hero-title" })));
+    expect(sent("GET").filter((c) => c.path.includes("id="))).toHaveLength(0);
+    for (const name of [/^Star /, "Edit recipe", "Remove from the book"]) expect(screen.queryByRole("button", { name })).toBeNull();
+    expect(screen.queryByLabelText("my note")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Its place in your book" })).toBeNull();
+    for (const name of ["Cook it", "Print"]) expect(button(name)).toBeTruthy();
+    // It scales as any page does.
+    fireEvent.click(button("One more serving"));
+    expect(amounts()[0]).toBe("315 g red lentils");
+
+    // Added as written, for four, whatever the page is showing: a copy that's the cook's own.
+    fireEvent.click(button("Add to your book"));
+    expect(await screen.findByText("Added Tarka dal to your recipe book.")).toBeTruthy();
+    expect(sent("POST")).toHaveLength(1);
+    expect(sent("POST")[0]!.body).toEqual(COOKBOOK[0]!.recipe);
+    expect(rows[0]!.recipe.name).toBe("Tarka dal");
+    expect(screen.queryByRole("button", { name: "Add to your book" })).toBeNull();
+    expect(screen.getByText("In your recipe book")).toBeTruthy();
+
+    // The pages turn through the cookbook, in its contents' order; back in the contents, the one added is ticked.
+    const pager = within(screen.getByRole("group", { name: "Turn the page" }));
+    expect(pager.getByText("2 of 4")).toBeTruthy();
+    fireEvent.click(pager.getByRole("button", { name: "Next recipe" }));
+    expect(await screen.findByText("Cacio e pepe", { selector: ".hero-title" })).toBeTruthy();
+    expect(button("Add to your book")).toBeTruthy();
+    fireEvent.click(button("Back to the contents"));
+    expect(button(/Tarka dal/).textContent).toContain("in your book");
+    expect(button(/Cacio e pepe/).textContent).not.toContain("in your book");
+    // And it's in the cook's own book, newest.
+    fireEvent.click(within(screen.getByRole("group", { name: "Which book" })).getByRole("button", { name: "Your book" }));
+    expect(listed()).toContain("Tarka dal");
+    expect(screen.getByRole("status").textContent).toBe("6 of 100 recipes");
+  });
+
+  test("adding one that couldn’t be saved says why, and can be tried again", async () => {
+    const { refuse, sent } = server();
+    await cookbook();
+    fireEvent.click(button(/Butter chicken/));
+    await screen.findByText("Butter chicken", { selector: ".hero-title" });
+    refuse("POST", 409, "Your recipe book is full (100 recipes). Remove one to save another.");
+    fireEvent.click(button("Add to your book"));
+    expect((await screen.findByRole("alert")).textContent).toBe("Your recipe book is full (100 recipes). Remove one to save another.");
+    fireEvent.click(button("Add to your book"));
+    expect(await screen.findByText("Added Butter chicken to your recipe book.")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(sent("POST")).toHaveLength(2);
+  });
+
+  test("a full book can’t take another, and the page says so in place of the button", async () => {
+    const full = Array.from({ length: 100 }, (_, k): SavedRecipe => ({
+      id: `00000000-0000-4000-8000-${String(k).padStart(12, "0")}`, savedAt: k, starred: false, chapter: "", note: "", recipe: recipe(`Soup ${k}`),
+    }));
+    server(full);
+    renderIn(<RecipeLibrary owner={{ names: "Ada" }} make="pick" />);
+    fireEvent.click(await screen.findByRole("button", { name: /Tarka dal/ }));
+    await screen.findByText("Tarka dal", { selector: ".hero-title" });
+    await waitFor(() => expect(screen.getByText("Your recipe book is full. Remove a recipe to add this one.")).toBeTruthy());
+    expect(screen.queryByRole("button", { name: "Add to your book" })).toBeNull();
+  });
+
+  test("an empty book points to it, and People’s card opens straight onto it", async () => {
+    server([]);
+    const first = renderIn(<RecipeLibrary owner={{ names: "Ada" }} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Browse the chow cookbook" }));
+    expect(await screen.findByRole("button", { name: /Tarka dal/ })).toBeTruthy();
+    first.unmount();
+
+    const onNew = vi.fn();
+    const card = renderIn(<MyRecipes owner={{ names: "Ada" }} onOpen={() => {}} onNew={onNew} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Browse the cookbook" }));
+    expect(onNew).toHaveBeenLastCalledWith("pick");
+    card.unmount();
+    renderIn(<RecipeLibrary owner={{ names: "Ada" }} make="pick" />);
+    expect(await screen.findByRole("button", { name: /Tarka dal/ })).toBeTruthy();
+    expect(within(screen.getByRole("group", { name: "Which book" })).getByRole("button", { name: "Cookbook" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  test("from a dinner’s form a cookbook recipe is used for the plates asked for, or added to the book as well", async () => {
+    const { sent } = server();
+    const onUse = vi.fn();
+    await cookbook({ owner: undefined, onUse, onClose: () => {}, portions: 8 });
+    expect(screen.getByText(/Use one for this dinner/)).toBeTruthy();
+    fireEvent.click(button(/Cacio e pepe/));
+    await screen.findByText("Cacio e pepe", { selector: ".hero-title" });
+    expect(screen.queryByRole("button", { name: "Cook it" })).toBeNull();
+    fireEvent.click(button("This dinner’s 8 plates"));
+    fireEvent.click(button("Use this recipe"));
+    const used = onUse.mock.calls.at(-1)![0] as DinnerRecipe;
+    expect([used.name, used.servings]).toEqual(["Cacio e pepe", 8]);
+    expect(used.ingredients.map((i) => i.quantity)).toEqual(["800 g", "300 g"]);
+    // No nutrition estimate: a dinner that uses it never reads as planned with AI.
+    expect(used.nutrition).toBeUndefined();
+    fireEvent.click(button("Add to your book"));
+    expect(await screen.findByText("Added Cacio e pepe to your recipe book.")).toBeTruthy();
+    expect((sent("POST")[0]!.body as DinnerRecipe).servings).toBe(4);
   });
 });

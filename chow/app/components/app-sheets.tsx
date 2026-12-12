@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { Bootstrap, GroupState, Dinner, Venue } from "../lib/types";
 import type { Act } from "../lib/use-chow";
 import { monday } from "../lib/calculations";
@@ -37,7 +37,7 @@ export type SheetState =
   | { kind: "profile"; next?: SheetState }
   /** "on-map": a new group's own last step, whether neighbours find it on the map (see ListOnMap). */
   | { kind: "settings" | "location" | "plan" | "on-map"; groupId: string }
-  | { kind: "meal"; groupId: string; mealId: string; focus?: "take" }
+  | { kind: "meal"; groupId: string; mealId: string; focus?: "take" | "cook" }
   /** Can't make a night you cook: swap with someone, or release the night. */
   | { kind: "cant"; groupId: string; mealId: string }
   | { kind: "cook"; groupId: string; date: string; mealId?: string }
@@ -115,7 +115,7 @@ function ListOnMap({ group, userId, act, done }: { group: GroupState; userId: st
       )}
       <div className="col" style={{ gap: 10 }}>
         <button type="button" className="btn primary wide" disabled={busy} onClick={() => void list()}>{busy ? "Saving…" : "Show it on the map"}</button>
-        <button type="button" className="btn ghost wide" disabled={busy} onClick={() => { notify("Invite only. Share your link from People to bring people in."); done(); }}>Keep it invite only</button>
+        <button type="button" className="btn ghost wide" disabled={busy} onClick={done}>Keep it invite only</button>
       </div>
       {err && <p className="err" role="alert">{err}</p>}
     </div>
@@ -175,9 +175,39 @@ function AddLocation({ groupId, mine, act, close }: { groupId: string; mine?: Ve
 
 export default function AppSheets({ sheet, data, invite, act, onSheet, onSelectGroup, legacyName, onSignedIn, currentGroupId = null, onDiscover, onSignOut, signingOut = false, onSignInFor }: Props) {
   const notify = useToast();
+  const dismissGroup = useRef<(() => boolean) | null>(null);
+  const close = () => onSheet(null);
+  const dismiss = () => {
+    if (dismissGroup.current) return dismissGroup.current();
+    close();
+    return true;
+  };
+  // One history entry for the whole sheet, including steps and replacements. Never put form data in history.
+  const back = useEffectEvent(dismiss);
+  const open = !!sheet;
+  const pushed = useRef(false);
+  useEffect(() => {
+    if (!open) {
+      if (pushed.current && history.state?.chowSheet) history.back();
+      pushed.current = false;
+      return;
+    }
+    const mark = () => {
+      history.pushState({ ...history.state, chowSheet: true }, "");
+      pushed.current = true;
+    };
+    if (!history.state?.chowSheet) mark();
+    else pushed.current = true;
+    const onPop = () => {
+      if (history.state?.chowSheet) return;
+      pushed.current = false;
+      if (!back()) mark();
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [open]);
   if (!sheet) return null;
   const s = sheet;
-  const close = () => onSheet(null);
   const userId = data.user?.id;
   const partySize = data.profile?.diners.length || 1;
   const groupId = "groupId" in s ? s.groupId : "";
@@ -233,10 +263,10 @@ export default function AppSheets({ sheet, data, invite, act, onSheet, onSelectG
         ? { kind: "listing" as const, listingId: data.inviteGroup.id, from: "invite" as const } : null);
       return view(data.profile ? "Your household" : "Who’s eating?", (
         <>
-          <ProfileForm profile={data.profile} hasGroups={data.groups.length > 0} userName={data.user?.name || ""}
+          <ProfileForm onboarding={!data.profile} profile={data.profile} hasGroups={data.groups.length > 0} userName={data.user?.name || ""}
             save={async (fields) => {
               await act("profile.save", fields);
-              notify(data.profile ? "Saved. Everyone sees the update." : "Lovely to meet you.");
+              if (!next && data.profile) notify("Saved. Everyone sees the update.");
               onSheet(next);
             }} onCancel={() => onSheet(s.next ?? null)} />
           <section className="well" aria-label="This device">
@@ -263,9 +293,8 @@ export default function AppSheets({ sheet, data, invite, act, onSheet, onSelectG
       </Note>
     ));
     if (s.kind === "create") return view("Start a group", (
-      <GroupForm partySize={partySize} onCancel={close} save={async (fields) => {
+      <GroupForm dismissRef={dismissGroup} partySize={partySize} onCancel={close} save={async (fields) => {
         const r = await act("group.create", fields);
-        notify("Group started!");
         // The group opens underneath, and one last question sits on top: on the map, or by invite only.
         if (r.groupId) { onSelectGroup(r.groupId); onSheet({ kind: "on-map", groupId: r.groupId }); } else close();
       }} />
@@ -281,7 +310,7 @@ export default function AppSheets({ sheet, data, invite, act, onSheet, onSelectG
     if (!group || (mealId && !meal)) return gone;
 
     if (s.kind === "settings") return view("Group settings", (
-      <GroupForm group={group} owner={group.ownerId === userId} partySize={partySize} onCancel={close} save={async (fields) => {
+      <GroupForm dismissRef={dismissGroup} group={group} owner={group.ownerId === userId} partySize={partySize} onCancel={close} save={async (fields) => {
         await act("group.update", { ...fields, groupId: group.id });
         notify("Group settings saved.");
         close();
@@ -351,5 +380,5 @@ export default function AppSheets({ sheet, data, invite, act, onSheet, onSelectG
   }
 
   const [title, body, lead] = content();
-  return <Sheet key={key} title={title} lead={lead} onClose={close}>{body}</Sheet>;
+  return <Sheet key={key} title={title} lead={lead} onClose={dismiss}>{body}</Sheet>;
 }

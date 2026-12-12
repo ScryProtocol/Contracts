@@ -1,0 +1,108 @@
+/* The first card and the weekly planner share a column on a phone. */
+.week-content, .week-now, .week-days {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+}
+.week-now:empty { display: none; }
+.phone .toast { pointer-events: none; }
+.week-now .hero { gap: 12px; padding: 20px; }
+.week-now .hero-eyebrow { flex-wrap: wrap; }
+.week-now .hero-title { font-size: 1.38rem; font-weight: 900; line-height: 1.2; }
+.week-now .facts { font-size: .9rem; gap: 4px; }
+.facts a { color: inherit; }
+.week-now .chip.static { white-space: normal; overflow-wrap: anywhere; }
+.week-now .btn, .night .btn, .week-panel .iconbtn, .todo .todo-x, .needcover .btn { min-height: 44px; }
+.week-now .btn { overflow-wrap: anywhere; }
+.week-now .btn svg { flex: none; }
+.dinner-actions .btn { flex: 1 1 auto; padding-inline: 10px; }
+.week-now .btn-row { display: flex; flex-wrap: wrap; }
+.week-now .btn-row .btn { flex: 1 1 120px; padding-inline: 9px; font-size: 14px; }
+.week-now .needcover .btn { flex: 1 1 auto; }
+.cook-summary { font-size: .9rem; overflow-wrap: anywhere; }
+.cook-summary > b { font-size: 1rem; }
+.cook-summary summary, .earlier summary { cursor: pointer; min-height: 44px; padding: 11px 0; font-weight: 700; }
+.cook-summary details[open] { padding-bottom: 6px; }
+.cook-summary p { margin-bottom: 4px; }
+.night.is-shut:has(.rsvp) .night-top { border-radius: var(--r-card) var(--r-card) 0 0; }
+
+/* Allocate space by label width, with another line available for large text and long names. */
+.rsvp, .needcover { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+.rsvp .seg { flex-wrap: wrap; border-radius: 25px; padding: 4px; gap: 3px; }
+.rsvp .seg > button {
+  flex: 1 1 auto; min-height: 44px; min-width: 44px;
+  padding: 8px; white-space: normal; overflow-wrap: anywhere; overflow: visible;
+  font-size: .875rem; line-height: 1.3;
+}
+.rsvp .seg > button.on, .card.hero .rsvp .seg > button.on { background: var(--on-fill); color: white; }
+.rsvp .seg > button:focus-visible { z-index: 2; }
+.plan-status { display: flex; gap: 6px; align-items: center; font-weight: 700; font-size: .875rem; }
+.plan-status svg { flex: none; }
+.plan-status:empty { display: none; }
+.rsvp .err .linkbtn { min-height: 44px; }
+.card.todo { padding: 8px 14px; gap: 8px; }
+.todo-toggle {
+  display: flex; align-items: center; gap: 10px; text-align: left; min-height: 48px;
+  font: inherit; background: none; border: 0; cursor: pointer; padding: 0;
+}
+.todo-toggle .tiny { flex: 1; overflow-wrap: anywhere; }
+.todo-toggle > :not(.tiny) { flex: none; }
+.todo-list { border-top: 1px solid var(--line); }
+.todo .todo-x { width: 44px; }
+.todo .todo-undo { margin: 0; padding-block: 6px; }
+@media (max-width: 390px) {
+  .scr.week .hdr .h1 { font-size: 1.28rem; text-wrap: balance; }
+  .scr.week { padding-inline: max(16px, env(safe-area-inset-left), env(safe-area-inset-right)); padding-top: calc(20px + env(safe-area-inset-top)); gap: 14px; }
+  .week-now .hero { padding: 17px; gap: 10px; }
+  .week-now .hero-title { font-size: 1.24rem; }
+  .week-now .hero-main { gap: 10px; }
+}
+
+/* Wider windows use the room beside tonight for the week, or beside the map for results. */
+@media (min-width: 521px) {
+  .phone.member, .phone.visitor { width: 100%; height: 100%; box-shadow: none; border-radius: 0; }
+  .phone:not(.reading) .scr { scrollbar-width: auto; }
+  .phone:not(.reading) .scr::-webkit-scrollbar { display: initial; }
+  :is(.member, .visitor) .scr { --measure: 630px; padding-inline: max(24px, (100% - var(--measure)) / 2); }
+  .member :is(.dock, .composer) { max-width: 580px; margin-inline: auto; }
+  .sheetWrap { align-items: center; justify-content: center; }
+  .sheetWrap .sheet { width: min(540px, 100% - 32px); border-radius: 26px; padding: 24px; }
+  .sheetWrap .sheet:has(.stove) { height: 100%; max-height: 100%; border-radius: 0; }
+  .sheet .grab { display: none; }
+}
+@media (min-width: 860px) {
+  .phone.member {
+    --rail: clamp(140px, 16vw, 212px);
+    display: grid; grid-template-columns: var(--rail) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .member .scr { grid-area: 1 / 2; padding-bottom: 64px; --measure: 680px; }
+  .member .scr.week { --measure: 1060px; }
+  .member .scr.chatting { padding-bottom: 120px; }
+  .member .dock {
+    grid-area: 1 / 1; position: static; margin: 0; border-radius: 0; box-shadow: none;
+    flex-direction: column; padding: 34px 14px; gap: 8px; border-right: 1px solid var(--line);
+  }
+  .member .dock::before {
+    content: "chow"; font: 34px/1 Caprasimo, serif; letter-spacing: -.05em; text-align: center;
+    margin-bottom: 26px;
+  }
+  .member .dock button { flex: none; flex-direction: row; align-items: center; gap: 10px; font-size: 16px; padding: 14px; }
+  .member .dock .badge { left: 30px; top: 10px; }
+  .member .composer, .member .dockfade { left: calc(var(--rail) + 10px); }
+  .member .composer { bottom: 26px; }
+  .member .dockfade:not(:has(~ .composer)) { display: none; }
+  .member .toast { bottom: 24px; }
+  .member .toast.high { bottom: 104px; }
+  .visitor .scr:is(.find, .find-out) { --measure: 1090px; }
+  .find-columns { display: grid; align-items: start; gap: 24px; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .find-columns .map-hero { position: sticky; top: 20px; }
+  .find-columns .map-frame { height: clamp(320px, 54dvh, 640px) !important; }
+}
+@media (min-width: 980px) {
+  .week-content { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 24px; }
+  .week-now:empty + .week-days { grid-column: 1 / -1; }
+  .week-now .hero { padding: 24px; gap: 16px; }
+  .week-now .hero-title { font-size: 1.6rem; }
+}

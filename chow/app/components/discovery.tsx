@@ -17,7 +17,7 @@ import { ReportGroup } from "./report";
 import { Avatar, Household, Seg, Simmer, money, useToast } from "./ui";
 import {
   ELIGIBILITY_LABEL, FOOD_STYLE_LABEL, FOOD_STYLE_LIST, RULE_LABEL, cap, eligibilityText, failure, foodStyleLabel, foodStyleText,
-  COOK_IN, joinAnd, todayIn, longDate, nightLongNames, nightNames, peopleFor, plural, ruleText, spotPrice, spotSplit,
+  COOK_IN, joinAnd, todayIn, longDate, nightNames, peopleFor, plural, ruleText, spotPrice, spotSplit,
 } from "./kit";
 
 /* ---------- listing helpers ---------- */
@@ -312,98 +312,102 @@ export default function Discovery({ data, selectedId, onOpen, onBack, backLabel,
         </div>
       )}
 
-      <section className="map-hero" aria-label="Map" ref={heroRef} onKeyDown={escapePeek}>
-        <HotspotMap groups={matching} areaGroups={all} selectedId={pick} onSelect={pickOnMap} onClear={() => { setPick(null); setPicked(""); }}
-          onAreaChange={setArea} practice={isSample} center={center} focus={focus} height={320}
-          label="Map of dinner groups. Each soft patch is one group’s rough area. The same groups are listed below." />
-        {peek && (
-          <MapPeek g={peek} data={data} d={distanceTo(peek, center)} peekRef={peekRef} onOpen={() => onOpen(peek.id)} onClose={closePeek} />
-        )}
-        <p className="sr" aria-live="polite">{peek ? picked : ""}</p>
-        <p className="tiny map-note">
-          <Icon name="lock" size={13} stroke={2.4} />
-          {practiceOnMap ? "Rough areas only. Dashed patches are practice groups." : "Rough areas only."}
-        </p>
-      </section>
+      <div className="find-columns">
+        <section className="map-hero" aria-label="Map" ref={heroRef} onKeyDown={escapePeek}>
+          <HotspotMap groups={matching} areaGroups={all} selectedId={pick} onSelect={pickOnMap} onClear={() => { setPick(null); setPicked(""); }}
+            onAreaChange={setArea} practice={isSample} center={center} focus={focus} height={320}
+            label="Map of dinner groups. Each soft patch is one group’s rough area. The same groups are listed below." />
+          {peek && (
+            <MapPeek g={peek} data={data} d={distanceTo(peek, center)} peekRef={peekRef} onOpen={() => onOpen(peek.id)} onClose={closePeek} />
+          )}
+          <p className="sr" aria-live="polite">{peek ? picked : ""}</p>
+          <p className="tiny map-note">
+            <Icon name="lock" size={13} stroke={2.4} />
+            {practiceOnMap ? "Rough areas only. Dashed patches are practice groups." : "Rough areas only."}
+          </p>
+        </section>
 
-      <section className="filters" aria-label="Filter groups">
-        <Seg label="Who the group is for" value={kind} options={KINDS} onChange={setKind} />
-        <div className="wrap" role="group" aria-label="What the group cooks">
-          {FOODS.map((f) => (
-            <button key={f.value} type="button" className={food === f.value ? "chip on" : "chip"} aria-pressed={food === f.value}
-              onClick={() => setFood(f.value)}>
-              {food === f.value && <Icon name="check" size={14} stroke={3} />}{f.label}
-            </button>
-          ))}
-        </div>
-        <div className="wrap">
-          <button type="button" className={roomOnly ? "chip on" : "chip"} aria-pressed={roomOnly} onClick={() => setRoomOnly((v) => !v)}>
-            {roomOnly && <Icon name="check" size={14} stroke={3} />}{roomLabel}
-          </button>
-          {center && <span className="chip static">{center.label === "Near you" ? "Near you" : `Near ${shortArea(center.label)}`}</span>}
-        </div>
-      </section>
+        <div className="find-results">
+          <section className="filters" aria-label="Filter groups">
+            <Seg label="Who the group is for" value={kind} options={KINDS} onChange={setKind} />
+            <div className="wrap" role="group" aria-label="What the group cooks">
+              {FOODS.map((f) => (
+                <button key={f.value} type="button" className={food === f.value ? "chip on" : "chip"} aria-pressed={food === f.value}
+                  onClick={() => setFood(f.value)}>
+                  {food === f.value && <Icon name="check" size={14} stroke={3} />}{f.label}
+                </button>
+              ))}
+            </div>
+            <div className="wrap">
+              <button type="button" className={roomOnly ? "chip on" : "chip"} aria-pressed={roomOnly} onClick={() => setRoomOnly((v) => !v)}>
+                {roomOnly && <Icon name="check" size={14} stroke={3} />}{roomLabel}
+              </button>
+              {center && <span className="chip static">{center.label === "Near you" ? "Near you" : `Near ${shortArea(center.label)}`}</span>}
+            </div>
+          </section>
 
-      {real.length > 0 && (
-        <div className="spread list-head" aria-live="polite">
-          <span className="kicker">{area ? `${plural(real.length, "group")} in this part of the map` : plural(real.length, "group")}</span>
-          {area && <button type="button" className="btn ghost mini" onClick={() => setArea(null)}>Show everywhere</button>}
-        </div>
-      )}
-      {real.length === 0 && (
-        // No real group here: say so, and offer to start one, above whatever practice groups are listed.
-        <section className="card empty" aria-live="polite">
-          <Simmer size={64} />
-          <span className="h2">{filtered ? "No groups match those filters" : area ? "No groups around here yet" : "No groups on the map yet"}</span>
-          {filtered ? (
-            <button type="button" className="btn soft mini" onClick={clearAll}>Show all groups</button>
-          ) : (
-            <div className="wrap" style={{ justifyContent: "center" }}>
-              <button type="button" className="btn primary mini" onClick={onCreate}>Start a group</button>
+          {real.length > 0 && (
+            <div className="spread list-head" aria-live="polite">
+              <span className="kicker">{area ? `${plural(real.length, "group")} in this part of the map` : plural(real.length, "group")}</span>
               {area && <button type="button" className="btn ghost mini" onClick={() => setArea(null)}>Show everywhere</button>}
             </div>
           )}
-        </section>
-      )}
+          {real.length === 0 && (
+            // No real group here: say so, and offer to start one, above whatever practice groups are listed.
+            <section className="card empty" aria-live="polite">
+              <Simmer size={64} />
+              <span className="h2">{filtered ? "No groups match those filters" : area ? "No groups around here yet" : "No groups on the map yet"}</span>
+              {filtered ? (
+                <button type="button" className="btn soft mini" onClick={clearAll}>Show all groups</button>
+              ) : (
+                <div className="wrap" style={{ justifyContent: "center" }}>
+                  <button type="button" className="btn primary mini" onClick={onCreate}>Start a group</button>
+                  {area && <button type="button" className="btn ghost mini" onClick={() => setArea(null)}>Show everywhere</button>}
+                </div>
+              )}
+            </section>
+          )}
 
-      {shown.length > 0 && (
-        <ul className="glist" aria-label="Groups">
-          {shown.map(({ g, d }) => {
-            const on = g.id === pick;
-            const practice = isSample(g.id);
-            return (
-              <li key={g.id} id={"g-" + g.id}>
-                <button type="button" className={`card gcard${practice ? " practice" : ""}${on ? " on" : ""}`} aria-haspopup="dialog"
-                  style={{ "--g-edge": `var(--${g.color}-edge)` } as CSSProperties} onClick={() => openFromList(g.id)}>
-                  <Household people={peopleFor(g.eligibility)} color={g.color} size={48} />
-                  <span className="gcard-main">
-                    <span className="gcard-top">
-                      <b className="gcard-name">{practice && <span className="sr">Practice group: </span>}{g.name}</b>
-                      <StatusChip g={g} data={data} />
-                    </span>
-                    <span className="tiny">Around {g.area}{distanceText(d)}</span>
-                    <ListingTags g={g} />
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+          {shown.length > 0 && (
+            <ul className="glist" aria-label="Groups">
+              {shown.map(({ g, d }) => {
+                const on = g.id === pick;
+                const practice = isSample(g.id);
+                return (
+                  <li key={g.id} id={"g-" + g.id}>
+                    <button type="button" className={`card gcard${practice ? " practice" : ""}${on ? " on" : ""}`} aria-haspopup="dialog"
+                      style={{ "--g-edge": `var(--${g.color}-edge)` } as CSSProperties} onClick={() => openFromList(g.id)}>
+                      <Household people={peopleFor(g.eligibility)} color={g.color} size={48} />
+                      <span className="gcard-main">
+                        <span className="gcard-top">
+                          <b className="gcard-name">{practice && <span className="sr">Practice group: </span>}{g.name}</b>
+                          <StatusChip g={g} data={data} />
+                        </span>
+                        <span className="tiny">Around {g.area}{distanceText(d)}</span>
+                        <ListingTags g={g} />
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
 
-      <section className="card stitch" aria-labelledby="own-h">
-        <div className="row" style={{ alignItems: "flex-start" }}>
-          <span className="tile pop" aria-hidden="true" style={{ width: 46, height: 46 }}><Icon name="home" size={22} /></span>
-          <div className="col grow" style={{ gap: 2 }}>
-            <span className="kicker" id="own-h">your own table</span>
-            <span className="h2">Don’t see one near you?</span>
-          </div>
+          <section className="card stitch" aria-labelledby="own-h">
+            <div className="row" style={{ alignItems: "flex-start" }}>
+              <span className="tile pop" aria-hidden="true" style={{ width: 46, height: 46 }}><Icon name="home" size={22} /></span>
+              <div className="col grow" style={{ gap: 2 }}>
+                <span className="kicker" id="own-h">your own table</span>
+                <span className="h2">Don’t see one near you?</span>
+              </div>
+            </div>
+            <div className="btn-row">
+              <button type="button" className="btn primary" onClick={onCreate}>Start a group</button>
+              <button type="button" className="btn soft" onClick={onInviteCode}>Have an invite?</button>
+            </div>
+          </section>
         </div>
-        <div className="btn-row">
-          <button type="button" className="btn primary" onClick={onCreate}>Start a group</button>
-          <button type="button" className="btn soft" onClick={onInviteCode}>Have an invite?</button>
-        </div>
-      </section>
+      </div>
     </>
   );
 }
@@ -441,6 +445,7 @@ type DetailProps = {
 
 export function ListingDetail({ listing: g, data, invite, act, showMap = false, onOpenGroup, onSignIn, onProfile }: DetailProps) {
   const notify = useToast();
+  const [agreed, setAgreed] = useState("");
   const [message, setMessage] = useState("");
   const [role, setRole] = useState<JoiningRole | null>(null);
   const [busy, setBusy] = useState<"" | "request" | "withdraw" | "approve">("");
@@ -461,7 +466,10 @@ export function ListingDetail({ listing: g, data, invite, act, showMap = false, 
   // Where paid spots are off until the group's owner is on chow host: the price is still theirs to read, and asking for
   // one waits on the owner. Nothing is theirs to buy; cooking is as open as ever.
   const lock = spotLock(g);
-  const startWords = `It starts the week of ${longDate(nextWeek(todayIn(g)))} if you’re let in before then, or else the first full week after you’re let in. Then it repeats every week until you pause it.`;
+  const start = nextWeek(todayIn(g));
+  const consent = picked === "paid" && terms?.cents ? JSON.stringify([g.id, terms, start]) : "";
+  const needsConsent = !!consent && agreed !== consent;
+  const startWords = `It starts the week of ${longDate(start)} if you’re let in before then, or else the first full week after you’re let in. Then it repeats every week until you pause it.`;
 
   async function run(key: "request" | "withdraw" | "approve", action: Action, fields: Record<string, unknown>, done: () => void) {
     if (inFlight.current) return;
@@ -483,9 +491,9 @@ export function ListingDetail({ listing: g, data, invite, act, showMap = false, 
   const request = () => {
     if (!asking) { setErr("Choose how you’ll take part first."); return; }
     // The gate stands where the button was; the form can still be sent from the keyboard.
-    if (gated) return;
+    if (gated || needsConsent) return;
     void run("request", "group.request", asking,
-      () => { setMessage(""); notify(sample ? "Practice request saved. You can now preview approval." : `Request sent to ${g.name}. The hosts will take a look.`); });
+      () => { setAgreed(""); setMessage(""); notify(sample ? "Practice request saved. You can now preview approval." : `Request sent to ${g.name}. The hosts will take a look.`); });
   };
   const withdraw = () => run("withdraw", "request.withdraw", { groupId: g.id }, () => notify("Request withdrawn. You can ask again any time."));
   const approve = () => run("approve", "demo.approve", { groupId: g.id }, () => {
@@ -493,15 +501,14 @@ export function ListingDetail({ listing: g, data, invite, act, showMap = false, 
     onOpenGroup(g.id);
   });
 
-  const nights = nightLongNames(g.nights);
   const withdrawing = <button type="button" className="btn soft mini" disabled={!!busy} onClick={() => void withdraw()}>{busy === "withdraw" ? "Withdrawing…" : "Withdraw request"}</button>;
   return (
     <div className="form listing">
       <div className="row listing-head">
-        <Household people={peopleFor(g.eligibility)} color={g.color} size={56} />
+        <Household people={peopleFor(g.eligibility)} color={g.color} size={46} />
         <div className="col grow">
           <span className="kicker">around {g.area}</span>
-          <span className="sub">{ELIGIBILITY_LABEL[g.eligibility]} · {foodStyleLabel(g.foodStyle)} · {g.weeklyPrice ? `${money(g.weeklyPrice, g.currency)} a week each` : "free spots"}</span>
+          <span className="sub">{ELIGIBILITY_LABEL[g.eligibility]} · {foodStyleLabel(g.foodStyle)} · {rolesNoun(g)}{roles.includes("paid") && g.weeklyPrice > 0 ? ` (up to ${money(g.weeklyPrice, g.currency)} a week each)` : ""}</span>
         </div>
       </div>
       {sample && <p className="tiny well" role="note">An example group. Nothing here is real.</p>}
@@ -516,7 +523,7 @@ export function ListingDetail({ listing: g, data, invite, act, showMap = false, 
         <div className="banner wait" role="status">
           <Simmer size={40} />
           <span>
-            <b>Request pending.</b>
+            <b>Request pending.</b> Waiting for a host.
             {g.requestRole === "cook" ? " You asked to join as a cook."
               : g.requestRole === "paid" ? ` You asked for an ongoing ${spotWord}${g.requestSpot ? `: ${lower(spotPrice(g.requestSpot))}` : ""}.` : ""}
             {/* Approval holds to the terms asked for, so a price changed since needs asking again. */}
@@ -540,38 +547,32 @@ export function ListingDetail({ listing: g, data, invite, act, showMap = false, 
           <Simmer size={40} />
           <span><b>You withdrew your request.</b></span>
         </div>
-      ) : invited ? (
-        <div className="banner info">
-          <Simmer size={40} />
-          <span><b>You’ve been invited.</b></span>
-        </div>
+      ) : invited && !data.profile ? (
+        <b>You’ve been invited.</b>
       ) : null}
 
-      {g.description && <p className="sub listing-desc">{g.description}</p>}
-
       <ul className="facts">
-        <li><Icon name="people" size={16} stroke={2.3} /><span><b>{ELIGIBILITY_LABEL[g.eligibility]}.</b> {eligibilityText(g.eligibility)}</span></li>
-        <li><Icon name="bowl" size={16} stroke={2.3} /><span>Dinner on {joinAnd(nights) || "nights to be set"}.</span></li>
-        <li><Icon name="plate" size={16} stroke={2.3} /><span><b>{foodStyleLabel(g.foodStyle)}.</b> {foodStyleText(g.foodStyle)}</span></li>
-        <li><Icon name="swap" size={16} stroke={2.3} /><span><b>{RULE_LABEL[g.contributionRule]}.</b> {roles.includes("paid") ? ruleText(g.contributionRule, party) : COOK_IN}</span></li>
-        {/* A paid spot is a way to take part: its price is said only where the group takes them. */}
-        {(!g.weeklyPrice || roles.includes("paid")) && (
-          <li><Icon name="ticket" size={16} stroke={2.3} /><span>{g.weeklyPrice
-            ? `A paid spot is up to ${money(g.weeklyPrice, g.currency)} a week per person, each night’s share going to whoever cooks it.`
-            : "Spots are free."}</span></li>
-        )}
-        <li><Icon name="people" size={16} stroke={2.3} /><span><b>{cap(rolesNoun(g))}{roles.length === 1 ? " right now" : " welcome"}.</b></span></li>
-        {!sample && <li><Icon name="home" size={16} stroke={2.3} /><span>{plural(g.householdCount, "household")} · {g.memberCount} of {g.maxDiners} places taken</span></li>}
-        {!sample && <li><Icon name="lock" size={16} stroke={2.3} /><span>Exact addresses, the menu and the chat open up once a host approves you.</span></li>}
+        <li><Icon name="bowl" size={16} /><span>Dinner on {joinAnd(nightNames(g.nights)) || "nights to be set"}.</span></li>
+        {!sample && !member && <li><Icon name="lock" size={16} /><span>Exact addresses, the menu and the chat open up once a host approves you.</span></li>}
         <HomeKitchenFacts group={g} />
       </ul>
-
-      {showMap && g.locations.length > 0 && (
-        <HotspotMap groups={[g]} selectedId={g.id} practice={isSample} still height={150} label={`Rough area of ${g.name}`} />
-      )}
+      <details className="listing-more">
+        <summary>Group details</summary>
+        {g.description && <p className="sub listing-desc">{g.description}</p>}
+        <ul className="facts">
+          <li><Icon name="people" size={16} /><span>{eligibilityText(g.eligibility)}</span></li>
+          <li><Icon name="plate" size={16} /><span>{foodStyleText(g.foodStyle)}</span></li>
+          <li><Icon name="swap" size={16} /><span><b>{RULE_LABEL[g.contributionRule]}.</b> {roles.includes("paid") ? ruleText(g.contributionRule, party) : COOK_IN}</span></li>
+          {roles.includes("paid") && <li><Icon name="ticket" size={16} /><span>{spotSplit(g)}</span></li>}
+          {!sample && <li><Icon name="people" size={16} /><span>{plural(g.householdCount, "household")} · {g.memberCount} of {g.maxDiners} places taken</span></li>}
+        </ul>
+        {showMap && g.locations.length > 0 && (
+          <HotspotMap groups={[g]} selectedId={g.id} practice={isSample} still height={150} label={`Rough area of ${g.name}`} />
+        )}
+      </details>
 
       {member || status === "pending" ? null : !data.user ? (
-        <button type="button" className="btn primary wide" onClick={onSignIn}>Sign in to request</button>
+        <button type="button" className="btn primary wide" onClick={onSignIn}>Continue to request</button>
       ) : !data.profile ? (
         <button type="button" className="btn primary wide" onClick={onProfile}>Set up your household</button>
       ) : why ? (
@@ -582,10 +583,10 @@ export function ListingDetail({ listing: g, data, invite, act, showMap = false, 
       ) : (
         <form className="form" onSubmit={(e) => { e.preventDefault(); void request(); }}>
           <div className="well who">
-            <span className="kicker">your request</span>
+            <span className="kicker">finish your request</span>
             <ul className="diners">
               {data.profile.diners.map((d) => (
-                <li key={d.id}><b>{d.name}</b><span className="tiny">{d.diet.trim() || "No food notes"}</span></li>
+                <li key={d.id}><b>{d.name}</b>{d.diet.trim() && <span className="tiny">{d.diet}</span>}</li>
               ))}
             </ul>
             <span className="tiny">
@@ -598,7 +599,7 @@ export function ListingDetail({ listing: g, data, invite, act, showMap = false, 
             <div className="opts">
               {roles.map((r) => (
                 <label key={r} className={"opt wide" + (picked === r ? " on" : "")}>
-                  <input type="radio" name={"role-" + g.id} checked={picked === r} disabled={!!busy} onChange={() => { setRole(r); setErr(""); }} />
+                  <input type="radio" name={"role-" + g.id} checked={picked === r} disabled={!!busy} onChange={() => { setRole(r); setAgreed(""); setErr(""); }} />
                   <span className="tile" aria-hidden="true" style={{ width: 38, height: 38 }}><Icon name={r === "cook" ? "bowl" : "ticket"} size={18} /></span>
                   <span className="col" style={{ minWidth: 0 }}>
                     <b>{roleName(g, r)}</b>
@@ -614,17 +615,24 @@ export function ListingDetail({ listing: g, data, invite, act, showMap = false, 
             <div className="well">
               <span className="kicker">{`your ongoing ${spotWord}`}</span>
               <SpotTermsFacts group={g} terms={terms} start={startWords} />
+              {consent && !gated && (
+                <label className="consent">
+                  <input type="checkbox" required disabled={!!busy} checked={!needsConsent} onChange={(e) => setAgreed(e.target.checked ? consent : "")} />
+                  I agree to the weekly spot for up to {money(terms.diners * terms.cents, terms.currency)} per week until I pause it.
+                </label>
+              )}
             </div>
           )}
-          <div className="field">
-            <label className="kicker" htmlFor={"msg-" + g.id}>say hello (optional)</label>
+          <details className="listing-more">
+            <summary>Say hello (optional)</summary>
+            <label className="sr" htmlFor={"msg-" + g.id}>say hello (optional)</label>
             <textarea id={"msg-" + g.id} className="input" rows={3} maxLength={500} value={message}
               placeholder="A little about you, nights that suit, anything the cooks should know"
               onChange={(e) => setMessage(e.target.value.slice(0, 500))} aria-describedby={"msg-count-" + g.id} />
             <span className="tiny" id={"msg-count-" + g.id}>{message.length}/500</span>
-          </div>
+          </details>
           {gated && asking ? <SpotsOff wide /> : (
-            <button type="submit" className="btn primary wide" disabled={!!busy || !picked}>
+            <button type="submit" className="btn primary wide" disabled={!!busy || !picked || needsConsent}>
               {busy === "request" ? "Sending…" : !picked ? "Choose how you’ll take part" : picked === "paid" ? `Request to join with a ${spotWord}` : "Request to join as a cook"}
             </button>
           )}

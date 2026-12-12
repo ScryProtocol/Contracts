@@ -335,6 +335,7 @@ describe("finished dinners in the Week tab", () => {
     expect(toRate(g, meal(g), "bo")).toBe(true);
     expect(card.getByText("Rate")).toBeTruthy();
     expect(card.queryByRole("img", { name: /^Rated / })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /to do/ }));
     fireEvent.click(screen.getByRole("button", { name: /^How was .*’s dinner\?/ }));
     expect(onMeal).toHaveBeenCalledTimes(1);
     expect(onMeal).toHaveBeenLastCalledWith(meal(g));

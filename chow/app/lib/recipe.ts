@@ -223,7 +223,7 @@ export function withCurrentProfiles<G extends Pick<GroupState, "members">>(g: G,
 }
 
 const SYSTEM = [
-  "You plan one practical dinner recipe for a home cook feeding a group.",
+  "You plan one practical recipe for a home cook feeding a group: a dinner, or a dessert when the brief asks for one.",
   "Scale every ingredient quantity to the number of portions asked for. Keep the method clear and in order.",
   "Respect the food style and every food need exactly. Never include an allergen or ingredient a need rules out.",
   "Nutrition is an ESTIMATE for one serving, from typical values for the listed quantities, not a lab measure.",

@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { DinnerRecipe } from "../lib/types";
 import { planRecipe, saveRecipeToLibrary } from "../lib/client";
 import { PLAN_LIMITS, RECENT_PLANS_LIMIT } from "../lib/recipe";
+import type { RecipeRead } from "../lib/recipe-read";
 import { Icon } from "./icons";
 import { failure, plural } from "./kit";
 import { PlusGate, usePlanLock } from "./plus";
+import { SpottedAllergens } from "./recipe-tags";
 
 const MINUTES = [20, 30, 45, 60, 90];
 
@@ -58,6 +60,14 @@ type CardProps = {
   onTick?: (index: number) => void;
   /** Ingredients (by index) whose amount stayed as written when the rest were scaled (see lib/recipe-scale): said beside each. */
   asWritten?: readonly number[];
+  /** Given in the recipe book: allergens the ingredients point to that the recipe doesn't name (see lib/recipe-read), said under the ones it does. */
+  spotted?: RecipeRead["spotted"];
+  /**
+   * Given in the recipe book: how many to cook it for, set beside the ingredients it scales, in place of how many
+   * there are; and what's to be said of the scaling, between that and the list.
+   */
+  scale?: ReactNode;
+  scaleNote?: ReactNode;
 };
 
 /**
@@ -65,7 +75,7 @@ type CardProps = {
  * Claude planned it, clearly estimated nutrition per serving. Drawn in the recipe's own colour where it has one (the
  * recipe book), else the accent.
  */
-export function RecipeCard({ recipe, ticked, onTick, asWritten }: CardProps) {
+export function RecipeCard({ recipe, ticked, onTick, asWritten, spotted, scale, scaleNote }: CardProps) {
   const uid = useId();
   const n = recipe.nutrition;
   const nutrition: [string, number, string][] = n ? [
@@ -80,10 +90,11 @@ export function RecipeCard({ recipe, ticked, onTick, asWritten }: CardProps) {
         <div><dt><Icon name="bowl" size={13} stroke={2.4} />Cook</dt><dd>{recipe.cookMinutes}<small> min</small></dd></div>
       </dl>
       <div className="recipe-part">
-        <div className="spread">
-          <span className="kicker">ingredients</span>
-          <span className="chip static sm tnum">{plural(recipe.ingredients.length, "item")}</span>
+        <div className="recipe-part-h">
+          <span className="recipe-h">ingredients</span>
+          {scale ?? <span className="recipe-count tnum">{plural(recipe.ingredients.length, "item")}</span>}
         </div>
+        {scaleNote}
         <ul className={onTick ? "recipe-ingr ticks" : "recipe-ingr"}>
           {recipe.ingredients.map((i, k) => {
             const line = <>{i.quantity && <><b className="tnum">{i.quantity}</b> </>}{i.item}{asWritten?.includes(k) && <span className="tiny as-written"> amount as written</span>}</>;
@@ -97,9 +108,9 @@ export function RecipeCard({ recipe, ticked, onTick, asWritten }: CardProps) {
         </ul>
       </div>
       <div className="recipe-part">
-        <div className="spread">
-          <span className="kicker">method</span>
-          <span className="chip static sm tnum">{plural(recipe.steps.length, "step")}</span>
+        <div className="recipe-part-h">
+          <span className="recipe-h">method</span>
+          <span className="recipe-count tnum">{plural(recipe.steps.length, "step")}</span>
         </div>
         <ol className="recipe-steps">
           {recipe.steps.map((s, k) => <li key={k}><span className="recipe-n tnum">{k + 1}</span><span>{s}</span></li>)}
@@ -111,6 +122,7 @@ export function RecipeCard({ recipe, ticked, onTick, asWritten }: CardProps) {
           <ul className="tags">{recipe.allergens.map((a, k) => <li key={k} className="chip static sm allergen">{a}</li>)}</ul>
         </div>
       ) : <p className="tiny">No allergens named. Check the ingredients yourself.</p>}
+      {spotted && <SpottedAllergens spotted={spotted} />}
       {n && (
         <div className="recipe-part" role="group" aria-label="Estimated nutrition per serving">
           <span className="kicker">estimated per serving</span>
@@ -225,9 +237,11 @@ export function RecipePlanner({ groupId, portions, current, onApply, onSave, onC
             : "Only your brief, portions, time limit and your recent AI plan and saved recipe names go to Anthropic’s Claude to write this, never anything about your groups or household. Put any food needs in the brief."}</p>
 
           <div className="field">
-            <label className="kicker" htmlFor={`${uid}-brief`}>what sort of dinner?</label>
+            {/* A dinner's form plans that dinner. The recipe book plans whatever its cook wants in it, a dessert as readily. */}
+            <label className="kicker" htmlFor={`${uid}-brief`}>{groupId ? "what sort of dinner?" : "what sort of dish?"}</label>
             <textarea id={`${uid}-brief`} className="input" rows={2} maxLength={500} value={brief} disabled={unavailable}
-              placeholder="Something warm and filling for a cold night, with lentils or beans" onChange={(e) => { setBrief(e.target.value); setError(""); }} />
+              placeholder={groupId ? "Something warm and filling for a cold night, with lentils or beans" : "Something warm and filling for a cold night, or a pudding to follow it"}
+              onChange={(e) => { setBrief(e.target.value); setError(""); }} />
           </div>
           <div className="two">
             <div className="field">

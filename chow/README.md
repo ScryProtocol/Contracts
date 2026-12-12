@@ -70,7 +70,21 @@ What it does:
   dinner's), ticks ingredients off, and opens a step at a time at the stove,
   with a timer for each time a step names and the screen kept on. A star, a
   chapter and the cook's own note sit beside a recipe, never in it. One recipe
-  or the whole book prints (or saves as a PDF) with a cover and contents. See
+  or the whole book prints (or saves as a PDF) with a cover and contents.
+- A dinner's recipe reads the same way in the dinner's own sheet: a page of the
+  book, scaled, ticked off, shared, printed, cooked a step at a time and kept
+  in your own book with one press. Its cook is offered the plates booked to
+  scale to, and at the stove is told them with the food notes of who's eating.
+- Beside it is the chow cookbook: 162 recipes that come with chow, eight dinners
+  and a dessert to each of eighteen cuisines, each written for four, to cook
+  from, put on a dinner or add to your own book. Desserts are a kind of dish to
+  narrow to, in the cookbook and in your own book alike, and a search for
+  "dessert" or "pudding" finds them. Either book narrows to a way of eating (vegan,
+  vegetarian, pescatarian) and leaves out what someone can't eat: any of the 14
+  allergens, or anything else typed in ("kiwi"), also said in the search itself
+  ("curry no nuts", "gluten-free"). What's left out is kept on the device. It
+  goes by what each recipe names and what its ingredients' names point to, and
+  says so: a help in choosing, never a promise. See
   [The recipe book](#the-recipe-book).
 
 ## Sign-in
@@ -339,7 +353,8 @@ with; reports about it stay until they are dealt with. An account's own copy of 
 ## The recipe book
 
 An account's saved recipes (`saved_recipes`, at most 100 a head), read as a book. `GET /api/recipes` lists them as
-the contents do (what each takes, its star and chapter, its ingredients' names for the search), `?id=` reads one in
+the contents do (what each takes, its star and chapter, and its ingredients' names and the allergens it names, for the
+search and the filters), `?id=` reads one in
 full and `?all=1` every one in full, which is what printing the book asks for. `POST` saves a recipe (the same one
 twice is one row), `PUT ?id=` changes it, `DELETE ?id=` removes it, and `PATCH ?id=` marks its place in the book with
 any of `{ starred, chapter, note }`: a chapter's name is up to 30 characters ("" for none) and a note up to 500.
@@ -351,13 +366,63 @@ Every route works on the signed-in account's own rows, and the writes are same-o
   is filed under it. A download of your data holds each recipe with its star, chapter and note.
 - **Scaling is on the page, not in the book** (`app/lib/recipe-scale.ts`). Asking for other plates multiplies the
   amount each ingredient leads with and writes it as a cook measures: grams and millilitres to round numbers, spoons
-  and counts to kitchen fractions, a range at both ends, "2 x 400 g" by its count. An amount in words ("a pinch")
+  and counts to kitchen fractions, a range at both ends, "2 x 400 g" by its count, and a count that's sized by the
+  count itself ("1 small bunch" doubled is "2 small bunches"). An amount in words ("a pinch")
   stays as written and the page says so; the method, the times and the estimate per serving never change. From a
   dinner's form, Use this recipe puts the recipe on the dinner for as many as the page shows.
 - **Cook it** (`app/components/cook-mode.tsx`) is the recipe a step at a time. Timers come from the step's own words
   ("simmer for 20 minutes"; a range offers its lower end), count against the clock so a sleeping phone doesn't lose
   them, and ring with a sound and a buzz where the device has one. The screen is kept on with the Screen Wake Lock
   API where the browser has it. Nothing of this is saved: closing the recipe ends its timers.
+- **A dinner's recipe is the same page** (`app/components/dinner-recipe.tsx`, which draws `RecipePage` in the
+  dinner's sheet): on a board in its cook's colour, with its marks in the colour of the day. It isn't in the reader's
+  book, so there's no star, chapter, note, edit or page to turn; Save to recipe book keeps a copy as written, with the
+  same `POST` as any other. Whoever cooks or hosts is offered the plates booked to scale to. While it's cooked from,
+  the stove is all the sheet shows, and for the dinner's own cook, until the dinner has happened, it says the plates
+  booked and the food notes of everyone booked at its top. What the device's books leave out is said at the top of
+  the page here too.
+- **A recipe is read for what its own words say** (`app/lib/recipe-read.ts`): which of the 14 allergens it holds, and
+  the food style it suits. The allergens it names are taken at their word, and its ingredients' names are read for
+  the ones it doesn't: butter is dairy whoever forgot to say so, and a jar points to what's usually in it (soy sauce
+  to soy and wheat, stock to celery, a Thai curry paste to shrimp, Worcestershire sauce to fish). Words that only look
+  the part are let be ("butter beans", "coconut milk", "pine nuts", "rice noodles"), and an ingredient that says what
+  it's free of is believed ("gluten-free pasta", "vegan mayonnaise"). The style is the strictest the words allow:
+  vegan only with nothing from an animal, honey included. The reading leans towards finding too much, since it's what
+  hides a recipe from someone with an allergy, and it can't see inside a packet, so every screen that uses it says to
+  check the labels. Nothing of it is stored: it's read again from the recipe each time.
+- **Narrowing the contents.** Vegetarian shows vegan dishes too, and Pescatarian both: a style shows what suits it.
+  Free from takes the 14 as chips and anything else as a word, which is looked for at the start of each word of the
+  ingredients ("kiwi" finds "kiwis"); a word that names one of the 14 is that one ("milk" is Dairy, "shellfish" is
+  Crustaceans and Molluscs, "nuts" is Tree nuts and Peanuts). A search can say the same in words ("no nuts",
+  "dairy-free", "without kiwi", "vegan"), and what it's understood to leave out is said under it. What Free from
+  leaves out is kept in the device's own storage (`chow.book.avoid`), never sent, and both books and every later
+  visit go by it; a recipe opened some other way that holds any of it says so at the top of its page.
+- **A recipe's page and its editor say what was read.** The page shows the style, and under the allergens named,
+  any its ingredients point to that aren't ("Its ingredients also point to dairy (crème fraîche)"). The editor names
+  allergens as a dinner's form does, the 14 as chips and anything else in words, and offers to name the ones the
+  ingredients typed so far point to, so a recipe that's kept names them all and is found right.
+- **The chow cookbook** (`app/lib/cookbook.ts`, the recipes in `app/lib/cookbook/`) is on no server: it's part of
+  the app, fetched the first time the cookbook is opened, and adding a recipe from it saves a copy with the same
+  `POST` as any other, which is then the cook's own. Its chapters are its cuisines. Each recipe says its food style
+  and names its allergens in the words of the 14, and neither is taken on trust: `tests/cookbook.test.mjs` reads
+  every recipe again and fails on an allergen its ingredients point to that it doesn't name, or a style its words
+  don't bear out. It also holds the cookbook to the limits the server keeps a recipe to, to amounts that scale, and
+  to a spread: in each file of sixteen dinners, at least five vegan, three vegetarian, three with fish and three with
+  meat, five on the table in half an hour, five without gluten and six without dairy. A recipe has no nutrition
+  estimate, so a dinner that uses one never reads as planned with AI. To add to it, write the recipe in one of the
+  files and run that test, or `node scripts/check-cookbook.mjs <file>` while writing.
+- **Desserts** are a kind of dish (`app/lib/recipe-kind.ts`), read from a recipe's name like a curry or a soup and
+  stored nowhere, so the cook's own puddings sort themselves as the cookbook's do: "Desserts" is the last chip of the
+  contents' kinds of dish, a dessert's tile draws a cake, and a search for "dessert", "pudding", "sweets" or "afters"
+  finds them. A word of its own says so ("tiramisu", "brownies", "cheesecake"), or the sweet thing a dish is named
+  for: an "apple tart" is a dessert and a "leek tart" a bake, a "pork and apple pie" stays a bake, and "fish cakes",
+  a "Yorkshire pudding" and a "salmon mousse" are dinner. What a dish comes with never makes a dessert of it ("pork
+  belly with apple compote"). The cookbook's desserts are one file (`app/lib/cookbook/desserts.ts`), one to each
+  cuisine and filed in its chapter with that cuisine's dinners. The same test holds them to their own spread: every
+  one says it's a dessert in its name and none has meat or fish, at least five are vegan, eight without gluten, six
+  without dairy, nine without eggs, nine without nuts or peanuts and three on the table in half an hour; and no
+  dinner's name may read as a dessert. Soaking, standing and chilling count as preparation, so a time is honest about
+  when to start. Plan with AI plans a dessert when the brief asks for one.
 - **Printing** (`app/components/recipe-print.tsx`) draws the recipe, or the whole book with a cover and a contents
   page, outside the app and only for the printer, then opens the browser's own print dialog: saving the book as a PDF
   is that dialog's "Save as PDF". Printing any other screen is as it was.

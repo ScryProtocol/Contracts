@@ -1,5 +1,5 @@
 import vinext from "vinext";
-import { defineConfig } from "vite";
+import { defineConfig, type ViteDevServer } from "vite";
 import hostingConfig from "./.openai/hosting.json";
 import { readExecutionProfile } from "./scripts/execution-profile.mjs";
 import { sites } from "./build/sites-vite-plugin";
@@ -68,7 +68,7 @@ export default defineConfig(async ({ command }) => {
     plugins: [
       {
         name: "chow-dev-proxy-slash",
-        configureServer(server) {
+        configureServer(server: ViteDevServer) {
           const prefix = "/@id/__x00__virtual:vite-rsc/client-in-server-package-proxy/";
           server.middlewares.use((req, _res, next) => {
             if (req.url?.startsWith(prefix)) {

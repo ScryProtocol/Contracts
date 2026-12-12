@@ -128,9 +128,9 @@ describe("where the rows show", () => {
     expect(document.body.textContent).not.toMatch(/insurance|Food safety/);
   });
 
-  test("the landing page does not clutter the footer with California home kitchens", () => {
+  test("the landing page links to the page anyone can read", () => {
     render(<Landing data={{ user: null, auth: {}, profile: null, listings: [], groups: [], inviteGroup: null }} onFind={vi.fn()} onSignIn={vi.fn()} onCreate={vi.fn()} onOpenListing={vi.fn()} onInviteCode={vi.fn()} />);
-    expect(screen.queryByRole("link", { name: "California home kitchens" })).toBeNull();
+    expect(link("California home kitchens").getAttribute("href")).toBe("/california-home-kitchens");
   });
 
   test("that page says all of it with nobody signed in: permits, fees, insurance, complaints, and the state's own pages", () => {
@@ -139,7 +139,7 @@ describe("where the rows show", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Home kitchens on chow");
     for (const said of [
       "Made in a Home Kitchen.", "permit number and the agency that issued it", "up to 30 meals a day, 90 a week and $110,442 in sales a year", "None is called “catering”",
-      "chow’s fees: $0 for members and diners.", HK_DISCLOSURE, "press “Report this group” and choose “Food safety or hygiene”", "three unrelated food safety or hygiene complaints", "Betterrr, Inc.",
+      "chow’s fees: $0.", HK_DISCLOSURE, "press “Report this group” and choose “Food safety or hygiene”", "three unrelated food safety or hygiene complaints", "Betterrr, Inc.",
     ]) expect(page, said).toContain(said);
     expect([link("permit requirements").href, link("home kitchens").href, link("what sites like chow owe").href, link("CDPH’s consumer complaint page").href])
       .toEqual([CDPH.permits, CDPH.homeKitchens, CDPH.platforms, CDPH.complaint]);
@@ -167,20 +167,21 @@ describe("the report form", () => {
 });
 
 describe("paid spots in a California home kitchen", () => {
-  // Paid spots in California follow the same chow host rule as anywhere else: when the owner isn't on chow host
-  // (`paidSpotsOff`), the listing sheet shows the gate.
+  // The server never says a California home kitchen's paid spots are off (see plusFree in app/lib/plus-spots.ts), so
+  // nothing stands in for the button there; anywhere else it says so while the group's owner isn't on chow host.
   const OWNERS = "Paid spots are off here until the group’s owner is on chow host.";
-  test("never wait on chow host when the owner has it: the request button stays", async () => {
+  test("never wait on chow host: the request button stays where the gate would stand anywhere else", async () => {
     const g = publicGroup(caGroup());
     const doing = sheet(g, NONE);
     fireEvent.click(screen.getByRole("radio", { name: /^Paid spot/ }));
     expect(screen.queryByText(OWNERS)).toBeNull();
     expect(screen.queryByRole("button", { name: /^Get chow/ })).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: /I agree to the weekly spot/ }));
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Request to join with a paid spot" })); await Promise.resolve(); });
     expect(doing).toHaveBeenCalledWith("group.request", { groupId: g.id, message: "", joiningRole: "paid", spot: { diners: 1, cents: 4000, currency: "USD" } });
   });
-  test("when the California group’s owner isn’t on chow host, it meets the same gate with nothing to buy", () => {
-    sheet({ ...publicGroup(caGroup()), paidSpotsOff: true }, NONE);
+  test("and the same account at a London group whose owner isn't on chow host still meets the gate, with nothing to buy", () => {
+    sheet({ ...publicGroup(baseGroup()), paidSpotsOff: true }, NONE);
     fireEvent.click(screen.getByRole("radio", { name: /^Paid spot/ }));
     expect(screen.getByText(OWNERS)).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Request to join/ })).toBeNull();

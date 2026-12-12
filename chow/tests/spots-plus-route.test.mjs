@@ -6,15 +6,16 @@ import { registerHooks } from "node:module";
 import { fileURLToPath } from "node:url";
 import { changeGroup, createGroup } from "../app/lib/domain.ts";
 import { insertGroup, updateGroup } from "../app/lib/group-store.ts";
-import { ensureCustomer, syncCustomer } from "../app/lib/plus.ts";
+import { ensureCustomer, plusSettings, syncCustomer } from "../app/lib/plus.ts";
 import { STRIPE_API } from "../app/lib/stripe.ts";
 import { migrated } from "./d1-sqlite.mjs";
 import { startStripeStub } from "./stripe-stub.mjs";
 
-// Paid spots need chow Plus, through the routes themselves (POST and GET /api/chow, GET /api/calendar), run as they
-// are against the real schema with a stand-in for Stripe on loopback (tests/stripe-stub.mjs): who is refused, with
-// what, and that a refusal writes nothing; who is let through, and what is saved marked; what each member is shown of
-// the marks; and the day's first read pausing the spots whose household's Plus has ended.
+// Paid spots need the group owner's chow host, through the routes themselves (POST and GET /api/chow, GET
+// /api/calendar), run as they are against the real schema with a stand-in for Stripe on loopback
+// (tests/stripe-stub.mjs): who is refused, with what (402 for the owner, 409 for everyone else), and that a refusal
+// writes nothing; who is let through, and what is saved marked (`plusplus`); what each member is shown of the marks;
+// and the day's first read pausing the marked spots whose group's owner's chow host has ended.
 //
 // The routes are the Worker's: node is told what `cloudflare:workers` is and where the extensionless imports are, as
 // in tests/plus-route.test.mjs. Groups are seeded with the rules themselves, as tests/group-store.test.mjs saves
@@ -53,7 +54,8 @@ const dinner = (date) => ({ date, menu: "Dal", ingredients: "", allergens: "", n
 const token = (userId) => createHash("sha256").update(`token:${userId}`).digest("hex");
 const cookie = (userId) => `chow_session=${token(userId)}`;
 const seconds = (ms) => Math.floor(ms / 1000);
-const NEEDS = { error: "Paid spots need chow Plus." };
+const OWNER_NEEDS = { error: "Paid spots need chow host." };
+const MEMBER_NEEDS = { error: "Paid spots are off here until the group’s owner is on chow host." };
 
 /** The world a test runs in. `plus: false`: a deployment with none of Stripe's settings. */
 async function setUp(t, { plus = true } = {}) {
@@ -93,10 +95,10 @@ async function setUp(t, { plus = true } = {}) {
     await save(id, who, "group.request", { ...(role ? { joiningRole: role } : {}), ...(role === "paid" ? { spot: terms(who, doc(id).weeklyPrice) } : {}) });
     await save(id, ADA, "request.approve", { userId: who }, PEOPLE[who]);
   };
-  /** The account's row as it stands with `status`, paid up to a month from now. */
-  const plusRow = (who, status, more = {}) => sqlite.prepare(`INSERT INTO chow_plus (account_id,customer_id,status,period_end,ending,checked) VALUES (?,?,?,?,?,?)
-    ON CONFLICT(account_id) DO UPDATE SET status=excluded.status, period_end=excluded.period_end, ending=excluded.ending`)
-    .run(who, `cus_${who}`, status, more.periodEnd ?? Date.now() + 30 * DAY, more.ending ?? 0, Date.now());
+  /** The account's row as it stands with `status`, on `tier` ("plusplus" for chow host by default), paid up to a month from now. */
+  const plusRow = (who, status, more = {}) => sqlite.prepare(`INSERT INTO chow_plus (account_id,customer_id,status,tier,period_end,ending,checked) VALUES (?,?,?,?,?,?,?)
+    ON CONFLICT(account_id) DO UPDATE SET status=excluded.status, tier=excluded.tier, period_end=excluded.period_end, ending=excluded.ending`)
+    .run(who, `cus_${who}`, status, more.tier ?? "plusplus", more.periodEnd ?? Date.now() + 30 * DAY, more.ending ?? 0, Date.now());
   const plusOf = (who) => { const r = sqlite.prepare("SELECT * FROM chow_plus WHERE account_id=?").get(who); return r ? { ...r } : null; };
   const notices = () => sqlite.prepare("SELECT COUNT(*) AS n FROM notices").get().n;
   const asked = (method, path) => stripe.requests.filter((r) => r.method === method && r.path === path);
@@ -135,7 +137,7 @@ async function week(world, id) {
   return { thursday: doc(id).dinners.find(d => d.date === THU).id };
 }
 
-test("where chow Plus isn't offered, every way of taking a paid spot is open as it always was, and nothing is marked", async t => {
+test("where chow host isn't offered, every way of taking a paid spot is open as it always was, and nothing is marked", async t => {
   const world = await setUp(t, { plus: false });
   const { group, doc, member, stripe } = world;
   const groupId = await group();
@@ -149,7 +151,7 @@ test("where chow Plus isn't offered, every way of taking a paid spot is open as 
   await ok(CY, "week.spots", { groupId, week: W2, count: 1 });
   await ok(MO, "meal.remove", { groupId, mealId: thursday, replace: { week: W1, spots: 2, owed: 0 } });
   assert.deepEqual([member(groupId, BO).spot.paused, member(groupId, LEE).spot.paused, doc(groupId).paidSpots[W1]], [undefined, undefined, { [BO]: 1, [LEE]: 1, [CY]: 1, [MO]: 2 }]);
-  assert.ok(!JSON.stringify(doc(groupId)).includes("\"plus\""), "no spot is marked");
+  assert.ok(!JSON.stringify(doc(groupId)).includes("\"plusplus\""), "no spot is marked");
   // A day on, the read rolls the group forward and pauses nothing; and nobody is shown anything of Plus.
   t.mock.timers.tick(DAY);
   const data = await load(BO);
@@ -157,19 +159,30 @@ test("where chow Plus isn't offered, every way of taking a paid spot is open as 
   assert.equal(stripe.requests.length, 0);
 });
 
-test("where it is, a household without Plus is refused each way of taking a paid spot with 402, and a refusal writes nothing", async t => {
+test("where it is, a group whose owner lacks chow host refuses pricing or taking a paid spot (402 for owner, 409 for others), and writes nothing", async t => {
   const world = await setUp(t);
-  const { group, join, save, row, doc, member, notices, stripe } = world;
+  const { group, join, save, row, doc, member, plusRow, notices, stripe } = world;
+  // Ada is only on chow+ (not chow host): not enough to make or price a paid group.
+  plusRow(ADA, "active", { tier: "plus" });
+  const createdPaid = await post(ADA, "group.create", {
+    name: "Paid", description: "Dinner", area: "Camden", color: "matcha", eligibility: "mixed", contributionRule: "household",
+    listed: true, accepting: true, maxDiners: 12, weeklyPrice: 2500, currency: "GBP", nights: [0, 1, 2, 3, 4],
+    venue: { name: "Ada's", address: "42 Private Road", area: "Camden", lat: 51.54312, lng: -0.14222 },
+  });
+  assert.deepEqual([createdPaid.status, createdPaid.data], [402, OWNER_NEEDS]);
+  // Members having chow host themselves does nothing for Ada's group.
+  plusRow(BO, "active", { tier: "plusplus" });
+
   const groupId = await group();
   const { thursday } = await week(world, groupId);
-  // Bo's spot was going before anything needed Plus, and is paused; Fay's still goes.
+  // Bo's spot was going before anything needed chow host, and is paused; Fay's still goes.
   await join(groupId, BO, "paid");
   await save(groupId, BO, "member.spot", { spot: null });
   await join(groupId, FAY, "paid");
   const before = row(groupId), told = notices();
-  const refused = async (who, action, fields) => {
+  const refused = async (who, action, fields, expected = who === ADA ? [402, OWNER_NEEDS] : [409, MEMBER_NEEDS]) => {
     const r = await post(who, action, { groupId, ...fields });
-    assert.deepEqual([r.status, r.data], [402, NEEDS], `${action}: the one line, and nothing else`);
+    assert.deepEqual([r.status, r.data], expected, `${action}: the one line, and nothing else`);
     assert.deepEqual([row(groupId), notices()], [before, told], `${action}: the group is as it was, at the same version, and nobody is told`);
   };
   await refused(DEE, "group.request", paid(DEE));
@@ -179,56 +192,57 @@ test("where it is, a household without Plus is refused each way of taking a paid
   await refused(CY, "week.cover", { week: W1, spots: 1, owed: 0 });
   await refused(CY, "week.spots", { week: W1, count: 1 });
   await refused(MO, "meal.remove", { mealId: thursday, replace: { week: W1, spots: 2, owed: 0 } });
-  // A host or the owner taking one themselves is asked like anyone.
+  // The owner taking a paid spot or re-pricing the group gets 402 ("Paid spots need chow host.").
   await refused(ADA, "member.joining", { ...paid(ADA), from: W1 });
+  await refused(ADA, "group.update", { weeklyPrice: 3000 });
 
   // Every other refusal comes first: what the rules say of a change is said as ever, in their words.
   const stale = await post(DEE, "group.request", { groupId, ...paid(DEE, 2000) });
   assert.deepEqual([stale.status, stale.data.error], [409, "The paid spot’s price or your household changed since you looked. Look again before choosing it."]);
   const quote = await post(CY, "week.cover", { groupId, week: W1, spots: 1, owed: 0, termsRevision: 7 });
   assert.deepEqual([quote.status, quote.data.error], [409, "The spot’s price or dinner nights changed since you looked. Review them and choose again."]);
-  assert.equal((await post(LEE, "week.cover", { groupId, week: W1, spots: 1, owed: 0 })).status, 422, "a cook adds no spots, Plus or not");
+  assert.equal((await post(LEE, "week.cover", { groupId, week: W1, spots: 1, owed: 0 })).status, 422, "a cook adds no spots, chow host or not");
   assert.deepEqual(row(groupId), before);
 
-  // What takes no paid spot is as open as ever: cooking, owing a night, pausing, a host's settings.
+  // What takes no paid spot is as open as ever: cooking, owing a night, pausing, non-price settings.
   await ok(DEE, "group.request", { groupId, joiningRole: "cook" });
   await ok(ADA, "request.approve", { groupId, userId: DEE });
   await ok(CY, "week.cover", { groupId, week: W1, spots: 0, owed: 1, owedTo: ADA });
   await ok(MO, "meal.remove", { groupId, mealId: thursday, replace: { week: W1, spots: 0, owed: 1, owedTo: ADA } });
   await ok(FAY, "member.spot", { groupId, spot: null });
   await save(groupId, FAY, "member.spot", { spot: terms(FAY), from: W1 });
-  // What was agreed before stays: Fay's spot goes on as it was, unmarked, until it is next started or re-priced.
-  await ok(ADA, "group.update", { groupId, weeklyPrice: 3000 });
+  await ok(ADA, "group.update", { groupId, description: "Still open for cooking" });
+  // What was agreed before stays: Fay's spot goes on as it was, unmarked.
   assert.deepEqual([member(groupId, FAY).spot.cents, member(groupId, FAY).spot.paused, doc(groupId).paidSpots[W1][FAY]], [2500, undefined, 1]);
-  const carried = await post(FAY, "member.spot", { groupId, spot: terms(FAY, 3000), from: W1 });
-  assert.deepEqual([carried.status, carried.data], [402, NEEDS], "carrying on at the new price is taking it again");
-  assert.ok(!JSON.stringify(doc(groupId)).includes("\"plus\""));
-  assert.equal(stripe.requests.length, 0, "none of them had a row to ask Stripe about");
+  assert.ok(!JSON.stringify(doc(groupId)).includes("\"plusplus\""));
+  assert.equal(stripe.requests.length, 0, "none of them had a stale row to ask Stripe about");
 });
 
-test("with Plus on, on trial or behind on a payment, a paid spot is taken as ever, and an ongoing one started here is saved marked", async t => {
+test("with the owner on chow host (active, trialing or behind on a payment), anyone takes a paid spot, and an ongoing one started here is saved marked", async t => {
   const world = await setUp(t);
   const { group, join, doc, member, plusRow, stripe } = world;
   const groupId = await group();
   const { thursday } = await week(world, groupId);
   await join(groupId, FAY, "paid");
-  plusRow(BO, "active");
-  plusRow(LEE, "trialing");
-  plusRow(CY, "past_due");
-  plusRow(MO, "active", { ending: 1 });
-  plusRow(FAY, "active");
-  // Asked for, then let in: the host needs no Plus of their own, and the spot is marked as it starts.
+
+  for (const status of ["active", "trialing", "past_due"]) {
+    plusRow(ADA, status);
+    const data = await load(CY);
+    assert.equal(data.groups[0].paidSpotsOff, undefined, `${status}: paidSpotsOff is unset`);
+  }
+  plusRow(ADA, "active", { ending: 1 });
+  // None of Bo, Lee, Cy, Mo or Fay has any subscription of their own.
   await ok(BO, "group.request", { groupId, ...paid(BO) });
-  assert.ok(!JSON.stringify(doc(groupId).requests).includes("\"plus\""), "a request has nothing going to mark");
+  assert.ok(!JSON.stringify(doc(groupId).requests).includes("\"plusplus\""), "a request has nothing going to mark");
   await ok(ADA, "request.approve", { groupId, userId: BO });
-  assert.deepEqual([member(groupId, BO).spot.plus, member(groupId, BO).spot.from], [true, W1]);
+  assert.deepEqual([member(groupId, BO).spot.plusplus, member(groupId, BO).spot.from], [true, W1]);
   // Switched to from cooking; paused, the mark stays; resumed, it is marked afresh.
   await ok(LEE, "member.joining", { groupId, ...paid(LEE), from: W1 });
-  assert.equal(member(groupId, LEE).spot.plus, true);
+  assert.equal(member(groupId, LEE).spot.plusplus, true);
   await ok(LEE, "member.spot", { groupId, spot: null });
-  assert.deepEqual([member(groupId, LEE).spot.paused, member(groupId, LEE).spot.plus], [true, true]);
+  assert.deepEqual([member(groupId, LEE).spot.paused, member(groupId, LEE).spot.plusplus], [true, true]);
   await ok(LEE, "member.spot", { groupId, spot: terms(LEE), from: W1 });
-  assert.deepEqual([member(groupId, LEE).spot.paused, member(groupId, LEE).spot.plus], [undefined, true]);
+  assert.deepEqual([member(groupId, LEE).spot.paused, member(groupId, LEE).spot.plusplus], [undefined, true]);
   // Spots added to a week by hand are just that week's: there is no ongoing spot to mark.
   await ok(CY, "week.cover", { groupId, week: W1, spots: 1, owed: 0 });
   await ok(MO, "meal.remove", { groupId, mealId: thursday, replace: { week: W1, spots: 2, owed: 0 } });
@@ -236,152 +250,154 @@ test("with Plus on, on trial or behind on a payment, a paid spot is taken as eve
   // Nor do they mark an older ongoing spot beside them: Fay's was going before, and stays as it was agreed.
   await ok(FAY, "week.cover", { groupId, week: W2, spots: 0, owed: 0 });
   await ok(FAY, "week.cover", { groupId, week: W2, spots: 1, owed: 0 });
-  assert.deepEqual([member(groupId, FAY).spot.plus, member(groupId, FAY).spot.paused, member(groupId, FAY).spot.skipWeeks], [undefined, undefined, [W2]]);
+  assert.deepEqual([member(groupId, FAY).spot.plusplus, member(groupId, FAY).spot.paused, member(groupId, FAY).spot.skipWeeks], [undefined, undefined, [W2]]);
   // Carried on at a new price, it is started here, and marked.
   await ok(ADA, "group.update", { groupId, weeklyPrice: 3000 });
   await ok(FAY, "member.spot", { groupId, spot: terms(FAY, 3000), from: W1 });
-  assert.deepEqual([member(groupId, FAY).spot.cents, member(groupId, FAY).spot.plus], [3000, true]);
+  assert.deepEqual([member(groupId, FAY).spot.cents, member(groupId, FAY).spot.plusplus], [3000, true]);
   assert.equal(stripe.requests.length, 0, "rows in date are believed as they are");
 
   // Each household is shown its own mark, and nobody else's.
   for (const [who, marks] of [[BO, [true, false, false]], [LEE, [false, true, false]], [ADA, [false, false, false]], [CY, [false, false, false]]]) {
     const members = (await load(who)).groups[0].members;
-    assert.deepEqual([BO, LEE, FAY].map(id => members.find(m => m.userId === id).spot.plus === true), marks, who);
-    assert.deepEqual([BO, LEE, FAY].map(id => "plus" in members.find(m => m.userId === id).spot), marks, who);
+    assert.deepEqual([BO, LEE, FAY].map(id => members.find(m => m.userId === id).spot.plusplus === true), marks, who);
+    assert.deepEqual([BO, LEE, FAY].map(id => "plusplus" in members.find(m => m.userId === id).spot), marks, who);
   }
 });
 
 test("a group whose spots are free is never asked about: every check is on what a spot costs", async t => {
   const world = await setUp(t);
-  const { group, join, doc, member, stripe } = world;
+  const { group, join, save, doc, member, stripe } = world;
   const groupId = await group({ weeklyPrice: 0 });
   await join(groupId, CY);
   await ok(BO, "group.request", { groupId, ...paid(BO, 0) });
   await ok(ADA, "request.approve", { groupId, userId: BO });
   await ok(CY, "week.cover", { groupId, week: W1, spots: 1, owed: 0 });
   await ok(CY, "member.joining", { groupId, ...paid(CY, 0), from: W1 });
-  assert.deepEqual([member(groupId, BO).spot.cents, member(groupId, BO).spot.plus, member(groupId, CY).spot.plus], [0, undefined, undefined]);
-  // Priced later, the free spots hold where they are; carrying on at a price is what needs it.
-  await ok(ADA, "group.update", { groupId, weeklyPrice: 2500 });
+  assert.deepEqual([member(groupId, BO).spot.cents, member(groupId, BO).spot.plusplus, member(groupId, CY).spot.plusplus], [0, undefined, undefined]);
+  // Pricing a free group needs the owner's chow host.
+  const priced = await post(ADA, "group.update", { groupId, weeklyPrice: 2500 });
+  assert.deepEqual([priced.status, priced.data], [402, OWNER_NEEDS]);
+  // Priced earlier, the free spots hold where they are; carrying on at a price waits on the owner's chow host.
+  await save(groupId, ADA, "group.update", { weeklyPrice: 2500 });
   const carried = await post(BO, "member.spot", { groupId, spot: terms(BO), from: W1 });
-  assert.deepEqual([carried.status, carried.data], [402, NEEDS]);
-  // And free again, carrying on needs nothing.
+  assert.deepEqual([carried.status, carried.data], [409, MEMBER_NEEDS]);
+  // And making spots free again needs nothing.
   await ok(ADA, "group.update", { groupId, weeklyPrice: 0 });
   await ok(BO, "week.cover", { groupId, week: W3, spots: 1, owed: 0 });
-  assert.ok(!JSON.stringify(doc(groupId)).includes("\"plus\""));
+  assert.ok(!JSON.stringify(doc(groupId)).includes("\"plusplus\""));
   assert.equal(stripe.requests.length, 0);
 });
 
-test("an approval needs the applicant's Plus: without it the host is told who, with 409, and the request stays waiting", async t => {
+test("an approval needs the owner's chow host: without it the owner is told 402, and the request stays waiting", async t => {
   const world = await setUp(t);
   const { group, save, row, doc, member, plusRow, notices } = world;
   const groupId = await group();
-  plusRow(BO, "active");
+  plusRow(ADA, "active");
   await ok(BO, "group.request", { groupId, ...paid(BO) });
-  // Bo's Plus ends before a host gets to it.
-  plusRow(BO, "canceled");
+  // Ada's chow host ends before she approves Bo's request.
+  plusRow(ADA, "canceled");
   const before = row(groupId), told = notices();
   const refused = await post(ADA, "request.approve", { groupId, userId: BO });
-  assert.deepEqual([refused.status, refused.data], [409, { error: "Bo needs chow Plus for their paid spot first." }]);
+  assert.deepEqual([refused.status, refused.data], [402, OWNER_NEEDS]);
   assert.deepEqual([row(groupId), notices()], [before, told]);
   assert.deepEqual([doc(groupId).requests.map(r => [r.userId, r.status]), member(groupId, BO)], [[[BO, "pending"]], undefined]);
-  // The host's own Plus is neither here nor there.
-  plusRow(ADA, "active");
-  assert.equal((await post(ADA, "request.approve", { groupId, userId: BO })).status, 409);
-  // A request made before anything needed Plus is let in on the same footing: the applicant's Plus, as they're let in.
-  await save(groupId, MO, "group.request", paid(MO));
-  const older = await post(ADA, "request.approve", { groupId, userId: MO });
-  assert.deepEqual([older.status, older.data], [409, { error: "Mo & Eli needs chow Plus for their paid spot first." }]);
   // A cook's request beside them is approved as ever; declining needs nothing either.
+  await save(groupId, MO, "group.request", paid(MO));
   await ok(LEE, "group.request", { groupId, joiningRole: "cook" });
   await ok(ADA, "request.approve", { groupId, userId: LEE });
   await ok(ADA, "request.decline", { groupId, userId: MO });
-  // Back on Plus, Bo is let in, marked.
-  plusRow(BO, "past_due");
+  // Back on chow host, Bo is let in, marked.
+  plusRow(ADA, "past_due");
   await ok(ADA, "request.approve", { groupId, userId: BO });
-  assert.deepEqual([member(groupId, BO).spot.plus, member(groupId, BO).joiningRole], [true, "paid"]);
+  assert.deepEqual([member(groupId, BO).spot.plusplus, member(groupId, BO).joiningRole], [true, "paid"]);
 });
 
-test("a day on, the first read pauses a marked spot whose household's Plus has ended, and asks Stripe nothing; the calendar feed does the same", async t => {
+test("a day on, the first read pauses marked spots whose group's owner's chow host has ended, and asks Stripe nothing; the calendar feed does the same", async t => {
   const world = await setUp(t);
   const { group, join, doc, member, plusRow, row, stripe } = world;
   const groupId = await group();
   await join(groupId, FAY, "paid");
-  plusRow(BO, "active");
-  plusRow(LEE, "active");
+  plusRow(ADA, "active");
   for (const who of [BO, LEE]) {
     await ok(who, "group.request", { groupId, ...paid(who) });
     await ok(ADA, "request.approve", { groupId, userId: who });
   }
   const feed = (await load(ADA)).calendar;
   assert.match(feed, /^\/api\/calendar\?u=email%3Aada&k=[a-f0-9]{64}$/);
-  // Bo's Plus ends. Today's roll has been and gone, so the spot goes on until tomorrow's; a new one is refused at once.
-  plusRow(BO, "canceled");
-  await load(BO);
+  // Ada's chow host ends. Today's roll has been and gone, so spots go on until tomorrow's; taking a new one is refused at once,
+  // and GET /api/chow marks the group `paidSpotsOff`.
+  plusRow(ADA, "canceled");
+  const boBefore = await load(BO);
+  assert.equal(boBefore.groups[0].paidSpotsOff, true);
   assert.equal(member(groupId, BO).spot.paused, undefined);
   assert.equal((await post(BO, "week.cover", { groupId, week: W2, spots: 0, owed: 0 })).status, 200, "lowering is always theirs");
-  assert.deepEqual((await post(BO, "week.cover", { groupId, week: W2, spots: 1, owed: 0 })).data, NEEDS);
+  assert.deepEqual((await post(BO, "week.cover", { groupId, week: W2, spots: 1, owed: 0 })).data, MEMBER_NEEDS);
 
   t.mock.timers.tick(DAY);
   const v = row(groupId).version;
   const ada = await load(ADA);
   assert.deepEqual([row(groupId).version, doc(groupId).rolledOn], [v + 1, "2030-01-02"], "one save, by whoever read first");
-  assert.deepEqual([member(groupId, BO).spot.paused, member(groupId, BO).spot.plus, doc(groupId).paidSpots[W1][BO]], [true, true, undefined]);
-  assert.deepEqual([member(groupId, LEE).spot.paused, member(groupId, FAY).spot.paused], [undefined, undefined], "Lee still has Plus, and Fay's spot never needed it");
-  // Everyone sees it paused, as if Bo had paused it; only Bo is shown that it was started on Plus, and that Plus is off.
+  assert.deepEqual([member(groupId, BO).spot.paused, member(groupId, BO).spot.plusplus, doc(groupId).paidSpots[W1][BO]], [true, true, undefined]);
+  assert.deepEqual([member(groupId, LEE).spot.paused, member(groupId, FAY).spot.paused], [true, undefined], "Bo and Lee are paused; Fay's spot never needed chow host");
+  // Everyone sees Bo's spot paused; only Bo is shown that it was marked `plusplus`.
   const seen = ada.groups[0].members.find(m => m.userId === BO).spot;
-  assert.deepEqual([seen.paused, "plus" in seen], [true, false]);
+  assert.deepEqual([seen.paused, "plusplus" in seen], [true, false]);
   const bo = await load(BO);
-  assert.deepEqual([bo.plus, bo.groups[0].members.find(m => m.userId === BO).spot.plus, bo.groups[0].members.find(m => m.userId === BO).spot.paused], [{ active: false }, true, true]);
+  assert.deepEqual([bo.groups[0].paidSpotsOff, bo.groups[0].members.find(m => m.userId === BO).spot.plusplus, bo.groups[0].members.find(m => m.userId === BO).spot.paused], [true, true, true]);
   assert.equal(row(groupId).version, v + 1, "and the day's later reads save nothing");
   // Resuming it is taking it again.
-  assert.deepEqual((await post(BO, "member.spot", { groupId, spot: terms(BO), from: W1 })).data, NEEDS);
+  assert.deepEqual((await post(BO, "member.spot", { groupId, spot: terms(BO), from: W1 })).data, MEMBER_NEEDS);
 
-  // The next day the calendar app asks first: its read is the day's roll, and pauses Lee's the same way.
-  plusRow(LEE, "unpaid");
+  // The next day the calendar app asks first on a second group whose owner's chow host just ended.
+  const g2 = await group({ name: "Second", venue: { name: "Ada's 2", address: "43 Private Road", area: "Camden", lat: 51.54312, lng: -0.14222 } });
+  plusRow(ADA, "active");
+  await ok(CY, "group.request", { groupId: g2, ...paid(CY) });
+  await ok(ADA, "request.approve", { groupId: g2, userId: CY });
+  plusRow(ADA, "unpaid");
   t.mock.timers.tick(DAY);
+  const v2 = row(g2).version;
   const res = await calendar(new Request(`${ORIGIN}${feed}`));
   assert.deepEqual([res.status, res.headers.get("Content-Type")], [200, "text/calendar; charset=utf-8"]);
-  assert.deepEqual([row(groupId).version, doc(groupId).rolledOn, member(groupId, LEE).spot.paused, member(groupId, FAY).spot.paused], [v + 2, "2030-01-03", true, undefined]);
+  assert.deepEqual([row(g2).version, doc(g2).rolledOn, member(g2, CY).spot.paused], [v2 + 1, "2030-01-03", true]);
   assert.equal(stripe.requests.length, 0, "not one of those reads, nor a refusal by a row in date, asked Stripe anything");
 
-  // Plus taken away from the deployment later: the marks mean nothing, and a spot the lapse paused resumes freely.
+  // chow host taken away from the deployment later: the marks mean nothing, and a spot the lapse paused resumes freely.
   for (const name of Object.keys(stripe.settings)) delete env[name];
   await ok(BO, "member.spot", { groupId, spot: terms(BO), from: W1 });
-  assert.deepEqual([member(groupId, BO).spot.paused, "plus" in member(groupId, BO).spot], [undefined, false]);
+  assert.deepEqual([member(groupId, BO).spot.paused, "plusplus" in member(groupId, BO).spot], [undefined, false]);
 });
 
-test("a row gone stale is asked of Stripe before it is believed, once a request however often the save is retried; an outage believes it", async t => {
+test("a stale owner row is asked of Stripe before it is believed, once per request however often the save is retried; an outage believes it", async t => {
   const world = await setUp(t);
   const { group, join, save, db, doc, member, plusOf, asked, stripe, logged } = world;
   const groupId = await group();
   await join(groupId, CY);
-  // Three accounts paid up to the 11th, as chow last heard.
-  const access = { key: stripe.key, base: STRIPE_API };
-  const subs = {};
-  for (const who of [BO, LEE, CY]) {
-    const customer = await ensureCustomer(db, access, { userId: who, email: `${who.slice(6)}@example.test` }, stripe.fetcher);
-    subs[who] = stripe.pay(customer, { periodEnd: seconds(NOW + 10 * DAY) });
-    await syncCustomer(db, access, customer, NOW, stripe.fetcher);
-  }
+  // Ada's chow host paid up to the 11th, as chow last heard.
+  const plus = plusSettings(env);
+  const customer = await ensureCustomer(db, plus.stripe, { userId: ADA, email: "ada@example.test" }, stripe.fetcher);
+  const sub = stripe.pay(customer, { price: "plusplus", periodEnd: seconds(NOW + 10 * DAY) });
+  await syncCustomer(db, plus, customer, NOW, stripe.fetcher);
+
   const lists = () => asked("GET", "/v1/subscriptions").length;
   const before = lists();
   // In date, nobody is asked about.
   await ok(CY, "week.cover", { groupId, week: W1, spots: 1, owed: 0 });
   assert.equal(lists(), before);
 
-  // A fortnight on, with not a word from Stripe since. Bo's subscription ended on the 11th, and the webhook was lost.
+  // A fortnight on, with not a word from Stripe since. Ada's subscription ended on the 11th, and the webhook was lost.
   t.mock.timers.tick(13 * DAY);
-  stripe.change(subs[BO].id, { status: "canceled" });
+  stripe.change(sub.id, { status: "canceled" });
   const refused = await post(BO, "group.request", { groupId, ...paid(BO) });
-  assert.deepEqual([refused.status, refused.data], [402, NEEDS]);
-  assert.deepEqual([lists(), plusOf(BO).status], [before + 1, "canceled"], "asked once, and written down");
-  assert.deepEqual((await post(BO, "group.request", { groupId, ...paid(BO) })).data, NEEDS);
+  assert.deepEqual([refused.status, refused.data], [409, MEMBER_NEEDS]);
+  assert.deepEqual([lists(), plusOf(ADA).status], [before + 1, "canceled"], "asked once, and written down");
+  assert.deepEqual((await post(BO, "group.request", { groupId, ...paid(BO) })).data, MEMBER_NEEDS);
   assert.equal(lists(), before + 1, "off now: nothing left to ask");
 
-  // Lee's renewed, and only that webhook was lost. The save loses to another change the first time round, and is
+  // Ada renewed, and only that webhook was lost. The save loses to another change the first time round, and is
   // tried again: Stripe is still asked once.
-  stripe.change(subs[LEE].id, { periodEnd: seconds(NOW + 40 * DAY) });
+  stripe.change(sub.id, { status: "active", periodEnd: seconds(NOW + 40 * DAY) });
+  world.sqlite.prepare("UPDATE chow_plus SET status='active', period_end=?, checked=? WHERE account_id=?").run(NOW + 10 * DAY, NOW, ADA);
   let raced = false;
   env.DB = { ...db, batch: async (statements) => {
     if (!raced && statements.some(s => /^UPDATE groups SET data/.test(s.sql))) { raced = true; await save(groupId, ADA, "group.update", { description: "Meanwhile" }); }
@@ -390,9 +406,10 @@ test("a row gone stale is asked of Stripe before it is believed, once a request 
   await ok(LEE, "group.request", { groupId, ...paid(LEE) });
   env.DB = db;
   assert.deepEqual([raced, doc(groupId).description, doc(groupId).requests.filter(r => r.status === "pending").map(r => r.userId)], [true, "Meanwhile", [LEE]]);
-  assert.deepEqual([lists(), plusOf(LEE).period_end], [before + 2, NOW + 40 * DAY]);
+  assert.deepEqual([lists(), plusOf(ADA).period_end], [before + 2, NOW + 40 * DAY]);
 
   // Stripe out of reach as Cy adds a spot: the row is believed as it stands, the failure logged, and dinner goes on.
+  world.sqlite.prepare("UPDATE chow_plus SET period_end=?, checked=? WHERE account_id=?").run(NOW + 10 * DAY, NOW, ADA);
   stripe.failing(503);
   await ok(CY, "week.cover", { groupId, week: W3, spots: 1, owed: 0 });
   stripe.failing(0);

@@ -140,7 +140,7 @@ export async function GET(request: Request) {
 /**
  * The groups, of those the answer shows (`whole`: the account's own, and the one an invite names; `listings`: the
  * rest, whose owners `owners` names), where paid spots can't be taken for now, by id: the ones that need their
- * owner's chow host (see runsPaid: spots that cost) and whose owner isn't on it, by
+ * owner's chow host (see runsPaid: spots that cost, outside California's home kitchens) and whose owner isn't on it, by
  * the owners' rows as they stand, with nothing asked of Stripe. So the screens say it before anyone tries, and never
  * offer a household something that is the owner's to get. A failure to read is only logged: nothing is said to be off,
  * and the change itself still asks (see POST).
@@ -228,7 +228,7 @@ export async function POST(request: Request) {
     }
     // Where this deployment offers chow host, running paid spots in a group needs its owner's (see app/lib/plus-spots.ts):
     // to price them, and for anyone to take one. Never the households taking them, who need nothing; and never in a
-    // Never on a free group or one that isn't priced. Each owner is
+    // paid group cooking in California, where cooks and diners pay chow nothing (see plusFree there). Each owner is
     // asked about once a request, so a retry below never asks Stripe twice.
     const plus = plusSettings(env);
     const asked = new Map<string, Promise<boolean>>();

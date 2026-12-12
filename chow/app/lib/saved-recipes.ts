@@ -65,11 +65,14 @@ function readStored(data: string): DinnerRecipe | null {
   return parsed.success ? parsed.data : null;
 }
 
-/** A recipe as the book's contents list it: what it takes at a glance, where it sits, and its ingredients' names to search by. */
+/**
+ * A recipe as the book's contents list it: what it takes at a glance, where it sits, and its ingredients' names and the
+ * allergens it names, to search by and to leave out by (see ./recipe-read.ts).
+ */
 function summaryOf(row: Row, r: DinnerRecipe): SavedRecipeSummary {
   return {
     id: row.id, name: r.name, servings: r.servings, prepMinutes: r.prepMinutes, cookMinutes: r.cookMinutes, savedAt: row.savedAt,
-    starred: !!row.starred, chapter: row.chapter, items: r.ingredients.map(i => i.item),
+    starred: !!row.starred, chapter: row.chapter, items: r.ingredients.map(i => i.item), allergens: r.allergens,
   };
 }
 const savedOf = (row: Row, recipe: DinnerRecipe): SavedRecipe =>

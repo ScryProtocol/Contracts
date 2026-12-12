@@ -6,6 +6,7 @@ import type { ReactElement } from "react";
 vi.mock("../../app/lib/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../app/lib/client")>()),
   goPlus: vi.fn(),
+  searchAreas: async () => [{ label: "Camden, London", lat: 51.54, lng: -0.14 }],
 }));
 // The map stands in for itself: Leaflet has no place in jsdom, and nothing here is about it.
 vi.mock("../../app/components/hotspot-map", () => ({ default: () => <div data-testid="map" /> }));
@@ -228,6 +229,25 @@ describe("asking to join with a paid spot (the group's sheet)", () => {
   };
   const paid = () => radio(/^Paid spot/);
 
+  test("a change in the weekly price needs a fresh agreement", () => {
+    const save = saving();
+    const detail = (g: GroupListing) => (
+      <ToastProvider value={() => {}}>
+        <ListingDetail listing={g} data={data(g)} invite="" act={save} onOpenGroup={() => {}} onSignIn={() => {}} onProfile={() => {}} />
+      </ToastProvider>
+    );
+    const g = listing();
+    const { rerender } = render(detail(g));
+    fireEvent.click(paid());
+    fireEvent.click(screen.getByRole("checkbox", { name: /I agree to the weekly spot/ }));
+    expect(button("Request to join with a paid spot").disabled).toBe(false);
+    rerender(detail({ ...g, weeklyPrice: 3000 }));
+    expect((screen.getByRole("checkbox", { name: /I agree.*£30/ }) as HTMLInputElement).checked).toBe(false);
+    expect(button("Request to join with a paid spot").disabled).toBe(true);
+    fireEvent.submit(document.querySelector("form")!);
+    expect(save).not.toHaveBeenCalled();
+  });
+
   test("while the owner isn't on chow host the paid role can still be picked and its price read; the request button gives way to one line, and nothing to buy", () => {
     const g = off(listing());
     const act = sheet(NONE, g);
@@ -274,6 +294,12 @@ describe("asking to join with a paid spot (the group's sheet)", () => {
       const { unmount } = show(plus, <ListingDetail listing={g} data={data(g)} invite="" act={act} onOpenGroup={() => {}} onSignIn={() => {}} onProfile={() => {}} />);
       fireEvent.click(radio(label === "free" ? /^Free spot/ : /^Paid spot/));
       expect([gate(), waiting(), getPlus()], g.id).toEqual([null, null, null]);
+      if (label === "paid") {
+        expect(button("Request to join with a paid spot").disabled).toBe(true);
+        fireEvent.submit(document.querySelector("form")!);
+        expect(act).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole("checkbox", { name: /I agree to the weekly spot/ }));
+      }
       await settled(() => fireEvent.click(button(`Request to join with a ${label} spot`)));
       expect(act).toHaveBeenCalledWith("group.request", { groupId: g.id, message: "", joiningRole: "paid", spot: { ...terms, cents: g.weeklyPrice } });
       unmount();
@@ -715,8 +741,24 @@ describe("pricing a group's spots (the group form)", () => {
   const price = () => screen.getByRole("spinbutton", { name: "paid spot, per person per week" }) as HTMLInputElement;
   const form = (plus: PlusView | undefined, group?: GroupState) => show(plus, <GroupForm group={group} owner partySize={1} save={vi.fn(async () => {})} onCancel={() => {}} />);
 
-  test("an owner who isn't on chow host is told in one line, under its crown, what it asks of whom, and the button says where it goes", () => {
-    form(NONE);
+  async function newTable(plus?: PlusView) {
+    form(plus);
+    fireEvent.change(screen.getByLabelText("group name"), { target: { value: "Supper club" } });
+    fireEvent.click(radio(/^Vegetarian$/));
+    fireEvent.click(button("Next · Your kitchen"));
+    fireEvent.change(screen.getByLabelText("full address (private)"), { target: { value: "42 Private Road" } });
+    fireEvent.change(screen.getByLabelText("neighbourhood for the map"), { target: { value: "Camden" } });
+    await settled(() => fireEvent.click(button("Search")));
+    fireEvent.click(button("Camden, London"));
+    fireEvent.click(button("Next · How it works"));
+    expect(button("Create group").disabled).toBe(false);
+    expect(screen.queryByText(NOTE)).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Offer spots" }));
+    expect(price().value).toBe("0");
+  }
+
+  test("an owner who isn't on chow host is told in one line, under its crown, what it asks of whom, and the button says where it goes", async () => {
+    await newTable(NONE);
     fireEvent.change(price(), { target: { value: "25" } });
     const note = screen.getByText(NOTE);
     expect([note.className, note.querySelector(".plus-mark")!.getAttribute("data-tier")]).toEqual(["plus-note", "plusplus"]);
@@ -736,9 +778,9 @@ describe("pricing a group's spots (the group form)", () => {
     expect(button("Get chow host and save")).toBeTruthy();
   });
 
-  test("on chow host, or where it isn't offered, a price is set as ever", () => {
+  test("on chow host, or where it isn't offered, a price is set as ever", async () => {
     for (const plus of [ON, undefined]) {
-      form(plus);
+      await newTable(plus);
       fireEvent.change(price(), { target: { value: "25" } });
       expect([screen.queryByText(NOTE), screen.queryByRole("button", { name: /chow host/ })]).toEqual([null, null]);
       expect(button("Create group")).toBeTruthy();

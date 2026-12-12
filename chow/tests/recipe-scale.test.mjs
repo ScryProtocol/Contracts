@@ -68,6 +68,21 @@ test("a count word agrees with its new amount, and words it doesn't know stay as
   assert.equal(scaled("1 medium", 3), "3 medium");
 });
 
+test("a word that sizes a count is stepped over: the count after it is what agrees", () => {
+  assert.equal(scaled("1 small bunch", 2), "2 small bunches");
+  assert.equal(scaled("2 small bunches", 0.5), "1 small bunch");
+  assert.equal(scaled("1 large handful", 3), "3 large handfuls");
+  assert.equal(scaled("2 thick slices", 0.5), "1 thick slice");
+  // "thumb-sized" sizes the piece: it's the piece there are two of.
+  assert.equal(scaled("1 thumb-sized piece", 2), "2 thumb-sized pieces");
+  assert.equal(scaled("1 thumb", 2), "2 thumbs");
+  // With nothing after it, the size is all there is, and stays.
+  assert.equal(scaled("2 large", 2), "4 large");
+  // The unit the number is written for is the one after the size: spoons in fractions, grams in grams.
+  assert.equal(scaled("2 heaped tbsp", 0.75), "1½ heaped tbsp");
+  assert.equal(scaled("100 g", 1.5), "150 g");
+});
+
 test("words in front of an amount are kept", () => {
   assert.equal(scaled("about 400 ml", 0.5), "about 200 ml");
   assert.equal(scaled("approx. 2", 2), "approx. 4");

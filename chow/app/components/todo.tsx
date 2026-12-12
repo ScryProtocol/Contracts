@@ -7,10 +7,10 @@ import { roleAs } from "../lib/joining";
 import { addDays } from "../lib/calculations";
 import { shownTodos, todoKey, type Todo } from "../lib/todo";
 import { Icon, type IconName } from "./icons";
-import { Simmer, money, useToast } from "./ui";
+import { money, useToast } from "./ui";
 import { cap, copyText, dayLabel, dayName, failure, firstName, householdNames, householdOf, inviteUrl, todayIn, nameOf, useOrigin, weekPhrase } from "./kit";
 
-// One "To do" list at the top of the Week tab: requests to approve, nights to cover or cook for someone, owed nights
+// One "To do" list below the next dinner: requests to approve, nights to cover or cook for someone, owed nights
 // to mark made up, money to confirm or pay, menus to add, dinners to answer, dinners just eaten to score, a new group's
 // first steps, and your usual week to set up. Each row goes straight to where it's done (see lib/todo.ts for what's
 // listed, and in what order), or is put away with its ✕: hidden for this household in this group, on every device,
@@ -18,19 +18,18 @@ import { cap, copyText, dayLabel, dayName, failure, firstName, householdNames, h
 
 type Props = {
   group: GroupState; userId: string; act: Act;
+  onAnswer: (day: string) => void;
   onMeal: (meal: Dinner) => void; onCook: (date: string) => void;
   onPeople?: () => void; onMoney?: () => void; onProfile?: () => void;
   /** Set up your usual week (see PlanSheet). */
   onPlan?: () => void;
 };
-/** How many rows show before the rest fold away. */
-const SHOWN = 5;
 const NOT_SAVED = "That didn’t save. Please try again.";
 
-export function ToDo({ group, userId, act, onMeal, onCook, onPeople, onMoney, onProfile, onPlan }: Props) {
+export function ToDo({ onAnswer, group, userId, act, onMeal, onCook, onPeople, onMoney, onProfile, onPlan }: Props) {
   const notify = useToast();
   const origin = useOrigin();
-  const [all, setAll] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   // The row being put away or brought back, by key, while that saves.
   const [busy, setBusy] = useState("");
   // The last row put away, until it's brought back or another goes: one tap undoes a slip. Only in the group it was in.
@@ -47,9 +46,9 @@ export function ToDo({ group, userId, act, onMeal, onCook, onPeople, onMoney, on
   });
   const undo = gone && gone.groupId === group.id ? gone : null;
   if (!rows.length && !undo) return null;
-  const shown = all ? rows : rows.slice(0, SHOWN);
-  const n = rows.length;
-  const count = n === 0 ? "Nothing" : n === 1 ? "One thing" : n === 2 ? "Two things" : n === 3 ? "Three things" : `${n} things`;
+  const first = rows[0];
+  const count = rows.length;
+  const urgent = first?.hot || first?.key.startsWith("pay:") || first?.key.startsWith("offer:");
 
   async function hide(key: string, title: string) {
     if (busy) return;
@@ -119,7 +118,7 @@ export function ToDo({ group, userId, act, onMeal, onCook, onPeople, onMoney, on
           hint: t.planned ? "Your usual night, claimed for you." : undefined };
       case "answer": {
         const d = meal(t.mealId);
-        return d ? { icon: "bowl", title: `Answer for ${when(t.date)}`, go: () => onMeal(d),
+        return d ? { icon: "bowl", title: `Answer for ${when(t.date)}`, go: () => onAnswer(d.date),
           hint: `${t.menu || "Menu coming soon"} · ${cap(who(t.cookId))} cooking` } : null;
       }
       case "rate": {
@@ -140,17 +139,18 @@ export function ToDo({ group, userId, act, onMeal, onCook, onPeople, onMoney, on
   }
 
   return (
-    <section className="card todo" aria-labelledby="todo-h">
-      <div className="row">
-        <Simmer size={44} />
-        <div className="col grow" style={{ gap: 2 }}>
-          <span className="kicker" id="todo-h">to do</span>
-          <span className="h2">{count} to do</span>
-        </div>
-      </div>
-      {n > 0 && (
+    <section className="card todo" aria-label="To do">
+      {first && (
+        <button type="button" className="todo-toggle" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+          <span className={urgent ? "todo-ic hot" : "todo-ic"}><Icon name={first.icon} size={19} /></span>
+          <b>{count} to do</b>
+          <span className="tiny">{!expanded && first.title}</span>
+          <Icon name={expanded ? "chevronU" : "chevronD"} size={18} />
+        </button>
+      )}
+      {expanded && count > 0 && (
         <ul className="todo-list">
-          {shown.map((r) => (
+          {rows.map((r) => (
             <li key={r.key}>
               <button type="button" className="todo-row" disabled={!r.go} onClick={() => r.go?.()}>
                 <span className={r.hot ? "todo-ic hot" : "todo-ic"} aria-hidden="true"><Icon name={r.icon} size={18} stroke={2.3} /></span>
@@ -163,9 +163,6 @@ export function ToDo({ group, userId, act, onMeal, onCook, onPeople, onMoney, on
             </li>
           ))}
         </ul>
-      )}
-      {n > SHOWN && (
-        <button type="button" className="btn ghost mini todo-more" onClick={() => setAll((v) => !v)}>{all ? "Show fewer" : `Show ${n - SHOWN} more`}</button>
       )}
       {undo && (
         <p className="tiny todo-undo">

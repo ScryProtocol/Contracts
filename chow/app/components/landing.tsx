@@ -3,34 +3,33 @@
 import { useState, type ReactNode } from "react";
 import type { Bootstrap } from "../lib/types";
 import { deviceStorage, nearest, readPlace, shortArea } from "../lib/discover";
-import { Icon, type IconName } from "./icons";
+import { withBase } from "../lib/base-path";
+import { Icon } from "./icons";
 import { LegalLinks } from "./legal";
 import { Household, Mascot, Simmer } from "./ui";
 import { StatusChip, allListings } from "./discovery";
 import { ELIGIBILITY_LABEL, foodStyleLabel, isFoodStyle, peopleFor } from "./kit";
 import ProfileForm from "./profile-form";
 
-const HOW: { icon: IconName; pop?: boolean; title: string; text: string }[] = [
-  { icon: "map", pop: true, title: "Find your table", text: "Groups near you, on the map." },
-  { icon: "mail", title: "Ask to join", text: "Say hello, and a host lets you in." },
-  { icon: "bowl", title: "Grab a night", text: "Cook one night for everyone." },
-  { icon: "people", title: "Just you, or two of you", text: "One account books for both." },
-  { icon: "ticket", title: "Can’t cook? Grab a spot", text: "Pay the cooks instead." },
-];
+const HOW = [
+  { icon: "map", title: "Join a dinner group", text: "Ask to join a group nearby or invite friends to start one with you." },
+  { icon: "bowl", title: "Take turns cooking", text: "Pick a night to cook for everyone. Some groups also offer paid spots." },
+  { icon: "people", title: "Enjoy dinner together", text: "Book a plate for one or two. Pull up a chair or pick up dinner to go." },
+] as const;
 
 export function HowItWorks() {
   return (
-    <>
-      <span className="kicker">how it works</span>
-      <section className="card" aria-label="How it works">
-        {HOW.map((h) => (
-          <div key={h.title} className="howrow">
-            <span className={h.pop ? "tile pop" : "tile"} aria-hidden="true" style={{ width: 46, height: 46 }}><Icon name={h.icon} size={22} /></span>
-            <div className="col grow"><span className="h2">{h.title}</span><span className="sub">{h.text}</span></div>
-          </div>
+    <section className="how" aria-labelledby="how-title">
+      <h2 id="how-title" tabIndex={-1}>How it works</h2>
+      <ol className="steps">
+        {HOW.map((step) => (
+          <li key={step.icon}>
+            <span className="step-icon"><Icon name={step.icon} size={36} stroke={1.9} /></span>
+            <div><h3>{step.title}</h3><p>{step.text}</p></div>
+          </li>
         ))}
-      </section>
-    </>
+      </ol>
+    </section>
   );
 }
 
@@ -43,27 +42,32 @@ export function Landing({ data, onFind, onSignIn, onCreate, onOpenListing, onInv
   const where = place ? (place.label === "Near you" ? "you" : shortArea(place.label)) : "";
   return (
     <>
-      <section className="hello">
-        <Mascot size={112} />
-        <span className="kicker">welcome to chow</span>
-        <h1 className="h1 big">Cook one night. Eat all week.</h1>
-        <p className="sub">Join a dinner group near you, or start one with friends and neighbours. Each week a few people cook one night each for everyone. Grab your plate to go, or stay and eat together.</p>
-        <button type="button" className="btn primary wide" onClick={onFind}><Icon name="map" size={18} /> Find a group nearby</button>
-        <button type="button" className="btn soft wide" onClick={onCreate}><Icon name="home" size={18} /> Start a group</button>
-        <div className="wrap">
-          <button type="button" className="btn ghost mini" onClick={onSignIn}>Sign in or create an account</button>
-          <button type="button" className="btn ghost mini" onClick={onInviteCode}>Have an invite link?</button>
+      <header className="front-nav">
+        <span className="wordmark"><Simmer size={59} />chow</span>
+        <a href="#how-title">How it works</a>
+        <button type="button" className="front-invite" onClick={onInviteCode}>
+          <Icon name="mail" size={20} /> <span>Have an invite<span className="front-long"> link</span>?</span>
+        </button>
+        <button type="button" className="btn front-login" aria-label="Sign in or create an account" onClick={onSignIn}>Sign in</button>
+      </header>
+      <section className="front-intro">
+        <img src={withBase("/dinner-together.webp")} className="front-art" alt="" width="1536" height="1024" fetchPriority="high" />
+        <div className="front-copy">
+          <h1>Cook one night. <span>Eat all week.
+            <svg viewBox="0 0 360 17" preserveAspectRatio="none" aria-hidden="true">
+              <path fill="currentColor" d="M1 14Q76 -6 296 4 C340 6 385 15 340 13 C255 8 130 7 11 17Z" />
+            </svg>
+          </span></h1>
+          <p>Share home-cooked dinners with neighbours and friends. Take turns cooking, then eat together or pick up a plate to go.</p>
+          <div className="front-actions">
+            <button type="button" className="btn front-find" onClick={onFind}><Icon name="map" size={21} /> Find a group nearby</button>
+            <button type="button" className="btn front-start" onClick={onCreate}><Icon name="plus" size={20} stroke={2.6} /> Start a group</button>
+          </div>
         </div>
       </section>
-      {near.length === 0 && (
-        <section className="card empty" aria-label="No groups yet">
-          <Simmer size={56} />
-          <span className="h2">{where ? `No groups near ${where} yet` : "No groups on the map yet"}</span>
-          <button type="button" className="btn primary mini" onClick={onCreate}>Start a group</button>
-        </section>
-      )}
+      <HowItWorks />
       {near.length > 0 && (
-        <section className="card" aria-labelledby="near-h">
+        <section className="card front-near" aria-labelledby="near-h">
           <div className="spread">
             <span className="kicker" id="near-h">{where ? `groups near ${where}` : "groups on the map"}</span>
             <button type="button" className="btn ghost mini" onClick={onFind}>See the map</button>
@@ -81,9 +85,8 @@ export function Landing({ data, onFind, onSignIn, onCreate, onOpenListing, onInv
           </ul>
         </section>
       )}
-      <HowItWorks />
-      {/* One press from the front door: chow's terms and privacy policy (app/terms, app/privacy). */}
-      <p className="tiny center"><LegalLinks /></p>
+      {/* One press from the front door: chow's terms and privacy policy (app/terms, app/privacy), and what California asks a site listing home kitchens to post (app/california-home-kitchens). */}
+      <footer className="front-links"><LegalLinks california /></footer>
     </>
   );
 }
@@ -92,13 +95,13 @@ export function Welcome({ data, save, footer }: { data: Bootstrap; save: (fields
   return (
     <>
       <section className="hello">
-        <Mascot size={96} />
+        <Mascot size={68} />
         <span className="kicker">nice to meet you</span>
         <h1 className="h1">Who’s eating at your table?</h1>
         {data.inviteGroup && <p className="sub">{`Then you can ask to join ${data.inviteGroup.name}.`}</p>}
       </section>
       <section className="card stitch">
-        <ProfileForm profile={null} hasGroups={data.groups.length > 0} userName={data.user?.name ?? ""} save={save} />
+        <ProfileForm onboarding profile={null} hasGroups={data.groups.length > 0} userName={data.user?.name ?? ""} save={save} />
       </section>
       {footer}
     </>

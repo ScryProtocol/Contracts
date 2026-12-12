@@ -27,7 +27,7 @@ type Props = {
   userId: string;
   week: string;
   onWeek: (week: string) => void;
-  onMeal: (meal: Dinner, focus?: "take") => void;
+  onMeal: (meal: Dinner, focus?: "take" | "cook") => void;
   onCook: (date: string) => void;
   /** Can't make a night you cook? Swap with someone, or release the night (see CantMakeIt). */
   onCant: (meal: Dinner) => void;
@@ -41,6 +41,7 @@ type Props = {
   onMoney?: () => void;
   /** Set up your usual week (see PlanSheet). */
   onPlan?: () => void;
+  pushOffer?: ReactNode;
 };
 
 /* ---------- small shared pieces ---------- */
@@ -190,41 +191,65 @@ export function CookPanel({ group, meal, userId, act, onEdit, onCant }: { group:
 
 /* ---------- sections ---------- */
 
-function UpNext({ group, userId, act, onMeal, onCook, onSpots, onAsk }: {
-  group: GroupState; userId: string; act: Act; onMeal: Props["onMeal"]; onCook: (d: string) => void; onSpots?: Props["onSpots"]; onAsk?: Props["onAsk"];
-}) {
+function CookCount({ group, counts }: { group: GroupState; counts: Tally }) {
+  const pickup = counts.pickup.flatMap(([, ids]) => ids);
+  const table = counts.table.flatMap(([, ids]) => ids);
+  const guests = new Set([...table, ...pickup]);
+  const notes = group.members.flatMap((m) => m.diners).filter((d) => guests.has(d.id) && d.diet.trim());
+  return (
+    <div className="cook-summary">
+      <b role="status">Cook for {counts.portions} · {counts.atTable} at the table · {pickup.length} to pack</b>
+      {guests.size > 0 && (
+        <details>
+          <summary>Who’s coming{notes.length > 0 ? ` · ${plural(notes.length, "food note")}` : ""}</summary>
+          {table.length > 0 && <p>At the table with you · {namesFor(group, table)}</p>}
+          {pickup.length > 0 && <p>Picking up · {namesFor(group, pickup)}</p>}
+          {notes.map((d) => <p key={d.id}><b>{firstName(d.name)}</b> · {d.diet}</p>)}
+        </details>
+      )}
+    </div>
+  );
+}
+
+function UpNext({ group, userId, act, onMeal, onCook, onSpots, onAsk, onPeople, next, open }: Pick<Props, "group" | "userId" | "act" | "onMeal" | "onCook" | "onSpots" | "onAsk" | "onPeople"> & { next?: Dinner; open: string | null }) {
   const today = todayIn(group);
-  const next = group.dinners.filter((d) => d.date >= today).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
-  if (!next) {
-    const open = nextOpenNight(group, today);
-    if (!open) return null;
+  if (open) {
     const waiting = waitingOn(group, open);
+    const firstNight = group.ownerId === userId && group.members.length === 1 && !group.dinners.length && !!onPeople;
     // Both ways in, side by side: I'll cook, with Ask for dinner, or Change once you've asked (see openNight).
     const ask = onAsk ? openNight(group, userId, open, today).ask : null;
     return (
-      <section className="card hero" aria-label="Up next">
+      <section className="card hero" id="up-next" tabIndex={-1} aria-label="Up next">
         <div className="hero-eyebrow"><span className="kicker">{open === today ? "tonight" : `up next · ${dayLabel(open)}`}</span></div>
         <div className="hero-main">
           <Simmer size={58} />
           <div className="col grow" style={{ gap: 4 }}>
-            <span className="hero-title">{waiting.length ? "Waiting for a cook" : "Nobody’s cooking yet"}</span>
+            <span className="hero-title">{firstNight ? "Choose your first night" : waiting.length ? "Waiting for a cook" : open === today ? "Nobody’s cooking tonight" : "Nobody’s cooking yet"}</span>
             {waiting.length > 0 && <span className="sub">{cap(waitingWords(group, waiting, userId))}.</span>}
           </div>
         </div>
-        <div className={ask ? "btn-row" : "btn-row one"}>
+        <div className={ask || firstNight ? "btn-row" : "btn-row one"}>
           <button type="button" className="btn soft wide" onClick={() => onCook(open)}>I’ll cook {dayName(open)}</button>
-          {ask && <button type="button" className="btn soft wide" onClick={() => onAsk?.(open)}>{ask === "change" ? "Change" : "Ask for dinner"}</button>}
+          {firstNight ? <button type="button" className="btn soft wide" onClick={onPeople}>Invite people</button>
+            : ask && <button type="button" className="btn soft wide" onClick={() => onAsk?.(open)}>{ask === "change" ? "Change" : "Ask for dinner"}</button>}
         </div>
+        {next && (
+          <button type="button" className="btn ghost mini next-meal" onClick={() => onMeal(next)}>
+            {next.cookId === userId ? "Your night" : "Next"} · {dayLabel(next.date)} · {needsCook(next) ? "Replacement cook needed" : next.menu || "Menu coming soon"}
+            <Icon name="chevronR" size={16} />
+          </button>
+        )}
       </section>
     );
   }
+  if (!next) return null;
   const t = tally(group, next);
   const mine = next.cookId === userId;
   if (needsCook(next)) {
     // Given up and waiting for a replacement cook: nobody's cooking it, and anyone can take it over.
     const gave = next.replacing?.from === userId;
     return (
-      <section className="card hero" aria-label="Up next">
+      <section className="card hero" id="up-next" tabIndex={-1} aria-label="Up next">
         <div className="hero-eyebrow">
           <span className="kicker">{next.date === today ? "tonight" : `up next · ${dayLabel(next.date)}`}</span>
           <span className="hero-pill tnum">{plural(t.portions, "plate")}</span>
@@ -237,6 +262,7 @@ function UpNext({ group, userId, act, onMeal, onCook, onSpots, onAsk }: {
           </div>
         </div>
         <Facts group={group} meal={next} />
+        <RsvpControl key={next.id} inline group={group} meal={next} userId={userId} act={act} />
         <button type="button" className="btn soft wide" onClick={() => onCook(next.date)}>{gave ? `Cook ${dayName(next.date)} after all` : `I’ll cook ${dayName(next.date)}`}</button>
         <div className="wrap">
           <button type="button" className="btn soft mini" onClick={() => onMeal(next)}>Details</button>
@@ -245,7 +271,7 @@ function UpNext({ group, userId, act, onMeal, onCook, onSpots, onAsk }: {
     );
   }
   return (
-    <section className="card hero" aria-label="Up next">
+    <section className="card hero" id="up-next" tabIndex={-1} aria-label="Up next">
       <div className="hero-eyebrow">
         <span className="kicker">{next.date === today ? "tonight" : `up next · ${dayLabel(next.date)}`}</span>
         <span className="hero-pill tnum">{plural(t.portions, "plate")}</span>
@@ -254,15 +280,15 @@ function UpNext({ group, userId, act, onMeal, onCook, onSpots, onAsk }: {
         <Simmer size={58} />
         <div className="col grow" style={{ gap: 4 }}>
           <span className="hero-title">{next.menu || "Menu coming soon"}</span>
-          <span className="sub cooks"><Avatar small mascot={mascotOf(group, next.cookId)} color={colorOf(group, next.cookId)} />{cap(cookLine(group, next, userId))}</span>
+          <span className="sub cooks">{cap(cookLine(group, next, userId))}</span>
         </div>
       </div>
       <Facts group={group} meal={next} />
       <AllergenTags text={next.allergens} />
       {mine ? (
-        <p className="sub">{headline(t, cookWho(group, next, userId), false)}</p>
+        <CookCount group={group} counts={t} />
       ) : (
-        <RsvpControl group={group} meal={next} userId={userId} act={act} onSpots={onSpots ? () => onSpots(monday(next.date)) : undefined}
+        <RsvpControl key={next.id} inline group={group} meal={next} userId={userId} act={act} onSpots={onSpots ? () => onSpots(monday(next.date)) : undefined}
           onOwe={onAsk ? () => onAsk(next.date) : undefined} />
       )}
       {next.swapRequested && !mine && (
@@ -272,7 +298,9 @@ function UpNext({ group, userId, act, onMeal, onCook, onSpots, onAsk }: {
         </div>
       )}
       {!mine && <NightOffer group={group} meal={next} userId={userId} onMeal={onMeal} />}
-      <div className="wrap">
+      <div className="wrap dinner-actions">
+        {mine && next.recipe && <button type="button" className="btn primary mini" onClick={() => onMeal(next, "cook")}><Icon name="bowl" size={16} /> Cook it</button>}
+        {mine && <button type="button" className="btn soft mini" onClick={() => onCook(next.date)}>{next.menu ? "Edit night" : "Add menu"}</button>}
         <button type="button" className="btn soft mini" onClick={() => onMeal(next)}>{mine ? "Your night" : "Details"}</button>
         <CalendarButton group={group} meal={next} userId={userId} />
       </div>
@@ -480,10 +508,11 @@ function YourWeek({ group, userId, week, onMeal, onCook, onSpots }: {
 /* ---------- one night: its lid, which opens on a tap ---------- */
 
 type NightProps = {
+  onFeatured?: () => void;
   group: GroupState; userId: string; day: string; open: boolean; onToggle: () => void; act: Act;
   onMeal: Props["onMeal"]; onCook: (d: string) => void; onCant: Props["onCant"]; onSpots?: Props["onSpots"]; onAsk?: Props["onAsk"];
 };
-function NightCard({ group, userId, day, open, onToggle, act, onMeal, onCook, onCant, onSpots, onAsk }: NightProps) {
+function NightCard({ onFeatured, group, userId, day, open, onToggle, act, onMeal, onCook, onCant, onSpots, onAsk }: NightProps) {
   const d = dinnerOn(group, day);
   const today = todayIn(group);
   const past = day < today;
@@ -550,11 +579,19 @@ function NightCard({ group, userId, day, open, onToggle, act, onMeal, onCook, on
     );
   }
   const t = tally(group, d);
+  const quick = !past && !onFeatured && d.cookId !== userId && !needsCook(d)
+    && (covered(group, userId, monday(day)) > 0 || !!d.rsvps?.[userId]);
+  const answer = onFeatured ? (
+    <button className="btn soft mini" type="button" onClick={onFeatured}>Go to your plan</button>
+  ) : (
+    <RsvpControl key={d.id} inline group={group} meal={d} userId={userId} act={act}
+      onSpots={onSpots ? () => onSpots(monday(day)) : undefined} onOwe={onAsk ? () => onAsk(day) : undefined} />
+  );
   const goingIds = [...t.table, ...t.pickup].map(([uid]) => uid);
   const brief = (
     <span className="night-brief">
       <span className="tiny">{briefLine(group, d)}</span>
-      <MyStatus group={group} meal={d} userId={userId} />
+      {!quick && <MyStatus group={group} meal={d} userId={userId} />}
       <RatingTags group={group} meal={d} userId={userId} />
     </span>
   );
@@ -576,7 +613,7 @@ function NightCard({ group, userId, day, open, onToggle, act, onMeal, onCook, on
           <div id={bodyId} className="night-body">
             <p className="sub">{replacementWords(group, d, userId)}</p>
             <Facts group={group} meal={d} />
-            <RsvpControl group={group} meal={d} userId={userId} act={act} />
+            {answer}
             <AutoNote group={group} userId={userId} day={day} act={act} />
             <div className="night-foot">
               {goingIds.length > 0 && (
@@ -620,43 +657,43 @@ function NightCard({ group, userId, day, open, onToggle, act, onMeal, onCook, on
           {!open && brief}
         </>, true, plates)}
       </div>
-      {open && (
+      {(open || quick) && (
         <div id={bodyId} className="night-body">
-          <Facts group={group} meal={d} />
+          {open && <Facts group={group} meal={d} />}
           <AllergenTags text={d.allergens} />
-          {d.note && <p className="well note">{d.note}</p>}
-          {d.swapRequested && !mine && !past && (
-            <div className="swapbox">
-              <span className="sub"><b>{cap(cookWho(group, d, userId))}</b> {cookWho(group, d, userId).includes(" and ") ? "are" : "is"} looking for someone to take this night.</span>
-              <button type="button" className="btn primary mini" onClick={() => onMeal(d, "take")}>Take over {dayShort(day)}</button>
-            </div>
-          )}
-          {!mine && !past && <NightOffer group={group} meal={d} userId={userId} onMeal={onMeal} />}
-          {mine ? (
-            <CookPanel group={group} meal={d} userId={userId} act={act} onEdit={() => onCook(day)} onCant={() => onCant(d)} />
-          ) : (
-            <RsvpControl group={group} meal={d} userId={userId} act={act} onSpots={onSpots ? () => onSpots(monday(day)) : undefined}
-              onOwe={onAsk ? () => onAsk(day) : undefined} />
-          )}
-          {!mine && !past && <AutoNote group={group} userId={userId} day={day} act={act} />}
-          {/* Once it has happened: its scores, and the meter to give one on where this household can (see RatingNote). */}
-          <RatingNote group={group} meal={d} userId={userId} act={act} />
-          <div className="night-foot">
-            {!mine && (
-              <div className="wholine">
-                {goingIds.length > 0 && (
-                  <span className="stackav" aria-hidden="true">
-                    {goingIds.slice(0, 6).map((uid) => <Avatar key={uid} small mascot={mascotOf(group, uid)} color={colorOf(group, uid)} />)}
-                  </span>
-                )}
-                <span className="tiny">{bits.join(" · ")}</span>
+          {!mine && answer}
+          {open && <>
+            {d.note && <p className="well note">{d.note}</p>}
+            {d.swapRequested && !mine && !past && (
+              <div className="swapbox">
+                <span className="sub"><b>{cap(cookWho(group, d, userId))}</b> {cookWho(group, d, userId).includes(" and ") ? "are" : "is"} looking for someone to take this night.</span>
+                <button type="button" className="btn primary mini" onClick={() => onMeal(d, "take")}>Take over {dayShort(day)}</button>
               </div>
             )}
-            <div className="wrap">
-              <button type="button" className="btn ghost mini" onClick={() => onMeal(d)}>Details</button>
-              <CalendarButton group={group} meal={d} userId={userId} />
+            {!mine && !past && <NightOffer group={group} meal={d} userId={userId} onMeal={onMeal} />}
+            {mine && (
+              <CookPanel group={group} meal={d} userId={userId} act={act} onEdit={() => onCook(day)} onCant={() => onCant(d)} />
+            )}
+            {!mine && !past && <AutoNote group={group} userId={userId} day={day} act={act} />}
+            {/* Once it has happened: its scores, and the meter to give one on where this household can (see RatingNote). */}
+            <RatingNote group={group} meal={d} userId={userId} act={act} />
+            <div className="night-foot">
+              {!mine && (
+                <div className="wholine">
+                  {goingIds.length > 0 && (
+                    <span className="stackav" aria-hidden="true">
+                      {goingIds.slice(0, 6).map((uid) => <Avatar key={uid} small mascot={mascotOf(group, uid)} color={colorOf(group, uid)} />)}
+                    </span>
+                  )}
+                  <span className="tiny">{bits.join(" · ")}</span>
+                </div>
+              )}
+              <div className="wrap">
+                <button type="button" className="btn ghost mini" onClick={() => onMeal(d)}>Details</button>
+                <CalendarButton group={group} meal={d} userId={userId} />
+              </div>
             </div>
-          </div>
+          </>}
         </div>
       )}
     </article>
@@ -665,50 +702,78 @@ function NightCard({ group, userId, day, open, onToggle, act, onMeal, onCook, on
 
 /* ---------- the tab ---------- */
 
-export function WeekView({ group, userId, week, onWeek, onMeal, onCook, onCant, act, onSpots, onAsk, onMenu, onPeople, onProfile, onMoney, onPlan }: Props) {
+export function WeekView({ group, userId, week, onWeek, onMeal, onCook, onCant, act, onSpots, onAsk, onMenu, onPeople, onProfile, onMoney, onPlan, pushOffer }: Props) {
+  const today = todayIn(group);
+  const next = group.dinners.filter((d) => d.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const open = nextOpenNight(group, today, next ? 1 : 14);
+  const featured = open ? undefined : next;
   const dates = nightDates(group, week);
+  const earlier = week === monday(today) ? dates.filter((day) => day < today) : [];
+  const remaining = dates.slice(earlier.length);
   // Every night folds to its lid until it's tapped. Each day remembers its own fold, and a bead opens the night it jumps to.
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   // The night a bead just jumped to: scrolled into view once it's open, after the render that opens it.
-  const jumpTo = useRef("");
+  const jumpTo = useRef<{ day: string; answer: boolean } | null>(null);
   const isOpen = (day: string) => opened[day] === true;
   const toggle = (day: string) => setOpened((o) => ({ ...o, [day]: !o[day] }));
-  const jump = (day: string) => { jumpTo.current = day; setOpened((o) => ({ ...o, [day]: true })); };
+  const jump = (day: string, answer = false) => {
+    jumpTo.current = { day, answer };
+    if (monday(day) !== week && day !== featured?.date) onWeek(monday(day));
+    setOpened((o) => ({ ...o, [day]: true }));
+  };
   useEffect(() => {
-    const day = jumpTo.current;
-    if (!day) return;
-    jumpTo.current = "";
-    const el = document.getElementById("night-" + day);
-    if (!el) return;
+    const target = jumpTo.current;
+    if (!target) return;
+    const card = target.answer && target.day === featured?.date
+      ? document.getElementById("up-next")
+      : document.getElementById("night-" + target.day);
+    if (!card) return;
+    jumpTo.current = null;
+    const history = card.closest("details");
+    if (history) history.open = true;
+    const action = target.answer && card.querySelector<HTMLElement>(".rsvp button:not(:disabled), .needcover button:not(:disabled)");
     const quiet = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    el.scrollIntoView({ behavior: quiet ? "auto" : "smooth", block: "center" });
-    el.focus({ preventScroll: true });
-  }, [opened]);
+    card.scrollIntoView?.({ behavior: quiet ? "auto" : "smooth", block: "center" });
+    (action || card).focus({ preventScroll: true });
+  }, [opened, featured, week]);
+  const night = (day: string) => (
+    <NightCard key={day} onFeatured={day === featured?.date ? () => jump(day, true) : undefined} group={group} userId={userId} day={day} open={isOpen(day)} onToggle={() => toggle(day)} act={act}
+      onMeal={onMeal} onCook={onCook} onCant={onCant} onSpots={onSpots} onAsk={onAsk} />
+  );
   return (
-    <>
-      <ToDo group={group} userId={userId} act={act} onMeal={onMeal} onCook={onCook} onPeople={onPeople} onMoney={onMoney} onProfile={onProfile} onPlan={onPlan} />
-      <UpNext group={group} userId={userId} act={act} onMeal={onMeal} onCook={onCook} onSpots={onSpots} onAsk={onAsk} />
-      <WeekNav week={week} onWeek={onWeek}>
-        <Beads group={group} userId={userId} week={week} onJump={jump} />
-        {dates.length > 0 && onMenu && (
-          <button type="button" className="btn soft mini menu-btn" onClick={() => onMenu(week)}>
-            <Icon name="menu" size={16} stroke={2.2} /> {week === thisMonday(group) ? "This week’s menu" : `Menu for ${weekPhrase(week)}`}
-          </button>
-        )}
-      </WeekNav>
-      <YourWeek group={group} userId={userId} week={week} onMeal={onMeal} onCook={onCook} onSpots={onSpots} />
-      <div className="nights">
-        {dates.length ? dates.map((day) => (
-          <NightCard key={day} group={group} userId={userId} day={day} open={isOpen(day)} onToggle={() => toggle(day)} act={act}
-            onMeal={onMeal} onCook={onCook} onCant={onCant} onSpots={onSpots} onAsk={onAsk} />
-        )) : (
-          <section className="card empty">
-            <Simmer size={60} />
-            <span className="h2">No dinner nights yet</span>
-          </section>
-        )}
+    <div className="week-content">
+      <div className="week-now">
+        <UpNext open={open} next={next} group={group} userId={userId} act={act} onMeal={onMeal} onCook={onCook} onSpots={onSpots} onAsk={onAsk} onPeople={onPeople} />
+        <ToDo group={group} userId={userId} act={act} onAnswer={(day) => jump(day, true)} onMeal={onMeal} onCook={onCook} onPeople={onPeople} onMoney={onMoney} onProfile={onProfile} onPlan={onPlan} />
+        {pushOffer}
       </div>
-    </>
+      <div className="week-days">
+        <WeekNav week={week} onWeek={onWeek}>
+          <Beads group={group} userId={userId} week={week} onJump={jump} />
+          {dates.length > 0 && onMenu && (
+            <button type="button" className="btn soft mini menu-btn" onClick={() => onMenu(week)}>
+              <Icon name="menu" size={16} stroke={2.2} /> {week === thisMonday(group) ? "This week’s menu" : `Menu for ${weekPhrase(week)}`}
+            </button>
+          )}
+        </WeekNav>
+        <YourWeek group={group} userId={userId} week={week} onMeal={onMeal} onCook={onCook} onSpots={onSpots} />
+        <div className="nights">
+          {remaining.map(night)}
+          {earlier.length > 0 && (
+            <details className="earlier">
+              <summary>Earlier this week · {plural(earlier.length, "night")}</summary>
+              <div className="nights">{earlier.map(night)}</div>
+            </details>
+          )}
+          {dates.length === 0 && (
+            <section className="card empty">
+              <Simmer size={60} />
+              <span className="h2">No dinner nights yet</span>
+            </section>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 

@@ -78,10 +78,12 @@ test("the list holds summaries only, newest first", async () => {
   await saveRecipe(db, "ada", recipe({ name: "Pasta" }), 2000);
   const list = await listRecipes(db, "ada");
   assert.deepEqual(list.map(r => r.name), ["Pasta", "Soup"]);
-  // What it takes at a glance, where it sits in the book, and its ingredients' names to search by: never the method.
-  assert.deepEqual(Object.keys(list[0]).sort(), ["chapter", "cookMinutes", "id", "items", "name", "prepMinutes", "savedAt", "servings", "starred"]);
+  // What it takes at a glance, where it sits in the book, and its ingredients' names and the allergens it names, to
+  // search by and to leave out by: never the method.
+  assert.deepEqual(Object.keys(list[0]).sort(), ["allergens", "chapter", "cookMinutes", "id", "items", "name", "prepMinutes", "savedAt", "servings", "starred"]);
   assert.equal(list[0].savedAt, 2000);
   assert.deepEqual(list[0].items, ["red lentils", "salt, to taste"]);
+  assert.deepEqual(list[0].allergens, recipe().allergens);
   // A recipe just saved has no star, no chapter and no note.
   assert.deepEqual([list[0].starred, list[0].chapter], [false, ""]);
 });

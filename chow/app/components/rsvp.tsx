@@ -3,10 +3,11 @@
 import { useRef, useState } from "react";
 import type { Dinner, GroupState, RSVP } from "../lib/types";
 import type { Act } from "../lib/use-chow";
-import { coverage, monday, needsCook, paidPlates, payBasis, pickedTurns } from "../lib/calculations";
+import { coverage, monday, needsCook, paidPlates, payBasis, pickedTurns, spotWeek } from "../lib/calculations";
 import { canAddSpots, needsCover } from "../lib/joining";
-import { Seg, useToast } from "./ui";
-import { cap, dayName, failure, firstName, householdOf, todayIn, memberOf, owesWord, plural, savedReturn, seatsFor } from "./kit";
+import { Icon } from "./icons";
+import { Seg, money, useToast } from "./ui";
+import { cap, dayName, failure, firstName, fmtTime, householdOf, namesFor, shortDate, todayIn, memberOf, owesWord, plural, savedReturn, seatsFor } from "./kit";
 
 type Mode = RSVP["mode"];
 
@@ -25,12 +26,13 @@ export function pickText(r: RSVP | undefined, past: boolean, diners: number): st
  * offered shared spots (see canAddSpots). A dinner waiting for a replacement cook has nobody to owe: a plate booked there
  * can change or be skipped as ever, and nobody new books until someone takes it over.
  */
-export function RsvpControl({ group, meal, userId, act, onSpots, onOwe }: {
-  group: GroupState; meal: Dinner; userId: string; act: Act; onSpots?: () => void; onOwe?: () => void;
+export function RsvpControl({ group, meal, userId, act, onSpots, onOwe, inline = false }: {
+  group: GroupState; meal: Dinner; userId: string; act: Act; onSpots?: () => void; onOwe?: () => void; inline?: boolean;
 }) {
   const notify = useToast();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [retry, setRetry] = useState<RSVP | null>(null);
   const [draftDinerIds, setDraftDinerIds] = useState<string[] | null>(null);
   const inFlight = useRef(false);
   const me = memberOf(group, userId);
@@ -67,12 +69,15 @@ export function RsvpControl({ group, meal, userId, act, onSpots, onOwe }: {
   }
 
   if (cover === 0 && (!mine || mine.mode === "skip")) {
+    const starts = me.spot && spotWeek(group, userId, week, today) === "before" ? me.spot.from : null;
     return (
       <div className="needcover">
-        <p className="sub">{diners.length === 2 ? "Neither of you is in this week yet." : "You’re not in this week yet."}</p>
+        <p className="sub">{starts
+          ? `Your ${diners.length === 2 ? "spots start" : "spot starts"} ${dayName(starts)} ${shortDate(starts)}.`
+          : diners.length === 2 ? "Neither of you is in this week yet." : "You’re not in this week yet."}</p>
         {(onSpots || onOwe) && (
           <div className="wrap">
-            {onSpots && spotsOk && <button type="button" className="btn soft mini" onClick={() => onSpots()}>{price ? "Take a paid spot, shared by the week’s cooks" : "Take a free spot"}</button>}
+            {onSpots && spotsOk && <button type="button" className="btn soft mini" onClick={() => onSpots()}>{price ? `Take a paid spot · up to ${money(price, group.currency)} each this week` : "Take a free spot"}</button>}
             {onOwe
               ? <button type="button" className="btn soft mini" onClick={onOwe}>Owe {cook} a night</button>
               : onSpots && <button type="button" className="btn soft mini" onClick={() => onSpots()}>Owe a night to the cook</button>}
@@ -82,16 +87,21 @@ export function RsvpControl({ group, meal, userId, act, onSpots, onOwe }: {
     );
   }
 
-  // Who comes when you first pick: everyone your week covers, at least one.
+  // A single spot for two people doesn't tell us which of them is eating.
   const chosen = (): string[] => {
     const kept = mine && mine.mode !== "skip" ? mine.dinerIds.filter((id) => ids.includes(id)) : [];
     const draft = draftDinerIds?.filter((id) => ids.includes(id)) ?? [];
-    return kept.length ? kept : draft.length ? draft : ids.slice(0, Math.max(1, Math.min(ids.length, cover)));
+    return kept.length ? kept : draft.length ? draft : cover >= ids.length ? ids : [];
   };
 
   async function save(mode: Mode, list: string[]) {
     if (inFlight.current) return;
+    setRetry(null);
     const dinerIds = mode === "skip" ? [] : list;
+    if (mode !== "skip" && (!dinerIds.length || dinerIds.some((id) => !ids.includes(id)))) {
+      setErr("Choose who’s eating first.");
+      return;
+    }
     if (mode !== "skip" && cover < dinerIds.length) {
       setErr(`Your week covers ${plural(cover, "diner")}. ${spotsOk ? "Take a spot or owe a night" : "Owe a night"} to bring ${dinerIds.length === 2 ? "both of you" : "them"}.`);
       return;
@@ -108,6 +118,8 @@ export function RsvpControl({ group, meal, userId, act, onSpots, onOwe }: {
       // Skipping an earlier free booking lets it go for good: the night is owed again, to be repaid by covering a cooking night.
       const freed = back?.returnMealId === meal.id && back.status === "pending";
       // Waiting for a replacement cook: the choice is saved, but nobody's cooking it yet.
+      // Week shows the server's answer in place. Keep the extra explanation when a skip changes an obligation.
+      if (inline && !(mode === "skip" && (freed || paidHere || picked || waits))) return;
       notify(mode === "table" ? (waits ? `Saved: you’re at the table on ${day}. It still needs a replacement cook.` : `See you at the table on ${day}.`)
         : mode === "pickup" ? (waits ? `Saved: you’re picking up on ${day}. It still needs a replacement cook.` : `Plate saved for pickup on ${day}.`)
         : freed ? `Skipping ${day}. ${cap(cook)} still ${owesWord(cook)} you the night: you can ask them to cover one of your cooking nights.`
@@ -116,6 +128,7 @@ export function RsvpControl({ group, meal, userId, act, onSpots, onOwe }: {
         : waits ? `Skipping ${day}. You can book again once someone takes it over.`
         : `Skipping ${day}. Thanks for telling the cook.`);
     } catch (e) {
+      setRetry({ mode, dinerIds });
       setErr(failure(e, "That didn’t save. Please try again."));
     } finally {
       inFlight.current = false;
@@ -132,6 +145,11 @@ export function RsvpControl({ group, meal, userId, act, onSpots, onOwe }: {
   const booked = mine && mine.mode !== "skip" ? mine : null;
   const selectedDiners = chosen();
   const whoValue = selectedDiners.length >= 2 ? "both" : selectedDiners[0] ?? null;
+  const summary = !mine ? "" : !booked ? "You’re skipping" : [
+    booked.mode === "table" ? `At the table · ${fmtTime(meal.time)}` : `Pickup from ${fmtTime(meal.pickupTime)}`,
+    plural(booked.dinerIds.length, "plate"),
+    diners.length > 1 ? namesFor(group, booked.dinerIds) : "",
+  ].filter(Boolean).join(" · ");
   const bothOk = cover >= 2 && (booked?.mode !== "table" || free >= 2);
 
   return (
@@ -142,8 +160,6 @@ export function RsvpControl({ group, meal, userId, act, onSpots, onOwe }: {
       {picked && (
         <p className="tiny">{booked ? `You owe ${owedTo} a night for this one.` : `You picked ${day} and owe ${pickedTurn?.chosen ? owedTo : "whoever cooks it"} a night. Skip to let it go.`}</p>
       )}
-      <Seg label={`Your plan for ${day}`} value={mine?.mode ?? null} options={modes} disabled={busy}
-        onChange={(m) => void save(m, chosen())} />
       {diners.length === 2 && (
         <Seg label={`Who’s eating on ${day}`} value={whoValue} disabled={busy}
           options={[
@@ -153,9 +169,14 @@ export function RsvpControl({ group, meal, userId, act, onSpots, onOwe }: {
           onChange={(v) => {
             const next = v === "both" ? ids : [v];
             if (booked) void save(booked.mode, next);
-            else { setDraftDinerIds(next); setErr(""); }
+            else { setDraftDinerIds(next); setErr(""); setRetry(null); }
           }} />
       )}
+      <Seg label={`Your plan for ${day}`} value={mine?.mode ?? null} options={modes} disabled={busy}
+        onChange={(m) => void save(m, chosen())} />
+      {inline && <p className="plan-status" role="status" aria-atomic="true">
+        {busy ? "Saving…" : summary && <><Icon name="check" size={16} stroke={2.8} />{summary}</>}
+      </p>}
       {diners.length === 2 && cover === 1 && (
         <p className="tiny">
           {"Only one of you is covered this week. "}
@@ -163,7 +184,9 @@ export function RsvpControl({ group, meal, userId, act, onSpots, onOwe }: {
           {" to bring both."}
         </p>
       )}
-      {err && <p className="err" role="alert">{err}</p>}
+      {err && <p className="err" role="alert">{err} {retry && (
+        <button type="button" className="linkbtn" onClick={() => void save(retry.mode, retry.dinerIds)}>Try again</button>
+      )}</p>}
     </div>
   );
 }

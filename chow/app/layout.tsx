@@ -3,6 +3,8 @@ import { withBase } from "./lib/base-path";
 import "./globals.css";
 import "./chow-additions.css";
 import "./chow-controls.css";
+import "./front.css";
+import "./week.css";
 
 // Simmer, the stockpot. The version query makes browsers fetch him instead of reusing an older cached icon.
 const FAVICON = withBase("/favicon.svg") + "?v=simmer";

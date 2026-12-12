@@ -190,7 +190,7 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
       <section className="card hero people" aria-labelledby="table-h">
         <div className="hero-eyebrow">
           <span className="kicker" id="table-h">around the table</span>
-          <span className="hero-pill">{!left ? "Full" : group.accepting ? "Taking requests" : "Requests off"}</span>
+          <span className="hero-pill">{!left ? "Full" : !group.accepting ? "Requests off" : group.listed ? "Taking requests" : "Invite only"}</span>
         </div>
         <div className="faces" aria-hidden="true">
           {faces.map((m) => <Avatar key={m.userId} large mascot={m.mascot} color={m.color} />)}
@@ -205,6 +205,13 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
           <div className="seats" aria-hidden="true">
             {members.flatMap((m) => m.diners.map((d, i) => <i key={`${m.userId}:${d.id || i}`} style={{ "--c": `var(--${m.color})` } as CSSProperties} />))}
             {Array.from({ length: left }, (_, i) => <i key={`open:${i}`} className="open" />)}
+          </div>
+        )}
+        {isHost && (
+          <div className="wrap host-actions">
+            <button type="button" className="btn primary mini" disabled={!link} onClick={() => void copy()}><Icon name="copy" size={15} stroke={2.3} /> Copy invite</button>
+            {canShare && <button type="button" className="btn soft mini" disabled={!link} onClick={() => void share()}><Icon name="share" size={15} stroke={2.3} /> Share</button>}
+            <button type="button" className="btn soft mini" onClick={onSettings}><Icon name="edit" size={15} stroke={2.3} /> Group settings</button>
           </div>
         )}
       </section>
@@ -359,8 +366,6 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
           <label className="sr" htmlFor="invite-link">Invite link</label>
           <input ref={linkRef} id="invite-link" className="input link-in" readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
           <div className="wrap">
-            <button type="button" className="btn primary mini" disabled={!link} onClick={() => void copy()}><Icon name="copy" size={15} stroke={2.3} /> Copy invite</button>
-            {canShare && <button type="button" className="btn soft mini" disabled={!link} onClick={() => void share()}><Icon name="share" size={15} stroke={2.3} /> Share</button>}
             {ask("invite", "Make a new link", "Make a new link? The current one will stop working.", "Make a new link",
               () => void run("invite", "group.invite", {}, () => notify("New invite link ready. The old one no longer works.")), true)}
           </div>
@@ -401,7 +406,7 @@ export function PeopleView({ group, userId, act, onSettings, onProfile, onRecipe
           <Rule icon="mail">{group.accepting ? "Taking requests to join." : "Not taking requests right now."}</Rule>
           <HomeKitchenFacts group={group} rules host={isHost} />
         </ul>
-        {isHost && <button type="button" className="btn soft mini more" onClick={onSettings}><Icon name="edit" size={15} stroke={2.3} /> Group settings</button>}
+
       </section>
 
       <section className="card" aria-labelledby="places-h">

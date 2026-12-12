@@ -60,7 +60,7 @@ test("sign up, a group, tonight claimed, a second account joins and books, Money
     return { status: res.status(), data: await res.json() };
   });
   const { groupId } = await api(page, "group.create", {
-    name: "Smoke supper", description: "Big pots, small kitchen.", area: "Camden", color: "matcha", eligibility: "mixed", contributionRule: "household",
+    name: "Smoke supper", description: "Big pots, small kitchen.", area: "Camden", color: "matcha", eligibility: "mixed", contributionRule: "household", foodStyle: "vegetarian",
     listed: false, accepting: true, maxDiners: 6, weeklyPrice: 2500, currency: "GBP", nights: [0, 1, 2, 3, 4, 5, 6],
     venue: { name: "Ada’s", address: "42 Private Road", area: "Camden", lat: 51.54, lng: -0.14 },
   });
@@ -78,14 +78,27 @@ test("sign up, a group, tonight claimed, a second account joins and books, Money
 
   // A second person, in a browser of their own, arrives by the link. Notifications are allowed in it, so the browser
   // itself has said neither yes nor no to chow (headless Chromium otherwise reports them blocked).
-  const guest = await browser.newContext({ baseURL: test.info().project.use.baseURL, permissions: ["notifications"] });
+  const guest = await browser.newContext({
+    baseURL: test.info().project.use.baseURL, permissions: ["notifications"],
+    viewport: { width: 390, height: 844 }, reducedMotion: "reduce",
+  });
+  // Headless shell can keep Notification.permission at "denied" despite the permission grant.
+  // Model an allowed device for this flow. No real notification or subscription is requested.
+  await guest.addInitScript(() => {
+    if (Notification.permission === "denied") Object.defineProperty(Notification, "permission", { value: "granted" });
+  });
   const other = await guest.newPage();
   await other.goto(`./?invite=${encodeURIComponent(invite)}`);
   await expect(other.getByText("You’ve been invited.")).toBeVisible();
-  await other.getByRole("button", { name: "Sign in to request" }).click();
+  await expect(other.getByRole("button", { name: "Continue to request" })).toBeInViewport({ ratio: 1 });
+  await expect(other.getByText(/42 Private Road/)).toHaveCount(0);
+  if (process.env.CHOW_SHOTS) await other.screenshot({ path: `${process.env.CHOW_SHOTS}/invite.png` });
+  await other.getByRole("button", { name: "Continue to request" }).click();
   await signUp(other, `guest-${tag}@example.test`, "Bo");
   // Back on the group's sheet once the household is set up: ask to join as a cook.
   await other.getByRole("radio", { name: /Cook/ }).check();
+  await expect(other.getByRole("button", { name: "Request to join as a cook" })).toBeInViewport({ ratio: 1 });
+  if (process.env.CHOW_SHOTS) await other.screenshot({ path: `${process.env.CHOW_SHOTS}/request.png` });
   await other.getByRole("button", { name: "Request to join as a cook" }).click();
   await expect(other.getByText("Request pending.")).toBeVisible();
 
@@ -132,4 +145,53 @@ test("sign up, a group, tonight claimed, a second account joins and books, Money
   await expect(other.getByText("you owe", { exact: true })).toBeVisible();
   await expect(other.getByText("£0", { exact: true }).first()).toBeVisible();
   await guest.close();
+});
+
+test("start a private group on a phone, keep the draft, and reach the invite without checkout", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route("**/api/areas?*", (route) => route.fulfill({
+    json: { results: [{ label: "Camden, London", lat: 51.54, lng: -0.14 }] },
+  }));
+  await page.goto("./");
+  await page.getByRole("button", { name: "Start a group" }).click();
+  await signUp(page, `group-${tag}@example.test`, "Tess");
+  const form = page.getByRole("dialog", { name: "Start a group" });
+  await form.getByLabel("group name").fill("Canal suppers");
+  const discard = page.waitForEvent("dialog");
+  const escape = page.keyboard.press("Escape");
+  const prompt = await discard;
+  expect(prompt.type()).toBe("confirm");
+  await prompt.dismiss();
+  await escape;
+  await expect(form.getByLabel("group name")).toHaveValue("Canal suppers");
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await page.goBack();
+  await expect(form.getByLabel("group name")).toHaveValue("Canal suppers");
+  await form.getByRole("radio", { name: "Vegetarian" }).check();
+  if (process.env.CHOW_SHOTS) await page.screenshot({ path: `${process.env.CHOW_SHOTS}/group.png` });
+  await form.getByRole("button", { name: "Next · Your kitchen" }).click();
+  await form.getByLabel("full address (private)").fill("42 Private Road");
+  await form.getByLabel("neighbourhood for the map").fill("Camden");
+  await form.getByRole("button", { name: "Search", exact: true }).click();
+  await form.getByRole("button", { name: "Camden, London" }).click();
+  await form.getByRole("button", { name: "Next · How it works" }).click();
+  await expect(form.getByRole("checkbox", { name: /Offer spots/ })).not.toBeChecked();
+  await form.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(form.getByLabel("full address (private)")).toHaveValue("42 Private Road");
+  await form.getByRole("button", { name: "Next · How it works" }).click();
+  await form.getByRole("button", { name: "Create group", exact: true }).click();
+  await page.getByRole("button", { name: "Keep it invite only" }).click();
+  const data = await (await page.request.get("api/chow")).json();
+  expect(data.groups[0]).toMatchObject({ name: "Canal suppers", joiningRoles: ["cook"], weeklyPrice: 0, listed: false });
+  await page.getByRole("button", { name: "Invite people", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Copy invite" })).toBeInViewport({ ratio: 1 });
+  const settings = page.getByRole("button", { name: "Group settings" });
+  await expect(settings).toBeInViewport({ ratio: 1 });
+  if (process.env.CHOW_SHOTS) await page.screenshot({ path: `${process.env.CHOW_SHOTS}/people.png` });
+  await settings.click();
+  await expect(page.getByRole("dialog", { name: "Group settings" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(settings).toBeFocused();
 });

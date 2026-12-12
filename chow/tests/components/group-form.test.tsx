@@ -7,10 +7,10 @@ describe("the group form", () => {
   test("a new group has no 'who can find it' choice (that's asked after), and needs a name first", async () => {
     const save = vi.fn<(fields: Record<string, unknown>) => Promise<void>>(async () => {});
     renderIn(<GroupForm partySize={1} save={save} onCancel={() => {}} />);
-    expect(screen.getByRole("button", { name: "Create group" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Next · Your kitchen" })).toBeTruthy();
     expect(screen.queryByText("who can find it")).toBeNull();
-    expect(screen.getByLabelText("time zone")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Create group" }));
+    expect(screen.queryByLabelText("full address (private)")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Next · Your kitchen" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Give the group a name.");
     expect(save).not.toHaveBeenCalled();
   });

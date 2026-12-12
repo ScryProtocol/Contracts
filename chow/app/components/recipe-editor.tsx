@@ -3,8 +3,9 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import type { DinnerRecipe } from "../lib/types";
 import { PLAN_LIMITS, RECIPE_LIMITS as L, readRecipeDraft, recipeDraft, type RecipeDraft } from "../lib/recipe";
+import { readRecipe } from "../lib/recipe-read";
 import { Icon } from "./icons";
-import { failure } from "./kit";
+import { ALLERGENS, allergenList, failure, joinAnd } from "./kit";
 
 type Props = {
   /** The recipe to change. Left out to write a new one from scratch. */
@@ -29,6 +30,9 @@ function draftOf(r?: DinnerRecipe): Draft {
 /**
  * Change a recipe by hand, or write a new one: its name, servings, times, ingredients, method and allergens. Nothing
  * changes anywhere until it's saved. Nutrition stays Claude's estimate per serving, and a recipe written here has none.
+ * The allergens are named as a dinner's are: the 14 as chips, and anything else in words. Where the ingredients typed
+ * so far point to one that isn't named ("butter", and no dairy), the editor says so and offers to name it (see
+ * ../lib/recipe-read): the book's free-from search goes by these names, so a recipe that names them all is found right.
  */
 export function RecipeEditor({ recipe, lead, saveLabel, onSave, onCancel }: Props) {
   const uid = useId();
@@ -99,6 +103,14 @@ export function RecipeEditor({ recipe, lead, saveLabel, onSave, onCancel }: Prop
       setBusy(false);
     }
   }
+
+  // The allergens named so far, and the ones the ingredients point to that aren't among them.
+  const named = allergenList(draft.allergens);
+  const names = (a: string) => named.some((n) => n.toLowerCase() === a.toLowerCase());
+  const toggleAllergen = (a: string) =>
+    change({ allergens: (names(a) ? named.filter((n) => n.toLowerCase() !== a.toLowerCase()) : [...named, a.toLowerCase()]).join(", ") });
+  const missing = readRecipe({ items: draft.ingredients.map((i) => i.item), allergens: named }).spotted;
+  const nameMissing = () => change({ allergens: [...named, ...missing.map((m) => m.allergen.toLowerCase())].join(", ") });
 
   // Enter in a field here mustn't submit a dinner form the editor sits in.
   const holdEnter = (e: KeyboardEvent<HTMLElement>) => {
@@ -181,9 +193,22 @@ export function RecipeEditor({ recipe, lead, saveLabel, onSave, onCancel }: Prop
 
       <div className="field">
         <label className="kicker" htmlFor={`${uid}-alg`}>allergens</label>
+        <div className="wrap" role="group" aria-label="The 14 allergens">
+          {ALLERGENS.map((a) => (
+            <button key={a} type="button" className={names(a) ? "chip on" : "chip"} aria-pressed={names(a)} disabled={busy} onClick={() => toggleAllergen(a)}>{a}</button>
+          ))}
+        </div>
         <input id={`${uid}-alg`} className="input" value={draft.allergens} maxLength={450} placeholder="celery, mustard" aria-describedby={`${uid}-alg-hint`} disabled={busy}
           onChange={(e) => change({ allergens: e.target.value })} />
-        <span id={`${uid}-alg-hint`} className="tiny">Name each one, with commas between.</span>
+        <span id={`${uid}-alg-hint`} className="tiny">Tap the ones it has, or name each one, with commas between.</span>
+        {missing.length > 0 && (
+          <div className="spotted-ask" role="status">
+            <span className="tiny">
+              Your ingredients point to {joinAnd(missing.map((m) => `${m.allergen.toLowerCase()} (${m.from.join(", ")})`))}.
+            </span>
+            <button type="button" className="btn soft mini" disabled={busy} onClick={nameMissing}>{missing.length === 1 ? "Name it" : "Name them"}</button>
+          </div>
+        )}
       </div>
       {recipe && <p className="tiny">{recipe.nutrition
         ? "Changing servings doesn’t rescale the amounts. The nutrition estimate stays as planned."

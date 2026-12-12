@@ -50,7 +50,7 @@ function PrintBook({ title, owner, recipes }: Extract<PrintJob, { kind: "book" }
   // The book reads as its contents do: chapter by chapter, A to Z within each, recipes in no chapter last.
   const sections = bookSections(recipes.map((s) => ({
     id: s.id, name: s.recipe.name, servings: s.recipe.servings, prepMinutes: s.recipe.prepMinutes, cookMinutes: s.recipe.cookMinutes,
-    savedAt: s.savedAt, starred: s.starred, chapter: s.chapter, items: [],
+    savedAt: s.savedAt, starred: s.starred, chapter: s.chapter, items: [], allergens: [],
   })), { ...WHOLE_BOOK, sort: "name" });
   const full = new Map(recipes.map((s) => [s.id, s]));
   const chaptered = sections.some((s) => s.chapter);

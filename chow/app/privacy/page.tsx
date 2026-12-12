@@ -42,7 +42,7 @@ export default function Privacy() {
         <p><b>Reports.</b> If you report something: what it was, the reason, any words you add, and a copy of what you reported as it stood then.</p>
         <p><b>Notifications.</b> For each device you turn them on for, the address and keys your browser gives chow to send them to.</p>
         <p><b>Signing in and keeping chow safe.</b>{` One cookie that keeps you signed in. Your internet address (IP), which chow uses to limit sign-in attempts and keeps only in scrambled form, for ${KEPT.signInMinutes} minutes. Our web server’s own log of requests (IP address, time, page, browser), which is kept for a limited time. When something fails, a note of what failed, not what you wrote.`}</p>
-        <p><b>Kept on your device, and never sent to chow.</b> Where you last had the map, which includes your own position if you let the map use it; your light or dark choice; the group and tab you had open; and any practice groups you try.</p>
+        <p><b>Kept on your device, and never sent to chow.</b> Where you last had the map, which includes your own position if you let the map use it; your light or dark choice; the group and tab you had open; what you’ve asked your recipe book to leave out, such as an allergen; and any practice groups you try.</p>
       </LegalSection>
 
       <LegalSection id="sees" title="2. who sees what">

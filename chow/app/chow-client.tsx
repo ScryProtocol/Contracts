@@ -319,6 +319,9 @@ export default function ChowClient() {
     </p>
   ) : null;
 
+  const pushOffer = shown && offering && !isDemoGroup(shown.id) && (
+    <PushOffer pushKey={data?.push?.key} onCalendar={() => setTab("people")} onClose={() => setOffering(false)} />
+  );
   let body: ReactNode;
   let viewKey: string;
   if (!data) {
@@ -353,7 +356,6 @@ export default function ChowClient() {
     body = (
       <Welcome data={data} footer={signedInAs} save={async (fields) => {
         await act("profile.save", fields);
-        notify("Lovely to meet you.");
       }} />
     );
   } else if (!shown) {
@@ -377,7 +379,7 @@ export default function ChowClient() {
       const m = g.dinners.find((d) => d.date === date);
       setSheet(m ? { kind: "cook", groupId: g.id, date, mealId: m.id } : { kind: "cook", groupId: g.id, date });
     };
-    const onMeal = (meal: { id: string }, focus?: "take") =>
+    const onMeal = (meal: { id: string }, focus?: "take" | "cook") =>
       setSheet(focus ? { kind: "meal", groupId: g.id, mealId: meal.id, focus } : { kind: "meal", groupId: g.id, mealId: meal.id });
     const onWeek = (w: string) => setWeekPick({ groupId: g.id, week: w });
     const onSpots = (w: string) => setSheet({ kind: "spots", groupId: g.id, week: w });
@@ -399,7 +401,7 @@ export default function ChowClient() {
         </div>
         {isDemoGroup(g.id) && <p className="tiny well" role="note">Practice space. Nothing here is real.</p>}
         {tab === "week" ? (
-          <WeekView group={g} userId={uid} week={week} onWeek={onWeek} act={act} onMeal={onMeal} onCook={openCook} onSpots={onSpots}
+          <WeekView pushOffer={pushOffer} group={g} userId={uid} week={week} onWeek={onWeek} act={act} onMeal={onMeal} onCook={openCook} onSpots={onSpots}
             onCant={(meal) => setSheet({ kind: "cant", groupId: g.id, mealId: meal.id })}
             onAsk={(date) => setSheet({ kind: "ask", groupId: g.id, date })}
             onMenu={(w) => setSheet({ kind: "menu", groupId: g.id, week: w })} onPeople={() => setTab("people")}
@@ -427,6 +429,16 @@ export default function ChowClient() {
     );
   }
 
+  // React detaches the old main before mounting the next tab. Keep positions for this session only.
+  // Chat manages its own scroll anchor as older messages arrive.
+  const positions = useRef(new Map<string, number>());
+  const scrollKey = shown && tab !== "chat" ? viewKey : null;
+  const rememberPosition = useCallback((main: HTMLElement | null) => {
+    if (!main || !scrollKey) return;
+    main.scrollTop = positions.current.get(scrollKey) ?? 0;
+    return () => { positions.current.set(scrollKey, main.scrollTop); };
+  }, [scrollKey]);
+
   const world = shown ? TABS.find((t) => t.id === tab)?.world ?? "yolk" : "yolk";
   const phoneStyle = { ...worldVars(world), ...accentVars(profile?.color || "yolk") };
 
@@ -435,8 +447,8 @@ export default function ChowClient() {
       <ToastProvider value={notify}>
         <PlusProvider value={data?.plus}>
           <div className="stage">
-            <div className="phone" style={phoneStyle}>
-              <main key={viewKey} className={"scr rise" + (shown ? (tab === "chat" ? " chatting" : "") : " noTab")}>
+            <div className={"phone " + (viewKey === "landing" ? "front" : shown ? "member" : "visitor")} style={phoneStyle}>
+              <main key={viewKey} ref={rememberPosition} className={"scr rise " + (shown ? (tab === "chat" ? "chatting" : tab) : "noTab " + viewKey)}>
                 {data && warning && (
                   <div className="banner bad" role="status">
                     <Icon name="refresh" size={20} />
@@ -444,9 +456,7 @@ export default function ChowClient() {
                     <div className="acts"><button type="button" className="btn soft mini" onClick={retry}>Refresh</button></div>
                   </div>
                 )}
-                {shown && offering && !isDemoGroup(shown.id) && (
-                  <PushOffer pushKey={data?.push?.key} onCalendar={() => setTab("people")} onClose={() => setOffering(false)} />
-                )}
+                {tab !== "week" && pushOffer}
                 {body}
                 {authError && <p className="err" role="alert">{authError}</p>}
               </main>

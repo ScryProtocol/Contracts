@@ -300,7 +300,7 @@ export function MealForm({ group, date, meal, save, onCancel, userId, act }: Pro
                 </button>
               )}
               {!!userId && (
-                <button ref={savedButton} type="button" className="btn ghost mini more" onClick={() => setBrowsing(true)}><Icon name="book" size={15} stroke={2.3} /> Recipe book</button>
+                <button ref={savedButton} type="button" className="btn ghost mini more" onClick={() => setBrowsing(true)}><Icon name="book" size={15} stroke={2.3} /> Choose a recipe</button>
               )}
             </div>
           )}

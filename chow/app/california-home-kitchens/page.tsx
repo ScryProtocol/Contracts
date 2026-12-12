@@ -51,7 +51,7 @@ export default function CaliforniaHomeKitchens() {
             <section className="card" aria-labelledby="hk-fees">
               <h2 className="kicker" id="hk-fees">fees and insurance</h2>
               <ul className="facts">
-                <li><Icon name="coin" size={16} stroke={2.3} /><span><b>chow’s fees: $0 for members and diners.</b> chow takes no listing fee and no cut of what diners pay cooks. Running paid spots in a group requires the group’s owner to hold an optional <b>chow host</b> subscription; planning recipes with AI is an optional subscription of a person’s own (<b>chow+</b>).</span></li>
+                <li><Icon name="coin" size={16} stroke={2.3} /><span><b>chow’s fees: $0.</b> chow charges nothing to list, run, cook for or eat with one of these groups: no listing fee, no commission, and no chow host subscription for its paid spots, which other paid groups’ owners need. Planning recipes with AI is apart from any group: an optional subscription of a person’s own (chow+).</span></li>
                 <li><Icon name="lock" size={16} stroke={2.3} /><span>{HK_DISCLOSURE}</span></li>
               </ul>
             </section>

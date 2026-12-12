@@ -6,6 +6,7 @@ import type { Act } from "../lib/use-chow";
 import { calledMeals, needsCook, owedTurns, paidMeals, returnMeals } from "../lib/calculations";
 import { isDemoGroup } from "../lib/demo-groups";
 import { aiPlanned } from "../lib/recipe";
+import { canonicalRecipe } from "../lib/saved-recipes";
 import { MealCallIn, placeNote } from "./call-in";
 import { Icon } from "./icons";
 import { MealNightPay } from "./night-pay";
@@ -13,7 +14,7 @@ import { Avatar, DateTile, useToast } from "./ui";
 import { RsvpControl, pickText } from "./rsvp";
 import { RatingSection } from "./rating";
 import { AllergenTags } from "./week-view";
-import { RecipeCard, SaveRecipeButton } from "./recipe-planner";
+import { DinnerRecipe } from "./dinner-recipe";
 import { AutoNote, KeepCover, giveUpPlan, giveUpWith, tryChange, type Keep } from "./usual-week";
 import {
   addDinnerToCalendar, cap, colorOf, dayLabel, dayName, dayOfMonth, dayShort, dayVars, dinerLookup, failure, firstName, fmtTime,
@@ -25,7 +26,7 @@ type Props = {
   group: GroupState; meal: Dinner; userId: string;
   act: Act;
   onEdit: () => void; onClose: () => void;
-  focus?: "take";
+  focus?: "take" | "cook";
   onSpots?: () => void;
   /** Owe this dinner's cook a night and book it. */
   onOwe?: () => void;
@@ -60,6 +61,12 @@ export function MealDetail({ group, meal, userId, act, onEdit, onClose, focus, o
     const diet = (d.diet || "").trim();
     return showDiet && diet ? `${firstName(d.name)} (${diet})` : firstName(d.name);
   }));
+  // For the top of Cook it: the food notes of everyone booked, each by name ("Bo: No nuts").
+  const foodNotes = [...t.table, ...t.pickup].flatMap(([, ids]) => ids).map((id) => {
+    const d = lookup.get(id);
+    const diet = (d?.diet || "").trim();
+    return d && diet ? `${firstName(d.name)}: ${diet}` : "";
+  }).filter(Boolean);
   const tableDiners = t.table.reduce((n, [, ids]) => n + ids.length, 0);
   // A nudge to everyone still deciding: an email asking whether they're coming, once a day a dinner (see "meal.remind").
   async function remind() {
@@ -177,13 +184,19 @@ export function MealDetail({ group, meal, userId, act, onEdit, onClose, focus, o
         {meal.note && <p className="note">{meal.note}</p>}
       </section>
 
-      {meal.recipe && !waits && (
-        <section className="well" aria-label="Recipe">
-          <span className="kicker">recipe</span>
-          <span className="sub"><b>{meal.recipe.name}</b></span>
-          <RecipeCard recipe={meal.recipe} />
-          <div className="wrap"><SaveRecipeButton recipe={meal.recipe} /></div>
+      {!isCook && me && (
+        <section className="well" aria-label="Your plan">
+          <span className="kicker">your plan</span>
+          {past ? <span className="chip static sm">{pickText((meal.rsvps || {})[userId], true, me.diners.length)}</span>
+            : <RsvpControl group={group} meal={meal} userId={userId} act={act} onSpots={onSpots} onOwe={onOwe} />}
+          {!past && <AutoNote group={group} userId={userId} day={meal.date} act={act} />}
         </section>
+      )}
+
+      {/* The dinner's recipe is a page of the recipe book, and while it's being cooked from, it's all the sheet shows (see DinnerRecipe). */}
+      {meal.recipe && !waits && (
+        <DinnerRecipe key={canonicalRecipe(meal.recipe)} group={group} meal={meal} userId={userId} recipe={meal.recipe} plates={t.portions}
+          notes={showDiet ? foodNotes : undefined} startCooking={isCook && !past && focus === "cook"} />
       )}
 
       <section className="well" aria-label="Who’s coming">
@@ -221,15 +234,6 @@ export function MealDetail({ group, meal, userId, act, onEdit, onClose, focus, o
 
       <MealCallIn group={group} meal={meal} userId={userId} act={act} />
       <MealNightPay group={group} meal={meal} userId={userId} act={act} />
-
-      {!isCook && me && (
-        <section className="well" aria-label="Your plan">
-          <span className="kicker">your plan</span>
-          {past ? <span className="chip static sm">{pickText((meal.rsvps || {})[userId], true, me.diners.length)}</span>
-            : <RsvpControl group={group} meal={meal} userId={userId} act={act} onSpots={onSpots} onOwe={onOwe} />}
-          {!past && <AutoNote group={group} userId={userId} day={meal.date} act={act} />}
-        </section>
-      )}
 
       {madeUp && (
         <p className="tiny well">

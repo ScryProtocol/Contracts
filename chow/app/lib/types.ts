@@ -110,7 +110,7 @@ export type RecipeMark = { starred: boolean; chapter: string; note: string };
  * A recipe in the signed-in account's own recipe book. Never tied to a dinner: changing or removing it leaves dinners
  * alone. The summary is what the book's contents list: `items`, its ingredients' names, so a search finds it by what's in it.
  */
-export type SavedRecipeSummary = { id: string; name: string; servings: number; prepMinutes: number; cookMinutes: number; savedAt: number; starred: boolean; chapter: string; items: string[] };
+export type SavedRecipeSummary = { id: string; name: string; servings: number; prepMinutes: number; cookMinutes: number; savedAt: number; starred: boolean; chapter: string; items: string[]; allergens: string[] };
 export type SavedRecipe = RecipeMark & { id: string; savedAt: number; recipe: DinnerRecipe };
 /**
  * `recipe`: optional, so dinners saved before recipes existed stay as they are. Only its cook's recipe, never kept on a

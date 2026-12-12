@@ -68,7 +68,7 @@ export default function Terms() {
         <p><b>Each one is billed monthly in advance and renews automatically every month, at the price then current, until you cancel.</b> The price is shown on the checkout page before you pay. Payments are taken by Stripe, and chow never sees your card.</p>
         <p><b>You can cancel at any time:</b> open Your household in chow and press Manage. Cancelling stops the next renewal, and you keep the subscription until the end of the month you have paid for. We don’t refund part of a month, unless the law where you live says otherwise. Deleting your chow account ends your subscription at once, with no refund, and chow tells you so before you do it.</p>
         <p>If a payment fails, Stripe tries again for a while, and the subscription ends if it gives up. When chow host ends, the paid spots that started under it pause. Weeks already under way, and money members already owe each other, are untouched.</p>
-        <p>{`If a price is going to change, we will email you at least ${LEGAL_NOTICE_DAYS} days before it applies to you, so you can cancel first.`}</p>
+        <p>{`If a price is going to change, we will email you at least ${LEGAL_NOTICE_DAYS} days before it applies to you, so you can cancel first. Paid groups that cook in California never need chow host.`}</p>
         <p>Nothing here takes away a right to cancel, or to a refund, that the law where you live gives you.</p>
       </LegalSection>
 

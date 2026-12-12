@@ -1,4 +1,6 @@
-import type { DinnerRecipe, SavedRecipeSummary } from "./types";
+import type { DinnerRecipe, FoodStyle, SavedRecipeSummary } from "./types";
+import { dishKind, type DishKind } from "./recipe-kind.ts";
+import { avoidList, holdsAvoided, readRecipe, readSearch, suitsStyle } from "./recipe-read.ts";
 
 /**
  * The recipe book: an account's saved recipes read as a book, with a title, chapters, starred pages and an order to
@@ -18,9 +20,16 @@ export const BOOK_SORTS: { value: BookSort; label: string }[] = [
   { value: "name", label: "A to Z" },
   { value: "quickest", label: "Quickest" },
 ];
-/** Which pages of the book to show, and in what order within each chapter. */
-export type BookView = { query: string; starred: boolean; quick: boolean; sort: BookSort };
-export const WHOLE_BOOK: BookView = { query: "", starred: false, quick: false, sort: "newest" };
+/**
+ * Which pages of the book to show, and in what order within each chapter. `style`: only what suits that way of eating
+ * ("" for any). `avoid`: allergens (of the 14, as ALLERGENS words them) and anything else, in lower case, to leave out.
+ * `kind`: only that kind of dish, as each recipe's name says it (see ./recipe-kind.ts). `chapter`: only that chapter,
+ * which in the chow cookbook is a cuisine. "" for any of either.
+ */
+export type BookView = { query: string; starred: boolean; quick: boolean; sort: BookSort; style: FoodStyle | ""; avoid: string[]; kind: DishKind | ""; chapter: string };
+export const WHOLE_BOOK: BookView = { query: "", starred: false, quick: false, sort: "newest", style: "", avoid: [], kind: "", chapter: "" };
+/** The food styles a book can be narrowed to, strictest last: each shows what suits it, so Vegetarian shows vegan dishes too. */
+export const BOOK_STYLES: FoodStyle[] = ["pescatarian", "vegetarian", "vegan"];
 
 export const totalMinutes = (r: Pick<SavedRecipeSummary, "prepMinutes" | "cookMinutes">) => r.prepMinutes + r.cookMinutes;
 
@@ -49,14 +58,37 @@ export function chaptersOf(list: Pick<SavedRecipeSummary, "chapter">[]): string[
 }
 
 /**
- * Whether a recipe answers a search: every word typed is in its name or in one of its ingredients, so "lentil coconut"
- * finds the dal with both. Nothing typed finds everything.
+ * A kind of dish as a search may ask for it: "soup" finds the harira, which is one and doesn't say so, and "dessert"
+ * or "pudding" the tiramisu. Only the kinds a single plain word means: nobody looking for "roast" wants every pie.
  */
-export function matchesSearch(r: Pick<SavedRecipeSummary, "name" | "items">, query: string): boolean {
+const KIND_SAID: Partial<Record<DishKind, string>> = {
+  curry: "curry curries", pasta: "pasta", noodles: "noodles", rice: "rice", soup: "soups", stew: "stews", salad: "salads", stirfry: "stir-fry stir-fries stir fry", eggs: "eggs",
+  dessert: "desserts puddings sweets afters",
+};
+
+/**
+ * Whether a recipe answers a search: every word typed is in its name, in one of its ingredients, in its chapter's
+ * name or in the kind of dish it is, so "lentil coconut" finds the dal with both, "weeknights" everything filed there
+ * and "soup" every soup. Nothing typed finds everything.
+ */
+export function matchesSearch(r: Pick<SavedRecipeSummary, "name" | "items"> & { chapter?: string }, query: string): boolean {
   const words = plain(query).split(/\s+/).filter(Boolean);
   if (!words.length) return true;
-  const text = plain([r.name, ...r.items].join("\n"));
+  const kind = dishKind(r);
+  const text = plain([r.name, ...r.items, r.chapter ?? "", (kind && KIND_SAID[kind]) || ""].join("\n"));
   return words.every((w) => text.includes(w));
+}
+
+/**
+ * What a view asks of the book once its search is read too (see readSearch): "curry no nuts" looks for curry and
+ * leaves out nuts, as if Free from had been pressed, and "vegan" in a search is the Vegan filter. Of two styles asked
+ * for, the stricter: only that suits both.
+ */
+export function bookAsk(view: BookView): { words: string; style: FoodStyle | ""; avoid: string[] } {
+  const typed = readSearch(view.query);
+  const style = !typed.style ? view.style : !view.style || suitsStyle(typed.style, view.style) ? typed.style : view.style;
+  // The device limit is for storage. Search exclusions must never displace a saved one.
+  return { words: typed.words, style, avoid: avoidList([...view.avoid, ...typed.avoid], Infinity) };
 }
 
 const BY: Record<BookSort, (a: SavedRecipeSummary, b: SavedRecipeSummary) => number> = {
@@ -70,9 +102,15 @@ export type BookSection = { chapter: string; recipes: SavedRecipeSummary[] };
 /**
  * The book's pages as `view` asks for them, chapter by chapter: chapters A to Z, then the recipes in none, each in the
  * order asked for. A book with no chapters at all is one section with no name. Sections with nothing to show are left out.
+ * A food style and things to leave out go by what each recipe names and what its ingredients' names point to (see
+ * ./recipe-read.ts): a help in choosing, never a promise, and the screens say so. A kind of dish goes by its name.
  */
 export function bookSections(list: SavedRecipeSummary[], view: BookView = WHOLE_BOOK): BookSection[] {
-  const shown = list.filter((r) => matchesSearch(r, view.query) && (!view.starred || r.starred) && (!view.quick || totalMinutes(r) <= QUICK_MINUTES));
+  const ask = bookAsk(view);
+  const chapter = chapterKey(view.chapter);
+  const shown = list.filter((r) => matchesSearch(r, ask.words) && (!view.starred || r.starred) && (!view.quick || totalMinutes(r) <= QUICK_MINUTES)
+    && (!ask.style || suitsStyle(readRecipe(r).style, ask.style)) && !holdsAvoided(r, ask.avoid).length
+    && (!view.kind || dishKind(r) === view.kind) && (!chapter || chapterKey(r.chapter) === chapter));
   const sections: BookSection[] = chaptersOf(list).map((chapter) => ({ chapter, recipes: [] }));
   const loose: BookSection = { chapter: "", recipes: [] };
   const byKey = new Map(sections.map((s) => [chapterKey(s.chapter), s]));
@@ -83,9 +121,41 @@ export function bookSections(list: SavedRecipeSummary[], view: BookView = WHOLE_
 /** The pages in the order they turn: every section's recipes, one after another. */
 export const bookPages = (sections: BookSection[]): SavedRecipeSummary[] => sections.flatMap((s) => s.recipes);
 
+/** One of the pages, any of them, for when choosing is the hard part. `chance`: a number from 0 up to 1, as Math.random gives. */
+export const anyPage = <T>(pages: readonly T[], chance: () => number = Math.random): T | undefined => pages[Math.floor(chance() * pages.length)];
+
 /** The front of the book, for its card in People: starred recipes first, then the newest, `count` at most. */
 export function frontOfBook(list: SavedRecipeSummary[], count: number): SavedRecipeSummary[] {
   return [...list].sort((a, b) => Number(b.starred) - Number(a.starred) || BY.newest(a, b)).slice(0, count);
+}
+
+/* ---------- what to leave out, kept on this device ---------- */
+
+type DeviceStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+const AVOID_KEY = "chow.book.avoid";
+
+/**
+ * What this device's books leave out (see BookView.avoid), as it was last set here: an allergy doesn't change between
+ * visits, so it's asked once. Only ever on the device, never sent. Anything unreadable is nothing to leave out.
+ */
+export function readAvoid(storage: DeviceStorage | undefined): string[] {
+  try {
+    const kept: unknown = JSON.parse(storage?.getItem(AVOID_KEY) || "[]");
+    return Array.isArray(kept) ? avoidList(kept.filter((a): a is string => typeof a === "string")) : [];
+  } catch { return []; }
+}
+/** Keeps what to leave out on this device; nothing to leave out forgets it. */
+export function saveAvoid(storage: DeviceStorage | undefined, avoid: string[]): void {
+  try {
+    if (avoid.length) storage?.setItem(AVOID_KEY, JSON.stringify(avoidList(avoid)));
+    else storage?.removeItem(AVOID_KEY);
+  } catch { /* storage unavailable: it's asked again next time */ }
+}
+
+/** "gluten", "gluten or dairy", "gluten, dairy or kiwi": things left out, as a sentence lists them. */
+export function orList(items: string[]): string {
+  const words = items.map((a) => a.toLowerCase());
+  return words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} or ${words[words.length - 1]}`;
 }
 
 /* ---------- at the stove: the timers a step asks for ---------- */

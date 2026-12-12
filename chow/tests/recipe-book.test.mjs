@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  BOOK_LIMITS, QUICK_MINUTES, WHOLE_BOOK, bookPages, bookSections, bookTitle, chapterKey, chapterName, chaptersOf, clockText, frontOfBook,
-  matchesSearch, recipeText, stepTimers, timerLabel, totalMinutes,
+  BOOK_LIMITS, BOOK_STYLES, QUICK_MINUTES, WHOLE_BOOK, anyPage, bookAsk, bookPages, bookSections, bookTitle, chapterKey, chapterName, chaptersOf, clockText,
+  frontOfBook, matchesSearch, orList, readAvoid, recipeText, saveAvoid, stepTimers, timerLabel, totalMinutes,
 } from "../app/lib/recipe-book.ts";
 
 // The recipe book's own rules (app/lib/recipe-book.ts): its title, its chapters, which pages a search or a filter
@@ -97,6 +97,150 @@ test("starred, quick and a search each narrow the book, and together narrow it f
   assert.deepEqual(shown({ query: "nothing like it" }), []);
   // A chapter with nothing to show isn't listed at all.
   assert.deepEqual(bookSections(list, { ...WHOLE_BOOK, starred: true, quick: true }).map((s) => s.chapter), [""]);
+});
+
+test("a food style narrows the book to what suits it, and things to leave out take out whatever holds them", () => {
+  const list = [
+    page("Dal", { chapter: "Big pots", items: ["red lentils", "coconut milk"], allergens: ["mustard"] }),
+    page("Mac and cheese", { items: ["macaroni", "cheddar", "milk"], allergens: ["gluten", "dairy"] }),
+    page("Prawn noodles", { items: ["rice noodles", "raw king prawns", "soy sauce"], allergens: [] }),
+    page("Chicken pie", { chapter: "Big pots", items: ["chicken thighs", "butter", "plain flour"], allergens: ["gluten", "milk"] }),
+    page("Satay tofu", { items: ["tofu", "peanut butter", "tamari"], allergens: ["peanuts", "soy"] }),
+  ].reverse();
+  const shown = (view) => names(bookPages(bookSections(list, { ...WHOLE_BOOK, sort: "name", ...view })));
+  // Each style shows what suits it: a vegan dish suits a vegetarian, and both suit someone who eats fish.
+  assert.deepEqual(BOOK_STYLES, ["pescatarian", "vegetarian", "vegan"]);
+  assert.deepEqual(shown({ style: "vegan" }), ["Dal", "Satay tofu"]);
+  assert.deepEqual(shown({ style: "vegetarian" }), ["Dal", "Mac and cheese", "Satay tofu"]);
+  assert.deepEqual(shown({ style: "pescatarian" }), ["Dal", "Mac and cheese", "Prawn noodles", "Satay tofu"]);
+  assert.deepEqual(shown({ style: "meat" }).length, 5);
+
+  // Left out by what a recipe names, by what its ingredients point to though nobody named it, and by a word typed.
+  assert.deepEqual(shown({ avoid: ["Dairy"] }), ["Dal", "Prawn noodles", "Satay tofu"]);
+  assert.deepEqual(shown({ avoid: ["Gluten"] }), ["Dal", "Satay tofu"]);
+  assert.deepEqual(shown({ avoid: ["Crustaceans"] }), ["Chicken pie", "Dal", "Mac and cheese", "Satay tofu"]);
+  assert.deepEqual(shown({ avoid: ["Peanuts", "Mustard"] }), ["Chicken pie", "Mac and cheese", "Prawn noodles"]);
+  assert.deepEqual(shown({ avoid: ["lentil"] }), ["Chicken pie", "Mac and cheese", "Prawn noodles", "Satay tofu"]);
+  // Together with everything else a view asks.
+  assert.deepEqual(shown({ style: "vegetarian", avoid: ["Peanuts"] }), ["Dal", "Mac and cheese"]);
+  assert.deepEqual(shown({ style: "vegan", avoid: ["Mustard", "Soy"] }), []);
+  // A chapter with nothing left to show isn't listed.
+  assert.deepEqual(bookSections(list, { ...WHOLE_BOOK, avoid: ["Gluten"] }).map((s) => s.chapter), ["Big pots", ""]);
+});
+
+test("a search can say what to leave out and how to eat, as if the filters had been pressed", () => {
+  const list = [
+    page("Chickpea curry", { chapter: "Weeknights", items: ["chickpeas", "coconut milk"], allergens: [] }),
+    page("Cashew curry", { items: ["cashew nuts", "paneer"], allergens: ["dairy", "tree nuts"] }),
+    page("Chicken curry", { items: ["chicken thighs", "yoghurt"], allergens: ["dairy"] }),
+  ].reverse();
+  const shown = (view) => names(bookPages(bookSections(list, { ...WHOLE_BOOK, sort: "name", ...view })));
+  assert.deepEqual(shown({ query: "curry" }), ["Chickpea curry", "Cashew curry", "Chicken curry"]);
+  assert.deepEqual(shown({ query: "curry no nuts" }), ["Chickpea curry", "Chicken curry"]);
+  assert.deepEqual(shown({ query: "dairy-free" }), ["Chickpea curry"]);
+  assert.deepEqual(shown({ query: "vegetarian curry" }), ["Chickpea curry", "Cashew curry"]);
+  assert.deepEqual(shown({ query: "vegan" }), ["Chickpea curry"]);
+  // A chapter's name finds what's filed there.
+  assert.deepEqual(shown({ query: "weeknights" }), ["Chickpea curry"]);
+  assert.ok(matchesSearch({ name: "Dal", items: [], chapter: "Big pots" }, "big"));
+  assert.ok(!matchesSearch({ name: "Dal", items: [] }, "big"));
+
+  // What a view asks in all: what's typed joins what's pressed, and of two styles the stricter stands.
+  assert.deepEqual(bookAsk({ ...WHOLE_BOOK, query: "curry no nuts", avoid: ["Dairy", "kiwi"], style: "vegetarian" }),
+    { words: "curry", style: "vegetarian", avoid: ["Dairy", "Tree nuts", "Peanuts", "kiwi"] });
+  assert.equal(bookAsk({ ...WHOLE_BOOK, query: "vegan", style: "vegetarian" }).style, "vegan");
+  assert.equal(bookAsk({ ...WHOLE_BOOK, query: "vegetarian", style: "vegan" }).style, "vegan");
+  const saved = Array.from({ length: 20 }, (_, i) => `ingredient${i}`);
+  const combined = bookAsk({ ...WHOLE_BOOK, avoid: saved, query: "curry no nuts" });
+  assert.deepEqual(combined.avoid, ["Tree nuts", "Peanuts", ...saved]);
+  assert.deepEqual(bookAsk(WHOLE_BOOK), { words: "", style: "", avoid: [] });
+});
+
+test("a kind of dish and a chapter each narrow the book, with everything else a view asks", () => {
+  const list = [
+    page("Tarka dal", { chapter: "Indian", items: ["red lentils"], allergens: ["mustard"] }),
+    page("Butter chicken", { chapter: "Indian", items: ["chicken thighs", "butter"], allergens: ["dairy"] }),
+    page("Thai green curry", { chapter: "Thai", items: ["tofu", "coconut milk"], allergens: ["soy"] }),
+    page("Minestrone", { chapter: "Italian", items: ["ditalini", "cannellini beans"], allergens: ["gluten"] }),
+    page("Harira", { chapter: "", items: ["lentils", "chickpeas"], allergens: [] }),
+    page("Pollo al ajillo", { chapter: "", items: ["chicken thighs", "garlic"], allergens: [] }),
+  ].reverse();
+  const shown = (view) => names(bookPages(bookSections(list, { ...WHOLE_BOOK, sort: "name", ...view })));
+  // A kind goes by what each name says: a dal is a curry, and nobody had to file it as one.
+  assert.deepEqual(shown({ kind: "curry" }), ["Butter chicken", "Tarka dal", "Thai green curry"]);
+  assert.deepEqual(shown({ kind: "soup" }), ["Minestrone", "Harira"]);
+  assert.deepEqual(shown({ kind: "salad" }), []);
+  // A chapter is told apart as chapters are: by name, whatever the capitals.
+  assert.deepEqual(shown({ chapter: "Indian" }), ["Butter chicken", "Tarka dal"]);
+  assert.deepEqual(shown({ chapter: " indian " }), ["Butter chicken", "Tarka dal"]);
+  assert.deepEqual(bookSections(list, { ...WHOLE_BOOK, chapter: "Thai" }).map((s) => s.chapter), ["Thai"]);
+  assert.deepEqual(shown({ chapter: "Nordic" }), []);
+  // Together, and with a style and something left out.
+  assert.deepEqual(shown({ kind: "curry", chapter: "Indian", style: "vegan" }), ["Tarka dal"]);
+  assert.deepEqual(shown({ kind: "curry", avoid: ["Dairy", "Mustard"] }), ["Thai green curry"]);
+  assert.deepEqual(shown({ kind: "soup", query: "lentils" }), ["Harira"]);
+  // Nothing asked for is the whole book.
+  assert.deepEqual([WHOLE_BOOK.kind, WHOLE_BOOK.chapter], ["", ""]);
+  assert.equal(shown({}).length, 6);
+});
+
+test("a search finds a kind of dish by its plain name, whatever the recipe is called", () => {
+  const dal = { name: "Tarka dal", items: ["red lentils"] };
+  assert.ok(matchesSearch(dal, "curry"));
+  assert.ok(matchesSearch(dal, "curries lentil"));
+  assert.ok(matchesSearch({ name: "Harira", items: [] }, "soup"));
+  assert.ok(matchesSearch({ name: "Bibimbap", items: [] }, "rice"));
+  assert.ok(matchesSearch({ name: "Kung pao chicken", items: [] }, "stir fry"));
+  assert.ok(!matchesSearch(dal, "soup"));
+  // A dessert by any of the words for one, and with whatever else was typed.
+  const tiramisu = { name: "Tiramisu", items: ["mascarpone", "sponge fingers (savoiardi)"] };
+  for (const word of ["dessert", "desserts", "pudding", "sweets", "afters", "dessert mascarpone"]) assert.ok(matchesSearch(tiramisu, word), word);
+  assert.ok(matchesSearch({ name: "Mango sticky rice", items: [] }, "dessert"));
+  assert.ok(!matchesSearch(dal, "dessert"));
+  assert.ok(!matchesSearch({ name: "Thai fishcakes with cucumber relish", items: [] }, "dessert"));
+  // Only the kinds one plain word means: nobody looking for a roast wants every pie.
+  assert.ok(!matchesSearch({ name: "Cottage pie", items: [] }, "roast"));
+  assert.ok(!matchesSearch({ name: "Fish tacos", items: [] }, "sandwich"));
+});
+
+test("any one page is one of the pages, wherever chance lands, and none of no pages", () => {
+  const pages = ["a", "b", "c"];
+  assert.equal(anyPage(pages, () => 0), "a");
+  assert.equal(anyPage(pages, () => 0.5), "b");
+  assert.equal(anyPage(pages, () => 0.999), "c");
+  assert.ok(pages.includes(anyPage(pages)));
+  assert.equal(anyPage([], () => 0.3), undefined);
+});
+
+test("what to leave out is kept on the device, and anything unreadable there is nothing", () => {
+  const kept = new Map();
+  const storage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, v); }, removeItem: (k) => { kept.delete(k); } };
+  assert.deepEqual(readAvoid(storage), []);
+  saveAvoid(storage, ["kiwi", "Dairy"]);
+  assert.deepEqual(readAvoid(storage), ["Dairy", "kiwi"]);
+  // Nothing to leave out forgets it.
+  saveAvoid(storage, []);
+  assert.equal(kept.size, 0);
+  for (const junk of ["not json", "{}", "[1, null, {}]", "\"Dairy\""]) {
+    kept.set("chow.book.avoid", junk);
+    assert.deepEqual(readAvoid(storage), [], junk);
+  }
+  // Words kept by an older version are read as they'd be typed now.
+  kept.set("chow.book.avoid", JSON.stringify(["milk", "Kiwi", 7]));
+  assert.deepEqual(readAvoid(storage), ["Dairy", "kiwi"]);
+  // No storage to use, or one that throws: nothing kept, and nothing breaks.
+  assert.deepEqual(readAvoid(undefined), []);
+  saveAvoid(undefined, ["Dairy"]);
+  const broken = { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); }, removeItem: () => { throw new Error("blocked"); } };
+  assert.deepEqual(readAvoid(broken), []);
+  saveAvoid(broken, ["Dairy"]);
+});
+
+test("things left out are listed as a sentence lists them", () => {
+  assert.equal(orList([]), "");
+  assert.equal(orList(["Gluten"]), "gluten");
+  assert.equal(orList(["Gluten", "Dairy"]), "gluten or dairy");
+  assert.equal(orList(["Gluten", "Tree nuts", "kiwi"]), "gluten, tree nuts or kiwi");
 });
 
 test("the front of the book is the starred recipes, then the newest", () => {

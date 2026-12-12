@@ -95,6 +95,12 @@ function agree(word: string, value: number): string {
   return word[0] === word[0]!.toUpperCase() ? next[0]!.toUpperCase() + next.slice(1) : next;
 }
 
+/**
+ * Words that size a count without being it: "1 small bunch", "2 heaped tbsp", "1 thumb-sized piece". The word after
+ * them is the one that agrees with the number, and the unit the number is written for.
+ */
+const SIZE = /^\s*(?:(?:small|medium|large|big|heaped|level|generous|scant|good|fat|thick|thin|whole|\p{L}+(?:-\p{L}+)+)\s+)+(?=[\p{L}µ])/iu;
+
 /** Past this, a number isn't an amount of food, and wouldn't be written as a plain number any more. */
 const AMOUNT_MAX = 1e6;
 
@@ -131,12 +137,13 @@ export function scaleQuantity(quantity: string, factor: number): ScaledQuantity 
   const second = join ? readNumber(rest.slice(join[0].length)) : null;
   if (join && second) rest = rest.slice(join[0].length + second.length);
 
-  const unit = /^\s*([\p{L}µ]+)/u.exec(rest)?.[1] ?? "";
+  const sized = SIZE.exec(rest)?.[0].length ?? 0;
+  const unit = /^\s*([\p{L}µ]+)/u.exec(rest.slice(sized))?.[1] ?? "";
   const top = (second ?? first).value * factor;
   if (!(top < AMOUNT_MAX)) return asWritten;
   let tail = rest;
   if (unit) {
-    const at = rest.indexOf(unit);
+    const at = rest.indexOf(unit, sized);
     tail = rest.slice(0, at) + agree(unit, top) + rest.slice(at + unit.length);
   }
   const low = formatNumber(first.value * factor, unit);
